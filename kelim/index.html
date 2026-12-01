@@ -5,11 +5,11 @@ description: תוכנות ומשחקים שפועלים בדפדפן, עם מס�
 ---
 <h1>תוכנות לכיתה</h1>
 <p class="muted">תוכנות ומשחקים שפועלים ישר מהאתר, בלי התקנה. בכל תוכנה יש כפתור "מסך מלא" ללוח החכם.</p>
-{% include filters.html %}
+{% assign tools = site.kelim | sort: "date" | reverse %}
+{% include filters.html items=tools %}
 <div class="cards" id="items">
   <a class="card item" href="/mishna/" data-nose="משנה" data-kitot="||" data-sug="תוכנה"><span class="tag">📜 תוכנה · משנה</span><h3>היכל המשנה</h3><p>חזרה על משניות בדרך של משחק, עם פרקים מוכנים.</p><span class="go">הפעלה ←</span></a>
   <a class="card item" href="/gemara/" data-nose="גמרא" data-kitot="||" data-sug="תוכנה"><span class="tag">📖 תוכנה · גמרא</span><h3>היכל הגמרא</h3><p>מערכת השקלא וטריא, עם סוגיות מוכנות.</p><span class="go">הפעלה ←</span></a>
-  {% assign tools = site.kelim | sort: "date" | reverse %}
   {% for c in tools %}{% include item-card.html c=c %}{% endfor %}
 </div>
 <div class="empty" id="none" hidden>לא נמצאו תוכנות מתאימות.</div>

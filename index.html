@@ -11,14 +11,34 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
 </section>
 
-{% if site.data.chadash.size > 0 %}
+{% assign hodaot = site.data.hodaot | sort: "date" | reverse %}
+{% for h in hodaot %}
+<div class="hodaa{% if h.chashuv %} chashuv{% endif %}" data-until="{{ h.until | date: '%Y-%m-%d' }}">
+  <span class="hodaa-ico">{% if h.chashuv %}📢{% else %}✦{% endif %}</span>
+  <div><b>{{ h.title }}</b>{% if h.text %} <span>{{ h.text }}</span>{% endif %}{% if h.link %} <a href="{{ h.link }}">לפרטים ←</a>{% endif %}</div>
+</div>
+{% endfor %}
+
+{% comment %} פס "מה חדש": נבנה אוטומטית מהפריטים האחרונים שנוספו לאתר {% endcomment %}
+{% assign recent = site.chomarim | concat: site.kelim | concat: site.chiddushim | sort: "date" | reverse %}
+{% if recent.size > 0 %}
 <div class="news" aria-label="מה חדש">
   <span class="news-label">מה חדש</span>
   <ul>
-    {% for n in site.data.chadash limit:6 %}
-    <li><a href="{{ n.link | default: '#' }}">{{ n.text }}</a>{% if n.date %}<time datetime="{{ n.date }}">{{ n.date | date: "%d/%m" }}</time>{% endif %}</li>
+    {% for n in recent limit:8 %}
+    <li><a href="{{ n.url }}">{% if n.collection == "chiddushim" %}חידוש: {% elsif n.collection == "kelim" %}תוכנה: {% endif %}{{ n.title }}</a><time datetime="{{ n.date | date: '%Y-%m-%d' }}">{{ n.date | date: "%d/%m" }}</time></li>
     {% endfor %}
   </ul>
+</div>
+{% endif %}
+
+{% assign mumlatzim = site.chomarim | concat: site.kelim | concat: site.chiddushim | where_exp: "i", "i.mumlatz == true" | sort: "date" | reverse %}
+{% if mumlatzim.size > 0 %}
+<h2 class="section-title">⭐ מומלצים</h2>
+<div class="cards">
+  {% for c in mumlatzim limit:6 %}
+  <a class="card mumlatz" href="{{ c.url }}"><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 18 }}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  {% endfor %}
 </div>
 {% endif %}
 
@@ -54,7 +74,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 <div class="cards">
   {% assign last = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
   {% for c in last limit:3 %}
-  <a class="card" href="{{ c.url }}"><span class="tag">{{ c.sug }} · {{ c.nose }}</span><h3>{{ c.title }}</h3><span class="go">לפרטים ←</span></a>
+  <a class="card" href="{{ c.url }}"><span class="tag">{{ c.sug | default: "תוכנה" }} · {{ c.nose }}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 <p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>
@@ -71,3 +91,8 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 {% else %}
 <div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור יעלו כאן בעזרת ה'.</p></div>
 {% endif %}
+
+<script>
+// הסתרת הודעות שעבר זמנן
+(function(){const d=new Date().toISOString().slice(0,10);document.querySelectorAll('.hodaa[data-until]').forEach(h=>{if(h.dataset.until&&h.dataset.until<d)h.hidden=true;});})();
+</script>

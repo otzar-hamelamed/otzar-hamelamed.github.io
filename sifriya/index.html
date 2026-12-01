@@ -5,9 +5,9 @@ description: משחקים, תוכנות, מערכי שיעור, דפי עבוד�
 ---
 <h1>ספריית החומרים</h1>
 <p class="muted">משחקים, תוכנות, מערכי שיעור, דפי עבודה, מצגות, שמע ווידאו. בחרו נושא וכיתה, או חפשו.</p>
-{% include filters.html sug=true %}
-<div class="cards" id="items">
 {% assign all = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
+{% include filters.html sug=true items=all %}
+<div class="cards" id="items">
 {% for c in all %}{% include item-card.html c=c %}{% endfor %}
 </div>
 <div class="empty" id="none" hidden>לא נמצאו פריטים מתאימים. נסו לבחור "הכל" או לחפש מילה אחרת.</div>

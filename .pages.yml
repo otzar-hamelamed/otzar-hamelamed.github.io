@@ -1,0 +1,197 @@
+# הגדרות Pages CMS - עורך התוכן של האתר (https://app.pagescms.org)
+# קבצים קטנים (עד 20MB) עולים לאתר עצמו. קבצים גדולים יותר - לשמור ב-Google Drive ולהדביק קישור.
+
+settings:
+  content:
+    merge: true
+
+media:
+  - name: files
+    label: קבצים ותמונות
+    input: media
+    output: /media
+    rename: safe
+  - name: kelim
+    label: קבצי תוכנות (HTML)
+    input: kelim/files
+    output: /kelim/files
+    extensions: [html, htm]
+    rename: safe
+  - name: mishna
+    label: פרקי משנה (JSON)
+    input: perakim/mishna
+    output: /perakim/mishna
+    extensions: [json]
+    rename: safe
+  - name: gemara
+    label: סוגיות גמרא (JSON)
+    input: perakim/gemara
+    output: /perakim/gemara
+    extensions: [json]
+    rename: safe
+  - name: aramit
+    label: משחקי ארמית (JSON)
+    input: kelim/aramit/games
+    output: /kelim/aramit/games
+    extensions: [json]
+    rename: safe
+
+components:
+  nose:
+    label: נושא
+    type: select
+    required: true
+    options:
+      values: [אנגלית, בדיקת קריאה וכתיבה, גמרא, הלכה, חגים, חומש, חסידות, כישורי חיים, מבצעים, מדעים, מולדת, מחר, מלאכות שבת, משנה, סוף שנה, עברית, עיצוב כיתה אהבת ישראל, פרשת שבוע, פתיחת שנה, תפילה]
+  kitot:
+    label: כיתות
+    type: select
+    description: אפשר לבחור כמה כיתות
+    options:
+      multiple: true
+      values: [א, ב, ג, ד, ה, ו, ז, ח]
+  date:
+    label: תאריך
+    type: date
+    required: true
+    description: לפי התאריך נקבע הסדר באתר ובפס "מה חדש"
+  mumlatz:
+    label: מומלץ
+    type: boolean
+    description: סמנו כדי שיופיע ב"מומלצים" בדף הבית
+
+content:
+  - name: chomarim
+    label: ספריית חומרים
+    type: collection
+    path: _chomarim
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}.md"
+    create: { label: הוספת חומר }
+    view:
+      fields: [title, nose, date]
+      primary: title
+      search: [title, nose]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: שם החומר, type: string, required: true }
+      - { name: nose, component: nose }
+      - { name: kitot, component: kitot }
+      - name: sug
+        label: סוג
+        type: select
+        required: true
+        options:
+          values: [משחק, מערך שיעור, דף עבודה, מצגת, שמע, וידאו, אחר]
+      - name: file
+        label: קובץ (עד 20MB)
+        type: file
+        description: "קובץ קטן: שמע (mp3), וידאו (mp4), PDF, מצגת (pptx), Word או תמונה. הוא יוצג ישר בדף."
+        options: { media: files }
+      - name: link
+        label: קישור (Google Drive או אתר אחר)
+        type: string
+        description: "לקבצים גדולים מ-20MB: מעלים ל-Google Drive, משתפים 'כל מי שיש לו את הקישור', ומדביקים כאן. התצוגה תופיע בתוך הדף."
+      - { name: date, component: date }
+      - { name: mumlatz, component: mumlatz }
+      - { name: body, label: תיאור, type: rich-text }
+
+  - name: kelim
+    label: תוכנות לכיתה
+    type: collection
+    path: _kelim
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}.md"
+    create: { label: הוספת תוכנה }
+    view:
+      fields: [title, nose, date]
+      primary: title
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: שם התוכנה, type: string, required: true }
+      - { name: nose, component: nose }
+      - { name: kitot, component: kitot }
+      - name: file
+        label: קובץ התוכנה (HTML)
+        type: file
+        required: true
+        options: { media: kelim }
+      - { name: icon, label: סמל (אימוג'י), type: string, description: "למשל 🎲 או 🗝️" }
+      - { name: date, component: date }
+      - { name: mumlatz, component: mumlatz }
+      - { name: body, label: תיאור קצר, type: rich-text }
+
+  - name: chiddushim
+    label: חידושי תורה
+    type: collection
+    path: _chiddushim
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}.md"
+    create: { label: הוספת חידוש }
+    view:
+      fields: [title, nose, date]
+      primary: title
+      search: [title, parasha]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: כותרת, type: string, required: true }
+      - { name: nose, component: nose }
+      - { name: parasha, label: פרשה, type: string, description: "לא חובה. למשל: ויצא" }
+      - { name: mekor, label: מקור, type: string, description: לא חובה }
+      - { name: date, component: date }
+      - { name: mumlatz, component: mumlatz }
+      - { name: body, label: הטקסט, type: rich-text }
+
+  - name: hodaot
+    label: הודעות בדף הבית
+    type: file
+    path: _data/hodaot.yml
+    list: true
+    fields:
+      - { name: title, label: כותרת, type: string, required: true }
+      - { name: text, label: טקסט, type: text }
+      - { name: link, label: קישור, type: string, description: לא חובה }
+      - { name: date, label: תאריך, type: date, required: true }
+      - { name: until, label: להציג עד תאריך, type: date, description: "לא חובה. אחרי התאריך ההודעה תיעלם מעצמה" }
+      - { name: chashuv, label: הודעה חשובה (מודגשת), type: boolean }
+
+  - name: perakim_mishna
+    label: פרקים מוכנים - משנה
+    type: file
+    path: _data/perakim/mishna.yml
+    list: true
+    fields:
+      - { name: masechet, label: מסכת, type: string, required: true }
+      - { name: title, label: שם הפרק, type: string, required: true, description: "למשל: פרק א' - מאימתי" }
+      - name: file
+        label: קובץ הפרק
+        type: file
+        required: true
+        description: הקובץ ששמרתם מהיכל המשנה בכפתור "שמור לקובץ"
+        options: { media: mishna }
+
+  - name: perakim_gemara
+    label: סוגיות מוכנות - גמרא
+    type: file
+    path: _data/perakim/gemara.yml
+    list: true
+    fields:
+      - { name: masechet, label: מסכת, type: string, required: true }
+      - { name: title, label: שם הסוגיא, type: string, required: true }
+      - name: file
+        label: קובץ הסוגיא
+        type: file
+        required: true
+        description: הקובץ ששמרתם מהיכל הגמרא
+        options: { media: gemara }
+
+  - name: aramit
+    label: משחקי ארמית מוכנים
+    type: file
+    path: _data/aramit.yml
+    list: true
+    fields:
+      - { name: name, label: שם המשחק, type: string, required: true }
+      - name: file
+        label: קובץ המשחק
+        type: file
+        required: true
+        description: הקובץ שיוצא מהמשחק בכפתור "ייצוא לקובץ"
+        options: { media: aramit }

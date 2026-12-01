@@ -64,7 +64,7 @@ main.wrap{padding-top:28px;padding-bottom:40px;min-height:60vh}
 .news a:hover{text-decoration:underline}
 .news time{opacity:.7;font-size:14px;margin-inline-start:6px}
 
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
 .card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px;text-decoration:none;color:var(--ink);
   border-top:5px solid var(--gold);transition:transform .15s}
 a.card:hover{transform:translateY(-3px)}
@@ -143,3 +143,9 @@ a.card:hover{transform:translateY(-3px)}
 .print-only{display:none}
 @media print{.print-only{display:block;font-size:10pt;color:#555;margin-top:24px;border-top:1px solid #999;padding-top:6px}.chiddush-body{font-size:15pt;max-width:none}}
 @media print{.no-print{display:none!important}.panel{background:#fff!important;border:0!important;padding:0!important}}
+/* הודעות ומומלצים */
+.hodaa{display:flex;gap:12px;align-items:flex-start;margin-top:14px;background:var(--paper);border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow)}
+.hodaa.chashuv{background:var(--gold-xl);border-color:var(--gold);border-right-color:var(--brown)}
+.hodaa-ico{font-size:22px;line-height:1.4;color:var(--gold)}
+.hodaa b{color:var(--brown-d)}
+.card.mumlatz{border-top-color:var(--brown)}

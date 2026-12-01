@@ -9,7 +9,7 @@ description: חידושי תורה ורעיונות לשיעור
 <div class="filters panel">
   <input class="search" id="q" type="search" placeholder="חיפוש בחידושים...">
   <div class="f-row"><span class="f-label">נושא:</span>
-    <select class="pick" data-f="nose"><option value="">כל הנושאים</option>{% for n in site.data.nosim %}<option>{{ n }}</option>{% endfor %}</select></div>
+    <select class="pick" data-f="nose"><option value="">כל הנושאים</option>{% assign used = items | map: "nose" | compact | uniq | sort %}{% for n in used %}<option>{{ n }}</option>{% endfor %}</select></div>
 </div>
 <p class="muted small" id="count"></p>
 <div class="ch-list">
