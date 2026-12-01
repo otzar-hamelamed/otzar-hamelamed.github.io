@@ -1,0 +1,19 @@
+---
+layout: default
+title: תיבת בקשות
+description: בקשות, הצעות והערות לאתר אוצר המלמד
+---
+<h1>תיבת בקשות</h1>
+<p class="muted">חסר לכם משחק, פרק או חומר? מצאתם טעות? כתבו כאן, ובעזרת ה' נשתדל לעזור.</p>
+{% assign f = site.data.hagdarot.tofes_bakashot | default: "" | strip %}
+{% if f != "" %}
+  {% if f contains "docs.google.com/forms" %}
+    {% assign base = f | split: "?" | first %}
+    <div class="panel" style="padding:0;overflow:hidden">
+      <iframe src="{{ base }}?embedded=true" style="display:block;width:100%;height:1100px;border:0" loading="lazy" title="טופס בקשות">טוען...</iframe>
+    </div>
+  {% endif %}
+  <p style="text-align:center;margin-top:14px"><a class="btn" href="{{ f }}" target="_blank" rel="noopener">פתיחת הטופס בחלון נפרד</a></p>
+{% else %}
+  <div class="panel empty">תיבת הבקשות תיפתח בקרוב.</div>
+{% endif %}

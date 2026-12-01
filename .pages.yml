@@ -152,6 +152,20 @@ content:
       - { name: until, label: להציג עד תאריך, type: date, description: "לא חובה. אחרי התאריך ההודעה תיעלם מעצמה" }
       - { name: chashuv, label: הודעה חשובה (מודגשת), type: boolean }
 
+  - name: hagdarot
+    label: הגדרות האתר
+    type: file
+    path: _data/hagdarot.yml
+    fields:
+      - name: goatcounter
+        label: קוד GoatCounter (סטטיסטיקה)
+        type: string
+        description: "רק השם שבחרתם, בלי .goatcounter.com. למשל: otzar-hamelamed"
+      - name: tofes_bakashot
+        label: קישור לטופס הבקשות (Google Forms)
+        type: string
+        description: "הקישור המלא שמתחיל ב-https://docs.google.com/forms/"
+
   - name: perakim_mishna
     label: פרקים מוכנים - משנה
     type: file

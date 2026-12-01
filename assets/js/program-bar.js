@@ -2,6 +2,8 @@
 // נטען בסוף דף התוכנה ואינו משנה את התוכנה עצמה.
 (function () {
   const me = document.currentScript;
+  // סטטיסטיקה פרטית בדפי התוכנות (בדף עטיפה של כלי - הדף עצמו כבר טוען אותה)
+  if (!document.querySelector('script[src="/assets/js/stats.js"]')) { const s = document.createElement('script'); s.src = '/assets/js/stats.js'; s.async = true; document.head.appendChild(s); }
   const KIND = ['mishna', 'gemara', 'tool'].includes(me && me.dataset.kind) ? me.dataset.kind : 'mishna';
   const IS_TOOL = KIND === 'tool';
   const BACK = (me && me.dataset.back) || '/';
