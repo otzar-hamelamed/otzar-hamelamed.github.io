@@ -1,0 +1,5 @@
+---
+layout: null
+permalink: /perakim/mishna.json
+---
+{{ site.data.perakim.mishna | jsonify }}

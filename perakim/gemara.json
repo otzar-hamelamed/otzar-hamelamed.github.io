@@ -1,0 +1,5 @@
+---
+layout: null
+permalink: /perakim/gemara.json
+---
+{{ site.data.perakim.gemara | jsonify }}

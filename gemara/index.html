@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת השקלא וטריא - היכל בית המדרש</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Heebo:wght@300;400;700;900&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-glow: 0 0 12px rgba(245, 158, 11, 0.6);
+            --border-gradient: linear-gradient(to bottom right, #b45309, #f59e0b, #b45309);
+        }
+
+        body {
+            font-family: 'Assistant', 'Heebo', sans-serif;
+            user-select: none;
+            transition: background-color 0.5s ease, color 0.5s ease;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); border-radius: 8px; }
+
+        h1, h2, h3, .rubik-font { font-family: 'Rubik', sans-serif; }
+        .glowing-gold { text-shadow: var(--primary-glow); }
+        
+        .beit-midrash-border {
+            border: 2px solid;
+            border-image: var(--border-gradient) 1;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes pulse-border { 0% { border-color: rgba(245, 158, 11, 0.5); } 50% { border-color: rgba(245, 158, 11, 1); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); } 100% { border-color: rgba(245, 158, 11, 0.5); } }
+        .pulse-active { animation: pulse-border 2s infinite; }
+
+        /* ערכות נושא */
+        .theme-beitmidrash { background-color: #1c0d02; background-image: radial-gradient(circle at center, #2e1505 0%, #150901 100%); color: #fef3c7; }
+        .theme-beitmidrash .panel-bg { background-color: rgba(30, 15, 5, 0.85); border: 1px solid #78350f; }
+        .theme-beitmidrash .btn-action { background: linear-gradient(to bottom, #d97706, #b45309); color: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.3); border: 1px solid #f59e0b; }
+        .theme-beitmidrash .btn-action:hover { background: linear-gradient(to bottom, #f59e0b, #d97706); }
+        
+        .theme-parchment { background-color: #fdf6e3; background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.05"/></svg>'); color: #292524; }
+        .theme-parchment .panel-bg { background-color: rgba(255, 251, 235, 0.9); border: 1px solid #d6d3d1; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .theme-parchment .btn-action { background: linear-gradient(to bottom, #854d0e, #713f12); color: #fff; border: 1px solid #422006; }
+        .theme-parchment .btn-action:hover { background: linear-gradient(to bottom, #a16207, #854d0e); }
+        .theme-parchment .glowing-gold { text-shadow: 0 0 12px rgba(133, 77, 14, 0.4); color: #713f12; }
+        .theme-parchment .beit-midrash-border { border-image: linear-gradient(to bottom right, #78350f, #a16207, #78350f) 1; }
+
+        .theme-night { background-color: #020617; background-image: radial-gradient(circle at top, #0f172a 0%, #020617 100%); color: #e2e8f0; }
+        .theme-night .panel-bg { background-color: rgba(15, 23, 42, 0.8); border: 1px solid #1e293b; }
+        .theme-night .btn-action { background: linear-gradient(to bottom, #3b82f6, #2563eb); color: #fff; border: 1px solid #60a5fa; }
+        .theme-night .btn-action:hover { background: linear-gradient(to bottom, #60a5fa, #3b82f6); }
+        .theme-night .glowing-gold { text-shadow: 0 0 12px rgba(59, 130, 246, 0.6); color: #93c5fd; }
+        .theme-night .beit-midrash-border { border-image: linear-gradient(to bottom right, #1e40af, #3b82f6, #1e40af) 1; }
+
+        .theme-royal { background-color: #172554; background-image: linear-gradient(135deg, #1e3a8a 0%, #172554 100%); color: #f8fafc; }
+        .theme-royal .panel-bg { background-color: rgba(30, 58, 138, 0.7); border: 1px solid #3b82f6; box-shadow: inset 0 0 20px rgba(59, 130, 246, 0.2); }
+        .theme-royal .btn-action { background: linear-gradient(to bottom, #fbbf24, #f59e0b); color: #172554; border: 1px solid #fde68a; font-weight: bold; }
+        .theme-royal .btn-action:hover { background: linear-gradient(to bottom, #fcd34d, #fbbf24); }
+        .theme-royal .beit-midrash-border { border-image: linear-gradient(to bottom right, #fbbf24, #f59e0b, #fbbf24) 1; }
+
+        .timeline-item { cursor: pointer; transition: all 0.2s; }
+        .timeline-item.dragging { opacity: 0.5; }
+        .timeline-item.over { border: 2px dashed #f59e0b; }
+        .classification-btn { transition: all 0.2s; position: relative; overflow: hidden; }
+        .screen-hidden { display: none !important; }
+        
+        #teacher-panel {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 100;
+            display: none; justify-content: center; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        #teacher-panel.active { display: flex; }
+
+        #custom-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 200; display: none;
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        .wordsearch-grid button { transition: all 0.1s ease; }
+        .wordsearch-grid button.selected { background-color: #f59e0b !important; color: #000 !important; font-weight: 800; }
+        .wordsearch-grid button.found { background-color: #10b981 !important; color: #fff !important; cursor: not-allowed; }
+        .crossword-cell { aspect-ratio: 1; text-align: center; font-weight: bold; text-transform: uppercase; }
+    </style>
+</head>
+<body class="theme-beitmidrash" id="app-body">
+
+    <div id="custom-alert" class="w-11/12 max-w-md bg-amber-950 border border-amber-500 rounded-xl p-4 shadow-2xl text-center text-amber-100 font-bold">
+        <p id="custom-alert-text" class="text-lg"></p>
+        <button onclick="closeCustomAlert()" class="mt-3 px-4 py-1.5 bg-amber-700 hover:bg-amber-600 rounded text-sm text-white">הבנתי</button>
+    </div>
+
+    <header class="p-4 glass-panel border-b border-opacity-20 border-white flex justify-between items-center relative z-10 shadow-lg">
+        <div class="flex items-center gap-4 w-1/3">
+            <button onmousedown="startTeacherPress()" onmouseup="cancelTeacherPress()" onmouseleave="cancelTeacherPress()" ontouchstart="startTeacherPress()" ontouchend="cancelTeacherPress()" class="w-12 h-12 rounded-full flex items-center justify-center panel-bg hover:opacity-80 transition text-amber-500 border border-amber-600 border-opacity-40" title="אזור מורה - יש להחזיק לחוץ כ-1.5 שניות">
+                <i class="fas fa-chalkboard-teacher text-lg"></i>
+            </button>
+            <div id="theme-selector" class="hidden md:flex gap-2 bg-black bg-opacity-20 p-1.5 rounded-full">
+                <button onclick="setTheme('theme-beitmidrash')" class="w-6 h-6 rounded-full bg-[#2e1505] border border-amber-600" title="בית המדרש"></button>
+                <button onclick="setTheme('theme-parchment')" class="w-6 h-6 rounded-full bg-[#fdf6e3] border border-stone-400" title="קלף עתיק"></button>
+                <button onclick="setTheme('theme-night')" class="w-6 h-6 rounded-full bg-[#020617] border border-blue-500" title="לילה עמוק"></button>
+                <button onclick="setTheme('theme-royal')" class="w-6 h-6 rounded-full bg-[#1e3a8a] border border-amber-400" title="כחול מלכותי"></button>
+            </div>
+            <button onclick="returnToDashboard()" id="btn-back-dashboard" class="hidden btn-action px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                <i class="fas fa-th"></i> חזרה לשערים
+            </button>
+        </div>
+
+        <div class="text-center w-1/3">
+            <h1 class="text-2xl md:text-3xl font-bold glowing-gold rubik-font mb-1" id="main-title">טוען נתונים...</h1>
+            <p class="text-xs md:text-sm opacity-80" id="sub-title">היכל השקלא וטריא</p>
+        </div>
+
+        <div class="w-1/3 flex justify-end gap-2 md:gap-4" id="scoreboard"></div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-6 flex-grow flex flex-col relative z-0 h-[calc(100vh-100px)]">
+        
+        <section id="screen-home" class="flex-grow flex flex-col items-center justify-center fade-in">
+            <div class="panel-bg p-8 md:p-12 rounded-2xl beit-midrash-border max-w-2xl w-full text-center shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 opacity-10 p-4"><i class="fas fa-book-open text-9xl"></i></div>
+                <h2 class="text-3xl md:text-5xl rubik-font mb-6 glowing-gold">היכל השקלא וטריא</h2>
+                <p class="text-lg md:text-xl mb-8 leading-relaxed">ברוכים הבאים להיכל המרכזי של בית המדרש! המשחק יסייע לכם להבין את השתלשלות הסוגיא, לסווג בבהירות שאלות ותשובות, להרחיב את המונחים ולפתור אתגרי מחשבה.</p>
+                
+                <div class="mb-4">
+                    <p class="mb-4 text-amber-200 font-bold">בחרו את הרכב הקבוצות בבית המדרש לשיעור זה:</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-4">
+                        <button onclick="initGame(2)" class="btn-action px-8 py-3 rounded-lg font-bold text-lg flex items-center justify-center gap-2">
+                            <i class="fas fa-users"></i> 2 קבוצות (שמעיה ואבטליון)
+                        </button>
+                        <button onclick="initGame(3)" class="btn-action px-8 py-3 rounded-lg font-bold text-lg flex items-center justify-center gap-2">
+                            <i class="fas fa-users-viewfinder"></i> 3 קבוצות (נהרדעא, פומפדיתא, סורא)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-dashboard" class="flex-grow flex flex-col screen-hidden fade-in justify-center">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl md:text-4xl rubik-font glowing-gold inline-block panel-bg px-8 py-3 rounded-full beit-midrash-border">שערי הלימוד והמשחק</h2>
+                <p class="mt-2 text-sm md:text-base opacity-95">בחרו את השער המבוקש לתרגול חווייתי של תוכן הסוגיא:</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 max-w-6xl mx-auto w-full">
+                <button onclick="startPhase(1)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-clock text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער א': סדר המאורעות</h3>
+                    <p class="text-xs opacity-75">סידור מהלך הסיפור והשתלשלות המקרים.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+                <button onclick="startPhase(2)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-code-branch text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער ב': מהלך הסוגיא</h3>
+                    <p class="text-xs opacity-75">סיווג למדני מדויק וניתוח טענות הגמרא ברמות קושי בחירה.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+                <button onclick="startPhase(3)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-tasks text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער ג': חידון והלכה</h3>
+                    <p class="text-xs opacity-75">שאלות טריוויה, הבנה ופסיקת הלכה.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+                <button onclick="startPhase(4)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-search text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער ד': תפזורת הסוגיא</h3>
+                    <p class="text-xs opacity-75">איתור מונחי מפתח ושמות חכמים בלוח אותיות.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+                <button onclick="startPhase(5)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-table text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער ה': תשבץ למדני</h3>
+                    <p class="text-xs opacity-75">פיצוח הגדרות ומושגי יסוד בלוח חכם.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+                <button onclick="startPhase(6)" class="panel-bg p-6 rounded-xl border border-amber-600 border-opacity-30 hover:border-amber-400 text-center flex flex-col items-center justify-between gap-4 transition duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-language text-4xl text-amber-500 mb-2"></i>
+                    <h3 class="text-lg font-bold rubik-font">שער ו': אתגר ארמית</h3>
+                    <p class="text-xs opacity-75">זיהוי פירוש נכון למילים ולביטויים בארמית מתוך הסוגיא.</p>
+                    <span class="btn-action px-4 py-1.5 rounded text-xs font-bold w-full">כניסה</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="screen-phase1" class="flex-grow flex flex-col screen-hidden fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-2 rounded-full beit-midrash-border">שער א': סדר המאורעות</h2>
+                <p class="mt-2 text-sm md:text-base">סדרו את מהלך המאורעות לפי סדר התרחשותם. השתמשו בחיצים או גררו את השורות.</p>
+            </div>
+            
+            <div class="flex-grow flex justify-center items-start overflow-y-auto">
+                <div class="w-full max-w-3xl panel-bg p-6 rounded-xl shadow-lg border border-opacity-30 border-amber-600 relative">
+                    <div id="timeline-container" class="flex flex-col gap-3 min-h-[300px]"></div>
+                    <div class="mt-8 flex flex-col sm:flex-row justify-between items-center border-t border-white border-opacity-20 pt-4 gap-4">
+                         <div id="phase1-feedback" class="text-xl font-bold font-rubik opacity-0 transition-opacity"></div>
+                         <button onclick="checkTimeline()" class="btn-action px-8 py-3 rounded-xl font-bold text-xl flex items-center gap-2 w-full sm:w-auto justify-center">
+                             <i class="fas fa-clipboard-check"></i> בדוק את הסדר
+                         </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- תפריט כניסה לשלב ב' המאפשר בחירת קושי -->
+        <section id="screen-phase2-menu" class="flex-grow flex flex-col screen-hidden fade-in justify-center items-center">
+            <div class="panel-bg p-8 md:p-12 rounded-2xl beit-midrash-border max-w-2xl w-full text-center shadow-2xl relative">
+                <h2 class="text-3xl md:text-4xl rubik-font mb-6 glowing-gold">שער ב': בחירת מסלול השקלא וטריא</h2>
+                <p class="text-base md:text-lg mb-8 opacity-90">בחרו את רמת ההעמקה הרצויה לניתוח מהלך הגמרא. ניתן לתרגל רמה ספציפית או את המסלול המדורג המלא.</p>
+                
+                <div class="flex flex-col gap-4 max-w-md mx-auto">
+                    <button onclick="startPhase2Specific(1)" class="panel-bg hover:bg-amber-900 hover:bg-opacity-40 border border-amber-600 p-4 rounded-xl text-lg md:text-xl font-bold transition flex items-center justify-between group">
+                        <span>רמה 1: זיהוי בסיסי (מהות המשפט)</span>
+                        <i class="fas fa-chevron-left text-amber-500 opacity-0 group-hover:opacity-100 transition"></i>
+                    </button>
+                    <button onclick="startPhase2Specific(2)" class="panel-bg hover:bg-amber-900 hover:bg-opacity-40 border border-amber-600 p-4 rounded-xl text-lg md:text-xl font-bold transition flex items-center justify-between group">
+                        <span>רמה 2: זיהוי רכיבים וראיות בסוגיא</span>
+                        <i class="fas fa-chevron-left text-amber-500 opacity-0 group-hover:opacity-100 transition"></i>
+                    </button>
+                    <button onclick="startPhase2Specific(3)" class="panel-bg hover:bg-amber-900 hover:bg-opacity-40 border border-amber-600 p-4 rounded-xl text-lg md:text-xl font-bold transition flex items-center justify-between group">
+                        <span>רמה 3: ניתוח למדני עמוק</span>
+                        <i class="fas fa-chevron-left text-amber-500 opacity-0 group-hover:opacity-100 transition"></i>
+                    </button>
+                    <button onclick="startPhase2Specific('all')" class="btn-action p-4 rounded-xl text-xl font-bold mt-2 shadow-lg flex justify-center gap-2">
+                        <i class="fas fa-layer-group"></i> מסלול משולב מן הקל אל הכבד
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- זירת השקלא וטריא -->
+        <section id="screen-phase2" class="flex-grow flex flex-col screen-hidden fade-in h-full">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
+                <div class="text-right">
+                    <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-1.5 rounded-full beit-midrash-border">שער ב': הבנת מהלך הסוגיא</h2>
+                    <p id="phase2-level-indicator" class="mt-2 text-sm md:text-base font-bold text-amber-200">רמה 1: זיהוי בסיסי</p>
+                </div>
+                <div id="turn-indicator" class="panel-bg px-5 py-2 rounded-lg text-lg md:text-xl font-bold pulse-active border border-amber-500">
+                    תור הקבוצה: <span id="current-team-name" class="text-amber-400">שמעיה</span>
+                </div>
+            </div>
+
+            <div class="flex-grow flex flex-col lg:flex-row gap-4 h-[calc(100%-80px)] overflow-hidden">
+                <div class="w-full lg:w-2/3 flex flex-col gap-4 overflow-y-auto">
+                    <div class="panel-bg p-6 md:p-8 rounded-xl shadow-2xl flex-grow flex flex-col justify-center items-center text-center relative border border-amber-500 border-opacity-40 min-h-[300px]">
+                        <div class="absolute top-4 right-4 bg-black bg-opacity-40 px-3 py-1 rounded-md text-xs border border-white border-opacity-20">
+                            שלב <span id="current-statement-index">1</span> מתוך <span id="total-statements">X</span>
+                        </div>
+                        <div class="w-full max-w-2xl">
+                            <h3 id="gemara-statement" class="text-2xl md:text-4xl font-bold rubik-font leading-relaxed mb-8" style="line-height: 1.5;">טוען משפט...</h3>
+                        </div>
+                        <div id="classification-buttons" class="w-full"></div>
+                    </div>
+                    <div id="phase2-controls" class="panel-bg p-3 rounded-xl flex justify-between items-center opacity-0 pointer-events-none transition-opacity">
+                         <p id="phase2-success-msg" class="text-lg font-bold text-green-400 mr-4">אשריכם! סיימתם בהצלחה את הרמה הזו.</p>
+                         <button id="btn-next-level" onclick="advanceLevelOrPhase()" class="btn-action px-6 py-2 rounded-lg font-bold">המשך <i class="fas fa-chevron-left mr-2"></i></button>
+                    </div>
+                </div>
+
+                <div class="w-full lg:w-1/3 panel-bg rounded-xl flex flex-col shadow-lg border border-amber-600 border-opacity-30 overflow-hidden max-h-[300px] lg:max-h-none">
+                    <div class="bg-black bg-opacity-30 p-3 border-b border-white border-opacity-10 text-center">
+                        <h3 class="text-lg rubik-font font-bold text-amber-200"><i class="fas fa-book-reader mr-2"></i> מילון מונחי שקלא וטריא</h3>
+                    </div>
+                    <div id="dynamic-guide-content" class="p-4 overflow-y-auto flex-grow flex flex-col gap-3 text-sm"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-phase3" class="flex-grow flex flex-col screen-hidden fade-in h-full">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-2 rounded-full beit-midrash-border">שער ג': חידון סיכום סוגיא והלכה למעשה</h2>
+            </div>
+            
+            <div class="flex-grow flex justify-center items-center overflow-y-auto">
+                <div class="w-full max-w-4xl panel-bg p-6 md:p-8 rounded-2xl shadow-2xl relative border border-amber-500 border-opacity-40 min-h-[400px] flex flex-col justify-center">
+                    <div class="absolute top-4 left-4 panel-bg px-4 py-1 rounded-lg font-bold border border-white border-opacity-20 text-xs sm:text-sm">
+                        תור: <span id="trivia-team-name" class="text-amber-400">קבוצה</span>
+                    </div>
+                    <div class="absolute top-4 right-4 text-xs sm:text-sm opacity-70">
+                        שאלה <span id="trivia-q-index">1</span> מתוך <span id="trivia-q-total">X</span>
+                    </div>
+
+                    <div id="trivia-content" class="flex-grow flex flex-col justify-center w-full mt-8">
+                        <h3 id="trivia-question" class="text-xl md:text-3xl font-bold rubik-font mb-10 text-center leading-relaxed">טוען שאלה...</h3>
+                        <div id="trivia-answers" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full px-4"></div>
+                    </div>
+                    
+                    <div id="trivia-summary" class="hidden flex-grow flex-col items-center justify-center text-center py-6">
+                        <i class="fas fa-crown text-7xl text-yellow-400 mb-6 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)]"></i>
+                        <h2 class="text-4xl md:text-5xl rubik-font mb-4 glowing-gold">סיום השער בהצלחה!</h2>
+                        <h3 class="text-2xl md:text-3xl mb-8">המנצחים הגדולים: <span id="winner-name" class="font-bold text-yellow-300">...</span></h3>
+                        <div id="final-scores" class="flex flex-wrap justify-center gap-6 mb-8 text-xl"></div>
+                        <button onclick="returnToDashboard()" class="btn-action px-8 py-3 rounded-xl font-bold text-xl shadow-lg">חזור למפת השערים</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-phase6" class="flex-grow flex flex-col screen-hidden fade-in h-full">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-2 rounded-full beit-midrash-border">שער ו': אתגר ארמית</h2>
+                <p class="mt-2 text-sm md:text-base">בחרו את הפירוש הנכון למילה או לביטוי בארמית.</p>
+            </div>
+
+            <div class="flex-grow flex justify-center items-center overflow-y-auto">
+                <div class="w-full max-w-4xl panel-bg p-6 md:p-8 rounded-2xl shadow-2xl relative border border-amber-500 border-opacity-40 min-h-[400px] flex flex-col justify-center">
+                    <div class="absolute top-4 left-4 panel-bg px-4 py-1 rounded-lg font-bold border border-white border-opacity-20 text-xs sm:text-sm">
+                        תור: <span id="aramaic-team-name" class="text-amber-400">קבוצה</span>
+                    </div>
+                    <div class="absolute top-4 right-4 text-xs sm:text-sm opacity-70">
+                        מילה <span id="aramaic-q-index">1</span> מתוך <span id="aramaic-q-total">X</span>
+                    </div>
+
+                    <div id="aramaic-content" class="flex-grow flex flex-col justify-center w-full mt-8">
+                        <h3 id="aramaic-question" class="text-2xl md:text-4xl font-bold rubik-font mb-10 text-center leading-relaxed">טוען מילה...</h3>
+                        <div id="aramaic-answers" class="grid grid-cols-1 gap-4 w-full px-4 max-w-2xl mx-auto"></div>
+                    </div>
+
+                    <div id="aramaic-summary" class="hidden flex-grow flex-col items-center justify-center text-center py-6">
+                        <i class="fas fa-crown text-7xl text-yellow-400 mb-6 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)]"></i>
+                        <h2 class="text-4xl md:text-5xl rubik-font mb-4 glowing-gold">סיום השער בהצלחה!</h2>
+                        <div id="aramaic-final-scores" class="flex flex-wrap justify-center gap-6 mb-8 text-xl"></div>
+                        <button onclick="returnToDashboard()" class="btn-action px-8 py-3 rounded-xl font-bold text-xl shadow-lg">חזור למפת השערים</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-wordsearch" class="flex-grow flex flex-col screen-hidden fade-in h-full">
+            <div class="text-center mb-4">
+                <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-2 rounded-full beit-midrash-border">שער ד': תפזורת הסוגיא האינטראקטיבית</h2>
+                <p class="mt-2 text-sm md:text-base">מצאו את כל מילות המפתח. לחיצה על אות תחילת המילה ולאחר מכן על אות סופה תסמן אותה!</p>
+            </div>
+
+            <div class="flex-grow flex flex-col md:flex-row gap-6 items-center justify-center overflow-y-auto max-w-5xl mx-auto w-full">
+                <div class="w-full md:w-1/3 panel-bg p-4 rounded-xl border border-amber-500 border-opacity-30">
+                    <h3 class="text-lg font-bold border-b border-white border-opacity-10 pb-2 text-amber-200 text-center"><i class="fas fa-list-ul mr-1"></i> מילים למציאה</h3>
+                    <div id="wordsearch-list" class="flex flex-wrap md:flex-col gap-2 mt-4 justify-center"></div>
+                </div>
+                <div class="w-full md:w-2/3 flex flex-col items-center">
+                    <div id="wordsearch-grid-container" class="grid grid-cols-10 gap-1 p-3 panel-bg rounded-2xl border border-amber-600 shadow-xl max-w-md w-full wordsearch-grid"></div>
+                    <div class="mt-4 flex gap-4 w-full justify-center">
+                        <button onclick="resetWordSearch()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-amber-500 rounded-lg text-sm border border-amber-600 border-opacity-40">אפס תפזורת</button>
+                        <button id="btn-next-to-crossword" onclick="returnToDashboard()" class="btn-action px-6 py-2 rounded-lg font-bold text-sm hidden">סיום וחזרה <i class="fas fa-arrow-left"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-crossword" class="flex-grow flex flex-col screen-hidden fade-in h-full">
+            <div class="text-center mb-4">
+                <h2 class="text-2xl md:text-3xl rubik-font glowing-gold inline-block panel-bg px-6 py-2 rounded-full beit-midrash-border">שער ה': תשבץ בית המדרש המקוון</h2>
+                <p class="mt-1 text-sm md:text-base">הקלידו את האותיות המתאימות לתיבות המילים על פי הרמזים וההגדרות שלמטה.</p>
+            </div>
+
+            <div class="flex-grow flex flex-col lg:flex-row gap-6 justify-center items-center overflow-y-auto max-w-5xl mx-auto w-full">
+                <div class="w-full lg:w-1/2 panel-bg p-4 rounded-xl border border-amber-500 border-opacity-30 h-full max-h-[350px] lg:max-h-none overflow-y-auto">
+                    <h3 class="text-lg font-bold border-b border-white border-opacity-10 pb-2 text-amber-200 text-center mb-3"><i class="fas fa-puzzle-piece mr-1"></i> הגדרות והסברים</h3>
+                    <div id="crossword-clues" class="flex flex-col gap-3"></div>
+                </div>
+                <div class="w-full lg:w-1/2 flex flex-col items-center justify-center">
+                    <div id="crossword-interactive-container" class="w-full max-w-md flex flex-col gap-4"></div>
+                    <div class="mt-6 text-center w-full">
+                        <button onclick="checkCrosswordAnswers()" class="btn-action px-8 py-3 rounded-xl font-bold text-lg"><i class="fas fa-clipboard-check"></i> בדוק את התשבץ</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-final-summary" class="flex-grow flex flex-col screen-hidden items-center justify-center text-center fade-in">
+            <div class="panel-bg p-8 md:p-12 rounded-2xl beit-midrash-border max-w-2xl w-full text-center shadow-2xl relative overflow-hidden">
+                <i class="fas fa-crown text-8xl text-yellow-400 mb-6 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)]"></i>
+                <h2 class="text-4xl md:text-5xl rubik-font mb-4 glowing-gold">עליתם במעלות התורה!</h2>
+                <h3 class="text-2xl md:text-3xl mb-8">המנצחים הגדולים: <span id="final-winner-name" class="font-bold text-yellow-300">...</span></h3>
+                <div id="final-scoreboard-summary" class="flex flex-wrap justify-center gap-6 mb-8 text-xl"></div>
+                <button onclick="resetWholeGameAndReload()" class="btn-action px-8 py-3 rounded-xl font-bold text-xl shadow-lg">התחל לימוד חדש</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="teacher-panel">
+        <div class="bg-[#111827] text-gray-100 w-11/12 max-w-6xl h-[90vh] rounded-2xl border border-amber-500 shadow-2xl flex flex-col overflow-hidden" dir="rtl">
+            
+            <div class="p-4 bg-[#1f2937] border-b border-gray-700 flex justify-between items-center shadow">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-sliders-h text-amber-500 text-2xl"></i>
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold rubik-font text-white">ממשק מורה - הגדרות ועריכת תכנים</h2>
+                        <p class="text-xs text-gray-400">שנו את הגדרות ומהלך המשחק בקלות. התפריטים עודכנו לתמוך במבנה המורחב!</p>
+                    </div>
+                </div>
+                <button onclick="toggleTeacherPanel()" class="text-gray-400 hover:text-white transition"><i class="fas fa-times text-2xl"></i></button>
+            </div>
+            
+            <div class="flex flex-col lg:flex-row flex-grow overflow-hidden">
+                <div class="w-full lg:w-1/4 bg-[#1f2937] p-4 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto border-l border-gray-700">
+                    <button onclick="showAdminTab('tab-library')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded font-bold transition flex items-center gap-2 shrink-0 bg-blue-900 bg-opacity-20 text-blue-300"><i class="fas fa-book"></i> ספריית הסוגיות שלי</button>
+                    <button onclick="showAdminTab('tab-general')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded font-bold transition flex items-center gap-2 shrink-0"><i class="fas fa-cog"></i> הגדרות כלליות</button>
+                    <button onclick="showAdminTab('tab-phase1')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-clock"></i> שער א': ציר הזמן</button>
+                    <button onclick="showAdminTab('tab-phase2')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-code-branch"></i> שער ב': מהלך הסוגיא</button>
+                    <button onclick="showAdminTab('tab-phase3')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-tasks"></i> שער ג': שאלות החידון</button>
+                    <button onclick="showAdminTab('tab-wordsearch')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-search"></i> שער ד': תפזורת</button>
+                    <button onclick="showAdminTab('tab-crossword')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-puzzle-piece"></i> שער ה': תשבץ</button>
+                    <button onclick="showAdminTab('tab-aramaic')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-language"></i> שער ו': אתגר ארמית</button>
+                    <button onclick="showAdminTab('tab-import-export')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0 bg-amber-900 bg-opacity-20 text-amber-400"><i class="fas fa-file-import"></i> ייבוא וייצוא מהיר</button>
+                    <div class="mt-auto hidden lg:flex flex-col gap-2 border-t border-gray-700 pt-4">
+                        <button onclick="generatePrompt()" class="w-full bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs transition flex items-center justify-center gap-1"><i class="fas fa-robot"></i> העתקת פרומפט ל-AI (כל AI)</button>
+                    </div>
+                </div>
+                
+                <div class="w-full lg:w-3/4 bg-[#0b0f19] p-6 overflow-y-auto flex-grow relative">
+                    
+                    <div id="tab-library" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-blue-400"><i class="fas fa-book ml-2"></i> ספריית הסוגיות שלי</h3>
+                            <button onclick="createNewBlankSugya()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> סוגיא חדשה</button>
+                        </div>
+                        <div id="storage-health-banner" class="mb-4 p-3 rounded-lg text-sm font-bold hidden"></div>
+                        <p class="text-xs text-gray-400 mb-4">כל סוגיא שיצרתם נשמרת כאן לצמיתות ולא נמחקת. אפשר לעבור בין סוגיות, לשכפל אחת קיימת כבסיס לחדשה, או למחוק כזו שלא צריך יותר. ליצירת סוגיא חדשה מ-AI - עברו לטאב "ייבוא וייצוא מהיר".</p>
+                        <div id="library-list" class="flex flex-col gap-2"></div>
+                    </div>
+
+                    <div id="tab-general" class="admin-tab-content block">
+                        <h3 class="text-xl font-bold mb-4 text-amber-400 border-b border-gray-800 pb-2"><i class="fas fa-cog ml-2"></i> כותרות ונושא המשחק</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm text-gray-400 mb-1">כותרת הסוגיא (ראשית)</label><input type="text" id="edit-main-title" class="w-full bg-gray-800 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-amber-500"></div>
+                            <div><label class="block text-sm text-gray-400 mb-1">תת-כותרת (הסבר קצר)</label><input type="text" id="edit-sub-title" class="w-full bg-gray-800 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-amber-500"></div>
+                        </div>
+                    </div>
+
+                    <div id="tab-phase1" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-clock ml-2"></i> סדר המאורעות הכרונולוגי</h3>
+                            <button onclick="addTimelineRow()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף מאורע</button>
+                        </div>
+                        <div id="admin-timeline-rows" class="flex flex-col gap-3"></div>
+                    </div>
+
+                    <div id="tab-phase2" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-code-branch ml-2"></i> משפטי השקלא וטריא (מותאם למבנה המורחב!)</h3>
+                            <button onclick="addStatementRow()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף משפט חדש</button>
+                        </div>
+                        <div id="admin-statement-cards" class="flex flex-col gap-4"></div>
+                    </div>
+
+                    <div id="tab-phase3" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-tasks ml-2"></i> שאלות החידון</h3>
+                            <button onclick="addTriviaRow()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף שאלה</button>
+                        </div>
+                        <div id="admin-trivia-cards" class="flex flex-col gap-4"></div>
+                    </div>
+
+                    <div id="tab-wordsearch" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-search ml-2"></i> מילים לתפזורת</h3>
+                            <button onclick="addWordSearchWord()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף מילה</button>
+                        </div>
+                        <div id="admin-wordsearch-rows" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <div id="tab-crossword" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-puzzle-piece ml-2"></i> הגדרות לתשבץ</h3>
+                            <button onclick="addCrosswordItem()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף הגדרה</button>
+                        </div>
+                        <div id="admin-crossword-cards" class="flex flex-col gap-4"></div>
+                    </div>
+
+                    <div id="tab-aramaic" class="admin-tab-content hidden">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
+                            <h3 class="text-xl font-bold text-amber-400"><i class="fas fa-language ml-2"></i> חידון מילים בארמית</h3>
+                            <button onclick="addAramaicRow()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> הוסף מילה</button>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-4">חידון קצר על מילות מפתח בארמית מתוך הסוגיא הספציפית - התלמידים בוחרים את הפירוש הנכון מתוך כמה אפשרויות.</p>
+                        <div id="admin-aramaic-cards" class="flex flex-col gap-4"></div>
+                    </div>
+
+                    <div id="tab-import-export" class="admin-tab-content hidden">
+                        <h3 class="text-xl font-bold mb-2 text-amber-400 border-b border-gray-800 pb-2"><i class="fas fa-file-import ml-2"></i> ייבוא וייצוא</h3>
+                        <div class="flex flex-col gap-4">
+                            <textarea id="full-json-area" class="w-full h-72 bg-gray-900 border border-gray-700 rounded p-3 text-left font-mono text-sm text-green-400" dir="ltr"></textarea>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="generatePrompt()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded font-bold"><i class="fas fa-robot"></i> צור פרומפט ל-AI</button>
+                                <button onclick="copyFullJSON()" class="bg-blue-700 text-white px-4 py-2 rounded font-bold"><i class="fas fa-copy"></i> העתק JSON של הסוגיא הזו</button>
+                                <button onclick="updateCurrentSugyaFromJSON()" class="bg-cyan-700 hover:bg-cyan-600 text-white px-4 py-2 rounded font-bold"><i class="fas fa-rotate"></i> עדכן את הסוגיא הפעילה מהתוכן שבתיבה</button>
+                                <button onclick="pasteAndApplyJSON()" class="bg-amber-700 text-white px-4 py-2 rounded font-bold"><i class="fas fa-paste"></i> הדבק תשובת AI כסוגיא חדשה</button>
+                                <button onclick="exportDataToFile()" class="bg-gray-700 text-white px-4 py-2 rounded font-bold"><i class="fas fa-download"></i> שמור לקובץ (לשיתוף)</button>
+                                <label class="bg-teal-700 hover:bg-teal-600 text-white px-4 py-2 rounded font-bold cursor-pointer">
+                                    <i class="fas fa-file-import"></i> ייבוא מקובץ ממורה אחר
+                                    <input type="file" accept=".json,application/json" class="hidden" onchange="importSugyaFromFile(this)">
+                                </label>
+                                <button onclick="resetToDefaultData()" class="bg-red-900 bg-opacity-40 hover:bg-red-800 text-white px-4 py-2 rounded font-bold"><i class="fas fa-undo"></i> אפס סוגיא זו לברירת מחדל</button>
+                            </div>
+                            <p class="text-xs text-gray-400">
+                                <strong class="text-cyan-400">"עדכן את הסוגיא הפעילה"</strong> - משתמשים בזה כשתיקנתם/שיפרתם את התוכן (בעצמכם או שביקשתם מה-AI לתקן) ורוצים שהתיקון ייכנס לתוך <strong>אותה סוגיא</strong> שכבר עובדים עליה, בלי ליצור עוד ועוד עותקים בספרייה.<br>
+                                <strong class="text-amber-400">"הדבק תשובת AI כסוגיא חדשה"</strong> - משתמשים בזה כשמדובר בסוגיא <strong>חדשה לגמרי</strong> שעדיין לא קיימת בספרייה. הסוגיא הנוכחית לא נמחקת ולא נדרסת.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 bg-[#1f2937] border-t border-gray-700 flex justify-between items-center gap-3">
+                <div class="text-xs text-gray-400">יש ללחוץ על 'שמור שינויים והחל' לסיום.</div>
+                <div class="flex gap-2">
+                    <button onclick="toggleTeacherPanel()" class="px-5 py-2 rounded border border-gray-600 hover:bg-gray-700 text-sm">סגור</button>
+                    <button onclick="saveAdminChangesFromForm()" class="px-6 py-2 rounded bg-amber-600 hover:bg-amber-500 font-bold text-sm text-white">שמור שינויים והחל</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // מבנה נתונים מורחב הכולל את ההגדרות החדשות (מקור, ראיות, מחלוקת, סיום)
+        const defaultGameData = {
+            general: {
+                mainTitle: "פסחים סו. - בני בתירא",
+                subTitle: "היכל השקלא וטריא - המודל המורחב"
+            },
+            timeline: [
+                "פסח חל להיות בשבת ואין בני בתירא יודעים אם דוחה שבת או לא",
+                "אמרו להם שיש אדם אחד שעלה מבבל והלל הבבלי שמו",
+                "שלחו להביא את הלל ושאלו אותו האם פסח דוחה שבת",
+                "הלל הביא להם ראיות: היקש, קל וחומר, וגזירה שווה",
+                "הלל אמר: יבוא עלי, כך מקובלני משמעיה ואבטליון",
+                "מיד הושיבו את הלל בראש ומינו אותו לנשיא עליהם"
+            ],
+            statements: [
+                {
+                    text: 'תנו רבנן: הלכה זו נתעלמה מבני בתירא... כך מקובלני מפי שמעיה ואבטליון.',
+                    type: 'source', subType: 'source_beraita', deepType: 'source_opens',
+                    explanation: 'פתיחת הסוגיא - כל סיפור המסגרת על הלל ובני בתירא מובא כברייתא אחת שלמה; הדיאלוגים הפנימיים בתוכה (כגון "אמרו לו... אמר להם...") אינם מפורקים, אלא נשארים חלק מהמקור.'
+                },
+                {
+                    text: 'ותמיד גופיה מנלן דדחי את השבת?',
+                    type: 'question', subType: 'q_clarification', deepType: 'q_weak',
+                    explanation: 'שאלת בירור תמימה: מנין בכלל יודעים שקרבן התמיד עצמו דוחה שבת? זהו בירור רקע לפני שממשיכים בקל וחומר.'
+                },
+                {
+                    text: 'אילימא משום דכתיב ביה מועדו - פסח נמי הא כתיב ביה מועדו... אלא על כרחך מועדו שנאמר בפסח לא משמע ליה... ואינו למד מכאן.',
+                    type: 'answer', subType: 'a_source', deepType: 'a_rejected_attempt',
+                    explanation: 'ניסיון תשובה שנדחה מיד באותו רצף ("אילימא...אלא"): מוצעת אפשרות שהמילה "מועדו" היא הטעם, ומיד נסתרת כי אותה מילה נאמרה גם לגבי פסח.'
+                },
+                {
+                    text: 'אלא הטעם הוא דאמר קרא: עלת שבת בשבתו על עלת התמיד ונסכה, מכלל שעולה של תמיד קריבה בשבת.',
+                    type: 'answer', subType: 'a_source', deepType: 'a_keep',
+                    explanation: 'התשובה האמיתית, הבאה עם ציטוט פסוק כראיה מוטמעת: מהפסוק על קרבן התמיד לומדים שהוא קרב בשבת, ומכאן ידוע הדין.'
+                },
+                {
+                    text: 'איכא למיפרך: מה לתמיד שהוא חמור מצד אחר... לא כפסח שרובו נאכל להדיוטות.',
+                    type: 'question', subType: 'q_logic', deepType: 'q_strong',
+                    explanation: 'קושיא מסברא טהורה, בלי הישענות על מקור חיצוני: מנסים לפרוך את הקל וחומר מתמיד לפסח, כי יש הבדל מהותי ביניהם - התמיד קרב כולו לגבוה ואילו הפסח נאכל בעיקר להדיוטות.'
+                },
+                {
+                    text: 'ומסבירים, כך היה; קל וחומר אמר להו ברישא ופרכוה... והדר אמר להו גזירה שוה, וגזירה שוה היא מסורת עד למשה מסיני ומחייבת.',
+                    type: 'answer', subType: 'a_source', deepType: 'a_new_law',
+                    explanation: 'תשובה עוקרת סברא: מתברר שהלל בעצמו הביא תחילה את הקל וחומר וזה נסתר, ורק אז הביא גזירה שווה שהיא מסורת מחייבת - עוקר את הצורך בקל וחומר מעיקרו.'
+                },
+                {
+                    text: 'וכי מאחר דגמר מרבותיו גזירה שוה לענין זה, קל וחומר למה לי?',
+                    type: 'question', subType: 'q_logic', deepType: 'q_strong',
+                    explanation: 'קושיא מסברא: אם ממילא יש להלל מסורת (גזירה שווה) מרבותיו לגבי דין זה, למה בכלל היה צריך להביא קל וחומר?'
+                },
+                {
+                    text: 'אלא לדידהו קאמר להו להראות שלא טרחו דיים בבירור הלכה זו. בשלמא גזירה שוה לא גמריתו... אלא קל וחומר שאדם דן מעצמו איבעי לכו למידן והייתם יודעים לפתור בעיה זו!',
+                    type: 'answer', subType: 'a_logic', deepType: 'a_new_law',
+                    explanation: 'רצף דברי דובר אחד (הלל), לא מפוצל: הוא מסביר שהביא את הקל וחומר לא כדי לפסוק בעצמו אלא כדי להוכיח לבני בתירא שהיה עליהם לדעת לפתור זאת בעצמם מתוך סברא, גם בלי מסורת.'
+                },
+                {
+                    text: 'אמרו ליה קל וחומר פריכא הוא שהרי אפשר לסתרו מיד כפי שאמרנו.',
+                    type: 'answer', subType: 'a_logic', deepType: 'a_keep',
+                    explanation: 'תגובת בני בתירא, המשמרת את מה שכבר נאמר: מזכירים שהקל וחומר עצמו ניתן לסתירה, כפי שכבר הוסבר קודם.'
+                },
+                {
+                    text: 'והא קא עביד עבודה בקדשים!',
+                    type: 'question', subType: 'q_source', deepType: 'q_strong',
+                    explanation: 'קושיא מהלכה ידועה (איסור לעשות עבודה בקדשים בשבת), גם בלי לצטט אותה במפורש: איך מותר לסמוך יד על הקרבן?'
+                },
+                {
+                    text: 'כהלל. דתניא, אמרו עליו על הלל: מימיו לא מעל אדם בעולתו... וסומך ידו עליה ושוחטה.',
+                    type: 'answer', subType: 'a_source', deepType: 'a_keep',
+                    explanation: 'תשובה עם הוכחה מפורשת מברייתא נוספת: מסופר שהלל מעולם לא נהג במעילה, ומכאן שסמיכת ידיים כפי שנהג היא מותרת.'
+                },
+                {
+                    text: 'פסח בשבת היכי מצי מקדיש ליה, והתנן: אין מקדישין ואין מעריכין... קל וחומר בשבת!',
+                    type: 'question', subType: 'q_source', deepType: 'q_strong',
+                    explanation: 'קושיא ממשנה מפורשת (מוטמעת בתוך המשפט): איך בכלל מקדישים קרבן פסח בשבת, הרי יש איסור להקדיש בשבת?'
+                },
+                {
+                    text: 'הני מילי בחובות שאין קבוע להן זמן. אבל בחובות שקבוע להן זמן - מקדישין. דאמר רבי יוחנן: מקדיש אדם את פסחו בשבת וחגיגתו ביום טוב.',
+                    type: 'answer', subType: 'a_source', deepType: 'a_keep',
+                    explanation: 'תשובה המחלקת ומקיימת: האיסור להקדיש בשבת הוא רק בדברים שאין להם זמן קבוע; פסח, שיש לו זמן קבוע, מותר להקדישו בשבת - כפי שמובא בשם רבי יוחנן.'
+                },
+                {
+                    text: 'והלא מחמר!',
+                    type: 'question', subType: 'q_source', deepType: 'q_strong',
+                    explanation: 'קושיא נוספת מהלכה ידועה: הרי סמיכת היד על הקרבן נחשבת כעין "מנהיג" את הבהמה (מחמר), שאסור בשבת!'
+                },
+                {
+                    text: 'מחמר כלאחר יד.',
+                    type: 'answer', subType: 'a_logic', deepType: 'a_keep',
+                    explanation: 'תשובה קצרה המקיימת את הסברא הקודמת: אכן זה נחשב "מחמר", אך רק "כלאחר יד" - באופן קליל שאינו אסור מהתורה.'
+                },
+                {
+                    text: 'מחמר כלאחר יד נמי, נהי דאיסורא דאורייתא ליכא איסורא מדרבנן מיהא איכא.',
+                    type: 'question', subType: 'q_source', deepType: 'q_strong',
+                    explanation: 'קושיא נוספת: גם אם זה רק "כלאחר יד" ומותר מהתורה, עדיין יש בזה איסור מדרבנן!'
+                },
+                {
+                    text: 'היינו דקא בעי מיניה: דבר שיש לו היתר מן התורה... לעקרו כלאחר יד במקום מצוה מאי? אמר להן: הלכה זו שמעתי ושכחתי, אלא הניחו להן לישראל, אם אין נביאים הן - בני נביאים הן.',
+                    type: 'answer', subType: 'a_logic', deepType: 'a_new_law',
+                    explanation: 'התשובה הסופית לשרשרת הקושיות: השאלה האמיתית הייתה האם מותר לעקור איסור דרבנן קל במקום מצווה - ועל כך הלל משיב בענווה שהוא שכח את התשובה המדויקת, אך מציע לנהוג כמנהג העם ("בני נביאים הם"). מכיל ציטוט חוזר של דברי הלל מהברייתא הפותחת, ללא תיוג נפרד.'
+                },
+                {
+                    text: 'אמר רב יהודה אמר רב: כל המתיהר, אם חכם הוא - חכמתו מסתלקת ממנו, אם נביא הוא - נבואתו מסתלקת ממנו.',
+                    type: 'source', subType: 'source_amora', deepType: 'source_opens',
+                    explanation: 'מעבר לסוגיה משנית אגדתית (מחוברת רק דרך אזכור התנהגות הלל): מימרא אמוראית הפותחת כלל כללי - מי שמתייהר, חכם מאבד את חכמתו ונביא מאבד את נבואתו.'
+                },
+                {
+                    text: 'אם חכם הוא חכמתו מסתלקת ממנו - מהלל, דאמר מר התחיל מקנטרן בדברים, וקאמר להו: הלכה זו שמעתי ושכחתי.',
+                    type: 'source', subType: 'source_amora', deepType: 'source_as_proof',
+                    explanation: 'הוכחה לכלל מהמימרא הקודמת (דפוס אגדתי: כלל+דוגמאות), מתוך התנהגות הלל עצמו שאמר בענווה "הלכה זו שמעתי ושכחתי" - למרות שהיה חכם.'
+                },
+                {
+                    text: 'אם נביא הוא נבואתו מסתלקת ממנו - מדבורה, דכתיב חדלו פרזון בישראל... וכתיב עורי עורי דבורה.',
+                    type: 'source', subType: 'source_mikra', deepType: 'source_as_proof',
+                    explanation: 'הוכחה נוספת לכלל, הפעם מפסוק על דבורה הנביאה: כשהתייהרה, לשון הנבואה שלה מלמדת שהיא איבדה זמנית מנבואתה.'
+                },
+                {
+                    text: 'ריש לקיש אמר: כל אדם שכועס, אם חכם הוא - חכמתו מסתלקת ממנו, אם נביא הוא - נבואתו מסתלקת ממנו.',
+                    type: 'source', subType: 'source_amora', deepType: 'source_opens',
+                    explanation: 'מימרא אמוראית נוספת הפותחת גרסה דומה לכלל: מי שכועס (ולא רק מתייהר) מאבד באופן דומה מחכמתו או מנבואתו.'
+                },
+                {
+                    text: 'אם חכם הוא חכמתו מסתלקת ממנו - ממשה, דכתיב ויקצוף משה... מכלל דמשה איעלם מיניה.',
+                    type: 'source', subType: 'source_mikra', deepType: 'source_as_proof',
+                    explanation: 'הוכחה לכלל מפסוק על משה רבנו: כשכעס, נרמז בכתוב שדבר-מה נעלם ממנו.'
+                },
+                {
+                    text: 'אם נביא הוא נבואתו מסתלקת ממנו - מאלישע, דכתיב לולי פני יהושפט... וכתיב ועתה קחו לי מנגן.',
+                    type: 'source', subType: 'source_mikra', deepType: 'source_as_proof',
+                    explanation: 'הוכחה נוספת לכלל, הפעם מאלישע הנביא: כעסו גרם לזמן שבו לא שרתה עליו נבואה עד שנרגע.'
+                },
+                {
+                    text: 'אמר רבי מני בר פטיש: כל שכועס, אפילו פוסקין עליו גדולה מן השמים - מורידין אותו.',
+                    type: 'source', subType: 'source_amora', deepType: 'source_opens',
+                    explanation: 'מימרא נוספת המרחיבה את הכלל: אפילו מי שכבר זכה למינוי מגדולה מן השמים, אם כועס - מורידים אותו ממנה.'
+                },
+                {
+                    text: 'מנלן?',
+                    type: 'question', subType: 'q_clarification', deepType: 'q_weak',
+                    explanation: 'שאלת בירור קצרה וטיפוסית: מנין לנו הכלל הזה? זו בקשת הוכחה, לא קושיא.'
+                },
+                {
+                    text: 'מאליאב, שנאמר: ויחר אף אליאב בדוד... מכלל דהוה רחים ליה עד האידנא.',
+                    type: 'source', subType: 'source_mikra', deepType: 'source_as_proof',
+                    explanation: 'הוכחה לכלל מפסוק על דוד ואליאב: כעסו של אליאב על דוד גרם, על פי הדרשה, לאובדן זמני של מעלתו. (זהו אותו דפוס בדיוק כמו הדוגמאות הקודמות - הוכחה לכלל, לא מענה דיאלקטי לקושיא.)'
+                }
+            ],
+            // הגדרות למדניות מורחבות - 5 סוגי-על, כשלכל אחד יש רמת עומק משלו (רמה 2 ורמה 3)
+            // מבנה זה קבוע לכל הסוגיות (לא מיובא מ-AI ולא נערך ידנית) כדי לשמור על עקביות המשחק
+            guideDefs: {
+                level1: [
+                    { id: 'source', name: 'ציטוט / מקור', icon: 'fa-book-open', color: 'text-blue-400', desc: 'הבאת משנה, ברייתא, מימרא או רקע עליו מבוסס הדיון.' },
+                    { id: 'question', name: 'שאלה / קושיא', icon: 'fa-question-circle', color: 'text-red-400', desc: 'הגמרא שואלת כדי להבין או מקשה קושיא.' },
+                    { id: 'answer', name: 'תשובה / תירוץ', icon: 'fa-check-circle', color: 'text-green-400', desc: 'הגמרא עונה על השאלה או מיישבת את הקושיא.' },
+                    { id: 'dispute', name: 'מחלוקת', icon: 'fa-bolt', color: 'text-yellow-400', desc: 'שתי דעות שוות דרגה, בלי שאחת עונה לשנייה.' },
+                    { id: 'conclusion', name: 'סיום / מסקנה', icon: 'fa-gavel', color: 'text-purple-400', desc: 'הכרעה הלכתית או סיכום הדיון (כגון שמע מינא).' }
+                ],
+                // רמה 2 - מפוצל לפי type, כך שהמשחק מציג רק את האפשרויות הרלוונטיות לסוג שכבר ידוע
+                level2: {
+                    source: [
+                        { id: 'source_mishna', name: 'משנה', icon: 'fa-book', color: 'text-blue-400', desc: '"מתני\'", "תנן" - ציטוט מלשון המשנה.' },
+                        { id: 'source_beraita', name: 'ברייתא', icon: 'fa-scroll', color: 'text-blue-300', desc: '"תני", "תנא", "דתניא", "תנו רבנן".' },
+                        { id: 'source_amora', name: 'מימרא אמוראית', icon: 'fa-user', color: 'text-sky-400', desc: '"אמר רב...", "אמרי", "בעי רב...".' },
+                        { id: 'source_story', name: 'סיפור / מעשה', icon: 'fa-theater-masks', color: 'text-indigo-300', desc: '"הוה עובדא", "ההוא גברא...".' },
+                        { id: 'source_mikra', name: 'פסוק', icon: 'fa-quote-right', color: 'text-cyan-400', desc: 'ציטוט פסוק מהתנ"ך כמקור או כראיה.' }
+                    ],
+                    question: [
+                        { id: 'q_logic', name: 'קושיא מסברא', icon: 'fa-bolt', color: 'text-orange-400', desc: 'האתגר נובע מהיגיון פנימי טהור, בלי ציטוט או מקור חיצוני.' },
+                        { id: 'q_source', name: 'קושיא ממקור', icon: 'fa-book', color: 'text-red-400', desc: 'האתגר מבוסס על מקור/הלכה קבועה - גם אם לא מצוטט במפורש.' },
+                        { id: 'q_clarification', name: 'שאלת בירור', icon: 'fa-search', color: 'text-blue-400', desc: 'בירור תמים: מתי היה המעשה, מי אמר, או למה.' }
+                    ],
+                    answer: [
+                        { id: 'a_logic', name: 'תשובה מסברא', icon: 'fa-lightbulb', color: 'text-green-400', desc: 'התשובה נובעת מהיגיון פנימי, בלי מקור חיצוני.' },
+                        { id: 'a_source', name: 'תשובה ממקור', icon: 'fa-book', color: 'text-emerald-400', desc: 'התשובה מבוססת על מקור או הלכה חיצוניים.' }
+                    ],
+                    dispute: [
+                        { id: 'dispute_base', name: 'מחלוקת', icon: 'fa-bolt', color: 'text-yellow-400', desc: 'שתי דעות שוות דרגה, ללא שאחת עונה לשנייה.' }
+                    ],
+                    conclusion: [
+                        { id: 'conclusion_end', name: 'סיום / מסקנה', icon: 'fa-gavel', color: 'text-purple-400', desc: 'הכרעה, הלכה למעשה או מסקנה.' }
+                    ]
+                },
+                // רמה 3 - סיווג למדני עמוק, גם הוא מפוצל לפי type
+                level3: {
+                    source: [
+                        { id: 'source_opens', name: 'פותח סוגיא', icon: 'fa-door-open', color: 'text-blue-400', desc: 'מהווה בסיס לדיון שמתפתח ממנו.' },
+                        { id: 'source_as_question', name: 'מובא כשאלה', icon: 'fa-question', color: 'text-red-300', desc: '"מיתיבי", "והתנן" - מקור המשמש כקושיא.' },
+                        { id: 'source_as_answer', name: 'מובא כתשובה', icon: 'fa-check', color: 'text-green-300', desc: 'מגיע לאחר שאלה קונקרטית ופותר אותה.' },
+                        { id: 'source_as_proof', name: 'הוכחה לכלל', icon: 'fa-list-ol', color: 'text-teal-300', desc: 'מדגים כלל מופשט שנאמר קודם (דפוס אגדתי: כלל+דוגמאות).' }
+                    ],
+                    question: [
+                        { id: 'q_strong', name: 'שאלה חזקה', icon: 'fa-exclamation-triangle', color: 'text-red-500', desc: 'שאלה שדוחה או עוקרת את הסברא הראשונה.' },
+                        { id: 'q_weak', name: 'שאלת הבנה', icon: 'fa-info-circle', color: 'text-blue-300', desc: 'שאלה סתמית שרק מבררת הבנה, בלי לערער דבר.' }
+                    ],
+                    answer: [
+                        { id: 'a_uproot', name: 'עוקרת את השאלה', icon: 'fa-times-circle', color: 'text-red-400', desc: 'מראה שההנחה שביסוד השאלה הייתה שגויה מעיקרה.' },
+                        { id: 'a_keep', name: 'משאירה ועונה', icon: 'fa-check', color: 'text-green-400', desc: 'מקבלת את הנחת השאלה ופשוט מיישבת אותה.' },
+                        { id: 'a_new_law', name: 'מחדשת דין / מקרה', icon: 'fa-book', color: 'text-teal-400', desc: 'מגלה שהמקרה או הדין שונים ממה שחשבנו - ולכן השאלה מתייתרת.' },
+                        { id: 'a_rejected_attempt', name: 'ניסיון ודחייה', icon: 'fa-ban', color: 'text-gray-400', desc: '"אילימא...הא/אלא..." - הצעת תשובה שנדחית מיד באותו רצף.' }
+                    ],
+                    dispute: [
+                        { id: 'dispute_base', name: 'מחלוקת', icon: 'fa-bolt', color: 'text-yellow-400', desc: 'שתי דעות שוות דרגה, ללא שאחת עונה לשנייה.' }
+                    ],
+                    conclusion: [
+                        { id: 'general_conclusion', name: 'מסקנה / הלכתא', icon: 'fa-gavel', color: 'text-purple-400', desc: 'סגירת הדיון ההלכתי.' }
+                    ]
+                }
+            },
+            trivia: [
+                { q: "מה היה מנהג בני נביאים לגבי מי ששכח להביא סכין לשחיטת הפסח?", options: ["תוחב את הסכין בצמרו או בין קרניו", "נותן לעבד כנעני לשאת", "מבקש מנוכרי", "אינו שוחט"], correct: 0 },
+                { q: "איזה סוג לימוד אסור לאדם לדון מעצמו ללא מסורת מפורשת?", options: ["גזירה שווה", "קל וחומר", "בניין אב", "היקש"], correct: 0 }
+            ],
+            wordSearch: ["הלל", "פסח", "שבת", "שמעיה", "אבטליון", "מסורת"],
+            crossword: [
+                { clue: "החכם שעלה מבבל ומונה לנשיא", answer: "הלל" },
+                { clue: "הקרבן שדוחה שבת", answer: "פסח" },
+                { clue: "דרשה שמחייבת קבלה מרבו (2 מילים)", answer: "גזירהשווה" }
+            ],
+            aramaicQuiz: [
+                { word: "תנו רבנן", options: ["שנו/למדו רבותינו (פתיחת ברייתא)", "הקשו ממקור אחר", "אם תרצה לומר"], correct: 0 },
+                { word: "מיתיבי", options: ["הקשו/הביאו קושיא ממקור אחר", "מכאן מוכח וסיימו", "מנין לנו הדברים"], correct: 0 },
+                { word: "אילימא", options: ["אם תאמר לומר (הצעה שתידחה מיד)", "שנו רבותינו", "כך היה המעשה"], correct: 0 },
+                { word: "מנא הני מילי", options: ["מנין לנו הדברים הללו (מקור הדין)", "הקשו עליו", "זה היה עובדא"], correct: 0 }
+            ]
+        };
+
+        // ========================================================
+        // עטיפה בטוחה לאחסון - חלק מדפדפנים (לוחות חכמים נעולים, מצב פרטי,
+        // מדיניות אבטחה מסוימת) חוסמים גישה ל-localStorage וזורקים שגיאה.
+        // בלי העטיפה הזו, שגיאה כזו הייתה קורסת את כל הסקריפט כבר בטעינה
+        // (כי הקריאות הקודמות ל-localStorage היו ברמה עליונה, לא בתוך פונקציה),
+        // ואז שום דבר במשחק לא היה נטען - לא מסכי המשחק ולא כפתורי הניווט.
+        // עם העטיפה: אם האחסון הקבוע לא זמין, המשחק ממשיך לרוץ כרגיל באותה
+        // טעינת דף (זיכרון זמני), רק שהנתונים לא יישמרו לרענון/סגירה הבאה.
+        let storageAvailable = true;
+        const memoryStorageFallback = {};
+        const safeStorage = {
+            getItem(key) {
+                try { return localStorage.getItem(key); }
+                catch (e) {
+                    storageAvailable = false;
+                    return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key) ? memoryStorageFallback[key] : null;
+                }
+            },
+            setItem(key, value) {
+                try { localStorage.setItem(key, value); }
+                catch (e) { storageAvailable = false; memoryStorageFallback[key] = value; }
+            }
+        };
+
+        // ========================================================
+        // ספריית הסוגיות - כל סוגיא נשמרת כרשומה נפרדת שלא נמחקת
+        // ========================================================
+        const LIB_KEY = 'sugya_library';
+        const ACTIVE_KEY = 'sugya_active_id';
+
+        function loadLibraryRaw() {
+            try {
+                let lib = JSON.parse(safeStorage.getItem(LIB_KEY));
+                if (lib && typeof lib === 'object' && Object.keys(lib).length > 0) return lib;
+            } catch(e) {}
+            return null;
+        }
+        function saveLibraryRaw(lib) {
+            const json = JSON.stringify(lib);
+            safeStorage.setItem(LIB_KEY, json);
+            // בדיקת אמת: קוראים בחזרה את מה שאמור היה להישמר, ולא רק מניחים שהצליח.
+            // בחלק מהדפדפנים (למשל דפדפן נעול על לוח חכם, או מצב גלישה פרטי) הכתיבה
+            // "מצליחה" בלי שגיאה אבל בפועל לא נשמרת לצמיתות - כך שאפשר לתפוס את זה בזמן אמת.
+            const readBack = safeStorage.getItem(LIB_KEY);
+            return storageAvailable && readBack === json;
+        }
+
+        // משלים שדות חסרים בכל סוגיא (בין אם נטענה מזיכרון ישן, ובין אם יובאה מ-AI)
+        function makeSafeSugya(raw) {
+            let g = (raw && typeof raw === 'object') ? raw : {};
+            if (!g.general) g.general = JSON.parse(JSON.stringify(defaultGameData.general));
+            if (!g.general.mainTitle) g.general.mainTitle = defaultGameData.general.mainTitle;
+            if (!g.general.subTitle) g.general.subTitle = defaultGameData.general.subTitle;
+            if (!g.timeline || !Array.isArray(g.timeline)) g.timeline = [];
+            if (!g.statements || !Array.isArray(g.statements)) g.statements = [];
+            // הטקסונומיה (guideDefs) קבועה תמיד ואחידה לכל הסוגיות - לא מיובאת מ-AI ולא משתנה בין סוגיות,
+            // כדי שהמשחק תמיד יידע להציג את הכפתורים הנכונים בכל רמה
+            g.guideDefs = JSON.parse(JSON.stringify(defaultGameData.guideDefs));
+            if (!g.trivia || !Array.isArray(g.trivia)) g.trivia = [];
+            if (!g.wordSearch || !Array.isArray(g.wordSearch)) g.wordSearch = [];
+            if (!g.crossword || !Array.isArray(g.crossword)) g.crossword = [];
+            if (!g.aramaicQuiz || !Array.isArray(g.aramaicQuiz)) g.aramaicQuiz = [];
+            return g;
+        }
+
+        function slugify(str) {
+            const base = (str || 'סוגיא').toString().trim()
+                .replace(/[^\u0590-\u05FFa-zA-Z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+            return 'sugya_' + (base || 'ללא_שם') + '_' + Date.now().toString(36);
+        }
+
+        let sugyaLibrary = loadLibraryRaw();
+        if (!sugyaLibrary) {
+            const seed = makeSafeSugya(JSON.parse(JSON.stringify(defaultGameData)));
+            seed.meta = { name: seed.general.mainTitle, created: new Date().toISOString() };
+            sugyaLibrary = { "default": seed };
+            saveLibraryRaw(sugyaLibrary);
+        }
+
+        let activeSugyaId = safeStorage.getItem(ACTIVE_KEY);
+        if (!activeSugyaId || !sugyaLibrary[activeSugyaId]) {
+            activeSugyaId = Object.keys(sugyaLibrary)[0];
+            safeStorage.setItem(ACTIVE_KEY, activeSugyaId);
+        }
+
+        let gameData = makeSafeSugya(sugyaLibrary[activeSugyaId]);
+        sugyaLibrary[activeSugyaId] = gameData;
+
+        // שומר את הסוגיא הפעילה בחזרה לתוך הספרייה (לא דורס סוגיות אחרות)
+        let lastSaveConfirmed = true;
+        function persistActiveSugya() {
+            if (!gameData.meta) gameData.meta = { created: new Date().toISOString() };
+            gameData.meta.name = gameData.general.mainTitle;
+            sugyaLibrary[activeSugyaId] = gameData;
+            lastSaveConfirmed = saveLibraryRaw(sugyaLibrary);
+            safeStorage.setItem(ACTIVE_KEY, activeSugyaId);
+            return lastSaveConfirmed;
+        }
+
+        let gameState = {
+            teams: [],
+            currentTeamIndex: 0,
+            phase: 0, 
+            p2Mode: 'all', // can be 1, 2, 3, or 'all'
+            p2Level: 1, 
+            currentStatementIndex: 0,
+            triviaIndex: 0,
+            aramaicIndex: 0,
+            wordSearchSelected: [],
+            wordSearchFound: []
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                if (type === 'success') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.12);
+                    gainNode.gain.setValueAtTime(0, audioCtx.currentTime); gainNode.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.05); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.3);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(260, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.25);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'level_up') {
+                    osc.type = 'triangle';
+                    [392, 523, 659, 783].forEach((freq, idx) => {
+                        setTimeout(() => {
+                            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                            o.connect(g); g.connect(audioCtx.destination); o.type = 'sine'; o.frequency.value = freq;
+                            g.gain.setValueAtTime(0, audioCtx.currentTime); g.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                            o.start(audioCtx.currentTime); o.stop(audioCtx.currentTime + 0.35);
+                        }, idx * 120);
+                    });
+                }
+            } catch(e) {}
+        }
+
+        function showCustomAlert(text) { document.getElementById('custom-alert-text').textContent = text; document.getElementById('custom-alert').style.display = 'block'; }
+        function closeCustomAlert() { document.getElementById('custom-alert').style.display = 'none'; }
+        function setTheme(themeClass) { document.getElementById('app-body').className = themeClass; }
+        
+        function showScreen(screenId) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('screen-hidden'));
+            const screen = document.getElementById(screenId);
+            screen.classList.remove('screen-hidden');
+            screen.style.animation = 'none'; screen.offsetHeight; screen.style.animation = null;
+        }
+
+        function updateScoreboard() {
+            const container = document.getElementById('scoreboard'); container.innerHTML = '';
+            gameState.teams.forEach((team, index) => {
+                const isCurrent = index === gameState.currentTeamIndex && gameState.phase > 0;
+                const activeClass = isCurrent ? 'border-amber-400 bg-amber-900 bg-opacity-45' : 'border-white border-opacity-10 panel-bg';
+                container.innerHTML += `<div class="px-2 md:px-3 py-1.5 rounded-lg border ${activeClass} flex flex-col items-center min-w-[86px] md:min-w-[104px] transition-all">
+                    <span class="text-xxs md:text-xs opacity-75">${team.name}</span>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <button onclick="adjustScore(${index}, -5)" title="הפחתת נקודות" class="w-5 h-5 md:w-6 md:h-6 rounded-full bg-black bg-opacity-30 hover:bg-opacity-60 text-red-400 text-xs font-bold flex items-center justify-center leading-none">−</button>
+                        <span class="text-lg md:text-2xl font-bold rubik-font w-7 md:w-9 text-center">${team.score}</span>
+                        <button onclick="adjustScore(${index}, 5)" title="הוספת נקודות" class="w-5 h-5 md:w-6 md:h-6 rounded-full bg-black bg-opacity-30 hover:bg-opacity-60 text-green-400 text-xs font-bold flex items-center justify-center leading-none">+</button>
+                    </div>
+                </div>`;
+            });
+            ['current-team-name', 'trivia-team-name', 'aramaic-team-name'].forEach(id => {
+                const el = document.getElementById(id); if (el && gameState.teams[gameState.currentTeamIndex]) el.textContent = gameState.teams[gameState.currentTeamIndex].name;
+            });
+        }
+
+        function nextTurn() { gameState.currentTeamIndex = (gameState.currentTeamIndex + 1) % gameState.teams.length; updateScoreboard(); }
+
+        // הניקוד נשלט אך ורק ע"י המורה בלחיצות +/- - המשחק לא מוסיף נקודות באופן אוטומטי
+        function adjustScore(index, delta) {
+            if (!gameState.teams[index]) return;
+            gameState.teams[index].score = Math.max(0, gameState.teams[index].score + delta);
+            updateScoreboard();
+        }
+
+        function initGame(numTeams) {
+            document.getElementById('main-title').textContent = gameData.general.mainTitle;
+            document.getElementById('sub-title').textContent = gameData.general.subTitle;
+            gameState.teams = numTeams === 2 ? [{name: 'שמעיה', score: 0}, {name: 'אבטליון', score: 0}] : [{name: 'נהרדעא', score: 0}, {name: 'פומפדיתא', score: 0}, {name: 'סורא', score: 0}];
+            gameState.currentTeamIndex = 0; gameState.phase = 0;
+            updateScoreboard(); showScreen('screen-dashboard');
+            document.getElementById('btn-back-dashboard').classList.add('hidden');
+        }
+
+        function returnToDashboard() { gameState.phase = 0; document.getElementById('btn-back-dashboard').classList.add('hidden'); showScreen('screen-dashboard'); updateScoreboard(); }
+
+        function startPhase(phaseNum) {
+            gameState.phase = phaseNum; document.getElementById('btn-back-dashboard').classList.remove('hidden');
+            if (phaseNum === 1) {
+                if (!gameData.timeline || gameData.timeline.length === 0) {
+                    showCustomAlert("שגיאה: לא נמצאו מאורעות לציר הזמן. אנא הוסיפו מאורעות דרך אזור המורה (שער א').");
+                    returnToDashboard();
+                } else {
+                    initPhase1(); showScreen('screen-phase1');
+                }
+            }
+            else if (phaseNum === 2) { showScreen('screen-phase2-menu'); }
+            else if (phaseNum === 3) { 
+                if (initPhase3() !== false) {
+                    showScreen('screen-phase3'); 
+                } else {
+                    returnToDashboard();
+                }
+            }
+            else if (phaseNum === 4) { startWordSearchGame(); }
+            else if (phaseNum === 5) { startCrosswordGame(); }
+            else if (phaseNum === 6) {
+                if (initPhase6() !== false) {
+                    showScreen('screen-phase6');
+                } else {
+                    returnToDashboard();
+                }
+            }
+        }
+
+        // --- שלב א ---
+        function initPhase1() {
+            document.getElementById('phase1-feedback').style.opacity = '0';
+            gameState.timelineItems = gameData.timeline.map((text, index) => ({text, origIndex: index}));
+            for (let i = gameState.timelineItems.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.timelineItems[i], gameState.timelineItems[j]] = [gameState.timelineItems[j], gameState.timelineItems[i]];
+            }
+            renderTimelineUI();
+        }
+        let timelineDragState = null;
+        function renderTimelineUI() {
+            const container = document.getElementById('timeline-container'); container.innerHTML = '';
+            gameState.timelineItems.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'timeline-item p-3.5 bg-black bg-opacity-40 border border-white border-opacity-10 rounded-xl shadow-md flex items-center justify-between gap-4 transition';
+                el.dataset.index = index;
+                el.innerHTML = `<div class="flex items-center gap-3 flex-grow"><div class="drag-handle cursor-grab active:cursor-grabbing text-gray-500 hover:text-amber-400 px-2 text-lg" style="touch-action:none;"><i class="fas fa-grip-lines"></i></div><div class="text-sm md:text-lg select-text">${item.text}</div></div><div class="flex gap-1 shrink-0"><button onclick="moveTimelineItem(${index}, -1)" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-amber-500"><i class="fas fa-chevron-up"></i></button><button onclick="moveTimelineItem(${index}, 1)" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 text-amber-500"><i class="fas fa-chevron-down"></i></button></div>`;
+                container.appendChild(el);
+                el.querySelector('.drag-handle').addEventListener('pointerdown', (e) => startTimelineDrag(e, el));
+            });
+        }
+
+        // גרירה של שורות ציר הזמן - עובדת גם עם עכבר וגם עם אצבע (Pointer Events), בנוסף לחיצים
+        function startTimelineDrag(e, el) {
+            e.preventDefault();
+            const srcIndex = parseInt(el.dataset.index, 10);
+            timelineDragState = { srcIndex };
+            el.classList.add('dragging');
+
+            const onMove = (ev) => {
+                if (!timelineDragState) return;
+                const target = document.elementFromPoint(ev.clientX, ev.clientY);
+                const targetItem = target && target.closest ? target.closest('.timeline-item') : null;
+                document.querySelectorAll('#timeline-container .timeline-item.over').forEach(x => x.classList.remove('over'));
+                if (targetItem && targetItem !== el) targetItem.classList.add('over');
+            };
+            const onUp = (ev) => {
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onUp);
+                el.classList.remove('dragging');
+                document.querySelectorAll('#timeline-container .timeline-item.over').forEach(x => x.classList.remove('over'));
+                const target = document.elementFromPoint(ev.clientX, ev.clientY);
+                const targetItem = target && target.closest ? target.closest('.timeline-item') : null;
+                if (targetItem && timelineDragState) {
+                    const targetIndex = parseInt(targetItem.dataset.index, 10);
+                    if (targetIndex !== timelineDragState.srcIndex) {
+                        const moved = gameState.timelineItems.splice(timelineDragState.srcIndex, 1)[0];
+                        gameState.timelineItems.splice(targetIndex, 0, moved);
+                        renderTimelineUI();
+                    }
+                }
+                timelineDragState = null;
+            };
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+        }
+        function moveTimelineItem(index, direction) {
+            const targetIndex = index + direction; if (targetIndex < 0 || targetIndex >= gameState.timelineItems.length) return;
+            const temp = gameState.timelineItems[index]; gameState.timelineItems[index] = gameState.timelineItems[targetIndex]; gameState.timelineItems[targetIndex] = temp;
+            renderTimelineUI();
+        }
+        function checkTimeline() {
+            let isCorrect = true;
+            gameState.timelineItems.forEach((item, index) => {
+                if (item.origIndex !== index) isCorrect = false;
+            });
+            const feedback = document.getElementById('phase1-feedback'); feedback.style.opacity = '1';
+            if (isCorrect) {
+                feedback.innerHTML = '<span class="text-green-400 font-bold"><i class="fas fa-check-circle"></i> מצוין! סידרתם נכון!</span>'; playSound('level_up');
+                setTimeout(() => returnToDashboard(), 2000);
+            } else {
+                feedback.innerHTML = '<span class="text-red-400 font-bold"><i class="fas fa-times-circle"></i> יש טעויות, נסו שוב.</span>'; playSound('error');
+                setTimeout(() => { feedback.style.opacity = '0'; }, 3000);
+            }
+        }
+
+        function startPhase2Specific(mode) {
+            if (!gameData.statements || !Array.isArray(gameData.statements) || gameData.statements.length === 0) {
+                showCustomAlert("שגיאה: לא נמצאו משפטים לשער ב'. אנא הוסיפו משפטים דרך אזור המורה (שער ב').");
+                return;
+            }
+            gameState.p2Mode = mode;
+            const startingLevel = mode === 'all' ? 1 : mode;
+            initPhase2Level(startingLevel);
+            showScreen('screen-phase2');
+        }
+
+        function initPhase2Level(level) {
+            gameState.p2Level = level;
+            gameState.currentStatementIndex = 0;
+            const titles = { 1: "רמה 1: זיהוי מרכיבי יסוד", 2: "רמה 2: זיהוי ראיות ומחלוקות", 3: "רמה 3: ניתוח למדני עמוק" };
+            document.getElementById('phase2-level-indicator').textContent = titles[level];
+            document.getElementById('total-statements').textContent = gameData.statements.length;
+            document.getElementById('phase2-controls').style.opacity = '0';
+            document.getElementById('phase2-controls').style.pointerEvents = 'none';
+            document.getElementById('classification-buttons').style.display = 'flex';
+            updateScoreboard(); loadStatement();
+        }
+
+        // מקצר ציטוטים ארוכים לתצוגה על מסך המשחק בלבד (שער ב').
+        // הבדיקה הלוגית (נכון/שגוי) מתבססת תמיד על type/subType/deepType ולא על הטקסט המוצג,
+        // כך שהקיצור כאן לא משפיע על שום מקום אחר. הטקסט המלא (st.text) נשאר כפי שהוא
+        // ומוצג במלואו בפאנל המורה לצורך עריכה.
+        function getDisplayStatementText(fullText, wordLimit = 14) {
+            const words = fullText.trim().split(/\s+/);
+            if (words.length <= wordLimit) return fullText;
+            return words.slice(0, wordLimit).join(' ') + ' ...';
+        }
+
+        function loadStatement() {
+            const st = gameData.statements[gameState.currentStatementIndex];
+            document.getElementById('current-statement-index').textContent = gameState.currentStatementIndex + 1;
+            const textEl = document.getElementById('gemara-statement');
+            const displayText = getDisplayStatementText(st.text);
+            textEl.style.opacity = 0; setTimeout(() => { textEl.textContent = displayText; textEl.style.opacity = 1; }, 150);
+            renderClassificationButtons(); renderDynamicGuide();
+        }
+
+        function renderClassificationButtons() {
+            const container = document.getElementById('classification-buttons'); container.innerHTML = '';
+            const st = gameData.statements[gameState.currentStatementIndex];
+
+            if (gameState.p2Level === 1) {
+                container.className = "flex flex-wrap justify-center gap-4 w-full";
+                const iconMap = { source: '📖', question: '❓', answer: '✓', dispute: '⚡', conclusion: '⚖️' };
+                container.innerHTML = gameData.guideDefs.level1.map(d => {
+                    const c = d.color.replace('text-', '').replace('-400', '');
+                    return `<button onclick="checkClassification('${d.id}')" class="classification-btn bg-${c}-900 bg-opacity-40 hover:bg-opacity-80 border-2 border-${c}-500 text-white px-6 py-4 rounded-xl text-lg md:text-xl font-bold w-full sm:w-48 shadow-lg">${iconMap[d.id] || ''} ${d.name}</button>`;
+                }).join('');
+            } else {
+                // ברמות 2 ו-3 מציגים רק את תתי-הסיווג של הסוג שכבר ידוע (שאלה/תשובה/מקור/מחלוקת/מסקנה)
+                // כדי לא להציף בכפתורים לא רלוונטיים ולהקל על זיהוי נכון
+                container.className = "flex flex-wrap justify-center items-stretch gap-4 w-full";
+                const bucket = gameState.p2Level === 2 ? gameData.guideDefs.level2 : gameData.guideDefs.level3;
+                const opts = bucket[st.type] || [];
+                container.innerHTML = opts.map(d => {
+                    const borderColor = d.color.replace('text-', 'border-');
+                    const bgColor = d.color.replace('text-', 'bg-').replace('-300', '-900').replace('-400', '-900').replace('-500', '-900');
+                    return `<button onclick="checkClassification('${d.id}')" class="classification-btn ${bgColor} bg-opacity-50 hover:bg-opacity-90 border-2 ${borderColor} text-white px-6 py-4 md:px-8 md:py-5 rounded-2xl text-lg md:text-2xl font-bold shadow-lg text-center min-w-[160px] md:min-w-[220px] transition-all flex items-center justify-center gap-2"><i class="fas ${d.icon}"></i> ${d.name}</button>`;
+                }).join('');
+            }
+        }
+
+        function renderDynamicGuide() {
+            const container = document.getElementById('dynamic-guide-content'); container.innerHTML = '';
+            let items = [];
+            if (gameState.p2Level === 1) items = gameData.guideDefs.level1;
+            else {
+                const st = gameData.statements[gameState.currentStatementIndex];
+                const bucket = gameState.p2Level === 2 ? gameData.guideDefs.level2 : gameData.guideDefs.level3;
+                items = bucket[st.type] || [];
+            }
+
+            items.forEach(item => {
+                container.innerHTML += `<div class="bg-black bg-opacity-30 p-2.5 rounded-lg border-r-4 ${item.color.replace('text-', 'border-')}"><div class="font-bold ${item.color} mb-1 flex items-center gap-1.5 text-sm"><i class="fas ${item.icon}"></i> ${item.name}</div><div class="opacity-80 leading-snug text-xs">${item.desc}</div></div>`;
+            });
+        }
+
+        function checkClassification(selectedVal) {
+            const st = gameData.statements[gameState.currentStatementIndex];
+            let isCorrect = (gameState.p2Level === 1 && selectedVal === st.type) || (gameState.p2Level === 2 && selectedVal === st.subType) || (gameState.p2Level === 3 && selectedVal === st.deepType);
+
+            if (isCorrect) {
+                playSound('success');
+                document.getElementById('classification-buttons').innerHTML = `
+                    <div class="bg-green-950 bg-opacity-40 border-2 border-green-500 p-5 rounded-2xl text-center fade-in w-full">
+                        <div class="text-xl md:text-2xl text-green-400 font-bold mb-2"><i class="fas fa-check-circle"></i> תשובה נכונה!</div>
+                        <div class="text-sm md:text-base opacity-90 mb-5">${st.explanation}</div>
+                        <p class="text-xs text-amber-300 mb-3"><i class="fas fa-hand-point-up"></i> מורה - אל תשכחו להוסיף ניקוד לקבוצה בלוח למעלה!</p>
+                        <button onclick="nextStatement()" class="btn-action px-6 py-2 rounded-lg font-bold">המשך <i class="fas fa-chevron-left mr-1"></i></button>
+                    </div>`;
+            } else {
+                playSound('error'); nextTurn();
+                const panel = document.querySelector('#screen-phase2 .lg\\:w-2\\/3 > div');
+                panel.style.boxShadow = 'inset 0 0 20px rgba(239, 68, 68, 0.4)'; setTimeout(() => panel.style.boxShadow = '', 600);
+            }
+        }
+
+        function nextStatement() {
+            gameState.currentStatementIndex++; nextTurn(); 
+            if (gameState.currentStatementIndex >= gameData.statements.length) {
+                document.getElementById('classification-buttons').style.display = 'none';
+                document.getElementById('gemara-statement').innerHTML = '<i class="fas fa-award text-5xl text-yellow-400 mb-3 block"></i> השלב הושלם בהצלחה!';
+                const controls = document.getElementById('phase2-controls'); controls.style.opacity = '1'; controls.style.pointerEvents = 'auto';
+                
+                const btn = document.getElementById('btn-next-level');
+                if (gameState.p2Mode === 'all' && gameState.p2Level < 3) {
+                    btn.innerHTML = `המשך לרמה ${gameState.p2Level + 1} <i class="fas fa-arrow-left mr-1"></i>`;
+                } else {
+                    document.getElementById('phase2-success-msg').textContent = "סיימתם את התרגול!";
+                    btn.innerHTML = `חזרה לשערים <i class="fas fa-th mr-1"></i>`;
+                }
+                playSound('level_up');
+            } else loadStatement();
+        }
+
+        function advanceLevelOrPhase() {
+            if (gameState.p2Mode === 'all' && gameState.p2Level < 3) {
+                initPhase2Level(gameState.p2Level + 1);
+            } else returnToDashboard();
+        }
+
+        // --- שלב ג ---
+        function initPhase3() {
+            if (!gameData.trivia || !Array.isArray(gameData.trivia) || gameData.trivia.length === 0) {
+                showCustomAlert("שגיאה: לא נמצאו שאלות חידון. אנא הוסיפו שאלות דרך אזור המורה.");
+                return false;
+            }
+            try {
+                gameState.triviaIndex = 0; document.getElementById('trivia-q-total').textContent = gameData.trivia.length;
+                document.getElementById('trivia-content').classList.remove('hidden'); document.getElementById('trivia-summary').classList.add('hidden');
+                updateScoreboard(); 
+                return loadTriviaQuestion();
+            } catch (e) {
+                console.error(e);
+                showCustomAlert("שגיאה בטעינת החידון. ייתכן שיש בעיה בנתונים השמורים במחשב.");
+                return false;
+            }
+        }
+        
+        function loadTriviaQuestion() {
+            if(!gameData.trivia || gameData.trivia.length === 0) { return false; }
+            const q = gameData.trivia[gameState.triviaIndex]; 
+            if (!q) return false;
+            
+            document.getElementById('trivia-q-index').textContent = gameState.triviaIndex + 1;
+            const qEl = document.getElementById('trivia-question'); qEl.style.opacity = 0; setTimeout(() => { qEl.textContent = q.q || "שאלה חסרה"; qEl.style.opacity = 1; }, 150);
+            const ansContainer = document.getElementById('trivia-answers'); ansContainer.innerHTML = '';
+            
+            const options = q.options || q.answers || ["תשובה א", "תשובה ב", "תשובה ג", "תשובה ד"];
+            const optionsWithIndex = options.map((opt, index) => ({ opt, index }));
+            for (let i = optionsWithIndex.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [optionsWithIndex[i], optionsWithIndex[j]] = [optionsWithIndex[j], optionsWithIndex[i]]; }
+            optionsWithIndex.forEach((item, idx) => {
+                ansContainer.innerHTML += `<button onclick="checkTrivia(${item.index}, this)" class="classification-btn bg-black bg-opacity-40 hover:bg-gray-800 border border-white border-opacity-10 p-4 rounded-xl text-sm md:text-lg text-right flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-white bg-opacity-15 flex justify-center items-center font-bold text-amber-400 shrink-0">${idx + 1}</div><div class="flex-grow">${item.opt}</div></button>`;
+            });
+            return true;
+        }
+        function checkTrivia(selectedIdx, buttonEl) {
+            const q = gameData.trivia[gameState.triviaIndex];
+            document.getElementById('trivia-answers').querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none');
+            if (selectedIdx === q.correct) {
+                buttonEl.classList.add('bg-green-950', 'border-green-500', 'text-green-200'); playSound('success'); setTimeout(nextTrivia, 1500);
+            } else {
+                buttonEl.classList.add('bg-red-950', 'border-red-500', 'text-red-200'); playSound('error');
+                setTimeout(() => { nextTurn(); nextTrivia(); }, 2000);
+            }
+        }
+        function nextTrivia() {
+            gameState.triviaIndex++;
+            if (gameState.triviaIndex >= gameData.trivia.length) {
+                document.getElementById('trivia-content').classList.add('hidden'); document.getElementById('trivia-summary').classList.remove('hidden');
+                document.getElementById('final-scores').innerHTML = gameState.teams.map(t => `<div class="bg-black bg-opacity-40 px-6 py-3 rounded-xl border border-amber-500 border-opacity-30"><strong>${t.name}:</strong> ${t.score} נק'</div>`).join('');
+                playSound('level_up');
+            } else loadTriviaQuestion();
+        }
+
+        // ================= שער ו' - חידון מילים בארמית (מבנה זהה לחידון הטריוויה בשער ג') =================
+        function initPhase6() {
+            if (!gameData.aramaicQuiz || !Array.isArray(gameData.aramaicQuiz) || gameData.aramaicQuiz.length === 0) {
+                showCustomAlert("שגיאה: לא נמצאו מילים לחידון הארמית. אנא הוסיפו מילים דרך אזור המורה (שער ו').");
+                return false;
+            }
+            try {
+                gameState.aramaicIndex = 0; document.getElementById('aramaic-q-total').textContent = gameData.aramaicQuiz.length;
+                document.getElementById('aramaic-content').classList.remove('hidden'); document.getElementById('aramaic-summary').classList.add('hidden');
+                updateScoreboard();
+                return loadAramaicQuestion();
+            } catch (e) {
+                console.error(e);
+                showCustomAlert("שגיאה בטעינת חידון הארמית. ייתכן שיש בעיה בנתונים השמורים במחשב.");
+                return false;
+            }
+        }
+
+        function loadAramaicQuestion() {
+            if (!gameData.aramaicQuiz || gameData.aramaicQuiz.length === 0) { return false; }
+            const q = gameData.aramaicQuiz[gameState.aramaicIndex];
+            if (!q) return false;
+
+            document.getElementById('aramaic-q-index').textContent = gameState.aramaicIndex + 1;
+            const qEl = document.getElementById('aramaic-question'); qEl.style.opacity = 0; setTimeout(() => { qEl.textContent = q.word || "מילה חסרה"; qEl.style.opacity = 1; }, 150);
+            const ansContainer = document.getElementById('aramaic-answers'); ansContainer.innerHTML = '';
+
+            const options = q.options || ["פירוש א", "פירוש ב", "פירוש ג"];
+            const optionsWithIndex = options.map((opt, index) => ({ opt, index }));
+            for (let i = optionsWithIndex.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [optionsWithIndex[i], optionsWithIndex[j]] = [optionsWithIndex[j], optionsWithIndex[i]]; }
+            optionsWithIndex.forEach((item, idx) => {
+                ansContainer.innerHTML += `<button onclick="checkAramaic(${item.index}, this)" class="classification-btn bg-black bg-opacity-40 hover:bg-gray-800 border border-white border-opacity-10 p-4 rounded-xl text-sm md:text-lg text-right flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-white bg-opacity-15 flex justify-center items-center font-bold text-amber-400 shrink-0">${idx + 1}</div><div class="flex-grow">${item.opt}</div></button>`;
+            });
+            return true;
+        }
+        function checkAramaic(selectedIdx, buttonEl) {
+            const q = gameData.aramaicQuiz[gameState.aramaicIndex];
+            document.getElementById('aramaic-answers').querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none');
+            if (selectedIdx === q.correct) {
+                buttonEl.classList.add('bg-green-950', 'border-green-500', 'text-green-200'); playSound('success'); setTimeout(nextAramaic, 1500);
+            } else {
+                buttonEl.classList.add('bg-red-950', 'border-red-500', 'text-red-200'); playSound('error');
+                setTimeout(() => { nextTurn(); nextAramaic(); }, 2000);
+            }
+        }
+        function nextAramaic() {
+            gameState.aramaicIndex++;
+            if (gameState.aramaicIndex >= gameData.aramaicQuiz.length) {
+                document.getElementById('aramaic-content').classList.add('hidden'); document.getElementById('aramaic-summary').classList.remove('hidden');
+                document.getElementById('aramaic-final-scores').innerHTML = gameState.teams.map(t => `<div class="bg-black bg-opacity-40 px-6 py-3 rounded-xl border border-amber-500 border-opacity-30"><strong>${t.name}:</strong> ${t.score} נק'</div>`).join('');
+                playSound('level_up');
+            } else loadAramaicQuestion();
+        }
+
+        // ================= שער ד' - תפזורת אינטראקטיבית =================
+        const WS_SIZE = 10;
+        const HEBREW_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
+        const WS_DIRECTIONS = [{dr:0,dc:1}, {dr:1,dc:0}, {dr:1,dc:1}, {dr:1,dc:-1}];
+
+        function buildWordSearchGrid() {
+            const words = (gameData.wordSearch || []).map(w => (w||'').replace(/\s+/g,'').trim()).filter(w => w.length > 0 && w.length <= WS_SIZE);
+            let grid = Array.from({length: WS_SIZE}, () => Array(WS_SIZE).fill(null));
+            const placed = [];
+            words.forEach(word => {
+                const letters = word.split('');
+                let ok = false;
+                for (let attempt = 0; attempt < 300 && !ok; attempt++) {
+                    const dir = WS_DIRECTIONS[Math.floor(Math.random() * WS_DIRECTIONS.length)];
+                    let rowMin=0, rowMax=WS_SIZE-1, colMin=0, colMax=WS_SIZE-1;
+                    if (dir.dr === 1) rowMax = WS_SIZE - letters.length;
+                    if (dir.dc === 1) colMax = WS_SIZE - letters.length;
+                    if (dir.dc === -1) colMin = letters.length - 1;
+                    if (rowMin > rowMax || colMin > colMax) continue;
+                    const row = rowMin + Math.floor(Math.random() * (rowMax - rowMin + 1));
+                    const col = colMin + Math.floor(Math.random() * (colMax - colMin + 1));
+                    let fits = true;
+                    for (let i = 0; i < letters.length; i++) {
+                        const r = row + dir.dr*i, c = col + dir.dc*i;
+                        if (grid[r][c] !== null && grid[r][c] !== letters[i]) { fits = false; break; }
+                    }
+                    if (!fits) continue;
+                    const cells = [];
+                    for (let i = 0; i < letters.length; i++) {
+                        const r = row + dir.dr*i, c = col + dir.dc*i;
+                        grid[r][c] = letters[i]; cells.push({r, c});
+                    }
+                    placed.push({ word, cells }); ok = true;
+                }
+            });
+            for (let r = 0; r < WS_SIZE; r++) for (let c = 0; c < WS_SIZE; c++) {
+                if (!grid[r][c]) grid[r][c] = HEBREW_LETTERS[Math.floor(Math.random() * HEBREW_LETTERS.length)];
+            }
+            return { grid, placed };
+        }
+
+        function startWordSearchGame() {
+            showScreen('screen-wordsearch');
+            document.getElementById('btn-next-to-crossword').classList.add('hidden');
+            if (!gameData.wordSearch || gameData.wordSearch.filter(w=>w&&w.trim()).length === 0) {
+                document.getElementById('wordsearch-grid-container').innerHTML = '<p class="col-span-10 text-center opacity-70 p-6">אין מילים לתפזורת עדיין. הוסיפו מילים דרך אזור המורה.</p>';
+                document.getElementById('wordsearch-list').innerHTML = '';
+                gameState.ws = null;
+                return;
+            }
+            const built = buildWordSearchGrid();
+            gameState.ws = { grid: built.grid, placed: built.placed, foundWords: [], selStart: null };
+            renderWordSearchList(); renderWordSearchGrid();
+        }
+
+        function resetWordSearch() { startWordSearchGame(); }
+
+        function renderWordSearchList() {
+            const list = document.getElementById('wordsearch-list'); list.innerHTML = '';
+            (gameData.wordSearch || []).forEach(w => {
+                const found = gameState.ws.foundWords.includes(w);
+                list.innerHTML += `<span class="px-3 py-1.5 rounded-lg text-sm font-bold border ${found ? 'bg-emerald-700 border-emerald-500 line-through opacity-60' : 'bg-black bg-opacity-30 border-amber-600 border-opacity-40'}">${escapeHtml(w)}</span>`;
+            });
+        }
+
+        function renderWordSearchGrid() {
+            const container = document.getElementById('wordsearch-grid-container'); container.innerHTML = '';
+            const { grid } = gameState.ws;
+            for (let r = 0; r < WS_SIZE; r++) for (let c = 0; c < WS_SIZE; c++) {
+                const btn = document.createElement('button');
+                btn.textContent = grid[r][c];
+                btn.dataset.r = r; btn.dataset.c = c;
+                btn.className = 'aspect-square flex items-center justify-center rounded text-sm md:text-base font-bold bg-black bg-opacity-30 border border-white border-opacity-10 hover:bg-amber-900 hover:bg-opacity-40';
+                btn.onclick = () => onWordSearchCellClick(r, c, btn);
+                container.appendChild(btn);
+            }
+        }
+
+        function onWordSearchCellClick(r, c, btn) {
+            const ws = gameState.ws; if (!ws || btn.classList.contains('found')) return;
+            if (!ws.selStart) { ws.selStart = {r, c}; btn.classList.add('selected'); return; }
+            if (ws.selStart.r === r && ws.selStart.c === c) { btn.classList.remove('selected'); ws.selStart = null; return; }
+
+            const start = ws.selStart;
+            const dr = Math.sign(r - start.r), dc = Math.sign(c - start.c);
+            const lenR = Math.abs(r - start.r), lenC = Math.abs(c - start.c);
+            clearWordSearchSelection();
+            if (!(dr === 0 || dc === 0 || lenR === lenC)) { ws.selStart = {r, c}; btn.classList.add('selected'); return; }
+
+            const len = Math.max(lenR, lenC) + 1;
+            const cells = [];
+            for (let i = 0; i < len; i++) cells.push({ r: start.r + dr*i, c: start.c + dc*i });
+            const match = ws.placed.find(p => !ws.foundWords.includes(p.word) && wsCellsMatch(p.cells, cells));
+
+            if (match) {
+                ws.foundWords.push(match.word);
+                cells.forEach(cell => {
+                    const el = document.querySelector(`#wordsearch-grid-container button[data-r="${cell.r}"][data-c="${cell.c}"]`);
+                    if (el) el.classList.add('found');
+                });
+                playSound('success'); renderWordSearchList();
+                if (ws.foundWords.length === ws.placed.length) {
+                    showCustomAlert("כל הכבוד! מצאתם את כל המילים בתפזורת!");
+                    document.getElementById('btn-next-to-crossword').classList.remove('hidden');
+                }
+            } else { playSound('error'); }
+            ws.selStart = null;
+        }
+
+        function wsCellsMatch(cellsA, cellsB) {
+            if (cellsA.length !== cellsB.length) return false;
+            const norm = arr => arr.map(c => `${c.r},${c.c}`).sort().join('|');
+            return norm(cellsA) === norm(cellsB);
+        }
+        function clearWordSearchSelection() {
+            document.querySelectorAll('#wordsearch-grid-container button.selected').forEach(b => b.classList.remove('selected'));
+        }
+
+        // ================= שער ה' - תשבץ למדני =================
+        function startCrosswordGame() {
+            showScreen('screen-crossword');
+            const items = (gameData.crossword || []).filter(it => it && it.answer && it.answer.trim());
+            if (items.length === 0) {
+                document.getElementById('crossword-clues').innerHTML = '<p class="text-center opacity-70 p-6">אין הגדרות לתשבץ עדיין. הוסיפו הגדרות דרך אזור המורה.</p>';
+                document.getElementById('crossword-interactive-container').innerHTML = '';
+                gameState.cw = null;
+                return;
+            }
+            gameState.cw = { items };
+            renderCrosswordClues(); renderCrosswordInputs();
+        }
+
+        function renderCrosswordClues() {
+            const container = document.getElementById('crossword-clues'); container.innerHTML = '';
+            gameState.cw.items.forEach((it, i) => {
+                const len = it.answer.replace(/\s+/g,'').length;
+                container.innerHTML += `<div class="bg-black bg-opacity-30 p-3 rounded-lg border border-white border-opacity-10"><span class="text-amber-400 font-bold">${i+1}.</span> ${escapeHtml(it.clue)} <span class="opacity-50 text-xs">(${len} אותיות)</span></div>`;
+            });
+        }
+
+        function renderCrosswordInputs() {
+            const container = document.getElementById('crossword-interactive-container'); container.innerHTML = '';
+            gameState.cw.items.forEach((it, i) => {
+                const letters = it.answer.replace(/\s+/g,'').split('');
+                const boxes = letters.map((_, li) => `<input type="text" maxlength="1" data-item="${i}" data-pos="${li}" class="crossword-cell w-9 h-9 md:w-10 md:h-10 bg-black bg-opacity-30 border border-amber-600 border-opacity-50 rounded text-white" oninput="handleCrosswordInput(this)">`).join('');
+                container.innerHTML += `<div class="flex items-center gap-2" dir="rtl"><span class="text-amber-400 font-bold shrink-0">${i+1}.</span><div class="flex gap-1" dir="rtl">${boxes}</div></div>`;
+            });
+        }
+
+        function handleCrosswordInput(input) {
+            if (!input.value) return;
+            input.value = input.value.slice(-1);
+            const item = input.dataset.item, pos = parseInt(input.dataset.pos, 10);
+            const next = document.querySelector(`.crossword-cell[data-item="${item}"][data-pos="${pos+1}"]`);
+            if (next) next.focus();
+        }
+
+        function checkCrosswordAnswers() {
+            if (!gameState.cw) return;
+            let allCorrect = true;
+            gameState.cw.items.forEach((it, i) => {
+                const letters = it.answer.replace(/\s+/g,'').split('');
+                letters.forEach((letter, li) => {
+                    const input = document.querySelector(`.crossword-cell[data-item="${i}"][data-pos="${li}"]`);
+                    if (!input) return;
+                    const ok = (input.value || '').trim() === letter;
+                    input.classList.remove('border-green-500', 'border-red-500', 'bg-green-950', 'bg-red-950');
+                    input.classList.add(ok ? 'border-green-500' : 'border-red-500', ok ? 'bg-green-950' : 'bg-red-950');
+                    if (!ok) allCorrect = false;
+                });
+            });
+            if (allCorrect) { playSound('level_up'); showCustomAlert("מצוין! כל התשובות בתשבץ נכונות!"); }
+            else { playSound('error'); showCustomAlert("יש עדיין תשובות שגויות (מסומנות באדום). נסו שוב."); }
+        }
+        
+        let teacherPressTimer = null;
+        function startTeacherPress() {
+            cancelTeacherPress();
+            teacherPressTimer = setTimeout(() => { toggleTeacherPanel(); teacherPressTimer = null; }, 1300);
+        }
+        function cancelTeacherPress() {
+            if (teacherPressTimer) { clearTimeout(teacherPressTimer); teacherPressTimer = null; }
+        }
+
+        function toggleTeacherPanel() {
+            const panel = document.getElementById('teacher-panel');
+            if (panel.classList.contains('active')) panel.classList.remove('active');
+            else { panel.classList.add('active'); populateAdminForms(); }
+        }
+
+        function showAdminTab(tabId) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.admin-tab-btn').forEach(el => { el.classList.remove('bg-amber-600', 'text-white'); el.classList.add('hover:bg-gray-800'); });
+            const btn = Array.from(document.querySelectorAll('.admin-tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+            if(btn) { btn.classList.add('bg-amber-600', 'text-white'); btn.classList.remove('hover:bg-gray-800'); }
+            document.getElementById(tabId).classList.remove('hidden');
+            if(tabId === 'tab-import-export') document.getElementById('full-json-area').value = JSON.stringify(gameData, null, 2);
+            if(tabId === 'tab-library') renderLibraryTab();
+        }
+
+        function populateAdminForms() {
+            document.getElementById('edit-main-title').value = gameData.general.mainTitle;
+            document.getElementById('edit-sub-title').value = gameData.general.subTitle;
+            renderAdminTimeline(); renderAdminStatements(); renderAdminTrivia();
+            renderAdminWordsearch(); renderAdminCrossword(); renderAdminAramaic();
+            renderLibraryTab();
+            showAdminTab('tab-general');
+        }
+
+        // --- מחולל הפרומפט ל-AI (עובד עם כל AI: ChatGPT, Claude, Gemini) ---
+        function generatePrompt() {
+            const promptText = `אני מורה לגמרא בכיתה ז' בתלמוד תורה. אני בונה משחק לימודי אינטראקטיבי על סוגיה בגמרא, ואני צריך שתחזיר לי אך ורק קובץ JSON תקין - ממש בדיוק במבנה שלמטה, ובלי שום דבר אחר. חשוב מאוד:
+- אל תוסיף שום טקסט לפני ה-JSON או אחריו (לא "הנה הקובץ:", לא הסברים, לא כלום).
+- אל תעטוף את ה-JSON בגדרות קוד (בלי שלוש נקודות הפוכות בהתחלה ובסוף, כמו \`\`\`json ... \`\`\` - רק את התוכן עצמו).
+- השתמש אך ורק בגרשיים ישרים ורגילים (") לכל מפתח ולכל ערך טקסט ב-JSON, ולא בגרשיים "מעוצבים" (כמו ” או “). אם צריך גרשיים בתוך הטקסט עצמו (כגון קיצור הלכתי), כתוב אותם באמצעות התו הרגיל \\" עם קו נטוי לפניו.
+בדיוק במבנה הבא:
+
+
+{
+  "general": { "mainTitle": "שם המסכת והדף", "subTitle": "כותרת משנה קצרה" },
+  "timeline": ["משפט 1 - תחילת הסיפור בסדר כרונולוגי", "משפט 2", "..."],
+  "statements": [
+    {
+      "text": "נוסח המשפט מהגמרא (ארמית/עברית מקורית) או תרגום קצר וברור שלו",
+      "type": "source | question | answer | dispute | conclusion",
+      "subType": "ראה טבלת הסיווג המלאה למטה - תלוי ב-type",
+      "deepType": "ראה טבלת הסיווג המלאה למטה - תלוי ב-type",
+      "explanation": "הסבר קצר וברור לתלמידי כיתה ז' על תפקיד המשפט הזה בסוגיא"
+    }
+  ],
+  "trivia": [ { "q": "נוסח שאלה", "options": ["תשובה נכונה", "מסיח 1", "מסיח 2", "מסיח 3"], "correct": 0 } ],
+  "wordSearch": ["מילה1", "מילה2"],
+  "crossword": [ { "clue": "הגדרה קצרה", "answer": "מילהבלירווחים" } ],
+  "aramaicQuiz": [ { "word": "מילה או ביטוי בארמית מהסוגיה הספציפית", "options": ["הפירוש הנכון בעברית", "מסיח 1", "מסיח 2"], "correct": 0 } ]
+}
+
+=== טבלת הסיווג המלאה (חובה להשתמש בדיוק בערכים האלה) ===
+
+יש 5 סוגי-על אפשריים ל-type, וכל אחד מהם מקבל subType (רמת ביניים) ו-deepType (רמה עמוקה):
+
+**type: "source" (מקור)** - כל הבאת ציטוט חיצוני לדיון (משנה/ברייתא/מימרא/מעשה).
+- subType (סוג המקור, לפי לשון הפתיחה):
+  - "source_mishna" - לשון משנה: "מתני'", "תנן" (שתי אותיות נ')
+  - "source_beraita" - לשון ברייתא: "תני", "תנא", "דתניא", "תנו רבנן" (נ' אחת)
+  - "source_amora" - מימרא אמוראית: "אמר רב...", "אמרי", "בעי רב..."
+  - "source_story" - סיפור/מעשה: "הוה עובדא", "ההוא גברא..."
+  - "source_mikra" - ציטוט פסוק מהתנ"ך כמקור או כראיה
+- deepType (תפקוד המקור בסוגיא):
+  - "source_opens" - פותח את הסוגיא, מהווה בסיס לדיון שמתפתח ממנו
+  - "source_as_question" - מובא כשאלה/קושיא: "מיתיבי", "והתנן", "ומי אמר רב הכי"
+  - "source_as_answer" - מובא כתשובה, מגיע אחרי שאלה קונקרטית ופותר אותה
+  - "source_as_proof" - מובא כהוכחה לכלל מופשט שנאמר לפניו (טיפוסי לקטעים אגדתיים: כלל כללי ואחריו רשימת דוגמאות תומכות)
+
+**type: "question" (שאלה)** - שני צירים בלתי-תלויים:
+- subType (מאיפה מגיע האתגר):
+  - "q_logic" - קושיא מהיגיון פנימי טהור, בלי ציטוט או מקור חיצוני
+  - "q_source" - קושיא המבוססת על מקור/הלכה קבועה - גם אם לא מצוטט במפורש בגוף המשפט
+  - "q_clarification" - שאלת בירור תמימה: מתי היה המעשה, מי אמר, או למה (לא מערערת דבר)
+- deepType (כמה זה חזק - קבוע ולא תלוי ב-subType):
+  - "q_strong" - שאלה חזקה שדוחה או עוקרת את הסברא הראשונה
+  - "q_weak" - שאלת הבנה סתמית, בלי לערער דבר
+
+**type: "answer" (תשובה)** - שני צירים בלתי-תלויים:
+- subType (מאיפה כוח התשובה):
+  - "a_logic" - התשובה נובעת מהיגיון פנימי, בלי מקור חיצוני
+  - "a_source" - התשובה מבוססת על מקור או הלכה חיצוניים
+- deepType (מה התשובה עושה לשאלה - קבוע ולא תלוי ב-subType):
+  - "a_uproot" - עוקרת את השאלה: מראה שההנחה שביסוד השאלה הייתה שגויה מעיקרה
+  - "a_keep" - משאירה ועונה: מקבלת את הנחת השאלה ופשוט מיישבת אותה
+  - "a_new_law" - מחדשת דין/מקרה: מגלה שהמקרה או הדין שונים ממה שחשבנו, ולכן השאלה מתייתרת (יכול לנבוע גם מסברא וגם ממקור - למשל, גילוי שהמקרה עצמו היה שונה ממה שחשבנו, מבלי לצטט מקור חדש)
+  - "a_rejected_attempt" - ניסיון-ודחייה: הצעת תשובה שמועלית ונדחית מיד באותו רצף ("אילימא...הא/אלא...")
+
+**type: "dispute" (מחלוקת)** - קטגוריה עצמאית! הצגת שתי דעות שוות דרגה (כגון "רב אמר... ושמואל אמר..."), בלי שאחת עונה לשנייה. חשוב: זו לא תת-סוג של question.
+- subType: "dispute_base"
+- deepType: "dispute_base"
+
+**type: "conclusion" (מסקנה)**
+- subType: "conclusion_end"
+- deepType: "general_conclusion"
+
+=== כללי-על חשובים לזיהוי נכון (חובה להפעיל אותם) ===
+1. דיאלוג בתוך מקור: שאלות ותשובות שמופיעות בתוך גוף ציטוט (משנה/ברייתא/מעשה) הן חלק אינטגרלי מהמקור עצמו - אל תפרק אותן לשאלה/תשובה נפרדות. השקלא וטריא הלמדני מתחיל רק כשהגמרא עצמה מנתחת את המקור.
+2. "אמר מר" הוא מכשיר מעבר בלבד: כשהגמרא פותחת ב"אמר מר" ומצטטת מחדש קטע שכבר הובא - אל תתייג זאת כמקור נפרד.
+3. ציטוט מוטמע בתשובה: כשתשובה מביאה ציטוט (פסוק/ברייתא) כחלק אינטגרלי מההסבר - אל תפרק זאת למקור נפרד; כל היחידה מתויגת כתשובה אחת עם subType="a_source".
+4. "אילימא...הא/אלא..." הוא יחידת answer אחת שלמה עם deepType="a_rejected_attempt" - לא מפוצל לשני משפטים.
+5. "אלא" הוא מילת ניגוד רב-תכליתית ואינה מסמנת אוטומטית conclusion - בדוק הקשר: אם עונה על שאלה קונקרטית זו answer, רק אם חותמת את כל הסוגיא זו conclusion.
+6. רצף דברי דובר אחד (למשל אותה דמות ממשיכה לדבר ברצף, גם אם באמצע נשמע כשאלה רטורית) מתויג כיחידה אחת ולא מפוצל.
+7. דפוס אגדתי (כלל+הוכחות): כלל כללי ("כל המתייהר...") ואחריו רשימת דוגמאות תומכות - הדוגמאות מתויגות כ-source עם deepType="source_as_proof", לא כ-answer, כי אין כאן מבנה שאלה-תשובה.
+8. subType ו-deepType הם שני צירים בלתי-תלויים לגמרי (במיוחד ב-question וב-answer): קבע כל אחד מהם בנפרד, בלי להניח שבחירה באחד "קובעת" את השני.
+
+=== מקורות מוסמכים לבדיקה במקרה של ספק ===
+אם יש לך גישה פעילה לאינטרנט: כשיש לך ספק לגבי פירוש נכון של קטע, כדאי לבדוק בפירוש שטיינזלץ באתר ספריא (https://www.sefaria.org.il/ - חפש את המסכת והדף הרלוונטיים עם פרשן "Steinsaltz") וכן בפירוש חברותא באתר toratemetfreeware.com. אם אין לך גישה לאינטרנט פעילה - אמור זאת בפירוש בתשובתך הטקסטואלית (לפני ה-JSON, אם המורה מבקש הסבר) ואל תעמיד פנים שבדקת במקור שלא קראת בפועל.
+
+אם לאחר כל זה עדיין יש לך ספק אמיתי לגבי הסיווג הנכון של קטע מסוים (במיוחד בהבחנה בין q_logic ל-q_source, או בין a_keep ל-a_uproot ל-a_new_law) - אל תנחש. ציין זאת בפירוש בתשובה שלך (מחוץ ל-JSON, כטקסט נפרד) ושאל אותי מה דעתי, כדי שאחליט אני כמורה.
+
+=== הנחיות כלליות ===
+1. סדר את "statements" לפי הרצף ההגיוני של השקלא וטריא בסוגיה (לא בהכרח כמו ה-timeline).
+2. ב-trivia, ה-"correct" הוא תמיד 0 - התשובה הנכונה תמיד ראשונה ברשימת options.
+3. בין 6-12 statements, 3-5 שאלות טריוויה, 6-10 מילים לתפזורת, 5-8 הגדרות לתשבץ, 4-8 מילים/ביטויים לחידון הארמית.
+4. עברית פשוטה וברורה, מותאמת לכיתה ז'.
+5. ב-aramaicQuiz, בחר מילים או ביטויים בארמית שבאמת מופיעים בסוגיה הספציפית (לא מילים כלליות), עם 3 אפשרויות פירוש (הנכונה תמיד ראשונה, correct=0).
+6. הסוגיה שאני רוצה שתעבד: [--- כתבו כאן את שם המסכת, הדף, ותקציר קצר של הסוגיה ---]
+
+חשוב לי מאוד: אחרי שתחזיר לי את ה-JSON, אני (המורה) אקרא הכל ואתקן בעצמי כל טעות הלכתית, עובדתית או סיווגית לפני השימוש בכיתה. אתה כלי עזר בלבד - ההכרעה הלמדנית הסופית היא תמיד שלי.`;
+            document.getElementById('full-json-area').value = promptText;
+            const done = () => showCustomAlert("הפרומפט המפורט הועתק! הדביקו אותו בכל AI (ChatGPT / Claude / Gemini), מלאו בסוף את פרטי הסוגיה הרצויה, ואז הדביקו את התשובה שתקבלו כאן ולחצו 'הדבק והחל'.");
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(promptText).then(done).catch(done);
+            } else { done(); }
+        }
+
+        function copyFullJSON() {
+            const area = document.getElementById('full-json-area');
+            area.value = JSON.stringify(gameData, null, 2);
+            area.focus(); area.select();
+            const done = () => showCustomAlert("ה-JSON של הסוגיא הנוכחית הועתק ללוח.");
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(area.value).then(done).catch(() => showCustomAlert("סמנו את הטקסט בתיבה למעלה והעתיקו ידנית (Ctrl+C)."));
+            } else {
+                try { document.execCommand('copy'); done(); } catch(e) { showCustomAlert("סמנו את הטקסט בתיבה למעלה והעתיקו ידנית (Ctrl+C)."); }
+            }
+        }
+
+        // מנסה לפרש JSON שהודבק מ-AI בצורה סלחנית - תשובות AI לפעמים מגיעות עם גדרות קוד
+        // (שלוש נקודות הפוכות), טקסט הסבר לפני/אחרי, או גרשיים "מעוצבים" שנוצרים אוטומטית
+        // בהעתקה מדפדפן/מעבד תמלילים ושוברים JSON תקני. כל שלב מנסה תיקון פחות פולשני
+        // לפני שעוברים לתיקון אגרסיבי יותר, וכל שלב מאומת מחדש ב-JSON.parse בפועל -
+        // כך שאנחנו לעולם לא "מקבלים" תיקון שלא הוכח שהוא באמת יוצר JSON תקין.
+        function tryParseJSONLoose(raw) {
+            const attempts = [];
+            attempts.push(raw);
+
+            // שלב 1: הסרת גדרות קוד מסוג ```json ... ``` או ``` ... ``` וניקוי רווחים מסביב
+            let noFences = raw.trim();
+            noFences = noFences.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+            attempts.push(noFences);
+
+            // שלב 2: חיתוך לטווח שבין ה-{ הראשון ל-} האחרון - מסיר טקסט הסבר שנוסף לפני/אחרי
+            const firstBrace = noFences.indexOf('{');
+            const lastBrace = noFences.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace > firstBrace) {
+                attempts.push(noFences.slice(firstBrace, lastBrace + 1));
+            }
+
+            // שלב 3: כמו שלב 2, אבל גם עם החלפת גרשיים מעוצבים/עקומים לגרשיים ישרים תקניים
+            if (firstBrace !== -1 && lastBrace > firstBrace) {
+                const sliced = noFences.slice(firstBrace, lastBrace + 1);
+                const straightened = sliced
+                    .replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"')
+                    .replace(/[\u2018\u2019\u02BC]/g, "'");
+                attempts.push(straightened);
+            }
+
+            for (const attempt of attempts) {
+                try { return { data: JSON.parse(attempt), cleaned: attempt !== raw }; }
+                catch (e) { /* ננסה את הניסיון הבא */ }
+            }
+
+            // כל הניסיונות נכשלו - זורקים את שגיאת ה-JSON המקורית עם קטע מהטקסט הבעייתי כדי שיהיה אפשר לאתר את הבעיה
+            let errMsg = 'לא ניתן היה לפענח את הטקסט כ-JSON תקין, גם אחרי ניקוי אוטומטי של גדרות קוד וגרשיים.';
+            try { JSON.parse(noFences); } catch (e) { errMsg += ' פרטי השגיאה: ' + e.message; }
+            throw new Error(errMsg);
+        }
+
+        // מעדכן את הסוגיא הפעילה הנוכחית (אותו מזהה/שם בספרייה) מהתוכן שבתיבה -
+        // בניגוד ל-pasteAndApplyJSON שתמיד יוצר סוגיא חדשה, כאן התוכן הישן של אותה סוגיא מוחלף,
+        // בלי לייצר עוד ועוד עותקים בספרייה כשרק רוצים לתקן/לשפר את מה שכבר יש
+        function updateCurrentSugyaFromJSON() {
+            const raw = document.getElementById('full-json-area').value;
+            let parsed, wasCleaned;
+            try {
+                const result = tryParseJSONLoose(raw);
+                parsed = result.data;
+                wasCleaned = result.cleaned;
+            }
+            catch (e) {
+                showCustomAlert("שגיאה: " + e.message + " בדקו שה-AI החזיר את קובץ ה-JSON המלא, ונסו להדביק שוב.");
+                return;
+            }
+
+            const currentName = (gameData.meta && gameData.meta.name) || gameData.general.mainTitle || activeSugyaId;
+            if (!confirm(`לעדכן את הסוגיא הפעילה "${currentName}" עם התוכן שבתיבה? כל התוכן הנוכחי שלה (ציר זמן, משפטים, טריוויה וכו') יוחלף בתוכן החדש. הסוגיא הזו לא תימחק ולא ייווצר עותק נוסף - רק התוכן שלה יתעדכן.`)) return;
+
+            const safe = makeSafeSugya(parsed);
+            // שומרים את הזיהוי/השם הקיימים של הסוגיא הפעילה - רק התוכן מוחלף
+            safe.meta = gameData.meta || { created: new Date().toISOString() };
+            if (parsed && parsed.general && parsed.general.mainTitle) safe.meta.name = parsed.general.mainTitle;
+            gameData = safe;
+            sugyaLibrary[activeSugyaId] = gameData;
+            const saved = persistActiveSugya();
+
+            document.getElementById('main-title').textContent = gameData.general.mainTitle;
+            document.getElementById('sub-title').textContent = gameData.general.subTitle;
+            populateAdminForms();
+            const cleanedNote = wasCleaned ? ' (בוצע ניקוי אוטומטי של עיצוב מיותר שה-AI הוסיף)' : '';
+            if (saved) {
+                showCustomAlert("הסוגיא הפעילה עודכנה בהצלחה מהתוכן שבתיבה!" + cleanedNote + " זכרו לעבור על השינויים ולוודא שהכל תקין.");
+            } else {
+                showCustomAlert("שימו לב: העדכון פעיל כרגע במשחק, אבל נראה שהדפדפן הזה לא שומר נתונים לצמיתות. מומלץ ללחוץ עכשיו על 'שמור לקובץ'." + cleanedNote);
+            }
+        }
+
+        // מייבא JSON שהודבק כ"סוגיא חדשה" נפרדת בספרייה (לא דורס את הסוגיא הפעילה)
+        function pasteAndApplyJSON() {
+            const raw = document.getElementById('full-json-area').value;
+            let parsed, wasCleaned;
+            try {
+                const result = tryParseJSONLoose(raw);
+                parsed = result.data;
+                wasCleaned = result.cleaned;
+            }
+            catch (e) {
+                showCustomAlert("שגיאה: " + e.message + " בדקו שה-AI החזיר את קובץ ה-JSON המלא, ונסו להדביק שוב.");
+                return;
+            }
+
+            const safe = makeSafeSugya(parsed);
+            const suggested = safe.general.mainTitle || "סוגיא מיובאת";
+            const name = window.prompt("איך לקרוא לסוגיא הזו בספרייה?", suggested);
+            if (name === null) return;
+            safe.general.mainTitle = safe.general.mainTitle || name;
+            safe.meta = { name: name || suggested, created: new Date().toISOString() };
+            const newId = slugify(name || suggested);
+            sugyaLibrary[newId] = safe;
+            saveLibraryRaw(sugyaLibrary);
+            switchActiveSugya(newId);
+            const cleanedNote = wasCleaned ? ' (בוצע ניקוי אוטומטי של עיצוב מיותר שה-AI הוסיף - כדאי לעבור על התוכן ולוודא שהכל תקין)' : '';
+            showCustomAlert("הסוגיא יובאה ונשמרה בספרייה בהצלחה!" + cleanedNote + " זכרו לעבור על התוכן ולתקן טעויות אפשריות של ה-AI.");
+        }
+
+        function exportDataToFile() {
+            const dataStr = JSON.stringify(gameData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const fname = ((gameData.meta && gameData.meta.name) || gameData.general.mainTitle || 'sugya')
+                .toString().replace(/[^\u0590-\u05FFa-zA-Z0-9]+/g, '_');
+            const a = document.createElement('a');
+            a.href = url; a.download = fname + '.json';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showCustomAlert("הקובץ הורד למחשב. אפשר לשלוח אותו למורה אחר שילמד את אותה הסוגיא.");
+        }
+
+        function importSugyaFromFile(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('full-json-area').value = e.target.result;
+                pasteAndApplyJSON();
+                inputEl.value = '';
+            };
+            reader.onerror = () => showCustomAlert("שגיאה בקריאת הקובץ.");
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        // הגנה מפני שבירת הטופס אם הטקסט המיובא מ-AI מכיל מרכאות/סימני HTML
+        function escapeHtml(str) {
+            return (str === undefined || str === null) ? '' : str.toString()
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderAdminWordsearch() {
+            const container = document.getElementById('admin-wordsearch-rows'); container.innerHTML = '';
+            (gameData.wordSearch || []).forEach((w, i) => {
+                container.innerHTML += `<div class="flex items-center gap-1 bg-[#1f2937] p-2 rounded border border-gray-700">
+                    <input type="text" value="${escapeHtml(w)}" class="wordsearch-word-input flex-grow bg-gray-900 p-1.5 rounded text-sm text-white border border-gray-700">
+                    <button onclick="deleteAdminWordsearch(${i})" class="text-red-400 px-1"><i class="fas fa-times"></i></button>
+                </div>`;
+            });
+        }
+        function captureWordsearchFromDOM() {
+            const inputs = document.querySelectorAll('.wordsearch-word-input');
+            if (inputs.length > 0) gameData.wordSearch = Array.from(inputs).map(inp => inp.value.trim()).filter(v => v);
+        }
+        function addWordSearchWord() { captureWordsearchFromDOM(); gameData.wordSearch.push("מילה"); renderAdminWordsearch(); }
+        function deleteAdminWordsearch(i) { captureWordsearchFromDOM(); gameData.wordSearch.splice(i, 1); renderAdminWordsearch(); }
+
+        function renderAdminCrossword() {
+            const container = document.getElementById('admin-crossword-cards'); container.innerHTML = '';
+            (gameData.crossword || []).forEach((it, i) => {
+                container.innerHTML += `<div class="admin-crossword-card bg-[#1f2937] p-4 rounded-xl border border-gray-700 flex flex-col gap-2">
+                    <div class="flex justify-between"><span class="text-amber-500 font-bold">הגדרה ${i+1}</span><button onclick="deleteAdminCrossword(${i})" class="text-red-400">מחק</button></div>
+                    <input type="text" class="crossword-clue-input w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" placeholder="ההגדרה / הרמז" value="${escapeHtml(it.clue)}">
+                    <input type="text" class="crossword-answer-input w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" placeholder="התשובה (בלי רווחים)" value="${escapeHtml(it.answer)}">
+                </div>`;
+            });
+        }
+        function captureCrosswordFromDOM() {
+            const cards = document.querySelectorAll('.admin-crossword-card');
+            if (cards.length > 0) {
+                gameData.crossword = Array.from(cards).map(card => ({
+                    clue: card.querySelector('.crossword-clue-input').value,
+                    answer: card.querySelector('.crossword-answer-input').value.replace(/\s+/g, '')
+                })).filter(it => it.answer);
+            }
+        }
+        function addCrosswordItem() { captureCrosswordFromDOM(); gameData.crossword.push({ clue: "הגדרה חדשה", answer: "תשובה" }); renderAdminCrossword(); }
+        function deleteAdminCrossword(i) { captureCrosswordFromDOM(); gameData.crossword.splice(i, 1); renderAdminCrossword(); }
+
+        // ================= שער ו' - חידון מילים בארמית (מבנה זהה לחידון הטריוויה) =================
+        function renderAdminAramaic() {
+            const container = document.getElementById('admin-aramaic-cards'); container.innerHTML = '';
+            (gameData.aramaicQuiz || []).forEach((it, i) => {
+                const opts = it.options || [];
+                container.innerHTML += `
+                    <div class="admin-aramaic-card bg-[#1f2937] p-4 rounded-xl border border-gray-700 flex flex-col gap-3">
+                        <div class="flex justify-between"><span class="text-amber-500 font-bold">מילה ${i+1}</span><button onclick="deleteAdminAramaic(${i})" class="text-red-400 hover:text-red-300 transition">מחק</button></div>
+                        <input type="text" class="aramaic-word w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" placeholder="המילה/הביטוי בארמית" value="${escapeHtml(it.word||'')}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div><label class="text-xs text-green-400">הפירוש הנכון</label><input type="text" class="aramaic-opt-0 w-full bg-gray-900 border border-green-900 rounded p-2 text-sm text-white" value="${escapeHtml(opts[0]||'')}"></div>
+                            <div><label class="text-xs text-gray-400">מסיח א'</label><input type="text" class="aramaic-opt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" value="${escapeHtml(opts[1]||'')}"></div>
+                            <div><label class="text-xs text-gray-400">מסיח ב'</label><input type="text" class="aramaic-opt-2 w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" value="${escapeHtml(opts[2]||'')}"></div>
+                        </div>
+                    </div>`;
+            });
+        }
+        function captureAramaicQuizFromDOM() {
+            const cards = document.querySelectorAll('.admin-aramaic-card');
+            if (cards.length > 0) {
+                gameData.aramaicQuiz = Array.from(cards).map(card => ({
+                    word: card.querySelector('.aramaic-word').value,
+                    options: [
+                        card.querySelector('.aramaic-opt-0').value,
+                        card.querySelector('.aramaic-opt-1').value,
+                        card.querySelector('.aramaic-opt-2').value
+                    ].filter(o => o.trim() !== ""),
+                    correct: 0
+                }));
+            }
+        }
+        function addAramaicRow() {
+            captureAramaicQuizFromDOM();
+            gameData.aramaicQuiz.push({ word: "מילה חדשה בארמית", options: ["הפירוש הנכון", "מסיח א", "מסיח ב"], correct: 0 });
+            renderAdminAramaic();
+        }
+        function deleteAdminAramaic(i) {
+            captureAramaicQuizFromDOM();
+            gameData.aramaicQuiz.splice(i, 1);
+            renderAdminAramaic();
+        }
+
+        // קורא את הערכים הנוכחיים מהשדות במסך (גם אם עוד לא נלחץ "שמור") ומעדכן את gameData -
+        // כדי שהוספה/מחיקה של שורה לא תמחק בטעות עריכות שהמורה כבר הקליד/ה ולא הספיק/ה לשמור.
+        function captureTimelineFromDOM() {
+            const inputs = document.querySelectorAll('.timeline-input');
+            if (inputs.length > 0) gameData.timeline = Array.from(inputs).map(inp => inp.value);
+        }
+
+        function renderAdminTimeline() {
+            const container = document.getElementById('admin-timeline-rows'); container.innerHTML = '';
+            gameData.timeline.forEach((item, i) => {
+                container.innerHTML += `<div class="flex items-center gap-2 bg-[#1f2937] p-2 rounded border border-gray-700">
+                    <span class="text-amber-500 w-5 text-center shrink-0">${i+1}</span>
+                    <input type="text" value="${escapeHtml(item)}" class="timeline-input flex-grow bg-gray-900 p-1.5 rounded text-sm text-white border border-gray-700">
+                    <button onclick="insertTimelineRowAfter(${i})" title="הוסף מאורע מיד אחרי זה" class="w-8 h-8 shrink-0 rounded bg-emerald-800 hover:bg-emerald-700 text-white"><i class="fas fa-plus"></i></button>
+                    <button onclick="deleteTimelineRow(${i})" title="מחק מאורע זה" class="w-8 h-8 shrink-0 rounded bg-red-900 hover:bg-red-800 text-white"><i class="fas fa-trash"></i></button>
+                </div>`;
+            });
+        }
+        function addTimelineRow() {
+            captureTimelineFromDOM();
+            gameData.timeline.push("מאורע חדש...");
+            renderAdminTimeline();
+        }
+        function insertTimelineRowAfter(i) {
+            captureTimelineFromDOM();
+            gameData.timeline.splice(i + 1, 0, "מאורע חדש...");
+            renderAdminTimeline();
+        }
+        function deleteTimelineRow(i) {
+            captureTimelineFromDOM();
+            gameData.timeline.splice(i, 1);
+            renderAdminTimeline();
+        }
+
+        // קורא את הערכים הנוכחיים מהכרטיסים במסך (כולל type/subType/deepType) לתוך gameData,
+        // כדי שהוספה/מחיקה של משפט לא תמחק עריכות שלא נשמרו עדיין
+        function captureStatementsFromDOM() {
+            const cards = document.querySelectorAll('.admin-statement-card');
+            if (cards.length > 0) {
+                gameData.statements = Array.from(cards).map(card => ({
+                    text: card.querySelector('.statement-text').value,
+                    type: card.querySelector('.statement-type').value,
+                    subType: card.querySelector('.statement-subtype').value,
+                    deepType: card.querySelector('.statement-deepe').value,
+                    explanation: card.querySelector('.statement-explanation').value
+                }));
+            }
+        }
+
+        function renderAdminStatements() {
+            const container = document.getElementById('admin-statement-cards');
+            // בונים את כל ה-HTML של כל הכרטיסים במחרוזת אחת ומציבים אותה פעם אחת בלבד (לא container.innerHTML += בלולאה).
+            // הסיבה: += בלולאה גורם לדפדפן לפרק ולבנות מחדש מאפס את כל הכרטיסים הקודמים בכל איטרציה,
+            // וזה מוחק את הבחירה שנקבעה בתיבות "סוג המקור"/"תפקוד המקור" של הכרטיסים הקודמים
+            // (שנקבעת ע"י adjustSubTypesInAdmin בנפרד, לא כחלק מה-HTML הסטטי) - ולכן היא הייתה חוזרת לברירת המחדל.
+            container.innerHTML = gameData.statements.map((st, i) => `
+                    <div class="admin-statement-card bg-[#1f2937] p-4 rounded-xl border border-gray-700 flex flex-col gap-3">
+                        <div class="flex justify-between items-center"><span class="text-amber-500 font-bold">משפט ${i+1}</span><div class="flex gap-3 items-center"><button onclick="insertStatementRowAfter(${i})" class="text-emerald-400 hover:text-emerald-300 text-sm"><i class="fas fa-plus"></i> הוסף אחרי כאן</button><button onclick="deleteAdminStatement(${i})" class="text-red-400">מחק</button></div></div>
+                        <textarea class="statement-text w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white">${escapeHtml(st.text)}</textarea>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select class="statement-type bg-gray-900 p-2 text-sm rounded border border-gray-700 text-white" onchange="adjustSubTypesInAdmin(${i}, this.value)">
+                                <option value="source" ${st.type==='source'?'selected':''}>ציטוט / מקור</option>
+                                <option value="question" ${st.type==='question'?'selected':''}>שאלה</option>
+                                <option value="answer" ${st.type==='answer'?'selected':''}>תשובה</option>
+                                <option value="dispute" ${st.type==='dispute'?'selected':''}>מחלוקת</option>
+                                <option value="conclusion" ${st.type==='conclusion'?'selected':''}>סיום סוגיא</option>
+                            </select>
+                            <select id="admin-st-sub-${i}" class="statement-subtype bg-gray-900 p-2 text-sm rounded border border-gray-700 text-white"></select>
+                            <select id="admin-st-deep-${i}" class="statement-deepe bg-gray-900 p-2 text-sm rounded border border-gray-700 text-white"></select>
+                        </div>
+                        <textarea class="statement-explanation w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white h-10" placeholder="הסבר">${escapeHtml(st.explanation)}</textarea>
+                    </div>`).join('');
+            // רק אחרי שכל הכרטיסים כבר בעמוד (ולא יימחקו/ייבנו מחדש שוב), קובעים את הבחירה הנכונה בכל תיבה
+            gameData.statements.forEach((st, i) => adjustSubTypesInAdmin(i, st.type, st.subType, st.deepType));
+        }
+
+        function adjustSubTypesInAdmin(i, mainType, selectedSub = null, selectedDeep = null) {
+            const sub = document.getElementById(`admin-st-sub-${i}`); const deep = document.getElementById(`admin-st-deep-${i}`);
+            if(!sub || !deep) return;
+
+            // האפשרויות נשלפות ישירות מהטקסונומיה הקבועה (guideDefs) - כך שאין כפילות ואין סיכון לאי-התאמה
+            const subItems = gameData.guideDefs.level2[mainType] || [];
+            sub.innerHTML = subItems.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            if(selectedSub) sub.value = selectedSub;
+
+            const deepItems = gameData.guideDefs.level3[mainType] || [];
+            deep.innerHTML = deepItems.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            if(selectedDeep) deep.value = selectedDeep;
+        }
+
+        function addStatementRow() {
+            captureStatementsFromDOM();
+            gameData.statements.push({ text: "משפט חדש...", type: "question", subType: "q_clarification", deepType: "q_weak", explanation: "הסבר..." });
+            renderAdminStatements();
+        }
+        function insertStatementRowAfter(i) {
+            captureStatementsFromDOM();
+            gameData.statements.splice(i + 1, 0, { text: "משפט חדש...", type: "question", subType: "q_clarification", deepType: "q_weak", explanation: "הסבר..." });
+            renderAdminStatements();
+        }
+        function deleteAdminStatement(i) {
+            captureStatementsFromDOM();
+            gameData.statements.splice(i, 1);
+            renderAdminStatements();
+        }
+
+        function renderAdminTrivia() {
+            const container = document.getElementById('admin-trivia-cards'); container.innerHTML = '';
+            gameData.trivia.forEach((tr, i) => {
+                container.innerHTML += `
+                    <div class="admin-trivia-card bg-[#1f2937] p-4 rounded-xl border border-gray-700 flex flex-col gap-3">
+                        <div class="flex justify-between"><span class="text-amber-500 font-bold">שאלה ${i+1}</span><button onclick="deleteAdminTrivia(${i})" class="text-red-400 hover:text-red-300 transition">מחק</button></div>
+                        <input type="text" class="trivia-q w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" placeholder="נוסח השאלה..." value="${tr.q.replace(/"/g, '&quot;')}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div><label class="text-xs text-green-400">תשובה נכונה</label><input type="text" class="trivia-opt-0 w-full bg-gray-900 border border-green-900 rounded p-2 text-sm text-white" value="${(tr.options[0]||'').replace(/"/g, '&quot;')}"></div>
+                            <div><label class="text-xs text-gray-400">מסיח א'</label><input type="text" class="trivia-opt-1 w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" value="${(tr.options[1]||'').replace(/"/g, '&quot;')}"></div>
+                            <div><label class="text-xs text-gray-400">מסיח ב'</label><input type="text" class="trivia-opt-2 w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" value="${(tr.options[2]||'').replace(/"/g, '&quot;')}"></div>
+                            <div><label class="text-xs text-gray-400">מסיח ג'</label><input type="text" class="trivia-opt-3 w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white" value="${(tr.options[3]||'').replace(/"/g, '&quot;')}"></div>
+                        </div>
+                    </div>`;
+            });
+        }
+        
+        function captureTriviaFromDOM() {
+            const cards = document.querySelectorAll('.admin-trivia-card');
+            if (cards.length > 0) {
+                gameData.trivia = Array.from(cards).map(card => ({
+                    q: card.querySelector('.trivia-q').value,
+                    options: [
+                        card.querySelector('.trivia-opt-0').value,
+                        card.querySelector('.trivia-opt-1').value,
+                        card.querySelector('.trivia-opt-2').value,
+                        card.querySelector('.trivia-opt-3').value
+                    ].filter(o => o.trim() !== ""),
+                    correct: 0
+                }));
+            }
+        }
+        function addTriviaRow() {
+            captureTriviaFromDOM();
+            gameData.trivia.push({ q: "שאלה חדשה...", options: ["תשובה נכונה", "מסיח א", "מסיח ב", "מסיח ג"], correct: 0 });
+            renderAdminTrivia();
+        }
+        function deleteAdminTrivia(i) {
+            captureTriviaFromDOM();
+            gameData.trivia.splice(i, 1);
+            renderAdminTrivia();
+        }
+
+        // שמירה כללית ויציאה - קורא את כל השדות (באמצעות אותן פונקציות capture שמשמשות גם
+        // את כפתורי ההוספה/מחיקה, כדי שהלוגיקה תישאר במקום אחד ולא תתפצל)
+        function saveAdminChangesFromForm() {
+            gameData.general.mainTitle = document.getElementById('edit-main-title').value;
+            gameData.general.subTitle = document.getElementById('edit-sub-title').value;
+
+            captureTimelineFromDOM();
+            captureStatementsFromDOM();
+            captureTriviaFromDOM();
+            captureWordsearchFromDOM();
+            captureCrosswordFromDOM();
+            captureAramaicQuizFromDOM();
+
+            const saved = persistActiveSugya();
+            document.getElementById('main-title').textContent = gameData.general.mainTitle;
+            document.getElementById('sub-title').textContent = gameData.general.subTitle;
+            renderLibraryTab();
+            toggleTeacherPanel();
+            if (saved) {
+                showCustomAlert("הנתונים נשמרו בהצלחה ויטענו כעת למשחק.");
+            } else {
+                // האחסון הקבוע של הדפדפן הזה לא שומר בפועל (למשל דפדפן נעול על לוח חכם, או מצב גלישה פרטי).
+                // השינויים כן פעילים כרגע במשחק, אבל עלולים להיעלם ברענון/סגירה - לכן מציעים גיבוי מיידי לקובץ.
+                showCustomAlert("שימו לב: השינויים פעילים כרגע במשחק, אבל נראה שהדפדפן הזה לא שומר נתונים לצמיתות (למשל לוח חכם עם דפדפן נעול, או מצב גלישה פרטי). מומלץ מאוד ללחוץ עכשיו על 'שמור לקובץ' כדי לא לאבד את העבודה.");
+            }
+        }
+
+        function resetToDefaultData() {
+            if (!confirm("לאפס את הסוגיא הנוכחית בלבד לתוכן ברירת המחדל? (שאר הסוגיות בספרייה לא ייפגעו)")) return;
+            gameData = makeSafeSugya(JSON.parse(JSON.stringify(defaultGameData)));
+            persistActiveSugya();
+            populateAdminForms(); showCustomAlert("הסוגיא הנוכחית שוחזרה לברירת המחדל.");
+        }
+
+        // --- ניהול ספריית הסוגיות ---
+        // בדיקה יזומה (לא הרסנית) שהאחסון הקבוע באמת עובד בדפדפן הזה - בלי לגעת בנתוני הסוגיות עצמן
+        function checkStorageHealth() {
+            try {
+                const testKey = '__sugya_storage_healthcheck__';
+                safeStorage.setItem(testKey, '1');
+                return storageAvailable && safeStorage.getItem(testKey) === '1';
+            } catch (e) { return false; }
+        }
+
+        function renderLibraryTab() {
+            const container = document.getElementById('library-list');
+            if (!container) return;
+            const banner = document.getElementById('storage-health-banner');
+            if (banner) {
+                const healthy = checkStorageHealth();
+                banner.classList.remove('hidden');
+                if (healthy) {
+                    banner.className = 'mb-4 p-3 rounded-lg text-sm font-bold bg-emerald-950 bg-opacity-40 border border-emerald-600 text-emerald-300';
+                    banner.innerHTML = '<i class="fas fa-check-circle"></i> מצב שמירה: תקין - השינויים נשמרים לצמיתות בדפדפן הזה.';
+                } else {
+                    banner.className = 'mb-4 p-3 rounded-lg text-sm font-bold bg-red-950 bg-opacity-40 border border-red-600 text-red-300';
+                    banner.innerHTML = '<i class="fas fa-triangle-exclamation"></i> אזהרה: הדפדפן הזה לא שומר נתונים לצמיתות (למשל לוח חכם עם דפדפן נעול, או מצב גלישה פרטי). כל שינוי עלול להיעלם ברענון/סגירה. חובה ללחוץ "שמור לקובץ" בסוף כל עריכה ולשמור את הקובץ במקום בטוח.';
+                }
+            }
+            container.innerHTML = '';
+            Object.keys(sugyaLibrary).forEach(id => {
+                const s = sugyaLibrary[id];
+                const name = (s.meta && s.meta.name) || (s.general && s.general.mainTitle) || id;
+                const isActive = id === activeSugyaId;
+                container.innerHTML += `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#1f2937] p-3 rounded-lg border ${isActive ? 'border-amber-500' : 'border-gray-700'}">
+                        <div class="font-bold ${isActive ? 'text-amber-400' : 'text-white'}">${name} ${isActive ? '<span class="text-xs opacity-70">(פעילה כעת)</span>' : ''}</div>
+                        <div class="flex gap-1.5 shrink-0">
+                            ${isActive ? '' : `<button onclick="switchActiveSugya('${id}')" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold">השתמש בזו</button>`}
+                            <button onclick="duplicateSugya('${id}')" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded text-xs">שכפל</button>
+                            <button onclick="deleteSugya('${id}')" class="bg-red-900 bg-opacity-60 hover:bg-red-800 text-white px-3 py-1.5 rounded text-xs">מחק</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function switchActiveSugya(id) {
+            if (!sugyaLibrary[id]) return;
+            persistActiveSugya();
+            activeSugyaId = id;
+            safeStorage.setItem(ACTIVE_KEY, activeSugyaId);
+            gameData = makeSafeSugya(sugyaLibrary[id]);
+            sugyaLibrary[id] = gameData;
+            document.getElementById('main-title').textContent = gameData.general.mainTitle;
+            document.getElementById('sub-title').textContent = gameData.general.subTitle;
+            populateAdminForms();
+            showCustomAlert("עברתם לסוגיא: " + (gameData.general.mainTitle || id));
+        }
+
+        function createNewBlankSugya() {
+            const name = window.prompt("איך תרצו לקרוא לסוגיא החדשה? (למשל: 'בבא קמא ב.')", "סוגיא חדשה");
+            if (name === null) return;
+            const newId = slugify(name);
+            const blank = makeSafeSugya({ general: { mainTitle: name || "סוגיא חדשה", subTitle: "מלאו תוכן דרך 'ייבוא וייצוא מהיר'" } });
+            blank.meta = { name: blank.general.mainTitle, created: new Date().toISOString() };
+            sugyaLibrary[newId] = blank;
+            saveLibraryRaw(sugyaLibrary);
+            switchActiveSugya(newId);
+            showAdminTab('tab-import-export');
+        }
+
+        function duplicateSugya(id) {
+            const src = sugyaLibrary[id]; if (!src) return;
+            const copy = JSON.parse(JSON.stringify(src));
+            const baseName = (copy.meta && copy.meta.name) || copy.general.mainTitle || id;
+            copy.meta = { name: baseName + ' (עותק)', created: new Date().toISOString() };
+            const newId = slugify(baseName);
+            sugyaLibrary[newId] = copy;
+            saveLibraryRaw(sugyaLibrary);
+            renderLibraryTab();
+            showCustomAlert("נוצר עותק של הסוגיא בספרייה.");
+        }
+
+        function deleteSugya(id) {
+            if (Object.keys(sugyaLibrary).length <= 1) { showCustomAlert("לא ניתן למחוק - זו הסוגיא היחידה בספרייה."); return; }
+            if (id === activeSugyaId) { showCustomAlert("לא ניתן למחוק סוגיא פעילה. עברו לסוגיא אחרת קודם ואז מחקו."); return; }
+            if (!confirm("למחוק את הסוגיא הזו לצמיתות?")) return;
+            delete sugyaLibrary[id];
+            saveLibraryRaw(sugyaLibrary);
+            renderLibraryTab();
+            showCustomAlert("הסוגיא נמחקה.");
+        }
+
+        window.onload = function() {
+            document.getElementById('main-title').textContent = gameData.general.mainTitle;
+            document.getElementById('sub-title').textContent = gameData.general.subTitle;
+        };
+    </script>
+
+<!-- סרגל האתר: פרקים מוכנים, מסך מלא, חזרה לאתר -->
+<script src="/assets/js/program-bar.js" data-kind="gemara"></script>
+</body>
+</html>

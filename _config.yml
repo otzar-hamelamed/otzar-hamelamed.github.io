@@ -1,0 +1,10 @@
+# הגדרות האתר
+title: אוצר המלמד
+description: כלים, משחקים וחומרי לימוד למלמדים - משניות, גמרא, פרשת השבוע ועוד
+lang: he
+url: https://otzar-hamelamed.github.io
+baseurl: ""
+permalink: pretty
+exclude:
+  - README.md
+  - .pages.yml

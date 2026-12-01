@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>היכל המשנה - חזרה על משניות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* גרסת משנה לכיתה ג' - בנויה על "היכל השקלא וטריא". עובדת גם בלי אינטרנט (חוץ מהגופנים, שיש להם גיבוי). */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Assistant','Heebo',Arial,sans-serif;min-height:100vh;background-color:var(--bg);background-image:var(--bgimg);background-attachment:fixed;color:var(--ink);user-select:none;-webkit-user-select:none;overflow-x:hidden;transition:background-color .4s,color .4s}
+body.t-midrash{--bg:#1c0d02;--bgimg:radial-gradient(circle at center,#2e1505 0%,#150901 100%);--ink:#fef3c7;--panel:rgba(30,15,5,.88);--line:#78350f;--acc:#b45309;--acc2:#f59e0b;--accInk:#fff;--muted:rgba(254,243,199,.72);--glow:rgba(245,158,11,.55);--soft:rgba(0,0,0,.28)}
+body.t-parch{--bg:#fdf6e3;--bgimg:none;--ink:#292524;--panel:rgba(255,251,235,.96);--line:#d6c7a8;--acc:#713f12;--acc2:#a16207;--accInk:#fff;--muted:#57534e;--glow:rgba(133,77,14,.3);--soft:rgba(120,80,20,.08)}
+body.t-night{--bg:#020617;--bgimg:radial-gradient(circle at top,#0f172a,#020617);--ink:#e2e8f0;--panel:rgba(15,23,42,.9);--line:#1e3a8a;--acc:#2563eb;--acc2:#60a5fa;--accInk:#fff;--muted:#94a3b8;--glow:rgba(59,130,246,.5);--soft:rgba(255,255,255,.05)}
+body.t-royal{--bg:#172554;--bgimg:linear-gradient(135deg,#1e3a8a,#172554);--ink:#f8fafc;--panel:rgba(30,58,138,.82);--line:#3b82f6;--acc:#f59e0b;--acc2:#fbbf24;--accInk:#172554;--muted:#cbd5e1;--glow:rgba(251,191,36,.5);--soft:rgba(0,0,0,.2)}
+h1,h2,h3{font-family:'Rubik','Assistant',sans-serif;margin:0}
+button{font-family:inherit;cursor:pointer}
+.glow{color:var(--acc2);text-shadow:0 0 14px var(--glow)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.btn{background:linear-gradient(to bottom,var(--acc2),var(--acc));color:var(--accInk);border:1px solid var(--acc2);border-radius:12px;padding:10px 22px;font-weight:800;font-size:17px;box-shadow:0 4px 8px rgba(0,0,0,.25);transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.btn.big{font-size:20px;padding:14px 30px}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.pill{display:inline-block;padding:8px 28px;border-radius:999px;border:2px solid var(--acc2);background:var(--panel)}
+header.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);position:relative;z-index:5}
+@media(max-width:760px){header.top{grid-template-columns:1fr}.h-start,#scoreboard{justify-content:center}}
+.h-start{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.h-mid{text-align:center}
+.h-mid h1{font-size:clamp(20px,2.6vw,30px)}
+.h-mid p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+#scoreboard{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.teacher-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--acc2);font-size:22px}
+.themes{display:flex;gap:6px;background:rgba(0,0,0,.18);padding:6px;border-radius:999px}
+.themes button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.45);padding:0}
+.team{padding:5px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);text-align:center;min-width:100px;transition:all .3s}
+.team.cur{border-color:var(--acc2);box-shadow:0 0 14px var(--glow)}
+.team .nm{font-size:13px;color:var(--muted)}
+.team .row{display:flex;align-items:center;justify-content:center;gap:6px}
+.team .sc{font-family:Rubik,sans-serif;font-size:26px;font-weight:800;min-width:36px}
+.team button{width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.3);font-weight:800;padding:0}
+.team .minus{color:#f87171}.team .plus{color:#4ade80}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+.screen{display:none;animation:fade .35s ease-out}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero{max-width:720px;margin:6vh auto 0;padding:40px 28px;text-align:center}
+.hero h2{font-size:clamp(30px,5vw,48px);margin-bottom:14px}
+.hero p{font-size:19px;line-height:1.7}
+.row-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.screen-head{text-align:center;margin-bottom:18px}
+.screen-head h2{font-size:clamp(22px,3vw,32px)}
+.screen-head p{margin:10px 0 0;opacity:.92}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.gate{padding:22px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink);transition:transform .2s,border-color .2s}
+.gate:hover{transform:translateY(-4px);border-color:var(--acc2)}
+.gate .ic{font-size:42px}
+.gate h3{font-size:19px}
+.gate p{font-size:14px;color:var(--muted);margin:0;flex-grow:1}
+.gate .go{background:var(--acc);color:var(--accInk);padding:6px 0;width:100%;border-radius:8px;font-weight:800;font-size:14px}
+.picker{max-width:680px;margin:0 auto;padding:30px}
+.pick-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.pick{padding:16px;font-size:20px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}
+.pick:hover{border-color:var(--acc2)}
+.pick:disabled{opacity:.4;cursor:not-allowed}
+.pick.all{grid-column:1/-1;background:linear-gradient(var(--acc2),var(--acc));color:var(--accInk)}
+.pick small{display:block;font-size:13px;font-weight:600;opacity:.8}
+.order-wrap{max-width:900px;margin:0 auto;padding:20px}
+.o-item{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;border-radius:12px;background:var(--soft);border:2px solid var(--line);transition:border-color .2s}
+.o-item.dragging{opacity:.5}.o-item.over{border-style:dashed;border-color:var(--acc2)}
+.o-item.ok{border-color:#22c55e;background:rgba(34,197,94,.15)}.o-item.bad{border-color:#ef4444;background:rgba(239,68,68,.12)}
+.o-item .handle{cursor:grab;font-size:22px;color:var(--muted);touch-action:none;padding:0 6px}
+.o-item .tx{flex-grow:1;font-family:'Frank Ruhl Libre','David',serif;font-size:clamp(18px,2vw,24px)}
+.o-item .arr{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--acc2);font-size:15px;flex:none}
+.o-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+.o-msg{font-size:20px;font-weight:800}
+.cl-grid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.cl-grid{grid-template-columns:1fr}}
+.cl-main{padding:20px}
+.cl-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cl-bar h3{font-size:22px;color:var(--acc2)}
+.chip{background:var(--soft);border:1px solid var(--line);padding:5px 12px;border-radius:8px;font-size:14px}
+.turn{font-weight:800;font-size:18px;border:2px solid var(--acc2);border-radius:10px;padding:6px 14px;animation:pulse 2s infinite}
+.turn span{color:var(--acc2)}
+@keyframes pulse{50%{box-shadow:0 0 16px var(--glow)}}
+.mtext{font-family:'Frank Ruhl Libre','David',serif;font-size:clamp(22px,2.6vw,32px);line-height:2.1;background:var(--soft);border-radius:14px;padding:16px 20px;max-height:44vh;overflow-y:auto}
+.seg{padding:2px 6px;border-radius:8px;transition:all .3s}
+.seg.future{opacity:.3}
+.seg.cur{outline:3px dashed var(--acc2);outline-offset:2px;background:rgba(255,255,255,.1);font-weight:700}
+.seg .tag{font-family:'Assistant',sans-serif;font-size:13px;font-weight:800;color:#fff;padding:1px 7px;border-radius:6px;margin-inline-start:6px;vertical-align:middle;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.cats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.catbtn{border:3px solid;color:var(--ink);font-size:clamp(18px,2vw,24px);font-weight:800;padding:14px 22px;border-radius:16px;min-width:140px;transition:transform .15s,filter .15s}
+.catbtn:hover{transform:translateY(-2px);filter:brightness(1.25)}
+.catbtn.bad{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fb{border:2px solid #22c55e;background:rgba(34,197,94,.14);border-radius:16px;padding:18px;text-align:center;margin-top:18px}
+.fb.rev{border-color:var(--acc2);background:var(--soft)}
+.fb h3{font-size:22px;margin-bottom:6px}
+.fb p{margin:6px 0 12px;font-size:18px;line-height:1.6}
+.fb small{display:block;color:var(--acc2);margin-bottom:10px;font-size:13px}
+.reveal{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline}
+.legend{padding:16px;display:flex;flex-direction:column;gap:10px;align-self:start}
+.legend h3{font-size:18px;text-align:center;color:var(--acc2)}
+.lg{border-inline-start:6px solid;background:var(--soft);padding:8px 12px;border-radius:8px}
+.lg b{display:block;font-size:17px}
+.lg span{font-size:14px;color:var(--muted);line-height:1.5}
+.qz{max-width:920px;margin:0 auto;padding:24px;min-height:380px}
+.qz-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:16px}
+.qz-prompt{font-size:clamp(22px,3vw,34px);font-weight:700;text-align:center;line-height:1.7;margin:10px 0 28px;font-family:'Rubik',sans-serif}
+.mish{font-family:'Frank Ruhl Libre','David',serif}
+.blank{display:inline-block;min-width:110px;border-bottom:4px solid var(--acc2);color:var(--acc2);margin:0 6px}
+.who-l{font-size:18px;color:var(--muted);margin-bottom:6px;font-family:'Assistant',sans-serif}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.opt{display:flex;align-items:center;gap:12px;text-align:start;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--soft);color:var(--ink);font-size:clamp(17px,1.8vw,21px)}
+.opt:hover{border-color:var(--acc2)}
+.opt .n{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--acc2);flex:none}
+.opt.ok{border-color:#22c55e;background:rgba(34,197,94,.25)}
+.opt.bad{border-color:#ef4444;background:rgba(239,68,68,.25)}
+.locked .opt{pointer-events:none}
+.summary{text-align:center;padding:20px}
+.summary .crown{font-size:70px}
+.scores{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+.scores div{background:var(--soft);border:1px solid var(--line);padding:10px 20px;border-radius:12px;font-size:20px}
+.ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;max-width:1000px;margin:0 auto}
+@media(max-width:800px){.ws{grid-template-columns:1fr}}
+.ws-list{padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.ws-list h3{width:100%;text-align:center;color:var(--acc2);font-size:18px}
+.ws-w{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-weight:800;font-size:17px}
+.ws-w.found{background:#047857;border-color:#10b981;text-decoration:line-through;opacity:.75;color:#fff}
+.ws-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:12px;max-width:520px;margin:0 auto;width:100%}
+.ws-grid button{aspect-ratio:1;border-radius:6px;border:1px solid rgba(128,128,128,.25);background:var(--soft);color:var(--ink);font-weight:800;font-size:clamp(15px,2vw,20px);padding:0}
+.ws-grid button.sel{background:#f59e0b;color:#000}
+.ws-grid button.found{background:#10b981;color:#fff;cursor:default}
+.mt-wrap{max-width:1000px;margin:0 auto;padding:22px}
+.mt-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.mt-grid{grid-template-columns:1fr}}
+.mt-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.mt-word{font-family:'Frank Ruhl Libre','David',serif;font-size:clamp(22px,2.6vw,30px);font-weight:700;color:var(--acc2);min-width:130px}
+.dz{flex-grow:1;min-height:56px;border:3px dashed var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;padding:8px 12px;font-size:clamp(16px,1.7vw,20px);color:var(--muted);transition:all .2s;text-align:center}
+.dz.hover{border-color:var(--acc2);background:var(--soft);transform:scale(1.02)}
+.dz.ok{border-style:solid;border-color:#22c55e;background:rgba(34,197,94,.22);color:var(--ink);font-weight:800}
+.dz.bad{animation:shake .4s;border-color:#ef4444}
+.mt-bank-h{text-align:center;font-weight:800;color:var(--acc2);margin-bottom:10px;font-size:18px}
+.mt-bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:var(--soft);border-radius:14px;padding:14px;min-height:80px}
+.dchip{padding:12px 16px;border-radius:12px;border:2px solid var(--acc2);background:var(--panel);color:var(--ink);font-size:clamp(16px,1.7vw,20px);font-weight:700;cursor:grab;touch-action:none;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.dchip.sel{background:var(--acc2);color:var(--accInk)}
+.dchip.ghost{opacity:.3}
+.dfloat{position:fixed;z-index:500;pointer-events:none;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:0 12px 24px rgba(0,0,0,.45)}
+.w-row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:700px){.w-row{grid-template-columns:1fr 1fr}.w-row .wm{grid-column:1/-1}}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:400;width:min(92vw,470px);background:#451a03;border:1px solid #f59e0b;color:#fef3c7;border-radius:14px;padding:16px;text-align:center;font-weight:700;font-size:17px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5);line-height:1.5}
+#toast.on{display:block;animation:fade .3s}
+#toast button{margin-top:10px;background:#b45309;color:#fff;border:0;border-radius:8px;padding:6px 18px;font-weight:700}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:350;display:none;align-items:center;justify-content:center}
+#dlg.on{display:flex}
+#dlg .box{background:#1f2937;color:#f3f4f6;border:1px solid #f59e0b;border-radius:16px;padding:22px;width:min(92vw,460px);user-select:text}
+#dlg p{margin:0 0 14px;font-size:17px;line-height:1.6}
+#tp{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:center;justify-content:center}
+#tp.on{display:flex}
+.tp-box{background:#0b0f19;color:#e5e7eb;width:min(97vw,1240px);height:93vh;border:1px solid #f59e0b;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;user-select:text;-webkit-user-select:text}
+.tp-head,.tp-foot{background:#1f2937;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tp-head{border-bottom:1px solid #374151}.tp-foot{border-top:1px solid #374151}
+.tp-head h2{font-size:21px;color:#fff}
+.tp-head p{margin:2px 0 0;font-size:12px;color:#9ca3af}
+.tp-x{background:none;border:0;color:#9ca3af;font-size:26px}
+.tp-body{display:flex;flex-grow:1;overflow:hidden}
+.tp-nav{width:230px;background:#111827;padding:12px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;border-inline-end:1px solid #374151;flex:none}
+.tp-nav button{text-align:start;background:none;border:0;color:#d1d5db;padding:10px 12px;border-radius:8px;font-size:15px;font-weight:700}
+.tp-nav button:hover{background:#1f2937}
+.tp-nav button.on{background:#d97706;color:#fff}
+.tp-main{flex-grow:1;overflow-y:auto;padding:20px}
+@media(max-width:800px){.tp-body{flex-direction:column}.tp-nav{width:auto;flex-direction:row;overflow-x:auto;border-inline-end:0;border-bottom:1px solid #374151}.tp-nav button{white-space:nowrap}}
+.tab{display:none}.tab.on{display:block}
+.tab h3{color:#fbbf24;font-size:20px;border-bottom:1px solid #1f2937;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hint{font-size:13px;color:#9ca3af;margin:0 0 12px;line-height:1.65}
+.in{width:100%;background:#111827;border:1px solid #374151;color:#f9fafb;border-radius:8px;padding:8px 10px;font:inherit;font-size:15px}
+.in:focus{outline:2px solid #f59e0b;border-color:transparent}
+textarea.in{resize:vertical;min-height:40px}
+.tb{background:#047857;color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:700;font-size:14px}
+.tb:hover{filter:brightness(1.15)}
+.tb.red{background:#7f1d1d}.tb.gray{background:#374151}.tb.blue{background:#1d4ed8}.tb.amber{background:#b45309}.tb.indigo{background:#4338ca}.tb.cyan{background:#0e7490}.tb.teal{background:#0f766e}
+.tb.sm{padding:4px 9px;font-size:13px}
+.ecard{background:#1f2937;border:1px solid #374151;border-radius:14px;padding:14px;margin-bottom:14px}
+.erow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sp{flex-grow:1}
+.seg-row{display:grid;grid-template-columns:28px minmax(0,2.2fr) 150px minmax(0,1.6fr) auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #374151}
+.seg-row .num{color:#f59e0b;font-weight:800;padding-top:8px;text-align:center}
+.seg-btns{display:flex;gap:4px}
+@media(max-width:900px){.seg-row{grid-template-columns:28px minmax(0,1fr)}.seg-row>*:not(.num){grid-column:2}}
+details.quick{background:#111827;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+details.quick summary{cursor:pointer;color:#67e8f9;font-weight:700;font-size:14px}
+.c-row{display:grid;grid-template-columns:70px minmax(0,1fr) 60px minmax(0,2fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:700px){.c-row{grid-template-columns:60px minmax(0,1fr) 50px auto}.c-row .c-desc{grid-column:1/-1;grid-row:2}}
+.c-color{height:40px;padding:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.lbl{font-size:12px;color:#9ca3af;display:block;margin-bottom:3px}
+.lbl.g{color:#4ade80}
+.lib-item{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#1f2937;border:1px solid #374151;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.lib-item.act{border-color:#f59e0b}
+.lib-item b.act{color:#fbbf24}
+.banner{padding:10px 14px;border-radius:10px;font-weight:700;font-size:14px;margin-bottom:12px}
+.banner.ok{background:rgba(6,78,59,.4);border:1px solid #059669;color:#6ee7b7}
+.banner.bad{background:rgba(127,29,29,.4);border:1px solid #dc2626;color:#fca5a5}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.keyprev{background:#fff;color:#111;border-radius:12px;padding:22px}
+.key h1{font-size:24px;margin:0 0 4px;font-family:'Rubik',sans-serif}
+.key h2{font-size:20px;margin:20px 0 8px;border-bottom:2px solid #333;padding-bottom:4px;font-family:'Rubik',sans-serif}
+.key .sub{font-size:16px;margin:0 0 10px}
+.key .k-legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.k-leg{border:2px solid;border-radius:6px;padding:2px 8px;font-weight:700;font-size:14px}
+.k-text{font-family:'Frank Ruhl Libre','David',serif;font-size:19px;line-height:2.1;margin:4px 0 8px}
+.k-text span{padding:1px 4px;border-radius:4px}
+.key table{width:100%;border-collapse:collapse;margin:6px 0;font-size:15px}
+.key th,.key td{border:1px solid #999;padding:6px 8px;text-align:start;vertical-align:top}
+.key th{background:#eee}
+.key tr{break-inside:avoid}
+.key td.t{font-family:'Frank Ruhl Libre','David',serif;font-size:17px}
+.key td.w{width:120px}
+.key ol{padding-inline-start:24px;margin:6px 0}
+.key li{margin-bottom:10px;line-height:1.6}
+.key .ans{font-weight:800;color:#166534}
+.key .opts-p{color:#333}
+#print-area{display:none}
+@media print{
+ body.printing{background:#fff!important;color:#000}
+ body.printing>*{display:none!important}
+ body.printing>#print-area{display:block!important}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="t-midrash">
+
+<div id="toast"><div id="toast-text"></div><button onclick="closeToast()">הבנתי</button></div>
+<div id="dlg"><div class="box"><p id="dlg-msg"></p><input id="dlg-in" class="in" style="display:none;margin-bottom:14px"><div class="btns" style="justify-content:flex-end;margin:0"><button id="dlg-cancel" class="tb gray">ביטול</button><button id="dlg-ok" class="tb amber">אישור</button></div></div></div>
+
+<header class="top">
+  <div class="h-start">
+    <button class="teacher-btn" title="אזור מורה - להחזיק לחוץ כשנייה וחצי" onmousedown="startTeacherPress()" onmouseup="cancelTeacherPress()" onmouseleave="cancelTeacherPress()" ontouchstart="startTeacherPress()" ontouchend="cancelTeacherPress()">🎓</button>
+    <div class="themes">
+      <button onclick="setTheme('t-midrash')" style="background:#2e1505" title="בית המדרש"></button>
+      <button onclick="setTheme('t-parch')" style="background:#fdf6e3" title="קלף"></button>
+      <button onclick="setTheme('t-night')" style="background:#020617" title="לילה"></button>
+      <button onclick="setTheme('t-royal')" style="background:#1e3a8a" title="כחול מלכותי"></button>
+    </div>
+    <button id="btn-back" class="btn" style="display:none;font-size:14px;padding:7px 14px" onclick="toDashboard()">⬅ חזרה לשערים</button>
+  </div>
+  <div class="h-mid"><h1 class="glow" id="main-title">טוען...</h1><p id="sub-title">היכל המשנה</p></div>
+  <div id="scoreboard"></div>
+</header>
+
+<main>
+  <section id="screen-home" class="screen on">
+    <div class="panel hero">
+      <h2 class="glow">היכל המשנה</h2>
+      <p>חוזרים על המשניות בדרך של משחק: מסדרים את המשנה, מזהים בכל משנה את הכותרת, האומר, המקרה, הדין והטעם, ועונים על שאלות חזרה.</p>
+      <p style="font-weight:700;color:var(--acc2)">בחרו את מספר הקבוצות:</p>
+      <div class="row-btns">
+        <button class="btn big" onclick="initGame(2)">2 קבוצות (שמעיה ואבטליון)</button>
+        <button class="btn big" onclick="initGame(3)">3 קבוצות (נהרדעא, פומפדיתא, סורא)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-dashboard" class="screen">
+    <div class="screen-head"><h2 class="glow pill">שערי החזרה</h2><p>בחרו שער:</p></div>
+    <div class="gates">
+      <button class="panel gate" onclick="openGate(1)"><span class="ic">🔢</span><h3>שער א': סדר המשנה</h3><p>מסדרים את חלקי המשנה לפי הסדר.</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(2)"><span class="ic">🎨</span><h3>שער ב': סיווג המשנה</h3><p>כותרת? אומר? מקרה? דין? טעם?</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(3)"><span class="ic">❓</span><h3>שער ג': שאלות חזרה</h3><p>שאלות הבנה על המשניות.</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(4)"><span class="ic">✏️</span><h3>שער ד': השלם את המשנה</h3><p>איזו מילה חסרה בלשון המשנה?</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(5)"><span class="ic">🗣️</span><h3>שער ה': מי אמר?</h3><p>מתאימים כל דעה לתנא שאמר אותה.</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(6)"><span class="ic">🔍</span><h3>שער ו': תפזורת</h3><p>מוצאים מילים מהפרק בלוח אותיות.</p><span class="go">כניסה</span></button>
+      <button class="panel gate" onclick="openGate(7)"><span class="ic">📖</span><h3>שער ז': ביאור מילים</h3><p>גוררים את הפירוש הנכון אל המילה הקשה.</p><span class="go">כניסה</span></button>
+    </div>
+  </section>
+
+  <section id="screen-pick" class="screen">
+    <div class="panel picker" style="text-align:center">
+      <h2 class="glow" id="pick-title" style="font-size:28px"></h2>
+      <p style="margin:10px 0 0">על איזו משנה חוזרים?</p>
+      <div class="pick-list" id="pick-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-order" class="screen">
+    <div class="screen-head"><h2 class="glow pill">שער א': סדר המשנה</h2><p id="order-sub">סדרו את חלקי המשנה לפי הסדר. אפשר לגרור או להשתמש בחיצים.</p></div>
+    <div class="panel order-wrap">
+      <div id="order-list"></div>
+      <div class="o-foot"><div class="o-msg" id="order-msg"></div><button class="btn big" onclick="checkOrder()">✔ בדוק את הסדר</button></div>
+    </div>
+  </section>
+
+  <section id="screen-class" class="screen">
+    <div class="cl-grid">
+      <div class="panel cl-main">
+        <div class="cl-bar">
+          <h3 id="cl-title"></h3>
+          <span class="chip" id="cl-prog"></span>
+          <div class="turn">תור: <span class="team-now"></span></div>
+        </div>
+        <div class="mtext" id="cl-text"></div>
+        <div id="cl-act"></div>
+      </div>
+      <div class="panel legend" id="cl-legend"></div>
+    </div>
+  </section>
+
+  <section id="screen-quiz" class="screen">
+    <div class="screen-head"><h2 class="glow pill" id="qz-title"></h2></div>
+    <div class="panel qz">
+      <div id="qz-content">
+        <div class="qz-top"><span class="chip">שאלה <b id="qz-idx"></b> מתוך <b id="qz-total"></b></span><span class="chip" id="qz-mishna"></span><span class="chip">תור: <b class="team-now"></b></span></div>
+        <div class="qz-prompt" id="qz-prompt"></div>
+        <div class="opts" id="qz-opts"></div>
+      </div>
+      <div id="qz-summary" class="summary" style="display:none">
+        <div class="crown">👑</div>
+        <h2 class="glow" style="font-size:40px">סיימתם את השער!</h2>
+        <div class="scores" id="qz-scores"></div>
+        <button class="btn big" onclick="toDashboard()">חזרה לשערים</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-match" class="screen">
+    <div class="screen-head"><h2 class="glow pill">שער ז': ביאור מילים</h2><p>גררו כל פירוש אל המילה הקשה שלו. (אפשר גם ללחוץ על פירוש ואחר כך על המילה.)</p></div>
+    <div class="panel mt-wrap">
+      <div class="qz-top"><span class="chip" id="mt-prog"></span><span class="chip" id="mt-mishna"></span><span class="chip">תור: <b class="team-now"></b></span></div>
+      <div class="mt-grid">
+        <div id="mt-words" class="mt-words"></div>
+        <div><div class="mt-bank-h">📦 מחסן הפירושים</div><div id="mt-bank" class="mt-bank"></div></div>
+      </div>
+      <div id="mt-done" class="fb" style="display:none"></div>
+    </div>
+  </section>
+
+  <section id="screen-ws" class="screen">
+    <div class="screen-head"><h2 class="glow pill">שער ו': תפזורת</h2><p>לוחצים על האות הראשונה של המילה ואחר כך על האות האחרונה.</p></div>
+    <div class="ws">
+      <div class="panel ws-list" id="ws-list"></div>
+      <div>
+        <div class="panel ws-grid" id="ws-grid"></div>
+        <div class="row-btns"><button class="btn ghost" onclick="startWS()">ערבב לוח חדש</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="tp">
+  <div class="tp-box">
+    <div class="tp-head">
+      <div><h2>⚙️ אזור המורה</h2><p>עריכת המשניות, הסיווגים, השאלות והתשובון. בסיום לוחצים "שמור והחל".</p></div>
+      <button class="tp-x" onclick="closeTeacher()">✕</button>
+    </div>
+    <div class="tp-body">
+      <nav class="tp-nav" id="tp-nav">
+        <button data-tab="tab-library">📚 הספרייה שלי</button>
+        <button data-tab="tab-general">⚙️ כותרות</button>
+        <button data-tab="tab-mishnayot">📜 המשניות וחלוקתן</button>
+        <button data-tab="tab-cats">🎨 סוגי הסיווג</button>
+        <button data-tab="tab-questions">❓ שאלות חזרה</button>
+        <button data-tab="tab-fillIn">✏️ השלם את המשנה</button>
+        <button data-tab="tab-whoSaid">🗣️ מי אמר?</button>
+        <button data-tab="tab-gloss">📖 ביאור מילים</button>
+        <button data-tab="tab-words">🔍 תפזורת</button>
+        <button data-tab="tab-key">🖨️ תשובון ודף עבודה</button>
+        <button data-tab="tab-io">🤖 ייבוא, ייצוא ו-AI</button>
+      </nav>
+      <div class="tp-main">
+        <div id="tab-library" class="tab">
+          <h3>📚 הספרייה שלי <button class="tb" onclick="newBlank()">＋ פרק / משניות חדשות</button></h3>
+          <div id="storage-banner" class="banner"></div>
+          <p class="hint">כל פרק שבניתם נשמר כאן. אפשר לעבור בין פרקים, לשכפל פרק קיים כבסיס לחדש, או למחוק פרק שלא צריך.</p>
+          <div id="lib-list"></div>
+        </div>
+        <div id="tab-general" class="tab">
+          <h3>⚙️ כותרות</h3>
+          <div class="grid2">
+            <div><label class="lbl">כותרת ראשית (מסכת ופרק)</label><input id="ed-main" class="in"></div>
+            <div><label class="lbl">כותרת משנה</label><input id="ed-sub" class="in"></div>
+          </div>
+        </div>
+        <div id="tab-mishnayot" class="tab">
+          <h3>📜 המשניות וחלוקתן <button class="tb" onclick="edAddMishna()">＋ הוסף משנה</button></h3>
+          <p class="hint">כל משנה מחולקת לחלקים קצרים, ולכל חלק בוחרים סוג (כותרת / אומר / מקרה / דין / טעם). הבחירה שלכם כאן היא התשובה הנכונה במשחק ובתשובון. ההסבר מופיע לתלמידים אחרי תשובה נכונה. הדרך המהירה: פותחים "הדבקה מהירה", מדביקים את המשנה עם קו | בין החלקים, ולוחצים "פצל".</p>
+          <div id="ed-mishnayot"></div>
+        </div>
+        <div id="tab-cats" class="tab">
+          <h3>🎨 סוגי הסיווג <button class="tb" onclick="edAddCat()">＋ הוסף סוג</button></h3>
+          <p class="hint">אפשר לשנות שם, סמל, צבע והסבר, ולהוסיף סוגים (למשל "מחלוקת" או "מעשה"). ההסבר מופיע לתלמידים בצד המסך בשער ב'. אם מוחקים סוג, חלקים שסווגו אליו יחזרו להיות "לא מסווגים".</p>
+          <div id="ed-cats"></div>
+        </div>
+        <div id="tab-questions" class="tab">
+          <h3>❓ שאלות חזרה <button class="tb" onclick="edAddQ('questions')">＋ הוסף שאלה</button></h3>
+          <p class="hint">בכל שאלה התשובה הנכונה נכתבת בשדה הירוק. במשחק סדר התשובות מתערבב.</p>
+          <div id="ed-questions"></div>
+        </div>
+        <div id="tab-fillIn" class="tab">
+          <h3>✏️ השלם את המשנה <button class="tb" onclick="edAddQ('fillIn')">＋ הוסף משפט</button></h3>
+          <p class="hint">כותבים משפט מלשון המשנה ובמקום המילה החסרה שמים ___ (שלושה קווים תחתונים). המילה הנכונה בשדה הירוק.</p>
+          <div id="ed-fillIn"></div>
+        </div>
+        <div id="tab-whoSaid" class="tab">
+          <h3>🗣️ מי אמר? <button class="tb" onclick="edAddQ('whoSaid')">＋ הוסף דעה</button></h3>
+          <p class="hint">כותבים את הדעה כלשון המשנה, ובשדה הירוק את מי שאמר אותה (למשל "רבי יהושע", "חכמים", "תנא קמא").</p>
+          <div id="ed-whoSaid"></div>
+        </div>
+        <div id="tab-gloss" class="tab">
+          <h3>📖 ביאור מילים <button class="tb" onclick="edAddGloss()">＋ הוסף מילה</button></h3>
+          <p class="hint">מילה קשה מהמשנה ופירוש קצר ופשוט (עדיף עד 5-6 מילים). במשחק מוצגות עד 5 מילים בכל סבב, והתלמידים גוררים כל פירוש למילה שלו. הפירושים של המילים האחרות בסבב משמשים כמסיחים.</p>
+          <div id="ed-gloss"></div>
+        </div>
+        <div id="tab-words" class="tab">
+          <h3>🔍 מילים לתפזורת <button class="tb" onclick="edAddWord()">＋ הוסף מילה</button></h3>
+          <p class="hint">עד 10 אותיות במילה, בלי רווחים.</p>
+          <div id="ed-words" class="grid2"></div>
+        </div>
+        <div id="tab-key" class="tab">
+          <h3>🖨️ תשובון ודף עבודה</h3>
+          <p class="hint">התשובון מראה כל משנה צבועה לפי הסיווג, טבלת חלקים עם התשובות, וכל השאלות עם התשובות הנכונות. דף העבודה לתלמיד הוא אותו תוכן בלי התשובות, עם מקום לכתוב. (ההדפסה עובדת כשפותחים את הקובץ בדפדפן במחשב.)</p>
+          <div class="btns">
+            <button class="tb amber" onclick="printKey(false)">🖨️ הדפס תשובון למורה</button>
+            <button class="tb blue" onclick="printKey(true)">🖨️ הדפס דף עבודה לתלמיד</button>
+          </div>
+          <div class="keyprev key" id="key-preview"></div>
+        </div>
+        <div id="tab-io" class="tab">
+          <h3>🤖 ייבוא, ייצוא ו-AI</h3>
+          <p class="hint"><b style="color:#a5b4fc">בניית פרק חדש עם AI:</b> לוחצים "צור פרומפט", מדביקים אותו ב-AI, משלימים בסוף את שם המסכת והפרק (ועדיף גם את נוסח המשניות עצמו, כדי שה-AI לא ינחש את הלשון), ואת התשובה מדביקים כאן ולוחצים "הדבק כפרק חדש".</p>
+          <textarea id="io-area" class="in" dir="ltr" style="height:260px;font-family:monospace;font-size:13px;color:#86efac"></textarea>
+          <div class="btns">
+            <button class="tb indigo" onclick="genPrompt()">🤖 צור פרומפט ל-AI</button>
+            <button class="tb blue" onclick="copyJSON()">📋 העתק את הפרק הזה (JSON)</button>
+            <button class="tb cyan" onclick="updateFromJSON()">🔄 עדכן את הפרק הפעיל מהתיבה</button>
+            <button class="tb amber" onclick="pasteAsNew()">📥 הדבק כפרק חדש</button>
+            <button class="tb gray" onclick="exportFile()">💾 שמור לקובץ</button>
+            <label class="tb teal" style="cursor:pointer">📂 ייבוא מקובץ<input type="file" accept=".json,application/json" style="display:none" onchange="importFile(this)"></label>
+            <button class="tb red" onclick="resetDefault()">↺ אפס לדוגמה</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tp-foot">
+      <span class="hint" style="margin:0">השינויים נכנסים למשחק אחרי "שמור והחל".</span>
+      <div class="btns" style="margin:0"><button class="tb gray" onclick="closeTeacher()">סגור</button><button class="tb amber" onclick="saveTeacher()">💾 שמור והחל</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="print-area" class="key"></div>
+
+<script>
+// ================== נתוני דוגמה: ברכות פרק א', משניות א-ג ==================
+const DEFAULT_CATS = [
+  { id:'title', name:'כותרת', emoji:'📌', color:'#ef4444', desc:'פתיחת המשנה או שאלת הפתיחה: "מאימתי...", "כיצד...", "אלו...".' },
+  { id:'omer',  name:'אומר',  emoji:'🗣️', color:'#3b82f6', desc:'מי אמר את הדברים: "רבי ... אומר", "וחכמים אומרים", "דברי רבי ...".' },
+  { id:'mikre', name:'מקרה',  emoji:'📍', color:'#f97316', desc:'המצב או הסיפור שעליו מדברים: "הקורא...", "המוצא...", "מעשה ש...".' },
+  { id:'din',   name:'דין',   emoji:'⚖️', color:'#22c55e', desc:'מה ההלכה: חייב / פטור, יצא / לא יצא, מותר / אסור, עד מתי...' },
+  { id:'taam',  name:'טעם',   emoji:'💡', color:'#facc15', desc:'למה? "שנאמר...", "מפני ש...", "שכן...", "כדי ש...".' }
+];
+const PALETTE = ['#ef4444','#3b82f6','#f97316','#22c55e','#facc15','#a855f7','#14b8a6','#ef4444','#0ea5e9','#84cc16'];
+const S = (text, cat, note) => ({ text, cat, note: note || '' });
+
+const defaultData = {
+  general: { mainTitle: "ברכות פרק א' - מאימתי", subTitle: "חזרה על משניות - כיתה ג'" },
+  categories: DEFAULT_CATS,
+  mishnayot: [
+    { title: "משנה א'", segments: [
+      S('מאימתי קורין את שמע בערבית?', 'title', 'המשנה פותחת בשאלה: מאיזו שעה קוראים קריאת שמע של ערבית?'),
+      S('משעה שהכהנים נכנסים לאכול בתרומתן עד סוף האשמורה הראשונה', 'din', 'הזמן: מצאת הכוכבים - כשהכהנים שטבלו נכנסים לאכול תרומה - ועד סוף החלק הראשון של הלילה.'),
+      S('דברי רבי אליעזר', 'omer', 'שימו לב: כאן שם האומר בא אחרי הדין!'),
+      S('וחכמים אומרים', 'omer', 'החכמים חולקים על רבי אליעזר.'),
+      S('עד חצות', 'din', 'לדעת חכמים - אפשר לקרוא עד חצות הלילה.'),
+      S('רבן גמליאל אומר', 'omer', 'דעה שלישית.'),
+      S('עד שיעלה עמוד השחר', 'din', 'לדעת רבן גמליאל - כל הלילה, עד שמתחיל להאיר השחר.'),
+      S('מעשה שבאו בניו מבית המשתה, אמרו לו: לא קרינו את שמע', 'mikre', 'מעשה שהיה: בני רבן גמליאל חזרו מאוחר מסעודה ועוד לא קראו קריאת שמע.'),
+      S('אמר להם: אם לא עלה עמוד השחר - חייבין אתם לקרות', 'din', 'רבן גמליאל פסק להם: כל עוד לא עלה השחר - חייבים לקרוא.'),
+      S('ולא זו בלבד אמרו, אלא כל מה שאמרו חכמים עד חצות - מצותן עד שיעלה עמוד השחר', 'din', 'כלל: בכל מקום שחכמים אמרו "עד חצות" - באמת המצוה כל הלילה.'),
+      S('הקטר חלבים ואברים מצותן עד שיעלה עמוד השחר, וכל הנאכלים ליום אחד מצותן עד שיעלה עמוד השחר', 'din', 'דוגמאות לכלל: הקטרת חלקי הקרבנות על המזבח, ואכילת קרבנות שנאכלים ליום אחד.'),
+      S('אם כן, למה אמרו חכמים עד חצות? כדי להרחיק את האדם מן העבירה', 'taam', 'הטעם: שלא יתעצל וידחה את הקריאה עד שיעבור הזמן.')
+    ]},
+    { title: "משנה ב'", segments: [
+      S('מאימתי קורין את שמע בשחרית?', 'title', 'שאלת הפתיחה: מאיזו שעה קוראים קריאת שמע של שחרית?'),
+      S('משיכיר בין תכלת ללבן', 'din', 'כשיש מספיק אור להבחין בין צבע תכלת לצבע לבן.'),
+      S('רבי אליעזר אומר', 'omer', ''),
+      S('בין תכלת לכרתי', 'din', 'לדעת רבי אליעזר: כשאפשר להבחין בין תכלת לכרתי (צבע ירקרק) - צבעים דומים זה לזה.'),
+      S('וגומרה עד הנץ החמה', 'din', 'עד מתי? עד זריחת השמש.'),
+      S('רבי יהושע אומר', 'omer', ''),
+      S('עד שלש שעות', 'din', 'לדעת רבי יהושע - אפשר לקרוא עד סוף שלוש שעות ביום.'),
+      S('שכן דרך בני מלכים לעמוד בשלש שעות', 'taam', 'הטעם: בני מלכים קמים בשלוש שעות - וזה עדיין נקרא "ובקומך".'),
+      S('הקורא מכאן ואילך', 'mikre', 'המקרה: מי שקורא אחרי הזמן.'),
+      S('לא הפסיד', 'din', 'הדין: לא הפסיד - יש לו שכר.'),
+      S('כאדם הקורא בתורה', 'taam', 'הטעם: הוא כמו אדם שקורא בתורה (אבל לא קיים את המצוה בזמנה).')
+    ]},
+    { title: "משנה ג'", segments: [
+      S('בית שמאי אומרים', 'omer', ''),
+      S('בערב כל אדם יטה ויקרא, ובבקר יעמוד', 'din', 'לדעת בית שמאי: בערב קוראים כשמוטים על הצד, ובבוקר - בעמידה.'),
+      S('שנאמר: ובשכבך ובקומך', 'taam', 'הטעם מהפסוק: "ובשכבך" - בשכיבה, "ובקומך" - בעמידה.'),
+      S('ובית הלל אומרים', 'omer', ''),
+      S('כל אדם קורא כדרכו', 'din', 'לדעת בית הלל: כל אחד קורא איך שהוא נמצא - עומד, יושב או הולך.'),
+      S('שנאמר: ובלכתך בדרך', 'taam', 'הטעם מהפסוק: "ובלכתך בדרך" - אפשר לקרוא גם כשהולכים בדרך.'),
+      S('אם כן למה נאמר ובשכבך ובקומך? בשעה שבני אדם שוכבים ובשעה שבני אדם עומדים', 'taam', 'בית הלל מסבירים: "ובשכבך ובקומך" הוא הזמן - כשאנשים הולכים לישון וכשהם קמים.'),
+      S('אמר רבי טרפון: אני הייתי בא בדרך, והטיתי לקרות כדברי בית שמאי, וסכנתי בעצמי מפני הלסטים', 'mikre', 'מעשה: רבי טרפון הלך בדרך, נטה לקרוא כבית שמאי - ונכנס לסכנה מפני שודדים.'),
+      S('אמרו לו: כדאי היית לחוב בעצמך', 'din', 'החכמים אמרו לו: היית ראוי שיקרה לך רע.'),
+      S('שעברת על דברי בית הלל', 'taam', 'הטעם: כי עברת על דברי בית הלל - וההלכה כבית הלל.')
+    ]}
+  ],
+  questions: [
+    { m:1, q:'עד מתי קוראים קריאת שמע של ערבית לדעת חכמים?', options:['עד חצות','עד סוף האשמורה הראשונה','עד שלש שעות','עד הנץ החמה'], correct:0 },
+    { m:1, q:'מה אמר רבן גמליאל לבניו שחזרו מבית המשתה?', options:['אם לא עלה עמוד השחר - חייבים אתם לקרות','כבר עבר הזמן ואתם פטורים','תקראו מחר בבוקר פעמיים','תקראו רק את הפסוק הראשון'], correct:0 },
+    { m:1, q:'למה אמרו חכמים "עד חצות"?', options:['כדי להרחיק את האדם מן העבירה','כי אחרי חצות כבר בוקר','כי הכהנים אוכלים עד חצות','כדי שיוכלו לישון'], correct:0 },
+    { m:2, q:'מאימתי קורין את שמע בשחרית?', options:['משיכיר בין תכלת ללבן','משעה שהכהנים נכנסים לאכול','מחצות הלילה','משש שעות'], correct:0 },
+    { m:2, q:'מה הטעם של רבי יהושע שאפשר לקרוא עד שלש שעות?', options:['שכן דרך בני מלכים לעמוד בשלש שעות','שכך כתוב בפסוק','שאז השמש זורחת','שאז מתפללים מנחה'], correct:0 },
+    { m:2, q:'מי שקורא אחרי הזמן - מה דינו?', options:['לא הפסיד - כאדם הקורא בתורה','הפסיד הכל','צריך לקרוא שוב בערב','אסור לו לקרוא'], correct:0 },
+    { m:3, q:'איך קוראים קריאת שמע בערב לדעת בית שמאי?', options:['מוטים על הצד','בעמידה','בהליכה','כל אחד כדרכו'], correct:0 },
+    { m:3, q:'ממה נכנס רבי טרפון לסכנה?', options:['מפני הלסטים (שודדים)','מפני חיה רעה','מפני הגשם','מפני הים'], correct:0 },
+    { m:3, q:'למה אמרו לרבי טרפון "כדאי היית לחוב בעצמך"?', options:['כי עבר על דברי בית הלל','כי קרא מאוחר מדי','כי לא קרא בכלל','כי קרא בעמידה'], correct:0 }
+  ],
+  fillIn: [
+    { m:1, text:'מאימתי קורין את שמע ב___?', options:['ערבית','שחרית','צהריים'], correct:0 },
+    { m:1, text:'וחכמים אומרים: עד ___', options:['חצות','שלש שעות','הנץ החמה'], correct:0 },
+    { m:1, text:'כדי להרחיק את האדם מן ה___', options:['עבירה','סכנה','שינה'], correct:0 },
+    { m:2, text:'משיכיר בין תכלת ל___', options:['לבן','שחור','אדום'], correct:0 },
+    { m:2, text:'שכן דרך בני ___ לעמוד בשלש שעות', options:['מלכים','אדם','כהנים'], correct:0 },
+    { m:3, text:'ובית הלל אומרים: כל אדם קורא ___', options:['כדרכו','בעמידה','בישיבה'], correct:0 },
+    { m:3, text:'וסכנתי בעצמי מפני ה___', options:['לסטים','חיות','גשמים'], correct:0 }
+  ],
+  whoSaid: [
+    { m:1, opinion:'עד סוף האשמורה הראשונה', options:['רבי אליעזר','חכמים','רבן גמליאל'], correct:0 },
+    { m:1, opinion:'עד חצות', options:['חכמים','רבי אליעזר','רבן גמליאל'], correct:0 },
+    { m:1, opinion:'עד שיעלה עמוד השחר', options:['רבן גמליאל','חכמים','רבי אליעזר'], correct:0 },
+    { m:2, opinion:'בין תכלת לכרתי', options:['רבי אליעזר','רבי יהושע','בית הלל'], correct:0 },
+    { m:2, opinion:'עד שלש שעות', options:['רבי יהושע','רבי אליעזר','בית שמאי'], correct:0 },
+    { m:3, opinion:'בערב כל אדם יטה ויקרא, ובבקר יעמוד', options:['בית שמאי','בית הלל','רבי טרפון'], correct:0 },
+    { m:3, opinion:'כל אדם קורא כדרכו', options:['בית הלל','בית שמאי','רבי יהושע'], correct:0 }
+  ],
+  wordSearch: ['שמע','ערבית','שחרית','חצות','תכלת','מלכים','טרפון','הלל','שמאי','גמליאל'],
+  words: [
+    { m:1, word:'בערבית', meaning:'בלילה' },
+    { m:1, word:'בתרומתן', meaning:'התרומה שהכהנים אוכלים' },
+    { m:1, word:'האשמורה', meaning:'חלק (שליש) מהלילה' },
+    { m:1, word:'חצות', meaning:'אמצע הלילה' },
+    { m:1, word:'עמוד השחר', meaning:'האור הראשון של הבוקר' },
+    { m:1, word:'בית המשתה', meaning:'סעודה גדולה' },
+    { m:2, word:'בשחרית', meaning:'בבוקר' },
+    { m:2, word:'משיכיר', meaning:'מהזמן שאפשר להבחין' },
+    { m:2, word:'תכלת', meaning:'צבע כחול כמו השמים' },
+    { m:2, word:'הנץ החמה', meaning:'זריחת השמש' },
+    { m:2, word:'לא הפסיד', meaning:'לא הפסיד את השכר' },
+    { m:3, word:'יטה', meaning:'ישכב על הצד' },
+    { m:3, word:'כדרכו', meaning:'כמו שהוא נמצא' },
+    { m:3, word:'ובשכבך', meaning:'וכשאתה שוכב' },
+    { m:3, word:'הלסטים', meaning:'השודדים' },
+    { m:3, word:'לחוב בעצמך', meaning:'שיקרה לך רע' }
+  ]
+};
+
+// ================== עזרים ==================
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+function esc(s){ return (s===undefined||s===null)?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function heb(n){ if(n===15) return 'טו'; if(n===16) return 'טז'; const t=['','י','כ','ל','מ','נ','ס','ע','פ','צ'], o=['','א','ב','ג','ד','ה','ו','ז','ח','ט']; return (t[Math.floor(n/10)]||'')+o[n%10]; }
+function catById(id){ return D.categories.find(c => c.id === id) || null; }
+function mTitle(m){ return +m ? ((D.mishnayot[m-1] && D.mishnayot[m-1].title) || ('משנה ' + m)) : 'כל הפרק'; }
+
+function toast(t){ $('toast-text').textContent = t; $('toast').classList.add('on'); }
+function closeToast(){ $('toast').classList.remove('on'); }
+// חלון אישור / קלט בתוך הדף (במקום confirm/prompt של הדפדפן, שחסומים בחלק מהמקומות)
+function ask(msg, opt){
+  opt = opt || {};
+  return new Promise(res => {
+    $('dlg-msg').textContent = msg;
+    const inp = $('dlg-in');
+    inp.style.display = opt.input ? 'block' : 'none';
+    inp.value = opt.def || '';
+    $('dlg').classList.add('on');
+    const done = v => { $('dlg').classList.remove('on'); $('dlg-ok').onclick = $('dlg-cancel').onclick = null; res(v); };
+    $('dlg-ok').onclick = () => done(opt.input ? inp.value : true);
+    $('dlg-cancel').onclick = () => done(opt.input ? null : false);
+    if (opt.input) setTimeout(() => inp.focus(), 60);
+  });
+}
+
+let audioCtx = null;
+function playSound(type){
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = type==='success' ? [[523,0],[659,.12]] : type==='level_up' ? [[392,0],[523,.12],[659,.24],[784,.36]] : [[260,0]];
+    notes.forEach(([f,t]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), now = audioCtx.currentTime + t;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = type==='error' ? 'sawtooth' : 'sine';
+      o.frequency.setValueAtTime(f, now);
+      if (type==='error') o.frequency.exponentialRampToValueAtTime(120, now+.25);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(type==='error'?.25:.35, now+.04); g.gain.exponentialRampToValueAtTime(0.01, now+.3);
+      o.start(now); o.stop(now+.32);
+    });
+  } catch(e){}
+}
+
+// ================== אחסון וספרייה ==================
+let storageAvailable = true;
+const memFallback = {};
+const safeStorage = {
+  getItem(k){ try { return localStorage.getItem(k); } catch(e){ storageAvailable=false; return Object.prototype.hasOwnProperty.call(memFallback,k)?memFallback[k]:null; } },
+  setItem(k,v){ try { localStorage.setItem(k,v); } catch(e){ storageAvailable=false; memFallback[k]=v; } }
+};
+const LIB_KEY = 'mishna_library', ACTIVE_KEY = 'mishna_active_id';
+function loadLib(){ try { const l = JSON.parse(safeStorage.getItem(LIB_KEY)); if (l && typeof l==='object' && Object.keys(l).length) return l; } catch(e){} return null; }
+function saveLib(lib){ const j = JSON.stringify(lib); safeStorage.setItem(LIB_KEY, j); return storageAvailable && safeStorage.getItem(LIB_KEY) === j; }
+
+// משלים ומתקן נתונים (גם מזיכרון ישן וגם מ-AI). אם ה-AI כתב שם סוג במקום מזהה - ממיר.
+function makeSafe(raw){
+  const g = (raw && typeof raw==='object') ? raw : {};
+  if (!g.general || typeof g.general!=='object') g.general = {};
+  g.general.mainTitle = g.general.mainTitle || 'פרק חדש';
+  g.general.subTitle = g.general.subTitle || "חזרה על משניות - כיתה ג'";
+  let cats = Array.isArray(g.categories) ? g.categories.filter(c => c && c.name) : [];
+  if (!cats.length) cats = clone(DEFAULT_CATS);
+  g.categories = cats.map((c,i) => ({ id: String(c.id || ('c'+i+'_'+Date.now().toString(36))), name: String(c.name), emoji: c.emoji || '', color: /^#[0-9a-f]{6}$/i.test(c.color||'') ? c.color : PALETTE[i % PALETTE.length], desc: c.desc || '' }));
+  // עדכון צבעי ברירת המחדל הישנים (כותרת סגולה → אדומה, טעם צהוב כהה → צהוב)
+  g.categories.forEach(c => { if (c.id==='title' && c.color==='#a855f7') c.color = '#ef4444'; if (c.id==='taam' && c.color==='#eab308') c.color = '#facc15'; });
+  const lookup = {};
+  g.categories.forEach(c => { lookup[c.id] = c.id; lookup[c.name] = c.id; });
+  g.mishnayot = (Array.isArray(g.mishnayot) ? g.mishnayot : []).filter(m => m && typeof m==='object').map((m,i) => ({
+    title: m.title || ("משנה " + heb(i+1) + "'"),
+    segments: (Array.isArray(m.segments) ? m.segments : []).filter(s => s && s.text).map(s => ({ text: String(s.text), cat: lookup[String(s.cat||'').trim()] || '', note: s.note || s.explanation || '' }))
+  }));
+  ['questions','fillIn','whoSaid'].forEach(k => {
+    g[k] = (Array.isArray(g[k]) ? g[k] : []).filter(x => x && typeof x==='object').map(x => ({ ...x, m: +x.m || 0, options: Array.isArray(x.options) ? x.options.map(String) : [], correct: +x.correct || 0 }));
+  });
+  g.wordSearch = (Array.isArray(g.wordSearch) ? g.wordSearch : []).map(w => String(w).replace(/\s+/g,'')).filter(Boolean);
+  g.words = (Array.isArray(g.words) ? g.words : []).filter(x => x && x.word && x.meaning).map(x => ({ m: +x.m || 0, word: String(x.word).trim(), meaning: String(x.meaning).trim() }));
+  return g;
+}
+function slugify(str){ const b = (str||'פרק').toString().trim().replace(/[^֐-׿a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,''); return 'mishna_' + (b||'ללא_שם') + '_' + Date.now().toString(36); }
+
+let lib = loadLib();
+if (!lib) { const seed = makeSafe(clone(defaultData)); seed.meta = { name: seed.general.mainTitle, created: new Date().toISOString() }; lib = { 'default': seed }; saveLib(lib); }
+// פרק הדוגמה שנשמר בגרסה הקודמת - מקבל את מילות הביאור של הדוגמה
+if (lib['default'] && !Array.isArray(lib['default'].words) && lib['default'].general && lib['default'].general.mainTitle === defaultData.general.mainTitle) lib['default'].words = clone(defaultData.words);
+let activeId = safeStorage.getItem(ACTIVE_KEY);
+if (!activeId || !lib[activeId]) { activeId = Object.keys(lib)[0]; safeStorage.setItem(ACTIVE_KEY, activeId); }
+let D = makeSafe(lib[activeId]);
+lib[activeId] = D;
+
+function persist(){
+  if (!D.meta) D.meta = { created: new Date().toISOString() };
+  D.meta.name = D.general.mainTitle;
+  lib[activeId] = D;
+  const ok = saveLib(lib);
+  safeStorage.setItem(ACTIVE_KEY, activeId);
+  return ok;
+}
+function refreshTitles(){ $('main-title').textContent = D.general.mainTitle; $('sub-title').textContent = D.general.subTitle; }
+
+// ================== מצב המשחק, קבוצות וניקוד ==================
+const G = { teams: [], cur: 0, gate: 0 };
+function setTheme(t){ document.body.className = t; }
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  $(id).classList.add('on');
+  $('btn-back').style.display = (id==='screen-home' || id==='screen-dashboard') ? 'none' : '';
+  window.scrollTo(0,0);
+}
+function updateScoreboard(){
+  $('scoreboard').innerHTML = G.teams.map((t,i) => `<div class="team ${i===G.cur?'cur':''}"><div class="nm">${esc(t.name)}</div><div class="row"><button class="minus" onclick="adjustScore(${i},-5)" title="הפחת">−</button><span class="sc">${t.score}</span><button class="plus" onclick="adjustScore(${i},5)" title="הוסף">+</button></div></div>`).join('');
+  document.querySelectorAll('.team-now').forEach(el => el.textContent = G.teams[G.cur] ? G.teams[G.cur].name : '');
+}
+function nextTurn(){ if (G.teams.length) { G.cur = (G.cur + 1) % G.teams.length; updateScoreboard(); } }
+// הניקוד בשליטת המורה בלבד (+/-)
+function adjustScore(i, d){ if (!G.teams[i]) return; G.teams[i].score = Math.max(0, G.teams[i].score + d); updateScoreboard(); }
+function initGame(n){
+  G.teams = n===2 ? [{name:'שמעיה',score:0},{name:'אבטליון',score:0}] : [{name:'נהרדעא',score:0},{name:'פומפדיתא',score:0},{name:'סורא',score:0}];
+  G.cur = 0; updateScoreboard(); refreshTitles(); showScreen('screen-dashboard');
+}
+function toDashboard(){ showScreen(G.teams.length ? 'screen-dashboard' : 'screen-home'); updateScoreboard(); }
+
+// ================== בחירת שער ומשנה ==================
+const GATES = {
+  1: { name: "שער א': סדר המשנה", all: false },
+  2: { name: "שער ב': סיווג המשנה", all: true },
+  3: { name: "שער ג': שאלות חזרה", all: true, kind: 'questions' },
+  4: { name: "שער ד': השלם את המשנה", all: true, kind: 'fillIn' },
+  5: { name: "שער ה': מי אמר?", all: true, kind: 'whoSaid' },
+  7: { name: "שער ז': ביאור מילים", all: true, kind: 'words' }
+};
+function gateCount(n, m){
+  if (n===1) return m ? D.mishnayot[m-1].segments.length : 0;
+  if (n===2) return m ? D.mishnayot[m-1].segments.filter(s => catById(s.cat)).length : D.mishnayot.reduce((a,mm) => a + mm.segments.filter(s => catById(s.cat)).length, 0);
+  const items = D[GATES[n].kind] || [];
+  return m ? items.filter(x => +x.m === m).length : items.length;
+}
+function openGate(n){
+  if (n===6) { startWS(); return; }
+  if (!D.mishnayot.length) { toast('אין עדיין משניות בפרק הזה. הוסיפו דרך אזור המורה (🎓 - להחזיק לחוץ).'); return; }
+  G.gate = n;
+  $('pick-title').textContent = GATES[n].name;
+  const unit = n<=2 ? 'חלקים' : n===7 ? 'מילים' : 'שאלות';
+  let h = D.mishnayot.map((mm,i) => { const c = gateCount(n,i+1); return `<button class="pick" ${c?'':'disabled'} onclick="pick(${i+1})">${esc(mm.title)}<small>${c ? c+' '+unit : 'אין עדיין'}</small></button>`; }).join('');
+  if (GATES[n].all) { const c = gateCount(n,0); h += `<button class="pick all" ${c?'':'disabled'} onclick="pick(0)">כל הפרק<small>${c} ${unit}</small></button>`; }
+  $('pick-list').innerHTML = h;
+  showScreen('screen-pick');
+}
+function pick(m){
+  const n = G.gate;
+  if (n===1) startOrder(m-1);
+  else if (n===2) startClassify(m);
+  else if (n===7) startMatch(m);
+  else startQuiz(GATES[n].kind, m);
+}
+
+// ================== שער ז': ביאור מילים (גרירה) ==================
+const MT_ROUND = 5;   // כמה מילים בכל סבב - מתאים לכיתה ג'
+let M = null;
+function startMatch(m){
+  const items = D.words.filter(x => m ? +x.m === m : true);
+  if (!items.length) { toast('אין עדיין מילים קשות. הוסיפו דרך אזור המורה (ביאור מילים).'); return; }
+  const list = m ? items : shuffle(items);
+  M = { m, rounds: [], r: 0, sel: null };
+  for (let i = 0; i < list.length; i += MT_ROUND) M.rounds.push(list.slice(i, i + MT_ROUND));
+  // שלא יישאר סבב של מילה אחת בלבד
+  if (M.rounds.length > 1 && M.rounds[M.rounds.length-1].length === 1) M.rounds[M.rounds.length-2].push(M.rounds.pop()[0]);
+  $('mt-mishna').textContent = mTitle(m);
+  showScreen('screen-match'); loadRound();
+}
+function loadRound(){
+  const words = M.rounds[M.r];
+  M.left = words.length; M.sel = null;
+  $('mt-prog').textContent = M.rounds.length > 1 ? `סבב ${M.r+1} מתוך ${M.rounds.length}` : `${words.length} מילים`;
+  $('mt-done').style.display = 'none';
+  $('mt-words').innerHTML = words.map((w,k) => `<div class="mt-row"><span class="mt-word">${esc(w.word)}</span><div class="dz" data-k="${k}">גררו לכאן את הפירוש</div></div>`).join('');
+  $('mt-bank').innerHTML = shuffle(words.map((w,k) => ({ w, k }))).map(x => `<div class="dchip" data-k="${x.k}">${esc(x.w.meaning)}</div>`).join('');
+  $('mt-bank').querySelectorAll('.dchip').forEach(ch => ch.addEventListener('pointerdown', e => dragChip(e, ch)));
+  $('mt-words').querySelectorAll('.dz').forEach(dz => dz.addEventListener('click', () => { if (M.sel) dropChip(M.sel, dz); }));
+  updateScoreboard();
+}
+function dragChip(e, ch){
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY;
+  let fl = null;
+  const zoneAt = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest ? t.closest('.dz:not(.ok)') : null; };
+  const onMove = ev => {
+    if (!fl && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+    if (!fl) { fl = ch.cloneNode(true); fl.classList.add('dfloat'); fl.classList.remove('sel'); document.body.appendChild(fl); ch.classList.add('ghost'); }
+    fl.style.left = ev.clientX + 'px'; fl.style.top = ev.clientY + 'px';
+    document.querySelectorAll('.dz.hover').forEach(z => z.classList.remove('hover'));
+    const z = zoneAt(ev); if (z) z.classList.add('hover');
+  };
+  const onUp = ev => {
+    document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp);
+    document.querySelectorAll('.dz.hover').forEach(z => z.classList.remove('hover'));
+    if (fl) { fl.remove(); ch.classList.remove('ghost'); const z = zoneAt(ev); if (z) dropChip(ch, z); }
+    else { // לחיצה בלי גרירה - בחירת הפירוש, ואז לוחצים על המילה
+      const was = ch.classList.contains('sel');
+      document.querySelectorAll('.dchip.sel').forEach(x => x.classList.remove('sel'));
+      if (!was) { ch.classList.add('sel'); M.sel = ch; } else M.sel = null;
+    }
+  };
+  document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', onUp);
+}
+function dropChip(ch, dz){
+  M.sel = null; ch.classList.remove('sel');
+  if (ch.dataset.k === dz.dataset.k) {
+    dz.classList.add('ok'); dz.textContent = '✔ ' + ch.textContent; ch.remove();
+    playSound('success'); M.left--;
+    if (M.left === 0) {
+      const more = M.r < M.rounds.length - 1;
+      playSound('level_up');
+      $('mt-done').innerHTML = `<h3 style="color:#22c55e">🏆 כל הכבוד! כל המילים במקום!</h3><small>מורה - אפשר להוסיף ניקוד לקבוצה בלוח למעלה</small><button class="btn" onclick="${more ? 'nextRound()' : 'toDashboard()'}">${more ? 'לסבב הבא ⬅' : 'חזרה לשערים'}</button>`;
+      $('mt-done').style.display = '';
+    }
+  } else {
+    playSound('error'); nextTurn();
+    dz.classList.remove('bad'); void dz.offsetWidth; dz.classList.add('bad');
+  }
+}
+function nextRound(){ M.r++; nextTurn(); loadRound(); }
+
+// ================== שער א': סדר המשנה ==================
+let O = null;
+function startOrder(mi){
+  const segs = D.mishnayot[mi].segments.filter(s => s.text.trim());
+  if (segs.length < 2) { toast('צריך לפחות שני חלקים במשנה כדי לסדר.'); return; }
+  let items = segs.map((s,i) => ({ text: s.text, o: i }));
+  let tries = 0;
+  do { items = shuffle(items); tries++; } while (tries < 10 && items.every((x,i) => x.o === i));
+  O = { mi, items };
+  $('order-sub').textContent = D.mishnayot[mi].title + ' - סדרו את חלקי המשנה לפי הסדר. אפשר לגרור או להשתמש בחיצים.';
+  $('order-msg').textContent = '';
+  renderOrder(); showScreen('screen-order');
+}
+function renderOrder(marks){
+  const box = $('order-list');
+  box.innerHTML = O.items.map((it,i) => `<div class="o-item ${marks ? (it.o===i?'ok':'bad') : ''}" data-i="${i}"><span class="handle">☰</span><span class="tx">${esc(it.text)}</span><button class="arr" onclick="moveOrder(${i},-1)">▲</button><button class="arr" onclick="moveOrder(${i},1)">▼</button></div>`).join('');
+  box.querySelectorAll('.o-item').forEach(el => el.querySelector('.handle').addEventListener('pointerdown', e => dragOrder(e, el)));
+}
+function moveOrder(i, d){ const j = i + d; if (j<0 || j>=O.items.length) return; [O.items[i],O.items[j]] = [O.items[j],O.items[i]]; renderOrder(); }
+function dragOrder(e, el){
+  e.preventDefault();
+  const src = +el.dataset.i; el.classList.add('dragging');
+  const target = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t.closest ? t.closest('.o-item') : null; };
+  const onMove = ev => { document.querySelectorAll('.o-item.over').forEach(x => x.classList.remove('over')); const t = target(ev); if (t && t!==el) t.classList.add('over'); };
+  const onUp = ev => {
+    document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp);
+    el.classList.remove('dragging'); document.querySelectorAll('.o-item.over').forEach(x => x.classList.remove('over'));
+    const t = target(ev);
+    if (t) { const dst = +t.dataset.i; if (dst !== src) { const mv = O.items.splice(src,1)[0]; O.items.splice(dst,0,mv); renderOrder(); } }
+  };
+  document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', onUp);
+}
+function checkOrder(){
+  const right = O.items.filter((x,i) => x.o === i).length;
+  renderOrder(true);
+  if (right === O.items.length) { $('order-msg').innerHTML = '<span style="color:#22c55e">✔ מצוין! המשנה מסודרת נכון!</span>'; playSound('level_up'); }
+  else { $('order-msg').innerHTML = `<span style="color:#f87171">${right} מתוך ${O.items.length} במקום הנכון - נסו שוב</span>`; playSound('error'); nextTurn(); }
+}
+
+// ================== שער ב': סיווג המשנה ==================
+let C = null;
+function startClassify(m){
+  const list = (m ? [m-1] : D.mishnayot.map((_,i) => i)).filter(i => D.mishnayot[i].segments.some(s => catById(s.cat)));
+  if (!list.length) { toast('אין עדיין חלקים מסווגים. סווגו את חלקי המשנה באזור המורה.'); return; }
+  C = { list, li: 0, si: 0, fb: null };
+  skipInvalid(); renderLegend(); renderClass(); showScreen('screen-class');
+}
+function cM(){ return D.mishnayot[C.list[C.li]]; }
+function skipInvalid(){ const s = cM().segments; while (C.si < s.length && !catById(s[C.si].cat)) C.si++; }
+function renderLegend(){
+  $('cl-legend').innerHTML = '<h3>📖 מילון הסיווג</h3>' + D.categories.map(c => `<div class="lg" style="border-color:${c.color}"><b>${esc(c.emoji)} ${esc(c.name)}</b><span>${esc(c.desc)}</span></div>`).join('');
+}
+function renderClass(){
+  const m = cM(), segs = m.segments;
+  const total = segs.filter(s => catById(s.cat)).length;
+  const doneCount = segs.slice(0, C.si).filter(s => catById(s.cat)).length;
+  $('cl-title').textContent = m.title + (C.list.length > 1 ? `  (${C.li+1}/${C.list.length})` : '');
+  $('cl-prog').textContent = `חלק ${Math.min(doneCount+1,total)} מתוך ${total}`;
+  $('cl-text').innerHTML = segs.map((s,i) => {
+    const c = catById(s.cat);
+    if (i < C.si) return c ? `<span class="seg" style="background:${c.color}33;box-shadow:inset 0 -3px 0 ${c.color}">${esc(s.text)}<span class="tag" style="background:${c.color}">${esc(c.name)}</span></span>` : `<span class="seg">${esc(s.text)}</span>`;
+    if (i === C.si) return `<span class="seg cur" id="seg-cur">${esc(s.text)}</span>`;
+    return `<span class="seg future">${esc(s.text)}</span>`;
+  }).join(' ');
+  const cur = $('seg-cur'); if (cur) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  updateScoreboard();
+  const act = $('cl-act');
+  if (C.si >= segs.length) {
+    playSound('level_up');
+    const more = C.li < C.list.length - 1;
+    act.innerHTML = `<div class="fb"><h3>🏆 כל הכבוד! סיווגתם את כל ${esc(m.title)}</h3><p>עכשיו אפשר לראות את כל המשנה צבועה לפי החלקים.</p><button class="btn" onclick="${more ? 'nextClassMishna()' : 'toDashboard()'}">${more ? 'למשנה הבאה ⬅' : 'חזרה לשערים'}</button></div>`;
+    return;
+  }
+  act.innerHTML = `<div class="cats">${D.categories.map((c,i) => `<button class="catbtn" style="border-color:${c.color};background:${c.color}38" onclick="classify(${i},this)">${esc(c.emoji)} ${esc(c.name)}</button>`).join('')}</div><button class="reveal" onclick="revealClass()">גלה תשובה (למורה)</button>`;
+}
+function classify(ci, btn){
+  const s = cM().segments[C.si], c = D.categories[ci];
+  if (c && c.id === s.cat) {
+    playSound('success');
+    $('cl-act').innerHTML = `<div class="fb"><h3 style="color:#22c55e">✔ נכון! זה ${esc(c.emoji)} ${esc(c.name)}</h3>${s.note ? `<p>${esc(s.note)}</p>` : ''}<small>מורה - אפשר להוסיף ניקוד לקבוצה בלוח למעלה</small><button class="btn" onclick="nextSeg()">המשך ⬅</button></div>`;
+  } else {
+    playSound('error'); nextTurn();
+    btn.classList.remove('bad'); void btn.offsetWidth; btn.classList.add('bad');
+  }
+}
+function revealClass(){
+  const s = cM().segments[C.si], c = catById(s.cat);
+  $('cl-act').innerHTML = `<div class="fb rev"><h3>התשובה: ${esc(c.emoji)} ${esc(c.name)}</h3>${s.note ? `<p>${esc(s.note)}</p>` : ''}<button class="btn" onclick="nextSeg(true)">המשך ⬅</button></div>`;
+}
+function nextSeg(){ C.si++; skipInvalid(); nextTurn(); renderClass(); }
+function nextClassMishna(){ C.li++; C.si = 0; skipInvalid(); renderClass(); }
+
+// ================== שערים ג'-ה': מנוע חידון משותף ==================
+const QZ_TITLES = { questions: "שער ג': שאלות חזרה", fillIn: "שער ד': השלם את המשנה", whoSaid: "שער ה': מי אמר?" };
+let Q = null;
+function startQuiz(kind, m){
+  const items = (D[kind] || []).filter(x => (m ? +x.m === m : true) && x.options && x.options.length >= 2);
+  if (!items.length) { toast('אין עדיין פריטים לשער הזה. הוסיפו דרך אזור המורה.'); return; }
+  Q = { kind, items: m ? items : shuffle(items), i: 0 };
+  $('qz-title').textContent = QZ_TITLES[kind];
+  $('qz-total').textContent = items.length;
+  $('qz-content').style.display = ''; $('qz-summary').style.display = 'none';
+  showScreen('screen-quiz'); loadQ();
+}
+function loadQ(){
+  const it = Q.items[Q.i];
+  $('qz-idx').textContent = Q.i + 1;
+  $('qz-mishna').textContent = mTitle(it.m);
+  let p;
+  if (Q.kind === 'fillIn') {
+    let t = esc(it.text);
+    p = /_{2,}/.test(t) ? t.replace(/_{2,}/, '<span class="blank" id="qz-blank">&nbsp;</span>') : t + ' <span class="blank" id="qz-blank">&nbsp;</span>';
+    p = `<span class="mish">${p}</span>`;
+  } else if (Q.kind === 'whoSaid') {
+    p = `<div class="who-l">מי אמר?</div><span class="mish">«${esc(it.opinion)}»</span>`;
+  } else p = esc(it.q);
+  $('qz-prompt').innerHTML = p;
+  const opts = shuffle(it.options.map((o,i) => ({ o, i })));
+  const box = $('qz-opts'); box.classList.remove('locked');
+  box.innerHTML = opts.map((x,k) => `<button class="opt" data-i="${x.i}" onclick="answerQ(${x.i},this)"><span class="n">${k+1}</span><span>${esc(x.o)}</span></button>`).join('');
+  updateScoreboard();
+}
+function answerQ(i, btn){
+  const it = Q.items[Q.i], right = it.correct || 0;
+  $('qz-opts').classList.add('locked');
+  const good = $('qz-opts').querySelector(`.opt[data-i="${right}"]`);
+  if (Q.kind === 'fillIn' && $('qz-blank')) $('qz-blank').textContent = it.options[right];
+  if (i === right) { btn.classList.add('ok'); playSound('success'); setTimeout(nextQ, 1500); }
+  else { btn.classList.add('bad'); if (good) good.classList.add('ok'); playSound('error'); setTimeout(() => { nextTurn(); nextQ(); }, 2300); }
+}
+function nextQ(){
+  Q.i++;
+  if (Q.i >= Q.items.length) {
+    $('qz-content').style.display = 'none'; $('qz-summary').style.display = '';
+    $('qz-scores').innerHTML = G.teams.map(t => `<div><b>${esc(t.name)}:</b> ${t.score} נק'</div>`).join('');
+    playSound('level_up');
+  } else loadQ();
+}
+
+// ================== שער ו': תפזורת ==================
+const WS = 10, LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
+const DIRS = [{dr:0,dc:1},{dr:1,dc:0},{dr:1,dc:1},{dr:1,dc:-1}];
+let W = null;
+function buildWS(){
+  const words = D.wordSearch.filter(w => w.length && w.length <= WS);
+  const grid = Array.from({length:WS}, () => Array(WS).fill(null)), placed = [];
+  words.forEach(word => {
+    const L = word.split('');
+    for (let a = 0; a < 300; a++) {
+      const d = DIRS[Math.floor(Math.random()*DIRS.length)];
+      const rMax = d.dr ? WS - L.length : WS - 1, cMin = d.dc === -1 ? L.length - 1 : 0, cMax = d.dc === 1 ? WS - L.length : WS - 1;
+      if (rMax < 0 || cMin > cMax) continue;
+      const r = Math.floor(Math.random()*(rMax+1)), c = cMin + Math.floor(Math.random()*(cMax-cMin+1));
+      if (!L.every((ch,i) => grid[r+d.dr*i][c+d.dc*i] === null || grid[r+d.dr*i][c+d.dc*i] === ch)) continue;
+      const cells = L.map((ch,i) => { grid[r+d.dr*i][c+d.dc*i] = ch; return { r: r+d.dr*i, c: c+d.dc*i }; });
+      placed.push({ word, cells }); break;
+    }
+  });
+  for (let r=0;r<WS;r++) for (let c=0;c<WS;c++) if (!grid[r][c]) grid[r][c] = LETTERS[Math.floor(Math.random()*LETTERS.length)];
+  return { grid, placed, found: [], start: null };
+}
+function startWS(){
+  showScreen('screen-ws');
+  if (!D.wordSearch.length) { $('ws-grid').innerHTML = '<p style="grid-column:1/-1;text-align:center">אין מילים לתפזורת. הוסיפו דרך אזור המורה.</p>'; $('ws-list').innerHTML = ''; W = null; return; }
+  W = buildWS(); renderWSList();
+  const g = $('ws-grid'); g.innerHTML = '';
+  for (let r=0;r<WS;r++) for (let c=0;c<WS;c++) { const b = document.createElement('button'); b.textContent = W.grid[r][c]; b.dataset.r = r; b.dataset.c = c; b.onclick = () => wsClick(r,c,b); g.appendChild(b); }
+}
+function renderWSList(){ $('ws-list').innerHTML = '<h3>🔍 מילים למציאה</h3>' + W.placed.map(p => `<span class="ws-w ${W.found.includes(p.word)?'found':''}">${esc(p.word)}</span>`).join(''); }
+function wsClick(r, c, b){
+  if (!W || b.classList.contains('found')) return;
+  if (!W.start) { W.start = {r,c}; b.classList.add('sel'); return; }
+  const s = W.start;
+  document.querySelectorAll('#ws-grid .sel').forEach(x => x.classList.remove('sel'));
+  if (s.r === r && s.c === c) { W.start = null; return; }
+  const dr = Math.sign(r-s.r), dc = Math.sign(c-s.c), lr = Math.abs(r-s.r), lc = Math.abs(c-s.c);
+  if (!(dr===0 || dc===0 || lr===lc)) { W.start = {r,c}; b.classList.add('sel'); return; }
+  const len = Math.max(lr,lc) + 1, cells = [];
+  for (let i=0;i<len;i++) cells.push({ r: s.r+dr*i, c: s.c+dc*i });
+  const key = a => a.map(x => x.r+','+x.c).sort().join('|');
+  const hit = W.placed.find(p => !W.found.includes(p.word) && p.cells.length === len && key(p.cells) === key(cells));
+  W.start = null;
+  if (hit) {
+    W.found.push(hit.word);
+    cells.forEach(x => { const el = document.querySelector(`#ws-grid button[data-r="${x.r}"][data-c="${x.c}"]`); if (el) el.classList.add('found'); });
+    playSound('success'); renderWSList();
+    if (W.found.length === W.placed.length) { playSound('level_up'); toast('כל הכבוד! מצאתם את כל המילים!'); }
+  } else playSound('error');
+}
+
+// ================== אזור המורה ==================
+let pressTimer = null;
+function startTeacherPress(){ cancelTeacherPress(); pressTimer = setTimeout(() => { openTeacher(); pressTimer = null; }, 1300); }
+function cancelTeacherPress(){ if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }
+function openTeacher(){ $('tp').classList.add('on'); renderAllEditors(); showTab('tab-general'); }
+function closeTeacher(){ $('tp').classList.remove('on'); }
+document.querySelectorAll('#tp-nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+function showTab(id){
+  captureAll();
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('#tp-nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  $(id).classList.add('on');
+  // ממשקים שתלויים בנתונים אחרים (שמות משניות, סוגים) נבנים מחדש בכל כניסה
+  if (id==='tab-mishnayot') renderEdMishnayot();
+  if (['tab-questions','tab-fillIn','tab-whoSaid'].includes(id)) renderEdQuiz(id.replace('tab-',''));
+  if (id==='tab-gloss') renderEdGloss();
+  if (id==='tab-key') $('key-preview').innerHTML = buildKey(false);
+  if (id==='tab-library') renderLibrary();
+  if (id==='tab-io' && !$('io-area').value) $('io-area').value = JSON.stringify(D, null, 2);
+}
+function renderAllEditors(){
+  $('ed-main').value = D.general.mainTitle; $('ed-sub').value = D.general.subTitle;
+  renderEdMishnayot(); renderEdCats(); ['questions','fillIn','whoSaid'].forEach(renderEdQuiz); renderEdGloss(); renderEdWords(); renderLibrary();
+  $('io-area').value = '';
+}
+// קורא את כל מה שהמורה הקליד/ה (גם לפני שמירה), כדי שהוספה/מחיקה לא ימחקו עריכות
+function captureAll(){
+  if (!$('tp').classList.contains('on')) return;
+  D.general.mainTitle = $('ed-main').value.trim() || D.general.mainTitle;
+  D.general.subTitle = $('ed-sub').value;
+  captureCats(); captureMishnayot(); ['questions','fillIn','whoSaid'].forEach(captureQuiz); captureGloss(); captureWords();
+}
+
+// ---- משניות ----
+function catOptions(sel){ return `<option value="">— בחרו סוג —</option>` + D.categories.map(c => `<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.emoji+' '+c.name)}</option>`).join(''); }
+function renderEdMishnayot(){
+  const box = $('ed-mishnayot'); box.dataset.r = '1';
+  if (!D.mishnayot.length) { box.innerHTML = '<p class="hint">אין עדיין משניות. לחצו "הוסף משנה".</p>'; return; }
+  box.innerHTML = D.mishnayot.map((m,mi) => `<div class="ecard m-card">
+    <div class="erow"><input class="in m-title" value="${esc(m.title)}" style="max-width:240px;font-weight:700"><span class="sp"></span>
+      <button class="tb sm gray" onclick="edMoveMishna(${mi},-1)">▲</button><button class="tb sm gray" onclick="edMoveMishna(${mi},1)">▼</button>
+      <button class="tb sm" onclick="edAddSeg(${mi},${m.segments.length-1})">＋ חלק</button><button class="tb sm red" onclick="edDelMishna(${mi})">מחק משנה</button></div>
+    <details class="quick"><summary>⚡ הדבקה מהירה של נוסח המשנה</summary>
+      <p class="hint" style="margin-top:8px">הדביקו את המשנה ושימו קו | בין חלק לחלק (או כל חלק בשורה נפרדת). הלחיצה על "פצל" תחליף את החלקים הקיימים של משנה זו.</p>
+      <textarea class="in m-quick" rows="3" placeholder="מאימתי קורין את שמע בערבית? | משעה שהכהנים נכנסים... | דברי רבי אליעזר"></textarea>
+      <div class="btns"><button class="tb cyan" onclick="edQuickSplit(${mi})">פצל לחלקים</button></div></details>
+    ${m.segments.map((s,si) => `<div class="seg-row">
+      <span class="num">${si+1}</span>
+      <textarea class="in s-text" rows="2" placeholder="לשון המשנה">${esc(s.text)}</textarea>
+      <select class="in s-cat" style="${catById(s.cat)?`border-color:${catById(s.cat).color}`:'border-color:#dc2626'}">${catOptions(s.cat)}</select>
+      <textarea class="in s-note" rows="2" placeholder="הסבר קצר לתלמידים (לא חובה)">${esc(s.note)}</textarea>
+      <div class="seg-btns"><button class="tb sm gray" title="למעלה" onclick="edMoveSeg(${mi},${si},-1)">▲</button><button class="tb sm gray" title="למטה" onclick="edMoveSeg(${mi},${si},1)">▼</button><button class="tb sm" title="הוסף חלק אחרי" onclick="edAddSeg(${mi},${si})">＋</button><button class="tb sm red" title="מחק" onclick="edDelSeg(${mi},${si})">✕</button></div>
+    </div>`).join('')}
+  </div>`).join('');
+}
+function captureMishnayot(){
+  const box = $('ed-mishnayot'); if (box.dataset.r !== '1') return;
+  D.mishnayot = Array.from(box.querySelectorAll('.m-card')).map(card => ({
+    title: card.querySelector('.m-title').value,
+    segments: Array.from(card.querySelectorAll('.seg-row')).map(r => ({ text: r.querySelector('.s-text').value.trim(), cat: r.querySelector('.s-cat').value, note: r.querySelector('.s-note').value.trim() }))
+  }));
+}
+function edM(fn){ captureAll(); fn(); renderEdMishnayot(); }
+function edAddMishna(){ edM(() => D.mishnayot.push({ title: "משנה " + heb(D.mishnayot.length+1) + "'", segments: [{ text:'', cat:'', note:'' }] })); }
+function edMoveMishna(i,d){ edM(() => { const j=i+d; if (j<0||j>=D.mishnayot.length) return; [D.mishnayot[i],D.mishnayot[j]]=[D.mishnayot[j],D.mishnayot[i]]; }); }
+async function edDelMishna(i){ captureAll(); if (!(await ask('למחוק את ' + D.mishnayot[i].title + ' עם כל החלקים שלה?'))) return; D.mishnayot.splice(i,1); renderEdMishnayot(); }
+function edAddSeg(mi,si){ edM(() => D.mishnayot[mi].segments.splice(si+1, 0, { text:'', cat:'', note:'' })); }
+function edDelSeg(mi,si){ edM(() => D.mishnayot[mi].segments.splice(si,1)); }
+function edMoveSeg(mi,si,d){ edM(() => { const a = D.mishnayot[mi].segments, j = si+d; if (j<0||j>=a.length) return; [a[si],a[j]]=[a[j],a[si]]; }); }
+async function edQuickSplit(mi){
+  captureAll();
+  const card = $('ed-mishnayot').querySelectorAll('.m-card')[mi];
+  const raw = card.querySelector('.m-quick').value;
+  const parts = raw.split(/[|\n]+/).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) { toast('הדביקו קודם את נוסח המשנה בתיבה.'); return; }
+  if (D.mishnayot[mi].segments.some(s => s.text) && !(await ask(`להחליף את ${D.mishnayot[mi].segments.length} החלקים הקיימים ב-${parts.length} חלקים חדשים?`))) return;
+  D.mishnayot[mi].segments = parts.map(t => ({ text: t, cat: '', note: '' }));
+  renderEdMishnayot();
+  toast('החלוקה מוכנה. עכשיו בחרו סוג לכל חלק (התיבות האדומות עוד לא סווגו).');
+}
+
+// ---- סוגי סיווג ----
+function renderEdCats(){
+  const box = $('ed-cats'); box.dataset.r = '1';
+  box.innerHTML = D.categories.map((c,i) => `<div class="c-row" data-id="${esc(c.id)}">
+    <input class="in c-emoji" value="${esc(c.emoji)}" title="סמל" style="text-align:center">
+    <input class="in c-name" value="${esc(c.name)}" placeholder="שם הסוג">
+    <input type="color" class="in c-color" value="${esc(c.color)}">
+    <input class="in c-desc" value="${esc(c.desc)}" placeholder="הסבר לתלמידים">
+    <button class="tb sm red" onclick="edDelCat(${i})">✕</button></div>`).join('');
+}
+function captureCats(){
+  const box = $('ed-cats'); if (box.dataset.r !== '1') return;
+  const rows = Array.from(box.querySelectorAll('.c-row'));
+  const cats = rows.map(r => ({ id: r.dataset.id, emoji: r.querySelector('.c-emoji').value.trim(), name: r.querySelector('.c-name').value.trim(), color: r.querySelector('.c-color').value, desc: r.querySelector('.c-desc').value.trim() })).filter(c => c.name);
+  if (cats.length) D.categories = cats;
+}
+function edAddCat(){ captureAll(); D.categories.push({ id: 'c' + Date.now().toString(36), name: 'סוג חדש', emoji: '⭐', color: PALETTE[D.categories.length % PALETTE.length], desc: '' }); renderEdCats(); }
+async function edDelCat(i){
+  captureAll();
+  if (D.categories.length <= 1) { toast('חייב להישאר לפחות סוג אחד.'); return; }
+  const c = D.categories[i];
+  const used = D.mishnayot.reduce((a,m) => a + m.segments.filter(s => s.cat === c.id).length, 0);
+  if (!(await ask(`למחוק את הסוג "${c.name}"?` + (used ? ` ${used} חלקים מסווגים כרגע בסוג הזה ויחזרו להיות לא מסווגים.` : '')))) return;
+  D.categories.splice(i,1);
+  D.mishnayot.forEach(m => m.segments.forEach(s => { if (s.cat === c.id) s.cat = ''; }));
+  renderEdCats(); renderEdMishnayot();
+}
+
+// ---- שאלות / השלמה / מי אמר ----
+const QCFG = {
+  questions: { label:'שאלה', main:'q', mainLabel:'נוסח השאלה', n:4, okLabel:'התשובה הנכונה' },
+  fillIn:    { label:'משפט', main:'text', mainLabel:'המשפט, עם ___ במקום המילה החסרה', n:3, okLabel:'המילה הנכונה' },
+  whoSaid:   { label:'דעה', main:'opinion', mainLabel:'הדעה (כלשון המשנה)', n:3, okLabel:'מי אמר (הנכון)' }
+};
+function mOptions(sel){ return `<option value="0" ${+sel===0?'selected':''}>כל הפרק</option>` + D.mishnayot.map((m,i) => `<option value="${i+1}" ${+sel===i+1?'selected':''}>${esc(m.title)}</option>`).join(''); }
+function renderEdQuiz(kind){
+  const cfg = QCFG[kind], box = $('ed-' + kind); box.dataset.r = '1';
+  if (!D[kind].length) { box.innerHTML = '<p class="hint">אין עדיין פריטים.</p>'; return; }
+  box.innerHTML = D[kind].map((it,i) => `<div class="ecard q-card">
+    <div class="erow"><b style="color:#f59e0b">${cfg.label} ${i+1}</b><select class="in q-m" style="max-width:180px">${mOptions(it.m)}</select><span class="sp"></span><button class="tb sm red" onclick="edDelQ('${kind}',${i})">מחק</button></div>
+    <label class="lbl">${cfg.mainLabel}</label><input class="in q-main" value="${esc(it[cfg.main])}" style="margin-bottom:8px">
+    <div class="grid2">${Array.from({length:cfg.n}, (_,k) => `<div><label class="lbl ${k?'':'g'}">${k ? 'מסיח ' + heb(k) + "'" : cfg.okLabel}</label><input class="in q-opt" value="${esc((it.options||[])[k])}" ${k?'':'style="border-color:#166534"'}></div>`).join('')}</div>
+  </div>`).join('');
+}
+function captureQuiz(kind){
+  const box = $('ed-' + kind); if (box.dataset.r !== '1') return;
+  const cfg = QCFG[kind];
+  const cards = Array.from(box.querySelectorAll('.q-card'));
+  if (!cards.length && D[kind].length) return;
+  D[kind] = cards.map(card => ({ m: +card.querySelector('.q-m').value, [cfg.main]: card.querySelector('.q-main').value.trim(), options: Array.from(card.querySelectorAll('.q-opt')).map(x => x.value.trim()).filter(Boolean), correct: 0 }));
+}
+function edAddQ(kind){
+  captureAll();
+  const cfg = QCFG[kind], blank = { m: 0, [cfg.main]: '', options: [], correct: 0 };
+  D[kind].push(blank); renderEdQuiz(kind);
+  const cards = $('ed-' + kind).querySelectorAll('.q-card'); cards[cards.length-1].scrollIntoView({ block: 'center' });
+}
+function edDelQ(kind,i){ captureAll(); D[kind].splice(i,1); renderEdQuiz(kind); }
+
+// ---- ביאור מילים ----
+function renderEdGloss(){
+  const box = $('ed-gloss'); box.dataset.r = '1';
+  if (!D.words.length) { box.innerHTML = '<p class="hint">אין עדיין מילים.</p>'; return; }
+  box.innerHTML = D.words.map((w,i) => `<div class="w-row g-row">
+    <select class="in g-m">${mOptions(w.m)}</select>
+    <input class="in g-word" value="${esc(w.word)}" placeholder="המילה הקשה" style="font-weight:700">
+    <input class="in g-mean wm" value="${esc(w.meaning)}" placeholder="הפירוש הפשוט">
+    <button class="tb sm red" onclick="edDelGloss(${i})">✕</button></div>`).join('');
+}
+function captureGloss(){
+  const box = $('ed-gloss'); if (box.dataset.r !== '1') return;
+  const rows = Array.from(box.querySelectorAll('.g-row'));
+  if (!rows.length && D.words.length) return;
+  D.words = rows.map(r => ({ m: +r.querySelector('.g-m').value, word: r.querySelector('.g-word').value.trim(), meaning: r.querySelector('.g-mean').value.trim() })).filter(w => w.word || w.meaning);
+}
+function edAddGloss(){
+  captureAll();
+  const last = D.words[D.words.length-1];
+  D.words.push({ m: last ? last.m : 1, word: '', meaning: '' }); renderEdGloss();
+  const ins = $('ed-gloss').querySelectorAll('.g-word'); ins[ins.length-1].focus();
+}
+function edDelGloss(i){ captureAll(); D.words.splice(i,1); renderEdGloss(); }
+
+// ---- תפזורת ----
+function renderEdWords(){
+  const box = $('ed-words'); box.dataset.r = '1';
+  box.innerHTML = D.wordSearch.map((w,i) => `<div class="erow" style="margin:0"><input class="in w-in" value="${esc(w)}" maxlength="10"><button class="tb sm red" onclick="edDelWord(${i})">✕</button></div>`).join('');
+}
+function captureWords(){ const box = $('ed-words'); if (box.dataset.r !== '1') return; D.wordSearch = Array.from(box.querySelectorAll('.w-in')).map(x => x.value.replace(/\s+/g,'')).filter(Boolean); }
+function edAddWord(){ captureAll(); D.wordSearch.push(''); renderEdWords(); const ins = $('ed-words').querySelectorAll('.w-in'); ins[ins.length-1].focus(); }
+function edDelWord(i){ captureAll(); D.wordSearch.splice(i,1); renderEdWords(); }
+
+// ---- שמירה ----
+function saveTeacher(){
+  captureAll();
+  const ok = persist();
+  refreshTitles(); closeTeacher();
+  toast(ok ? 'נשמר! השינויים נכנסו למשחק.' : 'השינויים פעילים עכשיו במשחק, אבל הדפדפן הזה לא שומר לצמיתות (למשל לוח חכם נעול או גלישה פרטית). מומלץ ללחוץ "שמור לקובץ" באזור המורה.');
+}
+
+// ================== תשובון ודף עבודה ==================
+function buildKey(student){
+  const legend = D.categories.map(c => `<span class="k-leg" style="border-color:${c.color};background:${c.color}22">${esc(c.emoji)} ${esc(c.name)}</span>`).join('');
+  let h = `<h1>${esc(D.general.mainTitle)}</h1><p class="sub">${student ? 'דף עבודה &nbsp;|&nbsp; שם: ________________' : 'תשובון למורה'}</p>`;
+  h += `<div class="k-legend">${legend}</div>`;
+  if (student) h += `<p class="sub">כתבו ליד כל חלק מה הוא: ${D.categories.map(c => esc(c.name)).join(' / ')}</p>`;
+  D.mishnayot.forEach(m => {
+    h += `<h2>${esc(m.title)}</h2>`;
+    if (!student) h += `<p class="k-text">${m.segments.map(s => { const c = catById(s.cat); return `<span style="background:${c ? c.color+'30' : 'transparent'};border-bottom:3px solid ${c ? c.color : '#999'}">${esc(s.text)}</span>`; }).join(' ')}</p>`;
+    h += `<table><tr><th style="width:34px">#</th><th>החלק במשנה</th><th class="w">${student ? 'מה זה?' : 'סוג'}</th>${student ? '' : '<th>הסבר</th>'}</tr>` +
+      m.segments.map((s,i) => { const c = catById(s.cat); return `<tr><td>${i+1}</td><td class="t">${esc(s.text)}</td><td class="w">${student ? '' : (c ? `<b style="color:${c.color}">${esc(c.emoji)} ${esc(c.name)}</b>` : '<i>לא סווג</i>')}</td>${student ? '' : `<td>${esc(s.note)}</td>`}</tr>`; }).join('') + '</table>';
+  });
+  const section = (kind, title, render) => {
+    const items = D[kind]; if (!items.length) return '';
+    return `<h2>${title}</h2><ol>${items.map(it => {
+      const right = it.options[it.correct||0] || '';
+      const opts = student ? shuffle(it.options) : it.options;
+      return `<li><span style="font-size:12px;color:#666">[${esc(mTitle(it.m))}]</span> ${render(it)}<br><span class="opts-p">${student ? opts.map(o => '☐ ' + esc(o)).join('&nbsp;&nbsp;&nbsp; ') : 'תשובה: <span class="ans">' + esc(right) + '</span>'}</span></li>`;
+    }).join('')}</ol>`;
+  };
+  h += section('questions', '❓ שאלות חזרה', it => esc(it.q));
+  h += section('fillIn', '✏️ השלם את המשנה', it => `<span class="mish">${esc(it.text).replace(/_{2,}/, '__________')}</span>`);
+  h += section('whoSaid', '🗣️ מי אמר?', it => `<span class="mish">«${esc(it.opinion)}»</span>`);
+  const ws = D.words.filter(w => w.word && w.meaning);
+  if (ws.length) {
+    h += `<h2>📖 ביאור מילים</h2>`;
+    if (student) h += `<p class="sub">מחסן פירושים: ${shuffle(ws.map(w => esc(w.meaning))).join(' &nbsp;•&nbsp; ')}</p>`;
+    h += `<table><tr><th>המילה הקשה</th><th>${student ? 'הפירוש (כתבו מהמחסן)' : 'הפירוש'}</th><th class="w">משנה</th></tr>` +
+      ws.map(w => `<tr><td class="t"><b>${esc(w.word)}</b></td><td>${student ? '' : `<span class="ans">${esc(w.meaning)}</span>`}</td><td class="w">${esc(mTitle(w.m))}</td></tr>`).join('') + '</table>';
+  }
+  return h;
+}
+function printKey(student){
+  captureAll();
+  $('print-area').innerHTML = buildKey(student);
+  document.body.classList.add('printing');
+  const done = () => document.body.classList.remove('printing');
+  window.addEventListener('afterprint', done, { once: true });
+  setTimeout(() => { try { window.print(); } catch(e) { toast('ההדפסה לא זמינה כאן. פתחו את הקובץ בדפדפן במחשב.'); } setTimeout(done, 1500); }, 80);
+}
+
+// ================== ספרייה ==================
+function storageHealthy(){ safeStorage.setItem('__mishna_check__','1'); return storageAvailable && safeStorage.getItem('__mishna_check__') === '1'; }
+function renderLibrary(){
+  const ok = storageHealthy(), b = $('storage-banner');
+  b.className = 'banner ' + (ok ? 'ok' : 'bad');
+  b.textContent = ok ? '✔ מצב שמירה תקין - השינויים נשמרים בדפדפן הזה.' : '⚠ הדפדפן הזה לא שומר לצמיתות (לוח חכם נעול / גלישה פרטית). בסוף כל עריכה לחצו "שמור לקובץ".';
+  $('lib-list').innerHTML = Object.keys(lib).map(id => {
+    const s = lib[id], name = (s.meta && s.meta.name) || (s.general && s.general.mainTitle) || id, act = id === activeId;
+    return `<div class="lib-item ${act?'act':''}"><b class="${act?'act':''}">${esc(name)} ${act?'<small>(פעיל)</small>':''}</b><div class="btns" style="margin:0">
+      ${act ? '' : `<button class="tb sm blue" onclick="switchTo('${esc(id)}')">השתמש בזה</button>`}
+      <button class="tb sm gray" onclick="dupLib('${esc(id)}')">שכפל</button><button class="tb sm red" onclick="delLib('${esc(id)}')">מחק</button></div></div>`;
+  }).join('');
+}
+function switchTo(id){
+  if (!lib[id]) return;
+  captureAll(); persist();
+  activeId = id; D = makeSafe(lib[id]); lib[id] = D; safeStorage.setItem(ACTIVE_KEY, id);
+  refreshTitles(); renderAllEditors(); showTab('tab-library');
+  toast('עברתם אל: ' + D.general.mainTitle);
+}
+async function newBlank(){
+  const name = await ask('איך לקרוא לפרק החדש? (למשל: בבא מציעא פרק ב\')', { input: true, def: 'פרק חדש' });
+  if (name === null) return;
+  captureAll(); persist();
+  const id = slugify(name), blank = makeSafe({ general: { mainTitle: name || 'פרק חדש' } });
+  blank.meta = { name: blank.general.mainTitle, created: new Date().toISOString() };
+  lib[id] = blank; saveLib(lib); switchTo(id); showTab('tab-mishnayot');
+}
+function dupLib(id){
+  captureAll(); persist();
+  const copy = clone(lib[id]), base = (copy.meta && copy.meta.name) || copy.general.mainTitle;
+  copy.meta = { name: base + ' (עותק)', created: new Date().toISOString() }; copy.general.mainTitle = base + ' (עותק)';
+  lib[slugify(base)] = copy; saveLib(lib); renderLibrary(); toast('נוצר עותק בספרייה.');
+}
+async function delLib(id){
+  if (Object.keys(lib).length <= 1) { toast('זה הפרק היחיד בספרייה - אי אפשר למחוק.'); return; }
+  if (id === activeId) { toast('אי אפשר למחוק את הפרק הפעיל. עברו קודם לפרק אחר.'); return; }
+  if (!(await ask('למחוק את הפרק הזה לצמיתות?'))) return;
+  delete lib[id]; saveLib(lib); renderLibrary();
+}
+
+// ================== ייבוא / ייצוא / AI ==================
+function genPrompt(){
+  captureAll();
+  const cats = D.categories.map(c => `- "${c.id}" = ${c.name}: ${c.desc}`).join('\n');
+  const p = `אני מלמד משניות בכיתה ג' בתלמוד תורה. אני בונה משחק חזרה על משניות, ואני צריך שתחזיר לי אך ורק JSON תקין במבנה שלמטה - בלי שום טקסט לפניו או אחריו, בלי גדרות קוד, ורק עם גרשיים ישרים (").
+
+חשוב מאוד - לשון המשנה: העתק את לשון המשנה בדיוק, מילה במילה, בלי לשנות ובלי להמציא. אם הדבקתי למטה את נוסח המשניות - השתמש רק בו. אם לא הדבקתי ואינך בטוח בנוסח המדויק - כתוב לי זאת במפורש ואל תנחש.
+
+המבנה:
+{
+  "general": { "mainTitle": "מסכת ופרק", "subTitle": "כותרת משנה קצרה" },
+  "mishnayot": [
+    { "title": "משנה א'", "segments": [
+      { "text": "חלק קצר מלשון המשנה", "cat": "מזהה הסוג", "note": "הסבר קצר ופשוט לילד בכיתה ג'" }
+    ] }
+  ],
+  "questions": [ { "m": 1, "q": "שאלה", "options": ["התשובה הנכונה", "מסיח", "מסיח", "מסיח"], "correct": 0 } ],
+  "fillIn": [ { "m": 1, "text": "משפט מלשון המשנה עם ___ במקום מילה אחת", "options": ["המילה הנכונה", "מסיח", "מסיח"], "correct": 0 } ],
+  "whoSaid": [ { "m": 1, "opinion": "הדעה כלשון המשנה", "options": ["מי שאמר", "מסיח", "מסיח"], "correct": 0 } ],
+  "wordSearch": ["מילה", "מילה"],
+  "words": [ { "m": 1, "word": "מילה קשה כפי שהיא כתובה במשנה", "meaning": "פירוש קצר ופשוט" } ]
+}
+
+סוגי החלקים - בשדה "cat" חובה להשתמש רק במזהים האלה:
+${cats}
+
+כללי חלוקה:
+1. כל משנה מחולקת לחלקים קצרים, וכל חלק הוא סוג אחד בלבד.
+2. שם האומר ("רבי יהודה אומר", "וחכמים אומרים", "דברי רבי מאיר") הוא חלק נפרד, והדין שלו חלק נפרד אחריו (או לפניו, כמו שכתוב במשנה).
+3. "שנאמר...", "מפני ש...", "שכן...", "כדי ש..." - חלק נפרד של טעם.
+4. שאלת פתיחה ("מאימתי...", "כיצד...", "אלו...") - כותרת.
+5. סדר החלקים חייב להיות בדיוק כסדר המשנה, ושום מילה לא נשמטת.
+6. "m" הוא מספר המשנה ברשימה (1 = הראשונה). 0 = שאלה על כל הפרק.
+7. בכל הרשימות התשובה הנכונה ראשונה, ו-"correct" תמיד 0.
+8. כמויות: 2-3 שאלות לכל משנה, 2 השלמות לכל משנה, "מי אמר" רק כשיש במשנה מחלוקת, 6-10 מילים לתפזורת (עד 10 אותיות, בלי רווחים).
+9. עברית פשוטה וברורה לכיתה ג'.
+10. "words" (ביאור מילים): 3-6 מילים קשות לכל משנה, כתובות בדיוק כמו במשנה. הפירוש קצר מאוד (עד 6 מילים) ומובן לילד בכיתה ג'. אין לחזור על אותה מילה פעמיים, ושני פירושים לא יהיו דומים מדי.
+11. אם אתה מתלבט באמת בסיווג של חלק מסוים - כתוב לי זאת בנפרד, ואני אכריע.
+
+המשניות: [--- כתבו כאן: מסכת, פרק ומשניות. מומלץ מאוד להדביק כאן גם את נוסח המשניות עצמו ---]
+
+אחרי שתחזיר את ה-JSON אני אבדוק ואתקן הכל לפני השימוש בכיתה.`;
+  $('io-area').value = p;
+  copyText(p, 'הפרומפט הועתק! הדביקו אותו ב-AI והשלימו בסוף את המסכת והפרק.');
+}
+function copyText(text, msg){
+  const fallback = () => { const a = $('io-area'); a.focus(); a.select(); try { document.execCommand('copy'); toast(msg); } catch(e) { toast('סמנו את הטקסט בתיבה והעתיקו ידנית (Ctrl+C).'); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(msg)).catch(fallback); else fallback();
+}
+function copyJSON(){ captureAll(); const j = JSON.stringify(D, null, 2); $('io-area').value = j; copyText(j, 'ה-JSON של הפרק הועתק.'); }
+function parseLoose(raw){
+  const tries = [raw];
+  let t = raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''); tries.push(t);
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a !== -1 && b > a) { const s = t.slice(a, b+1); tries.push(s); tries.push(s.replace(/[“”„«»]/g,'"').replace(/[‘’]/g,"'")); }
+  for (const x of tries) { try { return { data: JSON.parse(x), cleaned: x !== raw }; } catch(e){} }
+  throw new Error('לא הצלחתי לקרוא את הטקסט כ-JSON תקין.');
+}
+async function updateFromJSON(){
+  let r; try { r = parseLoose($('io-area').value); } catch(e) { toast(e.message + ' בדקו שהדבקתם את כל התשובה.'); return; }
+  if (!(await ask(`להחליף את כל התוכן של "${D.general.mainTitle}" בתוכן שבתיבה? (לא נוצר עותק חדש)`))) return;
+  const meta = D.meta; D = makeSafe(r.data); D.meta = meta || { created: new Date().toISOString() };
+  const ok = persist(); refreshTitles(); renderAllEditors(); showTab('tab-mishnayot');
+  toast((ok ? 'הפרק עודכן!' : 'עודכן במשחק, אבל הדפדפן לא שומר לצמיתות - שמרו לקובץ.') + ' עברו על הסיווגים ותקנו לפי הצורך.');
+}
+async function pasteAsNew(){
+  let r; try { r = parseLoose($('io-area').value); } catch(e) { toast(e.message + ' בדקו שהדבקתם את כל התשובה.'); return; }
+  const safe = makeSafe(r.data);
+  const name = await ask('איך לקרוא לפרק בספרייה?', { input: true, def: safe.general.mainTitle });
+  if (name === null) return;
+  captureAll(); persist();
+  safe.meta = { name: name || safe.general.mainTitle, created: new Date().toISOString() };
+  if (name) safe.general.mainTitle = name;
+  const id = slugify(name || safe.general.mainTitle); lib[id] = safe; saveLib(lib);
+  switchTo(id); showTab('tab-mishnayot');
+  const uncls = safe.mishnayot.reduce((a,m) => a + m.segments.filter(s => !s.cat).length, 0);
+  toast('הפרק נשמר בספרייה!' + (uncls ? ` שימו לב: ${uncls} חלקים לא סווגו (מסומנים באדום).` : '') + ' עברו על התוכן לפני השיעור.');
+}
+function exportFile(){
+  captureAll();
+  try {
+    const blob = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = (D.general.mainTitle || 'mishna').replace(/[^֐-׿a-zA-Z0-9]+/g,'_') + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    toast('הקובץ ירד למחשב. אפשר לשלוח אותו גם למלמד אחר.');
+  } catch(e) { copyJSON(); }
+}
+function importFile(inp){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = e => { $('io-area').value = e.target.result; inp.value = ''; pasteAsNew(); };
+  rd.onerror = () => toast('שגיאה בקריאת הקובץ.');
+  rd.readAsText(f, 'UTF-8');
+}
+async function resetDefault(){
+  if (!(await ask('להחליף את הפרק הפעיל בדוגמה (ברכות פרק א\')? שאר הפרקים בספרייה לא ייפגעו.'))) return;
+  const meta = D.meta; D = makeSafe(clone(defaultData)); D.meta = meta; persist(); refreshTitles(); renderAllEditors(); showTab('tab-general');
+}
+
+refreshTitles();
+</script>
+
+<!-- סרגל האתר: פרקים מוכנים, מסך מלא, חזרה לאתר -->
+<script src="/assets/js/program-bar.js" data-kind="mishna"></script>
+</body>
+</html>

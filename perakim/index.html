@@ -1,0 +1,50 @@
+---
+layout: default
+title: פרקים מוכנים
+description: פרקי משנה וסוגיות גמרא מוכנים לטעינה בהיכל המשנה ובהיכל הגמרא
+---
+<h1>פרקים מוכנים</h1>
+<p class="muted">לוחצים על "פתח בתוכנה" והפרק נטען מיד. לכל פרק יש קישור קבוע שאפשר לשמור או לשלוח למלמד אחר.</p>
+
+<div class="perek-tools">
+  <div class="tabs" role="tablist">
+    <button class="on" data-kind="mishna">משנה</button>
+    <button data-kind="gemara">גמרא</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="חיפוש מסכת או פרק...">
+</div>
+<div id="list"><div class="empty">טוען...</div></div>
+
+<script>
+(function(){
+  const NAMES={mishna:'היכל המשנה',gemara:'היכל הגמרא'};
+  const data={}; let kind=new URLSearchParams(location.search).get('sug')==='gemara'?'gemara':'mishna';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const idOf=p=>(p.file||'').split('/').pop().replace(/\.json$/i,'');
+  function render(){
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.kind===kind));
+    const q=document.getElementById('q').value.trim();
+    const items=(data[kind]||[]).filter(p=>!q||(p.masechet+' '+p.title).includes(q));
+    const box=document.getElementById('list');
+    if(!items.length){box.innerHTML='<div class="empty">'+(q?'לא נמצאו פרקים מתאימים.':'עדיין אין כאן פרקים.')+'</div>';return;}
+    const groups={}; items.forEach(p=>{(groups[p.masechet||'כללי']=groups[p.masechet||'כללי']||[]).push(p);});
+    box.innerHTML=Object.keys(groups).map(m=>'<div class="masechet"><h3>מסכת '+esc(m)+'</h3>'+groups[m].map(p=>{
+      const url=location.origin+'/'+kind+'/?perek='+encodeURIComponent(idOf(p));
+      const label=(kind==='mishna'?'משנה, ':'גמרא, ')+'מסכת '+p.masechet+' '+p.title;
+      return '<div class="perek-row"><span class="name">'+esc(p.title)+'</span>'+
+        '<a class="btn sm" href="'+esc(url)+'">פתח בתוכנה</a>'+
+        '<a class="btn sm ghost" href="'+esc(p.file)+'" download>הורדת קובץ</a>'+
+        '<button class="btn sm ghost" data-copy="'+esc(url)+'">העתק קישור</button>'+
+        '<button class="btn sm ghost" data-wa="'+esc(url)+'" data-t="'+esc(label+' - '+NAMES[kind])+'">שיתוף בווטסאפ</button></div>';
+    }).join('')+'</div>').join('');
+  }
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-kind],[data-copy],[data-wa]'); if(!t) return;
+    if(t.dataset.kind){kind=t.dataset.kind;history.replaceState(null,'','?sug='+kind);render();}
+    else if(t.dataset.copy) copyLink(t.dataset.copy);
+    else if(t.dataset.wa) shareWhatsApp(t.dataset.t,t.dataset.wa);
+  });
+  document.getElementById('q').addEventListener('input',render);
+  Promise.all(['mishna','gemara'].map(k=>fetch('/perakim/'+k+'.json').then(r=>r.json()).then(d=>data[k]=d||[]).catch(()=>data[k]=[]))).then(render);
+})();
+</script>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title %}{{ page.title }} | {% endif %}{{ site.title }}</title>
+<meta name="description" content="{{ page.description | default: site.description }}">
+<meta property="og:title" content="{% if page.title %}{{ page.title }} | {% endif %}{{ site.title }}">
+<meta property="og:description" content="{{ page.description | default: site.description }}">
+<meta property="og:locale" content="he_IL">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%235a3414'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8cf8a' font-family='serif'>א</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="logo" href="/">
+      <span class="logo-mark">א</span>
+      <span><b>{{ site.title }}</b><small>כלים וחומרי לימוד למלמדים</small></span>
+    </a>
+    <button class="menu-btn" aria-label="תפריט" onclick="document.body.classList.toggle('nav-open')">☰</button>
+    <nav class="nav">
+      <a href="/" {% if page.url == "/" %}class="on"{% endif %}>ראשי</a>
+      <a href="/mishna/">היכל המשנה</a>
+      <a href="/gemara/">היכל הגמרא</a>
+      <a href="/perakim/" {% if page.url contains "/perakim" %}class="on"{% endif %}>פרקים מוכנים</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{{ content }}
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-orn">✦ ✦ ✦</div>
+    <p>{{ site.title }} · כלים חינמיים למלמדים, לזיכוי הרבים</p>
+  </div>
+</footer>
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

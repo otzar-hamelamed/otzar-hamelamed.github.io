@@ -1,0 +1,103 @@
+/* אוצר המלמד - עיצוב בהשראת בית המדרש: חום, זהב וקלף */
+:root{
+  --bg:#f6efe0; --paper:#fffaf0; --ink:#2b1a0e; --muted:#6b5641;
+  --brown:#5a3414; --brown-d:#341c08; --brown-l:#8a5a2b;
+  --gold:#b8892f; --gold-l:#e6cc85; --gold-xl:#f5e8c4;
+  --line:#e2d3b3; --shadow:0 2px 0 rgba(52,28,8,.06),0 8px 24px rgba(52,28,8,.08);
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Assistant,Arial,sans-serif;font-size:18px;line-height:1.65;
+  background-image:radial-gradient(circle at 1px 1px,rgba(90,52,20,.06) 1px,transparent 0);background-size:22px 22px}
+a{color:var(--brown)}
+h1,h2,h3{font-family:"Frank Ruhl Libre",serif;line-height:1.25;color:var(--brown-d);margin:0 0 .4em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.bsd{position:absolute;top:6px;left:14px;font-size:13px;color:var(--gold-l);z-index:5;font-family:"Frank Ruhl Libre",serif}
+
+/* כותרת עליונה */
+.site-head{background:linear-gradient(180deg,var(--brown) 0%,var(--brown-d) 100%);border-bottom:3px solid var(--gold);color:var(--gold-xl);position:relative}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;color:var(--gold-xl);text-decoration:none}
+.logo b{display:block;font-family:"Frank Ruhl Libre",serif;font-size:28px;font-weight:900;color:var(--gold-l);letter-spacing:.5px}
+.logo small{display:block;font-size:14px;opacity:.85;margin-top:-4px}
+.logo-mark{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--gold-xl);color:var(--brown);
+  font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:32px;box-shadow:inset 0 0 0 2px var(--gold)}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{color:var(--gold-xl);text-decoration:none;padding:8px 14px;border-radius:10px;font-weight:600;font-size:17px}
+.nav a:hover,.nav a.on{background:rgba(230,204,133,.16);color:#fff}
+.menu-btn{display:none;background:none;border:1px solid var(--gold);color:var(--gold-l);font-size:22px;border-radius:10px;padding:2px 12px;cursor:pointer}
+@media (max-width:760px){
+  .menu-btn{display:block}
+  .nav{display:none;width:100%;flex-direction:column;padding-bottom:12px}
+  .nav-open .nav{display:flex}
+  .logo b{font-size:24px}
+  .head-row{padding-top:14px}
+}
+
+/* כללי */
+main.wrap{padding-top:28px;padding-bottom:40px;min-height:60vh}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
+.section-title{display:flex;align-items:center;gap:12px;margin:38px 0 14px;font-size:26px}
+.section-title::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--gold-l))}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--brown);
+  background:var(--brown);color:var(--gold-xl);font:inherit;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--brown-d)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.gold:hover{background:#9c7325}
+.btn.ghost{background:transparent;color:var(--brown)}
+.btn.ghost:hover{background:var(--gold-xl)}
+.btn.sm{min-height:38px;padding:4px 12px;font-size:15px}
+
+/* דף הבית */
+.hero{text-align:center;padding:34px 22px 30px;background:linear-gradient(180deg,var(--paper),var(--gold-xl));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero h1{font-size:40px;font-weight:900;margin-bottom:6px}
+.hero p{max-width:640px;margin:0 auto;color:var(--muted);font-size:19px}
+.hero-arch{display:block;margin:0 auto 10px;width:120px;height:auto}
+@media (max-width:600px){.hero h1{font-size:30px}}
+
+.news{display:flex;gap:12px;align-items:center;margin-top:18px;background:var(--brown);color:var(--gold-xl);border-radius:var(--r);padding:10px 16px;overflow:hidden}
+.news-label{flex:none;background:var(--gold);color:#fff;font-weight:700;border-radius:8px;padding:2px 12px;font-size:15px}
+.news ul{list-style:none;margin:0;padding:0;display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.news a{color:var(--gold-xl);text-decoration:none}
+.news a:hover{text-decoration:underline}
+.news time{opacity:.7;font-size:14px;margin-inline-start:6px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px;text-decoration:none;color:var(--ink);
+  border-top:5px solid var(--gold);transition:transform .15s}
+a.card:hover{transform:translateY(-3px)}
+.card h3{font-size:24px;margin:0}
+.card .ico{font-size:34px;line-height:1}
+.card p{margin:0;color:var(--muted)}
+.card .go{margin-top:auto;padding-top:10px;font-weight:700;color:var(--brown)}
+.card.soon{opacity:.75;border-top-color:var(--line)}
+.tag{display:inline-block;font-size:13px;font-weight:700;background:var(--gold-xl);color:var(--brown);border-radius:20px;padding:0 10px;width:max-content}
+
+/* פרקים מוכנים */
+.perek-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.search{flex:1;min-width:200px;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;background:var(--paper)}
+.search:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.tabs{display:flex;gap:6px}
+.tabs button{min-height:44px;border:1px solid var(--brown);background:transparent;color:var(--brown);font:inherit;font-weight:700;border-radius:10px;padding:4px 16px;cursor:pointer}
+.tabs button.on{background:var(--brown);color:var(--gold-xl)}
+.masechet{margin-top:22px}
+.masechet h3{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.perek-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line);margin-top:8px}
+.perek-row .name{flex:1;min-width:160px;font-weight:700}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+
+/* תחתית */
+.site-foot{background:var(--brown-d);color:var(--gold-l);text-align:center;padding:22px 0;font-size:15px;border-top:3px solid var(--gold)}
+.site-foot p{margin:4px 0}
+.foot-orn{letter-spacing:10px;color:var(--gold)}
+
+#site-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--brown-d);color:var(--gold-xl);padding:10px 20px;border-radius:10px;box-shadow:var(--shadow);opacity:0;transition:.25s;pointer-events:none;z-index:50}
+#site-toast.on{opacity:1}
+
+@media print{
+  .site-head,.site-foot,.nav,.btn,.perek-tools,.news,.bsd{display:none!important}
+  body{background:#fff;font-size:14pt}
+  .panel,.card,.perek-row{box-shadow:none;border-color:#999}
+}

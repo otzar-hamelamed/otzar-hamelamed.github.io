@@ -1,0 +1,51 @@
+---
+layout: default
+description: כלים, משחקים וחומרי לימוד חינמיים למלמדים - היכל המשנה, היכל הגמרא ופרקים מוכנים
+---
+<section class="hero">
+  <svg class="hero-arch" viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="#b8892f" stroke-width="2.5">
+    <path d="M10 78V38a50 34 0 0 1 100 0v40"/><path d="M26 78V42a34 24 0 0 1 68 0v36"/>
+    <path d="M44 78V50h32v28"/><path d="M60 50V78"/><path d="M4 78h112"/>
+  </svg>
+  <h1>אוצר המלמד</h1>
+  <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
+</section>
+
+{% if site.data.chadash.size > 0 %}
+<div class="news" aria-label="מה חדש">
+  <span class="news-label">מה חדש</span>
+  <ul>
+    {% for n in site.data.chadash limit:6 %}
+    <li><a href="{{ n.link | default: '#' }}">{{ n.text }}</a>{% if n.date %}<time datetime="{{ n.date }}">{{ n.date | date: "%d/%m" }}</time>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<h2 class="section-title">התוכנות לכיתה</h2>
+<div class="cards">
+  <a class="card" href="/mishna/">
+    <span class="ico">📜</span>
+    <h3>היכל המשנה</h3>
+    <p>חזרה על משניות בדרך של משחק: סידור המשנה, זיהוי כותרת, אומר, מקרה, דין וטעם, ושאלות חזרה.</p>
+    <span class="go">כניסה לתוכנה ←</span>
+  </a>
+  <a class="card" href="/gemara/">
+    <span class="ico">📖</span>
+    <h3>היכל הגמרא</h3>
+    <p>מערכת השקלא וטריא: מהלך הסוגיא, זיהוי קושיא ותירוץ, טריוויה, מילים בארמית ועוד.</p>
+    <span class="go">כניסה לתוכנה ←</span>
+  </a>
+  <a class="card" href="/perakim/">
+    <span class="ico">📚</span>
+    <h3>פרקים מוכנים</h3>
+    <p>פרקי משנה וסוגיות גמרא מוכנים לטעינה בתוכנות, בלחיצה אחת. לכל פרק קישור קבוע לשיתוף.</p>
+    <span class="go">לרשימת הפרקים ←</span>
+  </a>
+</div>
+
+<h2 class="section-title">בקרוב בעזרת ה'</h2>
+<div class="cards">
+  <div class="card soon"><span class="tag">בקרוב</span><h3>ספריית חומרים</h3><p>משחקים, מערכי שיעור, דפי עבודה ומצגות, לפי נושא וכיתה.</p></div>
+  <div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור.</p></div>
+</div>
