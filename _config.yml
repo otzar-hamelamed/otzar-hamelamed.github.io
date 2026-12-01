@@ -14,12 +14,17 @@ collections:
   chomarim:
     output: true
     permalink: /sifriya/:name/
+  chiddushim:
+    output: true
+    permalink: /chiddushim/:name/
   kelim:
     output: true
     permalink: /kelim/:name/
 defaults:
   - scope: { path: "", type: chomarim }
     values: { layout: chomer }
+  - scope: { path: "", type: chiddushim }
+    values: { layout: chiddush }
   - scope: { path: "", type: kelim }
     values: { layout: kli }
 

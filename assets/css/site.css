@@ -129,3 +129,17 @@ a.card:hover{transform:translateY(-3px)}
 .viewer audio{display:block;width:100%;background:var(--gold-xl)}
 .viewer:has(audio){background:var(--gold-xl);padding:12px}
 @media print{.viewer{display:none!important}}
+/* חידושי תורה */
+.ch-list{display:flex;flex-direction:column;gap:12px}
+.ch-row{display:block;background:var(--paper);border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:var(--r);padding:16px 20px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
+.ch-row:hover{border-right-color:var(--brown)}
+.ch-row h3{margin:0;font-size:22px}
+.ch-row p{margin:6px 0 0;color:var(--muted)}
+.ch-row[hidden]{display:none}
+.chiddush h1{font-size:34px}
+.mekor{color:var(--brown-l);font-weight:600;margin-top:-6px}
+.chiddush-body{font-family:"Frank Ruhl Libre",serif;font-size:21px;line-height:1.85;max-width:720px}
+.chiddush-body p{margin:0 0 1em}
+.print-only{display:none}
+@media print{.print-only{display:block;font-size:10pt;color:#555;margin-top:24px;border-top:1px solid #999;padding-top:6px}.chiddush-body{font-size:15pt;max-width:none}}
+@media print{.no-print{display:none!important}.panel{background:#fff!important;border:0!important;padding:0!important}}

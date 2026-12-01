@@ -1,0 +1,20 @@
+---
+layout: default
+---
+<nav class="crumbs"><a href="/chiddushim/">חידושי תורה</a>{% if page.nose %} ‹ <a href="/chiddushim/?nose={{ page.nose | url_encode }}">{{ page.nose }}</a>{% endif %}</nav>
+<article class="panel chiddush">
+  <div class="chomer-tags">
+    {% if page.nose %}<span class="tag">{{ page.nose }}</span>{% endif %}
+    {% if page.parasha %}<span class="tag">פרשת {{ page.parasha }}</span>{% endif %}
+  </div>
+  <h1>{{ page.title }}</h1>
+  {% if page.mekor %}<p class="mekor">{{ page.mekor }}</p>{% endif %}
+  <div class="chiddush-body">{{ content }}</div>
+  <p class="print-only">{{ site.title }} · {{ site.url }}{{ page.url }}</p>
+  <div class="chomer-actions">
+    <button class="btn gold" onclick="window.print()">הדפסה</button>
+    <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
+    <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
+  </div>
+</article>
+<p class="no-print"><a href="/chiddushim/">→ לכל החידושים</a></p>

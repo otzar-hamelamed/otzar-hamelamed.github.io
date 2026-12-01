@@ -1,0 +1,28 @@
+---
+layout: default
+title: חידושי תורה
+description: חידושי תורה ורעיונות לשיעור
+---
+<h1>חידושי תורה</h1>
+{% assign items = site.chiddushim | sort: "date" | reverse %}
+{% if items.size > 0 %}
+<div class="filters panel">
+  <input class="search" id="q" type="search" placeholder="חיפוש בחידושים...">
+  <div class="f-row"><span class="f-label">נושא:</span>
+    <select class="pick" data-f="nose"><option value="">כל הנושאים</option>{% for n in site.data.nosim %}<option>{{ n }}</option>{% endfor %}</select></div>
+</div>
+<p class="muted small" id="count"></p>
+<div class="ch-list">
+{% for c in items %}
+  <a class="ch-row item" href="{{ c.url }}" data-nose="{{ c.nose }}" data-text="{{ c.title | escape }} {{ c.parasha }} {{ c.content | strip_html | strip_newlines | escape }}">
+    <h3>{{ c.title }}</h3>
+    <span class="muted small">{% if c.nose %}{{ c.nose }}{% endif %}{% if c.parasha %} · פרשת {{ c.parasha }}{% endif %}</span>
+    <p>{{ c.content | strip_html | truncatewords: 30 }}</p>
+  </a>
+{% endfor %}
+</div>
+<div class="empty" id="none" hidden>לא נמצאו חידושים מתאימים.</div>
+<script src="/assets/js/filters.js"></script>
+{% else %}
+<div class="panel empty">חידושי התורה יעלו כאן בקרוב, בעזרת ה'.</div>
+{% endif %}

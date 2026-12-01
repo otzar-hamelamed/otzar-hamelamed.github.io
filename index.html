@@ -59,7 +59,15 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 </div>
 <p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>
 
-<h2 class="section-title">בקרוב בעזרת ה'</h2>
+<h2 class="section-title">חידושי תורה</h2>
+{% assign ch = site.chiddushim | sort: "date" | reverse %}
+{% if ch.size > 0 %}
 <div class="cards">
-  <div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור.</p></div>
+  {% for c in ch limit:3 %}
+  <a class="card" href="{{ c.url }}">{% if c.nose %}<span class="tag">{{ c.nose }}</span>{% endif %}<h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 20 }}</p><span class="go">להמשך קריאה ←</span></a>
+  {% endfor %}
 </div>
+<p style="text-align:center;margin-top:16px"><a class="btn" href="/chiddushim/">לכל החידושים ←</a></p>
+{% else %}
+<div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור יעלו כאן בעזרת ה'.</p></div>
+{% endif %}
