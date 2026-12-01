@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>הרפתקת הבריחה - פרשת ויצא (תלת-מימד)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&family=Assistant:wght@400;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Rubik', 'Assistant', sans-serif;
+      background-color: #090d16;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .ui-layer {
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    /* אפקט פעימת אזהרה כשמתקרבים לחייל של עשיו */
+    @keyframes dangerPulse {
+      0%, 100% { box-shadow: inset 0 0 0px rgba(220, 38, 38, 0); }
+      50% { box-shadow: inset 0 0 80px rgba(220, 38, 38, 0.75); }
+    }
+
+    .danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.2s;
+    }
+
+    .danger-active {
+      animation: dangerPulse 0.8s infinite;
+    }
+
+    /* עיצוב כפתורים מותאמים למשחק */
+    .game-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border: 2px solid #fef3c7;
+      box-shadow: 0 6px 0 #92400e, 0 10px 20px rgba(0,0,0,0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .game-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e, 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .secondary-btn {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 4px 0 #0284c7;
+    }
+
+    .secondary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0284c7;
+    }
+
+    /* כפתורי שליטה למגע / מסך */
+    .dpad-btn {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(6px);
+      border: 2px solid rgba(245, 158, 11, 0.6);
+      color: #fef3c7;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .dpad-btn:active {
+      background: rgba(245, 158, 11, 0.85);
+      color: #0f172a;
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- שכבת התראה אדומה בעת סכנה מחיילי עשיו -->
+  <div id="danger-overlay" class="danger-vignette"></div>
+
+  <!-- קנבס התלת מימד -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- שכבת ממשק משתמש -->
+  <div class="ui-layer flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- סרגל עליון: תור קבוצה, ניקוד, שלב וכפתור סאונד -->
+    <div id="hud-top" class="hidden flex-wrap items-center justify-between gap-2 w-full">
+      
+      <!-- תצוגת קבוצות וניקוד -->
+      <div id="teams-scoreboard" class="pointer-auto flex flex-wrap items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-amber-500/50 rounded-2xl p-2 shadow-xl">
+        <!-- יאוכלס דינמית לפי מספר הקבוצות -->
+      </div>
+
+      <!-- מרכז: תיאור המשימה הנוכחית -->
+      <div class="pointer-auto bg-slate-900/90 backdrop-blur-md border-2 border-sky-400/60 rounded-2xl px-4 py-2 text-center shadow-xl max-w-md mx-auto">
+        <div class="text-xs font-bold text-sky-400 tracking-wide" id="stage-badge">שלב 1 מתוך 4</div>
+        <div class="text-sm sm:text-base font-extrabold text-white" id="objective-text">היזהרו מחיילי עשיו והגיעו אל ישיבת שם ועבר!</div>
+      </div>
+
+      <!-- צד שמאל: כפתורי שליטה מהירים -->
+      <div class="pointer-auto flex items-center gap-2">
+        <button id="toggle-sound-btn" onclick="toggleAudio()" class="secondary-btn text-white p-3 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer" title="השתק / הפעל שמע">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-amber-400"></i>
+          <span class="hidden md:inline">צלילי מתח</span>
+        </button>
+        <button onclick="resetCameraAngle()" class="secondary-btn text-white p-3 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer" title="אפס זווית מצלמה">
+          <i class="fa-solid fa-video text-sky-400"></i>
+          <span class="hidden md:inline">מרכז מצלמה</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- הודעת התראה צפה במרכז המסך (למשל: נתפסת על ידי חייל עשיו!) -->
+    <div id="toast-banner" class="hidden pointer-none mx-auto my-auto bg-red-950/95 border-2 border-red-500 text-white px-6 py-4 rounded-2xl shadow-2xl text-center transform transition-all">
+      <div class="text-2xl font-black text-red-400 mb-1" id="toast-title">⚠️ חייל של עשיו הבחין בך!</div>
+      <div class="text-base font-semibold text-red-100" id="toast-desc">חוזרים לתחילת המקטע - היזהרו מהסיורים!</div>
+    </div>
+
+    <!-- סרגל תחתון: הוראות תנועה ובקרי מגע -->
+    <div id="hud-bottom" class="hidden items-end justify-between w-full">
+      <div class="pointer-auto bg-slate-900/80 backdrop-blur-md border border-slate-700 rounded-2xl px-4 py-2.5 text-slate-200 text-xs sm:text-sm hidden sm:block">
+        <span class="font-bold text-amber-400">מקשי הליכה:</span> חיצים או <kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">W A S D</kbd> | 
+        <span class="font-bold text-sky-400">סיבוב מצלמה:</span> גרירת עכבר | 
+        <span class="font-bold text-emerald-400">מטרה:</span> היכנסו לעמוד האור הזוהר!
+      </div>
+
+      <!-- בקרי מגע למסכי טאץ' / לוח חכם -->
+      <div class="pointer-auto grid grid-cols-3 gap-2 w-36 h-36 mr-auto">
+        <div></div>
+        <button class="dpad-btn" id="btn-up" aria-label="קדימה"><i class="fa-solid fa-arrow-up"></i></button>
+        <div></div>
+        <button class="dpad-btn" id="btn-right" aria-label="ימינה"><i class="fa-solid fa-arrow-right"></i></button>
+        <button class="dpad-btn" id="btn-down" aria-label="אחורה"><i class="fa-solid fa-arrow-down"></i></button>
+        <button class="dpad-btn" id="btn-left" aria-label="שמאלה"><i class="fa-solid fa-arrow-left"></i></button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= מסך פתיחה והגדרת קבוצות ================= -->
+  <div id="start-modal" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border-2 border-amber-500 rounded-3xl max-w-2xl w-full p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+      <div class="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 text-amber-300 px-4 py-1.5 rounded-full text-sm font-bold mb-4">
+        <i class="fa-solid fa-scroll"></i> תלמוד תורה חב"ד • פרשת ויצא
+      </div>
+      
+      <h1 class="text-3xl sm:text-5xl font-black text-white mb-3 leading-tight">
+        הַבְּרִיחָה לְחָרָן וְהַמַּסָּע הַגָּדוֹל
+      </h1>
+      
+      <p class="text-slate-300 text-base sm:text-lg mb-6 leading-relaxed">
+        עשיו וחייליו אורבים ליעקב אבינו בדרך! צעדו בעולם התלת-מימדי, חמקו מהשומרים והתורפים, והגיעו אל התחנות הקדושות של הפרשה כדי לפתור את חידות הבריחה.
+      </p>
+
+      <!-- בחירת מספר קבוצות -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 mb-6">
+        <label class="block text-amber-400 font-bold text-lg mb-3">
+          <i class="fa-solid fa-users ml-1"></i> בחרו את מספר הקבוצות המשתתפות בכיתה:
+        </label>
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+          <button type="button" onclick="selectTeamCount(2)" id="team-opt-2" class="team-count-btn cursor-pointer py-3 px-4 rounded-xl font-black text-lg border-2 border-amber-400 bg-amber-500 text-slate-950 shadow-lg transition">
+            2 קבוצות
+          </button>
+          <button type="button" onclick="selectTeamCount(3)" id="team-opt-3" class="team-count-btn cursor-pointer py-3 px-4 rounded-xl font-black text-lg border-2 border-slate-600 bg-slate-700 text-white hover:border-amber-400 transition">
+            3 קבוצות
+          </button>
+          <button type="button" onclick="selectTeamCount(4)" id="team-opt-4" class="team-count-btn cursor-pointer py-3 px-4 rounded-xl font-black text-lg border-2 border-slate-600 bg-slate-700 text-white hover:border-amber-400 transition">
+            4 קבוצות
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 mt-3">התור עובר אוטומטית בין הקבוצות בכל תחנת חידה! קבוצה שעונה נכון זוכה בנקודות בונוס.</p>
+      </div>
+
+      <button onclick="startGame()" class="game-btn cursor-pointer text-slate-950 font-black text-xl sm:text-2xl py-4 px-10 rounded-2xl w-full sm:w-auto flex items-center justify-center gap-3 mx-auto">
+        <i class="fa-solid fa-person-walking"></i>
+        <span>התחילו במסע התלת-מימדי!</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= חלונית חידת חדר בריחה בכל תחנה ================= -->
+  <div id="riddle-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border-2 border-sky-400 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-5">
+        <div class="flex items-center gap-3">
+          <div id="riddle-icon-box" class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-400 text-2xl">
+            <i class="fa-solid fa-landmark"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-amber-400" id="riddle-stage-subtitle">תחנה 1 • ישיבת שם ועבר</div>
+            <h2 class="text-xl sm:text-2xl font-black text-white" id="riddle-station-title">מנעול בית המדרש</h2>
+          </div>
+        </div>
+        <div id="active-team-pill" class="px-4 py-2 rounded-xl font-black text-sm sm:text-base shadow-md">
+          תור: קבוצה 1
+        </div>
+      </div>
+
+      <!-- סיפור רקע קצר מהסרטון -->
+      <div class="bg-slate-800/80 border-r-4 border-amber-400 p-4 rounded-xl text-slate-200 text-sm sm:text-base mb-5 leading-relaxed" id="riddle-story">
+        יעקב אבינו חמק מחיילי עשיו ואליפז, והגיע ללמוד תורה בהתמדה עצומה בישיבת שם ועבר!
+      </div>
+
+      <!-- השאלה -->
+      <h3 class="text-lg sm:text-xl font-extrabold text-white mb-4" id="riddle-question">
+        כמה שנים למד יעקב אבינו בישיבת שם ועבר בלי לשכב לישון על מיטה?
+      </h3>
+
+      <!-- אפשרויות תשובה -->
+      <div id="riddle-options" class="grid grid-cols-1 gap-3 mb-4">
+        <!-- יאוכלס דינמית -->
+      </div>
+
+      <!-- משוב מיידי -->
+      <div id="riddle-feedback" class="hidden p-4 rounded-xl font-bold text-center text-base mb-2"></div>
+    </div>
+  </div>
+
+  <!-- ================= מסך ניצחון וסיום ================= -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center shadow-2xl">
+      <div class="w-20 h-20 bg-amber-500/20 border-2 border-amber-400 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl text-amber-400">
+        <i class="fa-solid fa-trophy"></i>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-2">
+        יִשַּׁר כֹּחַ! הִשְׁלַמְתֶּם אֶת פָּרָשַׁת וַיֵּצֵא!
+      </h2>
+      <p class="text-slate-300 text-base mb-6">
+        יעקב אבינו יצא מחרן ברכוש גדול, עם משפחתו הקדושה ועם 12 השבטים, מוגן ושמור על ידי הקב"ה!
+      </p>
+
+      <!-- טבלת ניקוד מסכמת -->
+      <div id="final-leaderboard" class="bg-slate-800 rounded-2xl p-4 mb-6 space-y-2 text-right">
+        <!-- יאוכלס דינמית -->
+      </div>
+
+      <button onclick="location.reload()" class="game-btn cursor-pointer text-slate-950 font-black text-lg py-3.5 px-8 rounded-2xl inline-flex items-center gap-2">
+        <i class="fa-solid fa-rotate-right"></i>
+        <span>משחק חדש לכיתה</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. נתוני המשחק, שלבי הפרשה על פי הסרטון, וניהול קבוצות
+    // =========================================================================
+    const TEAM_CONFIGS = [
+      { id: 0, name: 'קבוצת האריות', color: '#ef4444', bgClass: 'bg-red-600', textClass: 'text-white', borderClass: 'border-red-400' },
+      { id: 1, name: 'קבוצת הנשרים', color: '#3b82f6', bgClass: 'bg-blue-600', textClass: 'text-white', borderClass: 'border-blue-400' },
+      { id: 2, name: 'קבוצת השבטים', color: '#10b981', bgClass: 'bg-emerald-600', textClass: 'text-white', borderClass: 'border-emerald-400' },
+      { id: 3, name: 'קבוצת המכבים', color: '#a855f7', bgClass: 'bg-purple-600', textClass: 'text-white', borderClass: 'border-purple-400' }
+    ];
+
+    let numTeams = 2;
+    let teamsState = [];
+    let currentTurnIndex = 0;
+
+    // 4 שלבי חדר הבריחה התלת-מימדי לפי הסרטון של פרשת ויצא
+    const STAGES = [
+      {
+        stageNum: 1,
+        title: "תחנה 1: ישיבת שם ועבר",
+        subtitle: "בריחה מחיילי עשיו ואליפז",
+        icon: "fa-book-open",
+        objective: "חמקו מחיילי עשיו והגיעו אל עמוד האור של ישיבת שם ועבר!",
+        story: "עשיו שלח את חייליו ואת בנו אליפז לארוב ליעקב בדרך לחרן! יעקב אבינו פנה בחכמה אל ישיבת שם ועבר ושקע בלימוד התורה הקדושה.",
+        question: "כמה שנים למד יעקב אבינו בישיבת שם ועבר בלי לשכב לישון על מיטה, ואיך ניצל מאליפז?",
+        options: [
+          { text: "למד 14 שנים ברציפות, ונתן לאליפז את כל כספו כי 'עני חשוב כמת'", correct: true },
+          { text: "למד 7 שנים והסתתר בתוך מערה סודית בהר המוריה", correct: false },
+          { text: "למד 20 שנים ונלחם בחיילי עשיו בעזרת רועי הצאן", correct: false }
+        ],
+        targetPos: { x: 0, z: -22 },
+        spawnPos: { x: 0, z: 12 },
+        envColor: 0x1e293b,
+        groundColor: 0x334155,
+        guards: [
+          { x: -8, z: -4, axis: 'x', range: 12, speed: 0.09 },
+          { x: 8, z: -12, axis: 'x', range: 11, speed: 0.11 }
+        ]
+      },
+      {
+        stageNum: 2,
+        title: "תחנה 2: חלום הסולם בהר המוריה",
+        subtitle: "קפיצת הדרך וקריעת הירדן",
+        icon: "fa-stairs",
+        objective: "התקדמו אל פסגת הר המוריה וסולם המלאכים!",
+        story: "הקב\"ה עשה ליעקב קפיצת הדרך, חצה עבורו את נהר הירדן לשניים, והשקיע את השמש מוקדם בהר המוריה. יעקב הניח 12 אבנים שהתאחדו לאבן אחת!",
+        question: "מה הבטיח הקב\"ה ליעקב אבינו בחלום הסולם שמלאכים עולים ויורדים בו?",
+        options: [
+          { text: "שיבנה מיד את בית המקדש לפני שיגיע לעיר חרן", correct: false },
+          { text: "שייתן לו ולזרעו את ארץ ישראל וישמור עליו מפני לבן הרשע", correct: true },
+          { text: "שעשיו יוותר על הבכורה ויחזור לגור בארץ כנען", correct: false }
+        ],
+        targetPos: { x: 0, z: -62 },
+        spawnPos: { x: 0, z: -26 },
+        envColor: 0x1e1b4b,
+        groundColor: 0x312e81,
+        guards: [
+          { x: -10, z: -40, axis: 'x', range: 13, speed: 0.12 },
+          { x: 10, z: -50, axis: 'x', range: 13, speed: 0.13 }
+        ]
+      },
+      {
+        stageNum: 3,
+        title: "תחנה 3: הבאר בחרן ובית לבן",
+        subtitle: "הזזת האבן הענקית וויתור רחל",
+        icon: "fa-water",
+        objective: "הגיעו אל הבאר בחרן והרימו את האבן הכבדה!",
+        story: "כשהגיע יעקב לחרן, הוא הרים בקלות לבדו את הסלע הענק שעל פי הבאר! לבן הרמאי ניסה להחליף את רחל בלאה, אך רחל ויתרה ומסרה ללאה את הסימנים כדי שלא תתבייש.",
+        question: "מדוע שכנע לבן את אנשי חרן לרמות את יעקב ולחתן אותו קודם עם לאה?",
+        options: [
+          { text: "כדי שיעקב יישאר לעבוד אצלו עוד 7 שנים והברכה בבארות תימשך", correct: true },
+          { text: "כי לאה הייתה הרועה הראשית של צאן לבן", correct: false },
+          { text: "כדי שלבן יוכל לקחת מיעקב את כל הזהב שהביא מארץ כנען", correct: false }
+        ],
+        targetPos: { x: 0, z: -102 },
+        spawnPos: { x: 0, z: -66 },
+        envColor: 0x064e3b,
+        groundColor: 0x065f46,
+        guards: [
+          { x: -9, z: -80, axis: 'x', range: 13, speed: 0.13 },
+          { x: 9, z: -90, axis: 'x', range: 13, speed: 0.14 },
+          { x: 0, z: -96, axis: 'z', range: 6, speed: 0.10 }
+        ]
+      },
+      {
+        stageNum: 4,
+        title: "תחנה 4: הבריחה מלבן וברית השלום",
+        subtitle: "הצאן הנקוד וההצלה במדבר",
+        icon: "fa-campground",
+        objective: "חמקו מרודפי לבן והגיעו אל מחנה השלום במדבר!",
+        story: "הקב\"ה בירך את יעקב בצאן חום ונקוד למרות שלבן החליף את משכורתו 100 פעמים! לבן רדף אחריו במדבר, אך הקב\"ה הזהיר אותו בחלום: 'הישמר לך מדבר עם יעקב מטוב עד רע'.",
+        question: "מדוע לקחה רחל אמנו את התרפים (הפסלים) מבית אביה לבן לפני שיצאו לדרך?",
+        options: [
+          { text: "כדי למכור אותם בשוק ולקנות אוכל לגמלים במדבר", correct: false },
+          { text: "כדי לנתק את לבן אביה מעבודה זרה ולמנוע ממנו לגלות לאן ברחו", correct: true },
+          { text: "כדי להחזיר אותם לאליפז בן עשיו בדרך חזרה", correct: false }
+        ],
+        targetPos: { x: 0, z: -142 },
+        spawnPos: { x: 0, z: -106 },
+        envColor: 0x451a03,
+        groundColor: 0x78350f,
+        guards: [
+          { x: -11, z: -118, axis: 'x', range: 14, speed: 0.15 },
+          { x: 11, z: -128, axis: 'x', range: 14, speed: 0.15 },
+          { x: -7, z: -135, axis: 'x', range: 12, speed: 0.14 }
+        ]
+      }
+    ];
+
+    let currentStageIdx = 0;
+    let isGameActive = false;
+    let isModalOpen = false;
+    let soundEnabled = true;
+
+    // =========================================================================
+    // 2. מנוע סאונד ומנגינת מתח בזמן אמת (Tone.js)
+    // =========================================================================
+    let tensionLoop = null;
+    let bassSynth = null;
+    let padSynth = null;
+    let sfxSynth = null;
+    let audioInitialized = false;
+
+    async function initAudio() {
+      if (audioInitialized) return;
+      try {
+        await Tone.start();
+        
+        // סינתיסייזר באס פועם למתח
+        bassSynth = new Tone.MonoSynth({
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.4 },
+          filterEnvelope: { attack: 0.02, decay: 0.2, sustain: 0.2, baseFrequency: 120, octaves: 2 }
+        }).toDestination();
+        bassSynth.volume.value = -14;
+
+        // פד אווירה מסתורי
+        padSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "sine" },
+          envelope: { attack: 0.8, decay: 0.5, sustain: 0.6, release: 1.5 }
+        }).toDestination();
+        padSynth.volume.value = -20;
+
+        // אפקטים קוליים (פגיעה, הצלחה, פתיחת דלת)
+        sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+        sfxSynth.volume.value = -8;
+
+        // לולאת מנגינת מתח דינמית (Dm - Bb - Gm - A)
+        const notes = ["D2", "D2", "F2", "D2", "Bb1", "Bb1", "G1", "A1"];
+        let step = 0;
+        tensionLoop = new Tone.Loop((time) => {
+          if (!soundEnabled || !isGameActive) return;
+          const note = notes[step % notes.length];
+          bassSynth.triggerAttackRelease(note, "8n", time);
+          if (step % 4 === 0) {
+            const chords = [["D3", "F3", "A3"], ["Bb2", "D3", "F3"], ["G2", "Bb2", "D3"], ["A2", "C#3", "E3"]];
+            padSynth.triggerAttackRelease(chords[Math.floor(step / 4) % chords.length], "2n", time);
+          }
+          step++;
+        }, "4n");
+
+        Tone.Transport.bpm.value = 115;
+        tensionLoop.start(0);
+        Tone.Transport.start();
+        audioInitialized = true;
+      } catch (e) {
+        console.warn("Audio init skipped:", e);
+      }
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled || !audioInitialized || !sfxSynth) return;
+      const now = Tone.now();
+      if (type === 'caught') {
+        sfxSynth.triggerAttackRelease(["C3", "Db3", "G2"], "4n", now);
+      } else if (type === 'portal') {
+        sfxSynth.triggerAttackRelease(["D4", "F#4", "A4", "D5"], "8n", now);
+      } else if (type === 'correct') {
+        sfxSynth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "4n", now);
+      } else if (type === 'wrong') {
+        sfxSynth.triggerAttackRelease(["F3", "E3"], "4n", now);
+      } else if (type === 'step') {
+        bassSynth.triggerAttackRelease("G1", "32n", now);
+      }
+    }
+
+    function toggleAudio() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      if (soundEnabled) {
+        icon.className = "fa-solid fa-volume-high text-amber-400";
+        if (!audioInitialized) initAudio();
+      } else {
+        icon.className = "fa-solid fa-volume-xmark text-slate-400";
+      }
+    }
+
+    // =========================================================================
+    // 3. בניית העולם התלת-מימדי ב-Three.js
+    // =========================================================================
+    let scene, camera, renderer;
+    let playerGroup, playerLeftLeg, playerRightLeg;
+    let guardMeshes = [];
+    let portalMeshes = [];
+    let stepTimer = 0;
+
+    // שליטה במצלמה ובתנועה
+    let cameraAngle = 0;
+    let isDragging = false;
+    let prevMouseX = 0;
+    const keys = { up: false, down: false, left: false, right: false };
+
+    function initThreeJS() {
+      const canvas = document.getElementById('game-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.FogExp2(0x0f172a, 0.018);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 250);
+      
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+
+      // תאורה דרמטית
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfef08a, 1.1);
+      dirLight.position.set(25, 50, 20);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      // בניית שביל המסע הארוך לאורך ציר Z (מ-Z=20 עד Z=-160)
+      buildWorldEnvironment();
+
+      // בניית דמות השחקן (יעקב אבינו)
+      buildPlayerCharacter();
+
+      // בניית 4 תחנות הבריחה והשומרים
+      buildStagesAndGuards();
+
+      // מאזינים לשינוי גודל מסך ועכבר
+      window.addEventListener('resize', onWindowResize);
+      setupCameraControls(canvas);
+      setupInputControls();
+    }
+
+    function buildWorldEnvironment() {
+      // שביל מרכזי
+      const pathGeo = new THREE.PlaneGeometry(28, 200);
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const path = new THREE.Mesh(pathGeo, pathMat);
+      path.rotation.x = -Math.PI / 2;
+      path.position.set(0, 0, -70);
+      path.receiveShadow = true;
+      scene.add(path);
+
+      // קירות סלע / צוקים משני צידי הדרך ליצירת תחושת מבוך והרפתקה
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+      const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+      const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+
+      for (let z = 18; z >= -155; z -= 6) {
+        // צוקים מימין ומשמאל
+        const leftWall = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), rockMat);
+        leftWall.position.set(-15.5, 2, z);
+        leftWall.scale.set(1, 2.2, 1.4);
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), rockMat);
+        rightWall.position.set(15.5, 2, z);
+        rightWall.scale.set(1, 2.2, 1.4);
+        scene.add(rightWall);
+
+        // עצים ועמודי לפידים לאורך המסלול
+        if (Math.abs(z) % 18 === 0) {
+          [-12, 12].forEach(xPos => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2.5, 8), treeTrunkMat);
+            trunk.position.set(xPos, 1.25, z);
+            scene.add(trunk);
+
+            const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.5, 8), treeLeafMat);
+            leaves.position.set(xPos, 3.8, z);
+            scene.add(leaves);
+          });
+        }
+      }
+
+      // מכשולי סלע פנימיים שצריך לעקוף
+      const obstaclePositions = [
+        { x: -5, z: 2 }, { x: 6, z: -8 },
+        { x: -6, z: -34 }, { x: 5, z: -45 },
+        { x: -5, z: -74 }, { x: 6, z: -85 },
+        { x: -6, z: -112 }, { x: 6, z: -123 }
+      ];
+
+      obstaclePositions.forEach(pos => {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 1), rockMat);
+        rock.position.set(pos.x, 1.2, pos.z);
+        scene.add(rock);
+      });
+    }
+
+    function buildPlayerCharacter() {
+      playerGroup = new THREE.Group();
+
+      // גוף (גלימה בהירה)
+      const robeGeo = new THREE.CylinderGeometry(0.45, 0.65, 1.6, 12);
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+      const robe = new THREE.Mesh(robeGeo, robeMat);
+      robe.position.y = 1.1;
+      playerGroup.add(robe);
+
+      // חגורה כחולה
+      const beltGeo = new THREE.CylinderGeometry(0.53, 0.55, 0.22, 12);
+      const beltMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+      const belt = new THREE.Mesh(beltGeo, beltMat);
+      belt.position.y = 1.15;
+      playerGroup.add(belt);
+
+      // ראש
+      const headGeo = new THREE.SphereGeometry(0.42, 16, 16);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfde68a });
+      const head = new THREE.Mesh(headGeo, headMat);
+      head.position.y = 2.15;
+      playerGroup.add(head);
+
+      // כיפה כחולה
+      const kippahGeo = new THREE.SphereGeometry(0.32, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      const kippahMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 });
+      const kippah = new THREE.Mesh(kippahGeo, kippahMat);
+      kippah.position.y = 2.35;
+      playerGroup.add(kippah);
+
+      // רגליים לאנימציית הליכה מוחשית
+      const legGeo = new THREE.BoxGeometry(0.22, 0.6, 0.25);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+      
+      playerLeftLeg = new THREE.Mesh(legGeo, legMat);
+      playerLeftLeg.position.set(-0.22, 0.3, 0);
+      playerGroup.add(playerLeftLeg);
+
+      playerRightLeg = new THREE.Mesh(legGeo, legMat);
+      playerRightLeg.position.set(0.22, 0.3, 0);
+      playerGroup.add(playerRightLeg);
+
+      // הילת אור עדינה סביב השחקן
+      const playerLight = new THREE.PointLight(0x38bdf8, 0.8, 8);
+      playerLight.position.set(0, 2.5, 0);
+      playerGroup.add(playerLight);
+
+      playerGroup.position.set(STAGES[0].spawnPos.x, 0, STAGES[0].spawnPos.z);
+      scene.add(playerGroup);
+    }
+
+    function buildStagesAndGuards() {
+      STAGES.forEach((stage, sIdx) => {
+        // יצירת שער / עמוד אור זוהר לכל תחנה
+        const portalGroup = new THREE.Group();
+        
+        const ringGeo = new THREE.TorusGeometry(2.4, 0.18, 12, 32);
+        const ringMat = new THREE.MeshStandardMaterial({ 
+          color: 0xf59e0b, 
+          emissive: 0xd97706,
+          emissiveIntensity: 0.8
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = 2.5;
+        portalGroup.add(ring);
+
+        // עמוד אור אנכי
+        const beamGeo = new THREE.CylinderGeometry(1.6, 1.6, 12, 16, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({ 
+          color: 0xfef08a, 
+          transparent: true, 
+          opacity: 0.25, 
+          side: THREE.DoubleSide 
+        });
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.position.y = 6;
+        portalGroup.add(beam);
+
+        // אלמנט ייחודי לכל תחנה (סולם בשלב 2, באר בשלב 3 וכו')
+        if (stage.stageNum === 2) {
+          // סולם יעקב מוזהב
+          const ladderMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309 });
+          for (let y = 1; y <= 9; y += 1.2) {
+            const rung = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 0.15), ladderMat);
+            rung.position.set(0, y, -1.5);
+            portalGroup.add(rung);
+          }
+        } else if (stage.stageNum === 3) {
+          // באר המים בחרן
+          const wellGeo = new THREE.CylinderGeometry(1.5, 1.5, 1.1, 16);
+          const wellMat = new THREE.MeshStandardMaterial({ color: 0x78716c });
+          const well = new THREE.Mesh(wellGeo, wellMat);
+          well.position.set(0, 0.55, -2.5);
+          portalGroup.add(well);
+        }
+
+        portalGroup.position.set(stage.targetPos.x, 0, stage.targetPos.z);
+        scene.add(portalGroup);
+        portalMeshes.push({ group: portalGroup, ring: ring, stageIndex: sIdx, completed: false });
+
+        // יצירת חיילי עשיו / רודפים בכל שלב
+        stage.guards.forEach(gData => {
+          const guardGroup = new THREE.Group();
+          
+          // שריון אדום כהה של חיילי עשיו
+          const body = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.5, 0.65, 1.7, 10),
+            new THREE.MeshStandardMaterial({ color: 0x991b1b })
+          );
+          body.position.y = 1.0;
+          guardGroup.add(body);
+
+          const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.42, 12, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfca5a5 })
+          );
+          head.position.y = 2.15;
+          guardGroup.add(head);
+
+          // חנית אזהרה זוהרת
+          const spear = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.06, 2.8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xef4444 })
+          );
+          spear.position.set(0.65, 1.4, 0.3);
+          spear.rotation.x = 0.3;
+          guardGroup.add(spear);
+
+          // טבעת טווח סכנה אדומה על הרצפה סביב החייל
+          const dangerRing = new THREE.Mesh(
+            new THREE.RingGeometry(2.1, 2.4, 24),
+            new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+          );
+          dangerRing.rotation.x = -Math.PI / 2;
+          dangerRing.position.y = 0.05;
+          guardGroup.add(dangerRing);
+
+          guardGroup.position.set(gData.x, 0, gData.z);
+          scene.add(guardGroup);
+
+          guardMeshes.push({
+            mesh: guardGroup,
+            originX: gData.x,
+            originZ: gData.z,
+            axis: gData.axis,
+            range: gData.range,
+            speed: gData.speed,
+            dir: 1,
+            stageIndex: sIdx
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. שליטה בתנועה ובמצלמה (מקלדת, עכבר ומגע)
+    // =========================================================================
+    function setupCameraControls(canvas) {
+      canvas.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevMouseX = e.clientX;
+      });
+      window.addEventListener('mouseup', () => isDragging = false);
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging || !isGameActive || isModalOpen) return;
+        const deltaX = e.clientX - prevMouseX;
+        cameraAngle -= deltaX * 0.007;
+        prevMouseX = e.clientX;
+      });
+
+      // תמיכה בגרירת מצלמה במסכי מגע
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevMouseX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => isDragging = false);
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || !isGameActive || isModalOpen || e.touches.length !== 1) return;
+        const deltaX = e.touches[0].clientX - prevMouseX;
+        cameraAngle -= deltaX * 0.008;
+        prevMouseX = e.touches[0].clientX;
+      }, { passive: true });
+    }
+
+    function resetCameraAngle() {
+      cameraAngle = 0;
+    }
+
+    function setupInputControls() {
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+
+      // כפתורי מגע על המסך
+      const bindTouchBtn = (id, keyName) => {
+        const btn = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); keys[keyName] = true; };
+        const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', end);
+        btn.addEventListener('mouseleave', end);
+        btn.addEventListener('touchstart', start);
+        btn.addEventListener('touchend', end);
+      };
+
+      bindTouchBtn('btn-up', 'up');
+      bindTouchBtn('btn-down', 'down');
+      bindTouchBtn('btn-left', 'left');
+      bindTouchBtn('btn-right', 'right');
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // =========================================================================
+    // 5. ניהול קבוצות, שלבים וחידות הבריחה
+    // =========================================================================
+    function selectTeamCount(count) {
+      numTeams = count;
+      [2, 3, 4].forEach(n => {
+        const btn = document.getElementById(`team-opt-${n}`);
+        if (n === count) {
+          btn.className = "team-count-btn cursor-pointer py-3 px-4 rounded-xl font-black text-lg border-2 border-amber-400 bg-amber-500 text-slate-950 shadow-lg transition";
+        } else {
+          btn.className = "team-count-btn cursor-pointer py-3 px-4 rounded-xl font-black text-lg border-2 border-slate-600 bg-slate-700 text-white hover:border-amber-400 transition";
+        }
+      });
+    }
+
+    function startGame() {
+      initAudio();
+      
+      // אתחול מצב הקבוצות
+      teamsState = [];
+      for (let i = 0; i < numTeams; i++) {
+        teamsState.push({
+          ...TEAM_CONFIGS[i],
+          score: 0
+        });
+      }
+      currentTurnIndex = 0;
+      currentStageIdx = 0;
+      isGameActive = true;
+      isModalOpen = false;
+
+      document.getElementById('start-modal').classList.add('hidden');
+      document.getElementById('hud-top').classList.remove('hidden');
+      document.getElementById('hud-top').classList.add('flex');
+      document.getElementById('hud-bottom').classList.remove('hidden');
+      document.getElementById('hud-bottom').classList.add('flex');
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const scoreboard = document.getElementById('teams-scoreboard');
+      scoreboard.innerHTML = '';
+
+      teamsState.forEach((team, idx) => {
+        const isCurrent = idx === currentTurnIndex;
+        const badge = document.createElement('div');
+        badge.className = `px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all ${
+          isCurrent 
+            ? `${team.bgClass} text-white ring-2 ring-amber-300 scale-105 font-black shadow-md` 
+            : 'bg-slate-800 text-slate-300 font-semibold opacity-80'
+        }`;
+        badge.innerHTML = `
+          <span class="text-xs sm:text-sm">${team.name}</span>
+          <span class="bg-black/30 px-2 py-0.5 rounded-lg text-xs sm:text-sm font-black">${team.score}</span>
+        `;
+        scoreboard.appendChild(badge);
+      });
+
+      const stage = STAGES[currentStageIdx];
+      if (stage) {
+        document.getElementById('stage-badge').textContent = `שלב ${stage.stageNum} מתוך ${STAGES.length} • ${stage.title}`;
+        document.getElementById('objective-text').textContent = stage.objective;
+        scene.background = new THREE.Color(stage.envColor);
+        scene.fog.color = new THREE.Color(stage.envColor);
+      }
+    }
+
+    function showToast(title, desc) {
+      const toast = document.getElementById('toast-banner');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-desc').textContent = desc;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function openStageRiddle(stageIdx) {
+      isModalOpen = true;
+      keys.up = keys.down = keys.left = keys.right = false;
+      playSfx('portal');
+
+      const stage = STAGES[stageIdx];
+      const activeTeam = teamsState[currentTurnIndex];
+
+      document.getElementById('riddle-stage-subtitle').textContent = `תחנה ${stage.stageNum} • ${stage.subtitle}`;
+      document.getElementById('riddle-station-title').textContent = stage.title;
+      document.getElementById('riddle-icon-box').innerHTML = `<i class="fa-solid ${stage.icon}"></i>`;
+      document.getElementById('riddle-story').textContent = stage.story;
+      document.getElementById('riddle-question').textContent = stage.question;
+
+      const teamPill = document.getElementById('active-team-pill');
+      teamPill.className = `px-4 py-2 rounded-xl font-black text-sm sm:text-base shadow-md ${activeTeam.bgClass} text-white`;
+      teamPill.textContent = `תור: ${activeTeam.name}`;
+
+      const feedback = document.getElementById('riddle-feedback');
+      feedback.classList.add('hidden');
+
+      const optionsContainer = document.getElementById('riddle-options');
+      optionsContainer.innerHTML = '';
+
+      stage.options.forEach((opt, optIdx) => {
+        const btn = document.createElement('button');
+        btn.className = "cursor-pointer text-right w-full p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-amber-400 text-white font-bold text-base sm:text-lg transition flex items-center justify-between gap-3";
+        btn.innerHTML = `
+          <span>${opt.text}</span>
+          <span class="w-8 h-8 rounded-full bg-slate-900 border border-slate-600 flex items-center justify-center text-sm text-amber-400 shrink-0">${optIdx + 1}</span>
+        `;
+        btn.onclick = () => handleAnswerSelection(opt.correct, btn);
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById('riddle-modal').classList.remove('hidden');
+    }
+
+    function handleAnswerSelection(isCorrect, btnElement) {
+      const feedback = document.getElementById('riddle-feedback');
+      const activeTeam = teamsState[currentTurnIndex];
+
+      if (isCorrect) {
+        playSfx('correct');
+        activeTeam.score += 100;
+        btnElement.classList.remove('bg-slate-800', 'border-slate-600');
+        btnElement.classList.add('bg-emerald-700', 'border-emerald-300');
+
+        feedback.className = "p-4 rounded-xl font-bold text-center text-base mb-2 bg-emerald-950/90 border border-emerald-400 text-emerald-200";
+        feedback.textContent = `🌟 כל הכבוד ל${activeTeam.name}! תשובה נכונה (+100 נקודות)! השער נפתח!`;
+        feedback.classList.remove('hidden');
+
+        // סימון התחנה כהושלמה ומעבר תור לקבוצה הבאה
+        portalMeshes[currentStageIdx].completed = true;
+        portalMeshes[currentStageIdx].ring.material.color.setHex(0x10b981);
+        portalMeshes[currentStageIdx].ring.material.emissive.setHex(0x059669);
+
+        currentTurnIndex = (currentTurnIndex + 1) % numTeams;
+        updateHUD();
+
+        setTimeout(() => {
+          document.getElementById('riddle-modal').classList.add('hidden');
+          isModalOpen = false;
+
+          if (currentStageIdx + 1 < STAGES.length) {
+            currentStageIdx++;
+            updateHUD();
+          } else {
+            finishGame();
+          }
+        }, 1800);
+
+      } else {
+        playSfx('wrong');
+        btnElement.classList.remove('bg-slate-800', 'border-slate-600');
+        btnElement.classList.add('bg-red-900/80', 'border-red-500', 'opacity-60');
+        btnElement.disabled = true;
+
+        // העברת התור לקבוצה הבאה לניסיון נוסף!
+        currentTurnIndex = (currentTurnIndex + 1) % numTeams;
+        const nextTeam = teamsState[currentTurnIndex];
+        updateHUD();
+
+        const teamPill = document.getElementById('active-team-pill');
+        teamPill.className = `px-4 py-2 rounded-xl font-black text-sm sm:text-base shadow-md ${nextTeam.bgClass} text-white`;
+        teamPill.textContent = `תור: ${nextTeam.name}`;
+
+        feedback.className = "p-4 rounded-xl font-bold text-center text-base mb-2 bg-red-950/90 border border-red-400 text-red-200";
+        feedback.textContent = `❌ לא מדויק! ההזדמנות עוברת כעת אל ${nextTeam.name}!`;
+        feedback.classList.remove('hidden');
+      }
+    }
+
+    function finishGame() {
+      isGameActive = false;
+      playSfx('correct');
+
+      const sortedTeams = [...teamsState].sort((a, b) => b.score - a.score);
+      const leaderboard = document.getElementById('final-leaderboard');
+      leaderboard.innerHTML = '';
+
+      sortedTeams.forEach((team, rank) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between p-3 rounded-xl border ${
+          rank === 0 ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900/80 border-slate-700 text-white'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-xl font-black">${rank === 0 ? '👑' : `#${rank + 1}`}</span>
+            <span class="font-bold text-lg">${team.name}</span>
+          </div>
+          <span class="font-black text-xl text-amber-400">${team.score} נק'</span>
+        `;
+        leaderboard.appendChild(row);
+      });
+
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 6. לולאת האנימציה והפיזיקה הראשית
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const time = performance.now() * 0.003;
+
+      // סיבוב שערי האור של התחנות
+      portalMeshes.forEach(p => {
+        p.ring.rotation.z = time * 0.8;
+        p.ring.position.y = 2.5 + Math.sin(time * 2) * 0.2;
+      });
+
+      if (isGameActive && !isModalOpen && playerGroup) {
+        // 1. תנועת השחקן (הליכה מוחשית)
+        const moveSpeed = 0.22;
+        let dx = 0;
+        let dz = 0;
+
+        if (keys.up) dz -= 1;
+        if (keys.down) dz += 1;
+        if (keys.left) dx -= 1;
+        if (keys.right) dx += 1;
+
+        if (dx !== 0 || dz !== 0) {
+          // נרמול וקטור התנועה והתאמה לזווית המצלמה
+          const len = Math.hypot(dx, dz);
+          dx /= len;
+          dz /= len;
+
+          const worldDx = dx * Math.cos(cameraAngle) + dz * Math.sin(cameraAngle);
+          const worldDz = -dx * Math.sin(cameraAngle) + dz * Math.cos(cameraAngle);
+
+          const nextX = playerGroup.position.x + worldDx * moveSpeed;
+          const nextZ = playerGroup.position.z + worldDz * moveSpeed;
+
+          // גבולות השביל (קירות הצוקים)
+          if (nextX > -12.5 && nextX < 12.5) {
+            playerGroup.position.x = nextX;
+          }
+          if (nextZ > -148 && nextZ < 16) {
+            playerGroup.position.z = nextZ;
+          }
+
+          // סיבוב הדמות לכיוון ההליכה
+          const targetRot = Math.atan2(worldDx, worldDz);
+          playerGroup.rotation.y = targetRot;
+
+          // אנימציית צעדים ונדנוד גוף
+          stepTimer += 0.25;
+          playerLeftLeg.rotation.x = Math.sin(stepTimer) * 0.6;
+          playerRightLeg.rotation.x = -Math.sin(stepTimer) * 0.6;
+          playerGroup.position.y = Math.abs(Math.cos(stepTimer)) * 0.12;
+
+          if (Math.floor(stepTimer) % 4 === 0 && stepTimer % 1 < 0.26) {
+            playSfx('step');
+          }
+        } else {
+          // עמידה רגועה
+          playerLeftLeg.rotation.x = 0;
+          playerRightLeg.rotation.x = 0;
+          playerGroup.position.y = 0;
+        }
+
+        // 2. עדכון סיורי חיילי עשיו ובדיקת קרבה / תפיסה
+        let minGuardDist = 999;
+
+        guardMeshes.forEach(g => {
+          if (g.axis === 'x') {
+            g.mesh.position.x += g.speed * g.dir;
+            if (Math.abs(g.mesh.position.x - g.originX) > g.range) {
+              g.dir *= -1;
+            }
+            g.mesh.rotation.y = g.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          } else {
+            g.mesh.position.z += g.speed * g.dir;
+            if (Math.abs(g.mesh.position.z - g.originZ) > g.range) {
+              g.dir *= -1;
+            }
+            g.mesh.rotation.y = g.dir > 0 ? 0 : Math.PI;
+          }
+
+          const dist = playerGroup.position.distanceTo(g.mesh.position);
+          if (dist < minGuardDist) minGuardDist = dist;
+
+          // אם השחקן נכנס לטווח הסכנה של החייל (רדיוס 2.3)
+          if (dist < 2.3) {
+            playSfx('caught');
+            const stageSpawn = STAGES[currentStageIdx].spawnPos;
+            playerGroup.position.set(stageSpawn.x, 0, stageSpawn.z);
+            showToast("⚠️ חייל של עשיו הבחין בך!", "חוזרים לתחילת המקטע — המתינו שהשומר יתרחק!");
+          }
+        });
+
+        // הפעלת אפקט פעימת אזהרה אדומה כשמתקרבים לחייל
+        const dangerOverlay = document.getElementById('danger-overlay');
+        if (minGuardDist < 6.5) {
+          dangerOverlay.classList.add('danger-active');
+        } else {
+          dangerOverlay.classList.remove('danger-active');
+        }
+
+        // 3. בדיקת הגעה אל עמוד האור של התחנה הנוכחית
+        const currentPortal = portalMeshes[currentStageIdx];
+        if (currentPortal && !currentPortal.completed) {
+          const distToPortal = playerGroup.position.distanceTo(currentPortal.group.position);
+          if (distToPortal < 2.8) {
+            openStageRiddle(currentStageIdx);
+          }
+        }
+      }
+
+      // 4. עדכון מיקום המצלמה העוקבת אחרי השחקן מגוף שלישי
+      if (playerGroup && camera) {
+        const camDist = 11;
+        const camHeight = 6.5;
+        const targetCamX = playerGroup.position.x + Math.sin(cameraAngle) * camDist;
+        const targetCamZ = playerGroup.position.z + Math.cos(cameraAngle) * camDist;
+
+        camera.position.lerp(new THREE.Vector3(targetCamX, camHeight, targetCamZ), 0.12);
+        camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.5, playerGroup.position.z - 2);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // הפעלת המנוע עם טעינת החלון
+    window.onload = function () {
+      initThreeJS();
+      animate();
+    };
+  </script>
+</body>
+</html>

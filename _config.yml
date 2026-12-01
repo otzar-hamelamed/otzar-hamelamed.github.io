@@ -14,11 +14,15 @@ collections:
   chomarim:
     output: true
     permalink: /sifriya/:name/
+  kelim:
+    output: true
+    permalink: /kelim/:name/
 defaults:
   - scope: { path: "", type: chomarim }
     values: { layout: chomer }
+  - scope: { path: "", type: kelim }
+    values: { layout: kli }
 
-# רשימות קבועות לסינון
-nosim: [משניות, גמרא, פרשת השבוע, חגים, הלכה]
+# רשימות קבועות לסינון (רשימת הנושאים נמצאת ב-_data/nosim.yml)
 kitot: [א, ב, ג, ד, ה, ו, ז, ח]
-sugim: [משחק, מערך שיעור, דף עבודה, מצגת, אחר]
+sugim: [משחק, תוכנה, מערך שיעור, דף עבודה, מצגת, שמע, וידאו, אחר]

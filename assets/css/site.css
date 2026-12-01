@@ -120,3 +120,12 @@ a.card:hover{transform:translateY(-3px)}
 .chomer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
 @media print{ .crumbs,.chomer-actions,.filters{display:none!important} }
 [hidden]{display:none!important}
+.pick{min-height:44px;min-width:220px;max-width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;background:#fff;color:var(--ink)}
+.pick:focus{outline:2px solid var(--gold)}
+/* צפייה בתוך האתר */
+.viewer{margin:16px 0;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.viewer iframe.doc{display:block;width:100%;aspect-ratio:16/10;min-height:320px;border:0;background:#fff}
+.viewer video,.viewer img{display:block;width:100%;max-height:75vh;background:#000}
+.viewer audio{display:block;width:100%;background:var(--gold-xl)}
+.viewer:has(audio){background:var(--gold-xl);padding:12px}
+@media print{.viewer{display:none!important}}

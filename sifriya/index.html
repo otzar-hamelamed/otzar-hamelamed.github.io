@@ -1,56 +1,14 @@
 ---
 layout: default
 title: ספריית החומרים
-description: משחקים, מערכי שיעור, דפי עבודה ומצגות למלמדים, לפי נושא וכיתה
+description: משחקים, תוכנות, מערכי שיעור, דפי עבודה, מצגות, שמע ווידאו למלמדים, לפי נושא וכיתה
 ---
 <h1>ספריית החומרים</h1>
-<p class="muted">משחקים, מערכי שיעור, דפי עבודה ומצגות. בחרו נושא וכיתה, או חפשו.</p>
-
-<div class="filters panel">
-  <input class="search" id="q" type="search" placeholder="חיפוש חומר...">
-  <div class="f-row"><span class="f-label">נושא:</span>
-    <div class="chips" data-f="nose"><button class="on" data-v="">הכל</button>{% for n in site.nosim %}<button data-v="{{ n }}">{{ n }}</button>{% endfor %}</div></div>
-  <div class="f-row"><span class="f-label">כיתה:</span>
-    <div class="chips" data-f="kita"><button class="on" data-v="">הכל</button>{% for k in site.kitot %}<button data-v="{{ k }}">{{ k }}'</button>{% endfor %}</div></div>
-  <div class="f-row"><span class="f-label">סוג:</span>
-    <div class="chips" data-f="sug"><button class="on" data-v="">הכל</button>{% for s in site.sugim %}<button data-v="{{ s }}">{{ s }}</button>{% endfor %}</div></div>
-</div>
-
-<p class="muted small" id="count"></p>
+<p class="muted">משחקים, תוכנות, מערכי שיעור, דפי עבודה, מצגות, שמע ווידאו. בחרו נושא וכיתה, או חפשו.</p>
+{% include filters.html sug=true %}
 <div class="cards" id="items">
-{% assign items = site.chomarim | sort: "date" | reverse %}
-{% for c in items %}
-  <a class="card item" href="{{ c.url }}" data-nose="{{ c.nose }}" data-kitot="|{{ c.kitot | join: '|' }}|" data-sug="{{ c.sug }}"
-     data-text="{{ c.title | escape }} {{ c.content | strip_html | strip_newlines | escape }}">
-    <span class="tag">{{ c.sug }} · {{ c.nose }}</span>
-    <h3>{{ c.title }}</h3>
-    <p>{{ c.content | strip_html | truncatewords: 22 }}</p>
-    <span class="go">{% if c.kitot.size > 0 %}כיתה {{ c.kitot | join: "', " }}' · {% endif %}לפרטים ←</span>
-  </a>
-{% endfor %}
+{% assign all = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
+{% for c in all %}{% include item-card.html c=c %}{% endfor %}
 </div>
-<div class="empty" id="none" hidden>לא נמצאו חומרים מתאימים. נסו לבחור "הכל" או לחפש מילה אחרת.</div>
-
-<script>
-(function(){
-  const f={nose:'',kita:'',sug:''}, P=new URLSearchParams(location.search);
-  Object.keys(f).forEach(k=>{ if(P.get(k)) f[k]=P.get(k); });
-  if(P.get('q')) document.getElementById('q').value=P.get('q');
-  const cards=[...document.querySelectorAll('.item')];
-  function apply(){
-    const q=document.getElementById('q').value.trim(); let n=0;
-    document.querySelectorAll('.chips').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===f[g.dataset.f])));
-    cards.forEach(c=>{
-      const ok=(!f.nose||c.dataset.nose===f.nose)&&(!f.sug||c.dataset.sug===f.sug)&&(!f.kita||c.dataset.kitot.includes('|'+f.kita+'|'))&&(!q||c.dataset.text.includes(q));
-      c.hidden=!ok; if(ok) n++;
-    });
-    document.getElementById('none').hidden=n>0;
-    document.getElementById('count').textContent=n+' חומרים';
-    const u=new URLSearchParams(); Object.keys(f).forEach(k=>f[k]&&u.set(k,f[k])); if(q) u.set('q',q);
-    history.replaceState(null,'',u.toString()?'?'+u:location.pathname);
-  }
-  document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; f[g.dataset.f]=b.dataset.v; apply();}));
-  document.getElementById('q').addEventListener('input',apply);
-  apply();
-})();
-</script>
+<div class="empty" id="none" hidden>לא נמצאו פריטים מתאימים. נסו לבחור "הכל" או לחפש מילה אחרת.</div>
+<script src="/assets/js/filters.js"></script>

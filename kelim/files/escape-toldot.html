@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חדר בריחה: אוהל יצחק – פרשת תולדות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--brown:#2b1d14;--sand:#f3e4c4;--gold:#e0a83a;--gold2:#f5c862;--terra:#b5532e;--green:#3f8f4a;--red:#b23a2b;--blue:#1f3b5a}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a110b;font-family:'Rubik',system-ui,sans-serif;color:var(--sand);user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.dragging{cursor:grabbing}
+#c.hover{cursor:pointer}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,5,2,.55) 100%);z-index:1}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 26px;background:linear-gradient(rgba(0,0,0,.65),transparent);pointer-events:none;z-index:5;flex-wrap:wrap}
+.hud>*{pointer-events:auto}
+.title{font-weight:800;font-size:clamp(16px,2.1vw,26px);text-shadow:0 2px 6px #000;line-height:1.1}
+.title small{display:block;font-weight:500;font-size:.62em;color:var(--gold2)}
+.locks{display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.55);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.15)}
+.lock{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);font-size:16px;transition:.35s}
+.lock.done{background:var(--green);border-color:#9be3a4;transform:scale(1.12)}
+.locks .count{margin-inline-start:8px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;align-items:center}
+.btn{font:inherit;border:none;cursor:pointer;border-radius:12px;padding:10px 16px;font-weight:700;font-size:16px;background:var(--gold);color:var(--brown);box-shadow:0 3px 0 #8a5f17;transition:transform .1s,box-shadow .1s}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #8a5f17}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:rgba(0,0,0,.55);color:var(--sand);box-shadow:none;border:1px solid rgba(255,255,255,.2)}
+.btn.big{font-size:clamp(20px,2.4vw,28px);padding:14px 34px;border-radius:16px;box-shadow:0 5px 0 #8a5f17}
+.timer{background:rgba(0,0,0,.55);padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15);font-weight:700;font-variant-numeric:tabular-nums;font-size:17px}
+.helpbox{position:fixed;bottom:14px;right:16px;background:rgba(0,0,0,.6);padding:10px 14px;border-radius:12px;font-size:15px;z-index:5;line-height:1.6;max-width:330px;border:1px solid rgba(255,255,255,.15)}
+.pad{position:fixed;bottom:14px;left:16px;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px);gap:6px;z-index:5;direction:ltr}
+.pad button{font:inherit;font-size:24px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:var(--sand);cursor:pointer;touch-action:none}
+.pad button:active{background:var(--gold);color:var(--brown)}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.toast{position:fixed;top:92px;left:50%;transform:translate(-50%,-20px);background:linear-gradient(#f8ecd2,#ead6ad);color:var(--brown);font-weight:700;font-size:clamp(17px,2vw,22px);padding:14px 24px;border-radius:14px;border:3px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:15;opacity:0;pointer-events:none;transition:.35s;text-align:center;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.screen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,rgba(74,48,32,.93),rgba(20,12,7,.97));padding:20px;overflow:auto}
+.screen.modal{background:rgba(20,12,7,.6);backdrop-filter:blur(3px)}
+.card{background:linear-gradient(#fbf1dc,#ead6ad);color:var(--brown);border-radius:24px;padding:clamp(22px,4vw,44px);max-width:780px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);border:4px solid var(--gold);text-align:center;position:relative;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.card h1{font-size:clamp(30px,4.4vw,52px);font-weight:800;line-height:1.1;color:#5b2d12}
+.card h1 + .sub{font-size:clamp(18px,2.2vw,24px);color:var(--terra);font-weight:700;margin:6px 0 18px}
+.card p{font-size:clamp(17px,2vw,21px);line-height:1.6;margin-bottom:14px}
+.howto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 24px;text-align:right}
+.howto div{background:rgba(255,255,255,.55);border-radius:14px;padding:12px 14px;font-size:clamp(15px,1.7vw,18px);line-height:1.4;border:1px solid rgba(91,45,18,.15)}
+.howto b{font-size:1.3em;margin-inline-end:6px}
+.qhead{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px}
+.qhead .icon{font-size:44px}
+.qhead h2{font-size:clamp(24px,3vw,34px);font-weight:800;color:#5b2d12}
+.qtext{font-size:clamp(22px,2.9vw,32px);font-weight:700;line-height:1.45;margin:8px 0 22px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font:inherit;font-size:clamp(18px,2.2vw,24px);font-weight:600;padding:16px 14px;border-radius:16px;border:3px solid #c9a46a;background:#fff8ea;color:var(--brown);cursor:pointer;transition:.15s;line-height:1.35}
+.opt:hover:not(:disabled){border-color:var(--gold);background:#fff;transform:translateY(-2px)}
+.opt.right{background:#d6f2d6;border-color:var(--green);color:#1e5225}
+.opt.wrong{background:#f7d7d2;border-color:var(--red);color:#7a2016;animation:shake .4s}
+.opt:disabled{cursor:default}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{margin-top:18px;font-size:clamp(17px,2vw,22px);line-height:1.6;border-radius:14px;padding:0;max-height:0;overflow:hidden;transition:.3s}
+.fb.good,.fb.bad{padding:14px 18px;max-height:400px}
+.fb.good{background:#e3f5e1;border:2px solid #8fd08f}
+.fb.bad{background:#fbe6d6;border:2px solid #e6a77c}
+.pasuk{font-size:1.15em;font-weight:700;color:#3b2410;margin-top:6px;font-family:'Rubik',serif}
+.ref{font-size:.85em;color:#7a5a3a}
+.qactions{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.btn.light{background:#fff8ea;color:var(--brown);box-shadow:0 3px 0 #c9a46a;border:2px solid #c9a46a}
+.stats{display:flex;gap:14px;justify-content:center;margin:14px 0 18px;flex-wrap:wrap}
+.stats div{background:rgba(255,255,255,.6);border-radius:14px;padding:10px 18px;font-size:20px;font-weight:700;border:1px solid rgba(91,45,18,.15)}
+.stars{font-size:46px;letter-spacing:6px;margin:4px 0}
+.summary{text-align:right;background:rgba(255,255,255,.55);border-radius:16px;padding:16px 22px;margin:8px 0 22px;border:1px solid rgba(91,45,18,.15)}
+.summary h3{font-size:22px;margin-bottom:8px;color:#5b2d12}
+.summary ol{padding-inline-start:24px;font-size:clamp(16px,1.8vw,19px);line-height:1.7}
+@media (max-width:760px){.helpbox{display:none}.howto{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.title small{display:none}.hud{padding:8px}.lock{width:24px;height:24px;font-size:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vignette"></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="title">חדר בריחה: אוהל יצחק<small>פרשת תולדות</small></div>
+  <div class="locks" id="locks"></div>
+  <div class="tools">
+    <div class="timer" id="timer">00:00</div>
+    <button class="btn" id="helpBtn">🔍 איפה עוד?</button>
+    <button class="btn ghost" id="muteBtn" title="השתקה">🔊</button>
+    <button class="btn ghost" id="resetBtn" title="התחלה מחדש">↺</button>
+  </div>
+</div>
+
+<div class="helpbox" id="helpBox" hidden>
+  🖱️ גוררים את המסך כדי להסתכל מסביב<br>
+  ⬆️ חיצים במקלדת או בכפתורים: הליכה וסיבוב<br>
+  ❓ לוחצים על חפץ שמעליו סימן שאלה
+</div>
+
+<div class="pad" id="pad" hidden>
+  <button class="up" data-k="ArrowUp" aria-label="קדימה">▲</button>
+  <button class="left" data-k="ArrowLeft" aria-label="סיבוב שמאלה">◀</button>
+  <button class="down" data-k="ArrowDown" aria-label="אחורה">▼</button>
+  <button class="right" data-k="ArrowRight" aria-label="סיבוב ימינה">▶</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="screen" id="startScreen">
+  <div class="card">
+    <h1>⛺ חדר בריחה באוהל יצחק</h1>
+    <div class="sub">פרשת תולדות · מכירת הבכורה וסיפור הברכות</div>
+    <p>אתם נמצאים בתוך האוהל של יצחק אבינו, <b>והיציאה נעולה!</b><br>
+    באוהל מסתתרים <b>8 חפצים</b> מהפרשה. מוצאים כל חפץ, לוחצים עליו ועונים על השאלה.<br>
+    כשכל החידות פתורות, פתח האוהל נפתח.</p>
+    <div class="howto">
+      <div><b>🖱️</b>גוררים את המסך כדי להסתכל מסביב</div>
+      <div><b>⬆️</b>חיצים במקלדת או בכפתורים: הליכה וסיבוב</div>
+      <div><b>❓</b>לוחצים על חפץ שמעליו סימן שאלה זהוב</div>
+      <div><b>🔍</b>לא מוצאים? הכפתור "איפה עוד?" מסובב אל החפץ הבא</div>
+    </div>
+    <button class="btn big" id="startBtn" disabled>טוען…</button>
+  </div>
+</div>
+
+<div class="screen modal" id="qModal" hidden>
+  <div class="card">
+    <div class="qhead"><span class="icon" id="qIcon"></span><h2 id="qName"></h2></div>
+    <div class="qtext" id="qText"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="qFb"></div>
+    <div class="qactions">
+      <button class="btn" id="qNext" hidden>ממשיכים לחפש ▶</button>
+      <button class="btn light" id="qClose">חזרה לאוהל</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="winScreen" hidden>
+  <div class="card">
+    <h1>🎉 יצאתם מהאוהל!</h1>
+    <div class="stars" id="stars"></div>
+    <div class="stats"><div>⏱️ זמן: <span id="wTime"></span></div><div>✏️ טעויות: <span id="wMist"></span></div></div>
+    <div class="summary"><h3>📜 סיכום הסיפור לפי הסדר</h3><ol id="wSum"></ol></div>
+    <button class="btn big" id="againBtn">משחקים שוב ↺</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ======================= תוכן: השאלות ======================= */
+const Q = [
+ {key:'stew', name:'נזיד העדשים', icon:'🍲', order:1,
+  q:'עשו חזר מהשדה עייף ורעב. מה מכר עשו ליעקב תמורת נזיד העדשים?',
+  opts:['את הבכורה','את הקשת שלו','את הבגדים שלו','את השדה שלו'],
+  hint:'יעקב אמר לו: "מִכְרָה כַיּוֹם אֶת..." – מה שייך לבן הגדול?',
+  src:'וַיִּמְכֹּר אֶת בְּכֹרָתוֹ לְיַעֲקֹב', ref:'בראשית כה, לג',
+  sum:'עשו מכר ליעקב את הבכורה תמורת נזיד עדשים.'},
+ {key:'lamp', name:'נר השמן', icon:'🪔', order:2,
+  q:'כשיצחק הזקין, למה הוא לא ראה מי עומד לפניו?',
+  opts:['כי עיניו כהו מזקנה','כי היה לילה חשוך','כי האוהל היה סגור','כי יעקב התחבא'],
+  hint:'הפסוק מספר מה קרה לעיניים של יצחק כשהזקין.',
+  src:'וַיְהִי כִּי זָקֵן יִצְחָק וַתִּכְהֶיןָ עֵינָיו מֵרְאֹת', ref:'בראשית כז, א',
+  sum:'יצחק הזקין ועיניו כהו, והוא לא ראה היטב.'},
+ {key:'bow', name:'הקשת והחצים', icon:'🏹', order:3,
+  q:'יצחק קרא לעשו בנו הגדול. מה ביקש ממנו?',
+  opts:['לצוד ציד ולעשות לו מטעמים','להביא לו מים מהבאר','לחפור באר חדשה','לרעות את הצאן'],
+  hint:'עשו היה "איש יודע ציד". בשביל מה צריך קשת וחצים?',
+  src:'וְצֵא הַשָּׂדֶה וְצוּדָה לִּי צָיִד. וַעֲשֵׂה לִי מַטְעַמִּים', ref:'בראשית כז, ג-ד',
+  sum:'יצחק ביקש מעשו לצוד ציד ולהכין לו מטעמים, כדי לברך אותו.'},
+ {key:'plate', name:'המטעמים', icon:'🍖', order:4,
+  q:'ממה הכינו את המטעמים שיעקב הביא אל יצחק?',
+  opts:['משני גדיי עזים','מעדשים אדומות','מדגים מהנהר','מציד שצדו בשדה'],
+  hint:'יעקב לא יצא לצוד. לקחו מהצאן שליד הבית.',
+  src:'לֶךְ נָא אֶל הַצֹּאן וְקַח לִי מִשָּׁם שְׁנֵי גְּדָיֵי עִזִּים טֹבִים', ref:'בראשית כז, ט',
+  sum:'יעקב הביא ליצחק מטעמים שהוכנו משני גדיי עזים.'},
+ {key:'robe', name:'הבגדים', icon:'🧥', order:5,
+  q:'של מי היו הבגדים היפים שיעקב לבש כשנכנס אל יצחק?',
+  opts:['של עשו אחיו הגדול','של יצחק אביו','של אברהם סבו','בגדים חדשים מהשוק'],
+  hint:'יצחק היה צריך לחשוב שנכנס אליו הבן הגדול…',
+  src:'אֶת בִּגְדֵי עֵשָׂו … הַחֲמֻדֹת', ref:'בראשית כז, טו',
+  sum:'יעקב לבש את הבגדים החמודות של עשו.'},
+ {key:'skins', name:'עורות הגדיים', icon:'🐐', order:6,
+  q:'למה שמו עורות של גדיים על הידיים ועל הצוואר של יעקב?',
+  opts:['כי עשו היה איש שעיר','כי היה קר מאוד','כדי שלא יתלכלך','כי כך לבשו הרועים'],
+  hint:'יעקב אמר: "וְאָנֹכִי אִישׁ חָלָק". ומה עם עשו?',
+  src:'הֵן עֵשָׂו אָחִי אִישׁ שָׂעִר וְאָנֹכִי אִישׁ חָלָק', ref:'בראשית כז, יא',
+  sum:'על ידיו ועל צווארו של יעקב שמו עורות גדיים, כי עשו היה איש שעיר.'},
+ {key:'seat', name:'המושב של יצחק', icon:'🪑', order:7,
+  q:'יצחק מישש את יעקב בידיו. מה הוא אמר?',
+  opts:['הקול קול יעקב והידיים ידי עשו','הקול קול עשו והידיים ידי יעקב','הקול והידיים של יעקב','הקול והידיים של עשו'],
+  hint:'יצחק שמע קול של בן אחד, והרגיש ידיים שעירות של הבן השני.',
+  src:'הַקֹּל קוֹל יַעֲקֹב וְהַיָּדַיִם יְדֵי עֵשָׂו', ref:'בראשית כז, כב',
+  sum:'יצחק מישש את יעקב ואמר: "הקול קול יעקב והידיים ידי עשו".'},
+ {key:'wheat', name:'דגן ותירוש', icon:'🌾', order:8,
+  q:'במה בירך יצחק את יעקב?',
+  opts:['מטל השמים ומשמני הארץ','שיהיה צייד גדול','שיהיו לו הרבה קשתות','שיגור תמיד באוהל'],
+  hint:'הברכה מדברת על טל מהשמים ועל אדמה טובה שמצמיחה תבואה.',
+  src:'וְיִתֶּן לְךָ הָאֱלֹקִים מִטַּל הַשָּׁמַיִם וּמִשְׁמַנֵּי הָאָרֶץ וְרֹב דָּגָן וְתִירֹשׁ', ref:'בראשית כז, כח',
+  sum:'יצחק בירך את יעקב: "מטל השמים ומשמני הארץ ורוב דגן ותירוש".'}
+];
+const PLACE = {stew:40, bow:80, skins:120, robe:160, seat:200, lamp:240, plate:280, wheat:320};
+
+/* ======================= מצב ======================= */
+const $ = s => document.querySelector(s);
+const R = 8;
+let renderer, scene, camera, clock, raycaster;
+const pointer = new THREE.Vector2();
+const interact = [], objs = [], anims = [];
+let yaw = Math.atan2(1.7, 11), pitch = -0.1;
+const START = [1.7, 1.6, 3.0], START_YAW = Math.atan2(1.7, 11);
+const pos = new THREE.Vector3(...START);
+const keys = {};
+let solved = new Set(), mistakes = 0, startT = 0, running = false, paused = true, modalOpen = false;
+let doorOpen = false, won = false, doorTarget = 0, doorAngle = 0, hovered = null, tween = null, helpIdx = 0;
+let signMesh, signClosed, signOpen, badgeQ, badgeOk, doorGroup;
+let muted = false, actx = null;
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ======================= טקסטורות ======================= */
+function mk(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+}
+function grain(g, w, h, n, a, cols) {
+  for (let i = 0; i < n; i++) { g.globalAlpha = Math.random() * a; g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.fillRect(Math.random() * w, Math.random() * h, Math.random() * 3 + 1, Math.random() * 3 + 1); }
+  g.globalAlpha = 1;
+}
+function tentStripes(g, w, h) {
+  g.fillStyle = '#5c412a'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3e2b1c'; g.fillRect(w * 0.1, 0, w * 0.3, h);
+  g.fillStyle = '#dcc597'; g.fillRect(w * 0.45, 0, w * 0.06, h); g.fillRect(w * 0.93, 0, w * 0.04, h);
+  g.fillStyle = '#7b5a3b'; g.fillRect(w * 0.6, 0, w * 0.22, h);
+  for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(255,240,210,0.045)'; g.fillRect(0, y, w, 1); }
+  grain(g, w, h, 9000, 0.25, ['#2a1c12', '#8b6a48', '#c9ad80']);
+}
+const tex = {};
+function makeTextures() {
+  tex.wall = mk(512, 512, (g, w, h) => {
+    tentStripes(g, w, h);
+    const by = h * 0.8; g.fillStyle = '#7a1f16'; g.fillRect(0, by, w, h * 0.12);
+    g.fillStyle = '#e0b04a';
+    for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, by + h * 0.12); g.lineTo(x + 16, by + 4); g.lineTo(x + 32, by + h * 0.12); g.fill(); }
+    g.fillStyle = '#1f3b5a'; g.fillRect(0, by - 6, w, 6);
+    g.fillStyle = '#2a1a10'; g.fillRect(0, h * 0.92, w, h * 0.08);
+  }, 10, 1);
+  tex.roof = mk(512, 512, (g, w, h) => {
+    tentStripes(g, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }, 14, 1);
+  tex.earth = mk(256, 256, (g, w, h) => { g.fillStyle = '#8f6e48'; g.fillRect(0, 0, w, h); grain(g, w, h, 7000, 0.5, ['#6e5236', '#a8875e', '#5c4430', '#b89770']); }, 9, 9);
+  tex.wood = mk(128, 256, (g, w, h) => {
+    g.fillStyle = '#7a5130'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { g.strokeStyle = Math.random() < .5 ? 'rgba(50,28,12,.35)' : 'rgba(170,120,70,.25)'; g.lineWidth = Math.random() * 2 + .5; g.beginPath(); const x = Math.random() * w; g.moveTo(x, 0); g.bezierCurveTo(x + 6, h * .3, x - 6, h * .6, x + 3, h); g.stroke(); }
+  });
+  tex.rug = mk(512, 340, (g, w, h) => {
+    g.fillStyle = '#7a1a16'; g.fillRect(0, 0, w, h);
+    let off = 8;
+    [['#e2b04a', 10], ['#1f3b5a', 20], ['#e2b04a', 6]].forEach(([c, s]) => { g.strokeStyle = c; g.lineWidth = s; g.strokeRect(off + s / 2, off + s / 2, w - 2 * off - s, h - 2 * off - s); off += s + 6; });
+    g.fillStyle = '#e2b04a';
+    for (let x = 24; x < w - 20; x += 26) { [21, h - 21].forEach(y => { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.fill(); }); }
+    const dia = (cx, cy, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy - ry); g.lineTo(cx + rx, cy); g.lineTo(cx, cy + ry); g.lineTo(cx - rx, cy); g.closePath(); g.fill(); };
+    dia(w / 2, h / 2, 120, 90, '#1f3b5a'); dia(w / 2, h / 2, 90, 66, '#e2b04a'); dia(w / 2, h / 2, 60, 44, '#7a1a16'); dia(w / 2, h / 2, 22, 16, '#f3e4c4');
+    [[130, h / 2], [w - 130, h / 2]].forEach(([x, y]) => { dia(x, y, 34, 34, '#e2b04a'); dia(x, y, 20, 20, '#1f3b5a'); });
+    grain(g, w, h, 6000, 0.25, ['#000', '#fff', '#3a0c0a']);
+  });
+  tex.fur = mk(256, 384, (g, w, h) => {
+    g.beginPath(); g.ellipse(128, 192, 82, 138, 0, 0, Math.PI * 2);
+    [[52, 66, -.6], [204, 66, .6], [52, 318, .6], [204, 318, -.6]].forEach(([x, y, r]) => { g.moveTo(x + 30, y); g.ellipse(x, y, 30, 52, r, 0, Math.PI * 2); });
+    g.fillStyle = '#2e241b'; g.fill();
+    g.save(); g.clip();
+    const cols = ['#4a3a2a', '#1d1610', '#6b5640', '#3a2d20', '#8a7358'];
+    for (let i = 0; i < 4500; i++) { const x = Math.random() * w, y = Math.random() * h, l = 6 + Math.random() * 12; g.strokeStyle = cols[(Math.random() * cols.length) | 0]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 4, y + l); g.stroke(); }
+    g.restore();
+  });
+  tex.robe = mk(256, 512, (g, w, h) => {
+    g.fillStyle = '#8b1d1d'; g.fillRect(0, 0, w, h);
+    [30, 110, 190].forEach(x => { g.fillStyle = '#d9a43a'; g.fillRect(x, 0, 8, h); g.fillStyle = '#4a0f0f'; g.fillRect(x + 14, 0, 3, h); });
+    g.fillStyle = '#1f3b5a'; g.fillRect(0, h * .86, w, h * .1);
+    g.fillStyle = '#e2b04a'; for (let x = 8; x < w; x += 22) { const y = h * .91; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 8, y); g.lineTo(x, y + 9); g.lineTo(x - 8, y); g.fill(); }
+    g.fillStyle = '#d9a43a'; g.fillRect(0, h * .84, w, 5); g.fillRect(0, h * .97, w, 5); g.fillRect(0, 0, w, 14);
+    grain(g, w, h, 4000, 0.2, ['#000', '#ffcf8a']);
+  });
+  tex.sky = mk(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h * .7); gr.addColorStop(0, '#5aa8e6'); gr.addColorStop(1, '#fbe7bd');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const sg = g.createRadialGradient(360, 150, 10, 360, 150, 120); sg.addColorStop(0, 'rgba(255,250,220,1)'); sg.addColorStop(.35, 'rgba(255,240,180,.9)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
+    g.fillStyle = sg; g.fillRect(0, 0, w, h);
+    [['#e9c487', 330, 40], ['#d9a95f', 380, 70], ['#c98f4c', 440, 50]].forEach(([c, y, a]) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); g.lineTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x / w * Math.PI * 2 + a) * a * .5); g.lineTo(w, h); g.fill(); });
+    g.fillStyle = '#4a3220'; g.fillRect(96, 250, 10, 120);
+    g.fillStyle = '#3f6b2f'; for (let i = 0; i < 7; i++) { g.save(); g.translate(101, 252); g.rotate(-Math.PI / 2 + (i - 3) * .45); g.beginPath(); g.ellipse(32, 0, 34, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  });
+  tex.flap = mk(256, 512, (g, w, h) => {
+    g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, w, h);
+    [[20, 26, '#3e2b1c'], [70, 10, '#e0c89a'], [110, 40, '#3e2b1c'], [170, 10, '#e0c89a'], [205, 30, '#4b3424']].forEach(([x, ww, c]) => { g.fillStyle = c; g.fillRect(x, 0, ww, h); });
+    for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(255,240,210,0.05)'; g.fillRect(0, y, w, 1); }
+    g.fillStyle = '#7a1f16'; g.fillRect(0, h * .84, w, h * .08); g.fillStyle = '#e0b04a'; g.fillRect(0, h * .84, w, 5); g.fillRect(0, h * .92 - 5, w, 5);
+    grain(g, w, h, 5000, 0.25, ['#1f150d', '#a88a62']);
+  });
+  signClosed = mk(1024, 180, (g, w, h) => drawSign(g, w, h, 'היציאה נעולה', '#5a3a1e', '#f5c862', true));
+  signOpen = mk(1024, 180, (g, w, h) => drawSign(g, w, h, 'היציאה פתוחה!', '#2f6b35', '#ffffff', false));
+  badgeQ = mk(128, 128, (g, w, h) => drawBadge(g, false));
+  badgeOk = mk(128, 128, (g, w, h) => drawBadge(g, true));
+}
+function drawSign(g, w, h, text, bg, fg, lock) {
+  g.fillStyle = bg; roundRect(g, 6, 6, w - 12, h - 12, 26); g.fill();
+  g.lineWidth = 8; g.strokeStyle = '#e0a83a'; roundRect(g, 10, 10, w - 20, h - 20, 22); g.stroke();
+  g.fillStyle = fg; g.font = '800 84px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+  g.fillText(text, w / 2 + (lock ? -40 : 0), h / 2 + 4);
+  if (lock) {
+    const x = w - 150, y = 50; g.fillStyle = fg; roundRect(g, x, y + 32, 70, 56, 10); g.fill();
+    g.strokeStyle = fg; g.lineWidth = 12; g.beginPath(); g.arc(x + 35, y + 32, 22, Math.PI, 0); g.stroke();
+    g.fillStyle = bg; g.beginPath(); g.arc(x + 35, y + 56, 8, 0, Math.PI * 2); g.fill();
+  }
+}
+function drawBadge(g, ok) {
+  const rg = g.createRadialGradient(64, 64, 30, 64, 64, 64); rg.addColorStop(0, ok ? 'rgba(80,220,100,.6)' : 'rgba(255,210,90,.7)'); rg.addColorStop(1, 'rgba(255,210,90,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+  g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.fillStyle = ok ? '#3fa34d' : '#f2b632'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+  if (ok) { g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(42, 66); g.lineTo(58, 82); g.lineTo(88, 48); g.stroke(); }
+  else { g.fillStyle = '#3a2410'; g.font = '800 70px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 68); }
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+/* ======================= עזרי בנייה ======================= */
+const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, o));
+let woodM;
+function stick(a, b, r, m, r2) {
+  const d = new THREE.Vector3().subVectors(b, a); const len = d.length();
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 10), m);
+  mesh.position.copy(a).addScaledVector(d, 0.5);
+  mesh.quaternion.setFromUnitVectors(v(0, 1, 0), d.normalize()); return mesh;
+}
+function mesh(geo, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; }
+function lathe(pts, m, seg = 32) { return new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), m); }
+function addSteam(g, y0, n = 5, spread = 0.08) {
+  const list = [];
+  for (let i = 0; i < n; i++) { const s = mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false })); s.userData.ph = i / n; g.add(s); list.push(s); }
+  anims.push(t => list.forEach(s => { const p = (t * 0.33 + s.userData.ph) % 1; s.position.set(Math.sin(p * 6 + s.userData.ph * 9) * spread, y0 + p * 0.8, Math.cos(p * 5 + s.userData.ph * 4) * spread * .6); s.scale.setScalar(0.6 + p * 1.5); s.material.opacity = 0.3 * (1 - p); }));
+}
+function flame(g, x, y, z, size = 1) {
+  const outer = mesh(new THREE.ConeGeometry(0.04 * size, 0.14 * size, 10), new THREE.MeshBasicMaterial({ color: 0xffa52a, transparent: true, opacity: .9, depthWrite: false }), x, y, z);
+  const inner = mesh(new THREE.ConeGeometry(0.02 * size, 0.08 * size, 8), new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), x, y - 0.02 * size, z);
+  g.add(outer, inner);
+  const ph = Math.random() * 10;
+  anims.push(t => { const s = 0.85 + 0.3 * Math.abs(Math.sin(t * 10 + ph)); outer.scale.set(1, s, 1); inner.scale.set(1, s, 1); outer.rotation.z = Math.sin(t * 6 + ph) * .08; });
+}
+
+/* ======================= החפצים ======================= */
+const builders = {
+  stew() {
+    const g = new THREE.Group();
+    const stoneM = M(0x7d7670);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const s = mesh(new THREE.DodecahedronGeometry(0.12 + Math.random() * .05, 0), stoneM, Math.cos(a) * .45, .09, Math.sin(a) * .45); s.rotation.set(Math.random() * 3, Math.random() * 3, 0); g.add(s); }
+    const logM = M(0x4a2e18);
+    for (let i = 0; i < 3; i++) { const l = mesh(new THREE.CylinderGeometry(.045, .05, .62, 8), logM, 0, .05, 0); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; g.add(l); }
+    const flames = [];
+    [[0xff6a00, .15, .38], [0xffb020, .09, .28], [0xfff0a0, .05, .18]].forEach(([c, r, h]) => {
+      for (let j = 0; j < 3; j++) { const a = j / 3 * Math.PI * 2 + r * 9; const f = mesh(new THREE.ConeGeometry(r, h, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false }), Math.cos(a) * .09, .08 + h / 2, Math.sin(a) * .09); f.userData.h = h; g.add(f); flames.push(f); }
+    });
+    const fl = new THREE.PointLight(0xff8a2a, 5, 4, 2); fl.position.y = .35; g.add(fl);
+    anims.push(t => { flames.forEach((f, i) => { const s = .8 + .35 * Math.abs(Math.sin(t * 9 + i * 1.7)); f.scale.set(1, s, 1); f.position.y = .08 + f.userData.h * s / 2; }); fl.intensity = 4 + Math.sin(t * 11) * 1.2; });
+    const top = v(0, 1.3, 0);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .5; g.add(stick(top, v(Math.cos(a) * .7, 0, Math.sin(a) * .7), .03, woodM)); }
+    const chainM = M(0x3a3632, { metalness: .7, roughness: .4 });
+    g.add(stick(top, v(0, .86, 0), .012, chainM));
+    const handle = mesh(new THREE.TorusGeometry(.36, .012, 6, 24, Math.PI), chainM, 0, .76, 0); g.add(handle);
+    const pot = lathe([[0, 0], [.22, .01], [.33, .08], [.38, .2], [.37, .34], [.32, .42], [.36, .46], [.34, .47]], M(0x8d5a32, { metalness: .6, roughness: .4, side: THREE.DoubleSide }), 36);
+    pot.position.y = .3; g.add(pot);
+    const stew = mesh(new THREE.CircleGeometry(.33, 32), M(0xa3301a, { roughness: .55 }), 0, .71, 0); stew.rotation.x = -Math.PI / 2; g.add(stew);
+    const lm = M(0xc0481f, { roughness: .5 });
+    const lg = new THREE.SphereGeometry(.02, 6, 4);
+    for (let i = 0; i < 45; i++) { const r = Math.random() * .29, a = Math.random() * 6.28; const b = mesh(lg, lm, Math.cos(a) * r, .715, Math.sin(a) * r); b.scale.y = .5; g.add(b); }
+    addSteam(g, .78);
+    // קערה ולחם ליד
+    const bowl = lathe([[0, 0], [.1, 0], [.15, .06], [.16, .08]], M(0xb07040, { side: THREE.DoubleSide })); bowl.position.set(.75, 0, .35); g.add(bowl);
+    return g;
+  },
+  bow() {
+    const g = new THREE.Group(); const wm = M(0x6b3c1a, { roughness: .6 });
+    const bow = new THREE.Group();
+    const arc = mesh(new THREE.TorusGeometry(.7, .035, 8, 40, Math.PI * .75), wm); arc.rotation.z = Math.PI * .625; bow.add(arc);
+    bow.add(mesh(new THREE.CylinderGeometry(.006, .006, 1.294, 4), M(0xeee2c8), -.268, 0, 0));
+    bow.add(mesh(new THREE.CylinderGeometry(.045, .045, .16, 10), M(0x2b1a10), -.7, 0, 0));
+    bow.position.set(-.05, .75, -.25); bow.rotation.x = -.15; g.add(bow);
+    const qv = new THREE.Group();
+    qv.add(mesh(new THREE.CylinderGeometry(.12, .09, .75, 16), M(0x8a5530), 0, .375, 0));
+    [.12, .62].forEach(y => { const b = mesh(new THREE.TorusGeometry(.118, .016, 6, 20), M(0xd9a43a, { metalness: .5, roughness: .4 }), 0, y, 0); b.rotation.x = Math.PI / 2; qv.add(b); });
+    const shaftM = M(0xc9a26a), featherR = M(0xb23a2b), featherW = M(0xf3e4c4);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2, r = .05; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const ar = new THREE.Group();
+      ar.add(mesh(new THREE.CylinderGeometry(.008, .008, .62, 5), shaftM, 0, 0, 0));
+      ar.add(mesh(new THREE.BoxGeometry(.004, .12, .045), i % 2 ? featherR : featherW, 0, .25, 0));
+      const f2 = mesh(new THREE.BoxGeometry(.004, .12, .045), i % 2 ? featherW : featherR, 0, .25, 0); f2.rotation.y = Math.PI / 2; ar.add(f2);
+      ar.position.set(x, .78, z); ar.rotation.set(z * 2, 0, -x * 2); qv.add(ar);
+    }
+    qv.position.set(.5, 0, -.1); qv.rotation.z = -.12; g.add(qv);
+    const pouch = mesh(new THREE.SphereGeometry(.14, 12, 10), M(0x6e4524), -.6, .1, .25); pouch.scale.set(1.2, .7, 1); g.add(pouch);
+    return g;
+  },
+  skins() {
+    const g = new THREE.Group();
+    g.add(stick(v(-.75, 0, 0), v(-.75, 1.72, 0), .04, woodM), stick(v(.75, 0, 0), v(.75, 1.72, 0), .04, woodM), stick(v(-.88, 1.62, 0), v(.88, 1.62, 0), .035, woodM));
+    [-.75, .75].forEach(x => g.add(mesh(new THREE.BoxGeometry(.12, .05, .4), woodM, x, .025, 0)));
+    const furM = new THREE.MeshStandardMaterial({ map: tex.fur, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1 });
+    [-.36, .36].forEach((x, i) => {
+      const geo = new THREE.PlaneGeometry(.64, 1.0, 8, 12); const p = geo.attributes.position;
+      for (let k = 0; k < p.count; k++) { const px = p.getX(k), py = p.getY(k); p.setZ(k, Math.sin(px * 7 + i) * .03 + Math.cos(py * 5) * .02 + .05 * (.5 - py)); }
+      geo.computeVertexNormals();
+      const m = mesh(geo, furM, x, 1.62 - .48, .04); m.rotation.y = i ? -.08 : .08; g.add(m);
+    });
+    const folded = mesh(new THREE.BoxGeometry(.5, .08, .4), M(0x3a2d20, { map: tex.fur }), .2, .04, .45); folded.rotation.y = .3; g.add(folded);
+    return g;
+  },
+  robe() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(.3, .34, .06, 20), woodM, 0, .03, 0));
+    g.add(stick(v(0, 0, 0), v(0, 1.78, 0), .035, woodM), stick(v(-.55, 1.63, 0), v(.55, 1.63, 0), .03, woodM));
+    const rm = new THREE.MeshStandardMaterial({ map: tex.robe, side: THREE.DoubleSide, roughness: .75 });
+    g.add(mesh(new THREE.CylinderGeometry(.2, .52, 1.3, 28, 1, true), rm, 0, .95, 0));
+    const sh = mesh(new THREE.SphereGeometry(.205, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), rm, 0, 1.6, 0); sh.scale.set(1.35, .35, 1); g.add(sh);
+    [-1, 1].forEach(s => g.add(stick(v(s * .24, 1.6, 0), v(s * .5, 1.02, 0), .075, rm, .13)));
+    const belt = mesh(new THREE.TorusGeometry(.32, .025, 8, 32), M(0xd9a43a, { metalness: .4, roughness: .45 }), 0, 1.12, 0); belt.rotation.x = Math.PI / 2; g.add(belt);
+    return g;
+  },
+  seat() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(1.7, .28, .85), woodM, 0, .14, 0));
+    g.add(mesh(new THREE.BoxGeometry(1.62, .14, .8), M(0x2f5a6b), 0, .35, 0));
+    g.add(mesh(new THREE.BoxGeometry(.5, .03, .82), M(0xb5532e), .45, .43, 0));
+    g.add(mesh(new THREE.BoxGeometry(.08, .032, .82), M(0xe2b04a), .45, .432, 0));
+    [-.42, .42].forEach(x => { const c = mesh(new THREE.SphereGeometry(.3, 16, 12), M(0x9c3f22), x, .56, -.26); c.scale.set(1, .55, .45); g.add(c); });
+    g.add(stick(v(1.0, 0, .3), v(1.08, 1.45, -.05), .025, M(0x5a3a1e)));
+    g.add(mesh(new THREE.SphereGeometry(.045, 10, 8), M(0x5a3a1e), 1.08, 1.47, -.05));
+    const cup = lathe([[0, 0], [.05, 0], [.06, .1], [.065, .12]], M(0xa0703c, { metalness: .4, side: THREE.DoubleSide })); cup.position.set(-1.05, 0, .35); g.add(cup);
+    return g;
+  },
+  lamp() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(.26, .26, .06, 20), woodM, 0, .55, 0));
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; g.add(stick(v(Math.cos(a) * .17, .53, Math.sin(a) * .17), v(Math.cos(a) * .25, 0, Math.sin(a) * .25), .025, woodM)); }
+    const clay = M(0xa65a32, { roughness: .7 });
+    const body = mesh(new THREE.SphereGeometry(.16, 20, 12), clay, 0, .64, 0); body.scale.set(1.3, .45, .95); g.add(body);
+    const noz = mesh(new THREE.CylinderGeometry(.035, .05, .16, 10), clay, .24, .65, 0); noz.rotation.z = Math.PI / 2; g.add(noz);
+    g.add(mesh(new THREE.TorusGeometry(.05, .015, 6, 12), clay, -.23, .67, 0));
+    const hole = mesh(new THREE.CircleGeometry(.04, 12), M(0x1a0f08), 0, .713, 0); hole.rotation.x = -Math.PI / 2; g.add(hole);
+    flame(g, .33, .74, 0, 1.2);
+    const l = new THREE.PointLight(0xffb347, 4, 3.5, 2); l.position.set(.33, .85, 0); g.add(l);
+    anims.push(t => { l.intensity = 3.6 + Math.sin(t * 13) * .6 + Math.sin(t * 7.3) * .4; });
+    const jug = lathe([[0, 0], [.07, 0], [.11, .08], [.1, .18], [.05, .25], [.05, .3], [.07, .32]], clay); jug.position.set(.42, 0, .25); g.add(jug);
+    return g;
+  },
+  plate() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(.6, .6, .06, 32), woodM, 0, .4, 0));
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => g.add(stick(v(a * .36, .38, b * .36), v(a * .42, 0, b * .42), .03, woodM)));
+    g.add(mesh(new THREE.CylinderGeometry(.4, .3, .05, 32), M(0xe9d6b2, { roughness: .5 }), 0, .455, 0));
+    const meatM = M(0x6b3417, { roughness: .45 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const m = mesh(new THREE.SphereGeometry(.085, 12, 8), meatM, Math.cos(a) * .17, .51, Math.sin(a) * .17); m.scale.set(1.3, .7, 1); m.rotation.y = a; g.add(m); }
+    g.add(mesh(new THREE.SphereGeometry(.09, 12, 8), meatM, 0, .53, 0));
+    const herbM = M(0x4f7a2a);
+    for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28; g.add(mesh(new THREE.SphereGeometry(.018, 6, 4), herbM, Math.cos(a) * .3, .49, Math.sin(a) * .3)); }
+    const bread = mesh(new THREE.SphereGeometry(.12, 14, 10), M(0xc98a3c, { roughness: .7 }), -.4, .47, .32); bread.scale.set(1.5, .6, 1); bread.rotation.y = .6; g.add(bread);
+    const cup = lathe([[0, 0], [.04, 0], [.04, .05], [.06, .12], [.065, .14]], M(0xb08040, { metalness: .5, roughness: .4, side: THREE.DoubleSide })); cup.position.set(.42, .43, .3); g.add(cup);
+    addSteam(g, .55, 4, .1);
+    return g;
+  },
+  wheat() {
+    const g = new THREE.Group();
+    const sm = M(0xd6a94a, { roughness: .7 }), hm = M(0xc99a3c, { roughness: .7 });
+    const sheaf = new THREE.Group();
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * .06;
+      const bot = v(Math.cos(a) * r * .6, 0, Math.sin(a) * r * .6), topP = v(Math.cos(a) * (r + .14), .95 + Math.random() * .12, Math.sin(a) * (r + .14));
+      sheaf.add(stick(bot, topP, .007, sm));
+      const h = mesh(new THREE.SphereGeometry(.022, 6, 6), hm, topP.x, topP.y + .06, topP.z); h.scale.set(1, 3.5, 1); h.lookAt(topP.clone().multiplyScalar(2)); h.rotateX(Math.PI / 2); sheaf.add(h);
+    }
+    const band = mesh(new THREE.TorusGeometry(.075, .02, 6, 16), M(0xb5532e), 0, .4, 0); band.rotation.x = Math.PI / 2; sheaf.add(band);
+    sheaf.position.set(-.38, 0, 0); g.add(sheaf);
+    const clay = M(0xa8552d, { roughness: .7, side: THREE.DoubleSide });
+    const amph = lathe([[0, 0], [.09, 0], [.17, .08], [.23, .3], [.21, .5], [.12, .66], [.08, .74], [.08, .84], [.12, .87], [.1, .88]], clay); amph.position.x = .35; g.add(amph);
+    [-1, 1].forEach(s => { const hd = mesh(new THREE.TorusGeometry(.1, .017, 6, 12, Math.PI), clay, .35 + s * .14, .62, 0); hd.rotation.z = -s * Math.PI / 2; g.add(hd); });
+    const grapeM = M(0x5b2a6b, { roughness: .35 });
+    let n = 0; for (let row = 0; row < 4; row++) for (let k = 0; k <= 3 - row; k++) { g.add(mesh(new THREE.SphereGeometry(.035, 8, 6), grapeM, .02 + (k - (3 - row) / 2) * .065, .035 + row * .055, .38 + (n++ % 2) * .02)); }
+    g.add(mesh(new THREE.BoxGeometry(.02, .05, .02), M(0x4f7a2a), .02, .27, .38));
+    return g;
+  }
+};
+
+/* ======================= בניית העולם ======================= */
+function buildWorld() {
+  makeTextures();
+  woodM = M(0x8a5a32, { map: tex.wood, roughness: .75 });
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x3a2414, 1.4));
+  scene.add(new THREE.AmbientLight(0xffd9a8, 0.35));
+  const main = new THREE.PointLight(0xffb565, 45, 0, 2); main.position.set(0, 3.1, 0); scene.add(main);
+  anims.push(t => { main.intensity = 45 + Math.sin(t * 7) * 2 + Math.sin(t * 13) * 1.5; });
+  const fill = new THREE.DirectionalLight(0xffe7c2, .5); fill.position.set(3, 6, 4); scene.add(fill);
+
+  const fabric = m => new THREE.MeshStandardMaterial({ map: m, side: THREE.DoubleSide, roughness: 1 });
+  scene.add(mesh(new THREE.CylinderGeometry(R, R, 3, 72, 1, true), fabric(tex.wall), 0, 1.5, 0));
+  scene.add(mesh(new THREE.ConeGeometry(R, 3.6, 72, 1, true), fabric(tex.roof), 0, 4.8, 0));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; scene.add(stick(v(0, 6.45, 0), v(Math.cos(a) * R * .985, 3.0, Math.sin(a) * R * .985), .05, woodM)); }
+  scene.add(stick(v(0, 0, 0), v(0, 6.6, 0), .11, woodM));
+  // פנס תלוי
+  const lan = new THREE.Group();
+  lan.add(mesh(new THREE.CylinderGeometry(.12, .14, .3, 8), new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xffa040, emissiveIntensity: 1.6, transparent: true, opacity: .9 })));
+  lan.add(mesh(new THREE.ConeGeometry(.16, .14, 8), M(0x3a2a1a, { metalness: .6 }), 0, .22, 0));
+  lan.add(mesh(new THREE.CylinderGeometry(.15, .15, .03, 8), M(0x3a2a1a, { metalness: .6 }), 0, -.16, 0));
+  lan.position.set(.32, 2.75, 0); scene.add(lan);
+  scene.add(stick(v(.11, 3.05, 0), v(.32, 3.0, 0), .015, M(0x3a2a1a)));
+  scene.add(stick(v(.32, 3.0, 0), v(.32, 2.97, 0), .01, M(0x3a2a1a)));
+
+  const floor = mesh(new THREE.CircleGeometry(R, 72), M(0xffffff, { map: tex.earth, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const rug = mesh(new THREE.PlaneGeometry(5.2, 3.45), M(0xffffff, { map: tex.rug, roughness: .95 }), 0, .012, .7); rug.rotation.x = -Math.PI / 2; scene.add(rug);
+  const rug2 = mesh(new THREE.PlaneGeometry(2.4, 1.6), M(0xffffff, { map: tex.rug, roughness: .95 }), 2.4, .014, -2.4); rug2.rotation.x = -Math.PI / 2; rug2.rotation.z = .5; scene.add(rug2);
+
+  buildDoor();
+  buildDecor();
+
+  Q.forEach((q, i) => {
+    const g = builders[q.key]();
+    const th = PLACE[q.key] * Math.PI / 180, r = 5.7;
+    g.position.set(r * Math.sin(th), 0, -r * Math.cos(th)); g.rotation.y = -th;
+    g.userData.qi = i; scene.add(g); interact.push(g);
+    const h = new THREE.Box3().setFromObject(g).max.y;
+    const hit = mesh(new THREE.CylinderGeometry(.85, .85, h + .3, 16), new THREE.MeshBasicMaterial(), 0, (h + .3) / 2, 0); hit.visible = false; g.add(hit);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeQ, transparent: true }));
+    sprite.scale.setScalar(.55); sprite.position.set(0, h + .45, 0); g.add(sprite);
+    const ring = mesh(new THREE.RingGeometry(.85, 1.0, 48), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false }), g.position.x, .03, g.position.z);
+    ring.rotation.x = -Math.PI / 2; scene.add(ring);
+    const o = { g, sprite, ring, baseY: h + .45, flash: 0 };
+    objs.push(o);
+    anims.push((t, dt) => {
+      const done = solved.has(i);
+      sprite.position.y = o.baseY + Math.sin(t * 2.2 + i) * .08;
+      const target = (hovered === g ? 1.06 : 1) * (o.flash > 0 ? 1 + .06 * Math.sin(t * 14) : 1);
+      g.scale.setScalar(g.scale.x + (target - g.scale.x) * Math.min(1, dt * 10));
+      if (o.flash > 0) o.flash -= dt;
+      ring.material.opacity = done ? .35 : (o.flash > 0 ? .9 : .32 + .22 * Math.sin(t * 3 + i));
+      const rs = o.flash > 0 ? 1 + .12 * Math.sin(t * 12) : 1; ring.scale.set(rs, rs, 1);
+    });
+  });
+}
+function buildDoor() {
+  const d = new THREE.Group(); d.position.set(0, 0, -R); d.userData.isDoor = true;
+  const zIn = Math.sqrt(R * R - 1.3 * 1.3); const base = R - zIn;
+  d.add(mesh(new THREE.PlaneGeometry(2.5, 2.6), new THREE.MeshBasicMaterial({ map: tex.sky }), 0, 1.3, base + .05));
+  const flapM = new THREE.MeshStandardMaterial({ map: tex.flap, side: THREE.DoubleSide, roughness: 1 });
+  const pl = new THREE.Group(); pl.position.set(-1.25, 0, base + .14);
+  pl.add(mesh(new THREE.PlaneGeometry(1.25, 2.6), flapM, .625, 1.3, 0));
+  const pr = new THREE.Group(); pr.position.set(1.25, 0, base + .14);
+  pr.add(mesh(new THREE.PlaneGeometry(1.25, 2.6), flapM, -.625, 1.3, 0));
+  d.add(pl, pr);
+  [-1.32, 1.32].forEach(x => d.add(stick(v(x, 0, base + .2), v(x, 2.75, base + .2), .06, woodM)));
+  d.add(stick(v(-1.45, 2.68, base + .2), v(1.45, 2.68, base + .2), .05, woodM));
+  signMesh = mesh(new THREE.PlaneGeometry(2.5, .44), new THREE.MeshBasicMaterial({ map: signClosed, transparent: true }), 0, 2.36, base + .24);
+  d.add(signMesh);
+  const dl = new THREE.PointLight(0xfff1c8, 0, 7, 2); dl.position.set(0, 1.6, base + 1.0); d.add(dl);
+  scene.add(d); interact.push(d); doorGroup = d;
+  anims.push((t, dt) => {
+    doorAngle += (doorTarget - doorAngle) * Math.min(1, dt * 1.6);
+    pl.rotation.y = -doorAngle; pr.rotation.y = doorAngle;
+    dl.intensity = (doorAngle / 1.35) * 22;
+    if (doorOpen) signMesh.scale.setScalar(1 + .04 * Math.sin(t * 5));
+  });
+}
+function buildDecor() {
+  const at = (deg, r) => { const th = deg * Math.PI / 180; return [r * Math.sin(th), -r * Math.cos(th), -th]; };
+  const place = (o, deg, r = 7.1) => { const [x, z, ry] = at(deg, r); o.position.x = x; o.position.z = z; o.rotation.y = ry; scene.add(o); };
+  const basket = () => { const g = new THREE.Group(); const b = lathe([[0, 0], [.22, 0], [.3, .2], [.32, .42], [.3, .44]], M(0xb48a52, { side: THREE.DoubleSide, roughness: 1 })); g.add(b); const top = mesh(new THREE.CircleGeometry(.29, 20), M(0xd9b56a), 0, .38, 0); top.rotation.x = -Math.PI / 2; g.add(top); return g; };
+  const rolled = () => { const g = new THREE.Group(); const c = mesh(new THREE.CylinderGeometry(.16, .16, 1.4, 16), M(0x7a1a16, { map: tex.rug }), 0, .16, 0); c.rotation.z = Math.PI / 2; g.add(c); const c2 = mesh(new THREE.CylinderGeometry(.14, .14, 1.2, 16), M(0x1f3b5a), 0, .44, 0); c2.rotation.z = Math.PI / 2; g.add(c2); return g; };
+  const jar = () => lathe([[0, 0], [.14, 0], [.24, .2], [.25, .45], [.16, .68], [.1, .72], [.12, .76]], M(0x9a5a34, { side: THREE.DoubleSide }));
+  const pillows = () => { const g = new THREE.Group(); [[0x9c3f22, -.35], [0x2f5a6b, .35], [0xd9a43a, 0]].forEach(([c, x], i) => { const p = mesh(new THREE.SphereGeometry(.32, 14, 10), M(c), x, .14 + (i === 2 ? .2 : 0), 0); p.scale.set(1, .45, .8); g.add(p); }); return g; };
+  const sack = () => { const g = new THREE.Group(); const s = mesh(new THREE.SphereGeometry(.28, 14, 12), M(0xcdb586, { roughness: 1 }), 0, .3, 0); s.scale.set(1, 1.15, .9); g.add(s); g.add(mesh(new THREE.CylinderGeometry(.06, .1, .12, 10), M(0xcdb586), 0, .66, 0)); return g; };
+  place(basket(), 20); place(jar(), -20); place(rolled(), 60); place(pillows(), 100);
+  place(sack(), 140); place(jar(), 180); place(basket(), 220); place(pillows(), 260); place(rolled(), 300); place(sack(), 340, 7.2);
+}
+
+/* ======================= קלט ושליטה ======================= */
+function setPointer(e) { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = -(e.clientY / innerHeight) * 2 + 1; }
+function pick(e) {
+  setPointer(e); raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interact, true);
+  for (const h of hits) { let o = h.object; while (o && o.userData.qi === undefined && !o.userData.isDoor) o = o.parent; if (o) return o; }
+  return null;
+}
+function setupInput() {
+  const c = renderer.domElement; let down = null, moved = 0;
+  c.addEventListener('pointerdown', e => { if (paused) return; ensureAudio(); down = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = 0; try { c.setPointerCapture(e.pointerId); } catch (_) { } });
+  c.addEventListener('pointermove', e => {
+    if (down && e.pointerId === down.id) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { c.classList.add('dragging'); yaw += dx * .0045; pitch = clamp(pitch + dy * .0035, -.7, .5); tween = null; }
+      down.x = e.clientX; down.y = e.clientY;
+    } else if (!paused && e.pointerType === 'mouse') {
+      const o = pick(e); hovered = o; c.classList.toggle('hover', !!o);
+    }
+  });
+  const up = e => { if (!down) return; c.classList.remove('dragging'); if (moved <= 6) { const o = pick(e); if (o) { if (o.userData.isDoor) doorClicked(); else openQuestion(o.userData.qi); } } down = null; };
+  c.addEventListener('pointerup', up);
+  c.addEventListener('pointercancel', () => { down = null; c.classList.remove('dragging'); });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modalOpen) { closeModal(); return; }
+    keys[e.code] = true; if (e.code.startsWith('Arrow') && !paused) e.preventDefault();
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  document.querySelectorAll('.pad button').forEach(b => {
+    const k = b.dataset.k; const on = e => { e.preventDefault(); ensureAudio(); keys[k] = true; }; const off = () => { keys[k] = false; };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  });
+}
+function clampPos() {
+  const r = Math.hypot(pos.x, pos.z);
+  if (r > 4.8) { pos.x *= 4.8 / r; pos.z *= 4.8 / r; }
+  if (r < .5 && r > 0) { pos.x *= .5 / r; pos.z *= .5 / r; }
+}
+function tweenTo(p, y = .6, dur = .9) {
+  const dx = p.x - pos.x, dz = p.z - pos.z, dist = Math.hypot(dx, dz);
+  let y1 = Math.atan2(-dx, -dz), d = y1 - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  tween = { t: 0, d: dur, y0: yaw, y1: yaw + d, p0: pitch, p1: clamp(Math.atan2(y - 1.6, dist), -.5, .3) };
+}
+const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+/* ======================= לולאה ======================= */
+function loop() {
+  const raw = clock.getDelta(), dt = Math.min(raw, .05), t = clock.elapsedTime;
+  if (!paused) {
+    const turn = 1.9 * dt, sp = 2.6 * dt;
+    if (keys.ArrowLeft || keys.KeyA) { yaw += turn; tween = null; }
+    if (keys.ArrowRight || keys.KeyD) { yaw -= turn; tween = null; }
+    let f = 0; if (keys.ArrowUp || keys.KeyW) f += 1; if (keys.ArrowDown || keys.KeyS) f -= 1;
+    if (f) { pos.x += -Math.sin(yaw) * sp * f; pos.z += -Math.cos(yaw) * sp * f; clampPos(); }
+  }
+  if (tween) { tween.t += Math.min(raw, .25) / tween.d; const k = ease(Math.min(tween.t, 1)); yaw = tween.y0 + (tween.y1 - tween.y0) * k; pitch = tween.p0 + (tween.p1 - tween.p0) * k; if (tween.t >= 1) tween = null; }
+  camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+  for (const a of anims) a(t, dt);
+  if (running && !won) $('#timer').textContent = fmt((performance.now() - startT) / 1000);
+  renderer.render(scene, camera);
+}
+const fmt = s => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+function onResize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1 ? 82 : 68; camera.updateProjectionMatrix();
+}
+
+/* ======================= צלילים ======================= */
+function ensureAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (_) { } }
+function tones(freqs, dur = .16, type = 'sine', gap = .11, vol = .14) {
+  if (muted || !actx) return; const t0 = actx.currentTime;
+  freqs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; const st = t0 + i * gap; g.gain.setValueAtTime(.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + .02); g.gain.exponentialRampToValueAtTime(.0001, st + dur); o.connect(g).connect(actx.destination); o.start(st); o.stop(st + dur + .05); });
+}
+const sGood = () => tones([523, 659, 784], .22, 'triangle');
+const sBad = () => tones([220, 180], .22, 'square', .14, .06);
+const sOpen = () => tones([392, 523, 659, 784, 1047], .3, 'triangle', .13);
+const sWin = () => tones([523, 659, 784, 1047, 784, 1047], .32, 'triangle', .15);
+
+/* ======================= ממשק ======================= */
+function buildLocks() {
+  const el = $('#locks'); el.innerHTML = '';
+  Q.forEach((q, i) => { const d = document.createElement('div'); d.className = 'lock' + (solved.has(i) ? ' done' : ''); d.textContent = solved.has(i) ? q.icon : '🔒'; d.title = solved.has(i) ? q.name : 'עדיין נעול'; el.appendChild(d); });
+  const c = document.createElement('span'); c.className = 'count'; c.textContent = solved.size + '/' + Q.length; el.appendChild(c);
+}
+let toastT;
+function toast(msg, ms = 3800) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function showSource(q, already) {
+  const fb = $('#qFb'); fb.className = 'fb good';
+  fb.innerHTML = (already ? '' : '<b>נכון מאוד! 🎉</b>') + `<div class="pasuk">"${q.src}"</div><div class="ref">(${q.ref})</div>`;
+}
+function openQuestion(i) {
+  const q = Q[i]; paused = true; modalOpen = true; hovered = null; renderer.domElement.classList.remove('hover');
+  $('#qIcon').textContent = q.icon; $('#qName').textContent = q.name;
+  const box = $('#qOpts'); box.innerHTML = ''; $('#qFb').className = 'fb'; $('#qFb').innerHTML = ''; $('#qNext').hidden = true;
+  if (solved.has(i)) { $('#qText').textContent = 'את החידה הזאת כבר פתרתם! הנה הפסוק:'; showSource(q, true); $('#qNext').hidden = false; }
+  else {
+    $('#qText').textContent = q.q;
+    shuffle(q.opts.map((_, k) => k)).forEach(k => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = q.opts[k]; b.onclick = () => answer(i, k, b); box.appendChild(b); });
+  }
+  $('#qModal').hidden = false;
+}
+function answer(i, k, b) {
+  const q = Q[i], fb = $('#qFb');
+  if (k === 0) {
+    b.classList.add('right'); document.querySelectorAll('#qOpts .opt').forEach(x => x.disabled = true);
+    showSource(q, false); $('#qNext').hidden = false; $('#qNext').focus(); solve(i); sGood();
+  } else {
+    b.classList.add('wrong'); b.disabled = true; mistakes++;
+    fb.className = 'fb bad'; fb.innerHTML = '<b>כמעט! נסו שוב.</b><br>רמז: ' + q.hint; sBad();
+  }
+}
+function solve(i) {
+  if (solved.has(i)) return; solved.add(i);
+  const o = objs[i]; o.sprite.material.map = badgeOk; o.sprite.material.needsUpdate = true; o.ring.material.color.set(0x4fd06a);
+  buildLocks();
+}
+function closeModal() {
+  $('#qModal').hidden = true; modalOpen = false; paused = won;
+  if (solved.size === Q.length && !doorOpen) setTimeout(openDoor, 350);
+}
+function openDoor() {
+  doorOpen = true; doorTarget = 1.35; signMesh.material.map = signOpen; signMesh.material.needsUpdate = true;
+  sOpen(); toast('כל הכבוד! פתרתם את כל החידות. פתח האוהל נפתח: לחצו על היציאה!', 5500);
+  tweenTo(v(0, 0, -R), 1.4, 1.4);
+}
+function doorClicked() {
+  if (!doorOpen) { sBad(); toast(`היציאה נעולה! נשארו עוד ${Q.length - solved.size} חידות לפתור`); return; }
+  win();
+}
+function win() {
+  won = true; running = false; paused = true; sWin();
+  const secs = (performance.now() - startT) / 1000;
+  $('#wTime').textContent = fmt(secs); $('#wMist').textContent = mistakes;
+  const n = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1; $('#stars').textContent = '⭐'.repeat(n) + '☆'.repeat(3 - n);
+  const ol = $('#wSum'); ol.innerHTML = '';
+  [...Q].sort((a, b) => a.order - b.order).forEach(q => { const li = document.createElement('li'); li.textContent = q.sum; ol.appendChild(li); });
+  $('#winScreen').hidden = false;
+}
+function startGame() {
+  ensureAudio();
+  $('#startScreen').hidden = true; $('#hud').hidden = false; $('#helpBox').hidden = false; $('#pad').hidden = false;
+  paused = false; running = true; startT = performance.now(); buildLocks();
+  toast('מצאו את 8 החפצים שמעליהם סימן שאלה ❓', 4200);
+}
+function resetGame() {
+  solved = new Set(); mistakes = 0; doorOpen = false; won = false; doorTarget = 0; helpIdx = 0; tween = null;
+  signMesh.material.map = signClosed; signMesh.material.needsUpdate = true; signMesh.scale.setScalar(1);
+  objs.forEach(o => { o.sprite.material.map = badgeQ; o.sprite.material.needsUpdate = true; o.ring.material.color.set(0xffc94a); o.flash = 0; });
+  pos.set(...START); yaw = START_YAW; pitch = -.1;
+  $('#winScreen').hidden = true; $('#qModal').hidden = true; modalOpen = false;
+  paused = false; running = true; startT = performance.now(); buildLocks();
+  toast('משחק חדש! מצאו את 8 החפצים ❓');
+}
+function helpFind() {
+  ensureAudio();
+  const left = Q.map((_, i) => i).filter(i => !solved.has(i));
+  if (!left.length) { tweenTo(v(0, 0, -R), 1.4); toast('כל החידות פתורות! לכו אל היציאה'); return; }
+  const i = left[helpIdx++ % left.length]; const o = objs[i];
+  tweenTo(o.g.position, .8); o.flash = 2.2;
+  toast('הנה עוד חפץ! לחצו עליו ❓', 2500);
+}
+
+/* ======================= הפעלה ======================= */
+async function init() {
+  try { await Promise.race([document.fonts.load('800 60px Rubik'), new Promise(r => setTimeout(r, 2500))]); } catch (_) { }
+  try { renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true }); }
+  catch (e) { $('#startBtn').textContent = 'הדפדפן הזה לא תומך בתלת ממד'; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a110b);
+  camera = new THREE.PerspectiveCamera(68, 1, .05, 100); camera.rotation.order = 'YXZ';
+  raycaster = new THREE.Raycaster(); clock = new THREE.Clock();
+  buildWorld(); onResize(); addEventListener('resize', onResize); setupInput();
+  renderer.setAnimationLoop(loop);
+  const sb = $('#startBtn'); sb.disabled = false; sb.textContent = 'נכנסים לאוהל! ▶';
+}
+$('#startBtn').onclick = startGame;
+$('#qClose').onclick = closeModal;
+$('#qNext').onclick = closeModal;
+$('#helpBtn').onclick = helpFind;
+$('#againBtn').onclick = resetGame;
+$('#resetBtn').onclick = resetGame;
+$('#muteBtn').onclick = () => { muted = !muted; $('#muteBtn').textContent = muted ? '🔇' : '🔊'; };
+init().catch(err => { console.error(err); $('#startBtn').textContent = 'שגיאה בטעינה – נסו לרענן'; });
+</script>
+</body>
+</html>

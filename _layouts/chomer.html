@@ -1,7 +1,7 @@
 ---
 layout: default
 ---
-{% assign icons = "משחק:🎲,מערך שיעור:📋,דף עבודה:📝,מצגת:🖥️,אחר:📎" | split: "," %}
+{% assign icons = "משחק:🎲,מערך שיעור:📋,דף עבודה:📝,מצגת:🖥️,תוכנה:💻,שמע:🎧,וידאו:🎬,אחר:📎" | split: "," %}
 {% assign ico = "📎" %}{% for i in icons %}{% assign kv = i | split: ":" %}{% if kv[0] == page.sug %}{% assign ico = kv[1] %}{% endif %}{% endfor %}
 <nav class="crumbs"><a href="/sifriya/">ספריית החומרים</a> ‹ <a href="/sifriya/?nose={{ page.nose | url_encode }}">{{ page.nose }}</a></nav>
 <article class="panel chomer">
@@ -13,27 +13,55 @@ layout: default
   <h1>{{ page.title }}</h1>
   <div class="chomer-body">{{ content }}</div>
 
+  <!-- צפייה בתוך האתר: שמע, וידאו, PDF, מצגת, או תצוגה מקדימה של Google Drive -->
+  <div id="viewer" class="viewer" hidden></div>
+
   <div class="chomer-actions">
     {% if page.link %}<a class="btn gold" id="open-link" href="{{ page.link }}" target="{% if page.link contains '://' %}_blank{% endif %}" rel="noopener">פתיחה</a>
     <a class="btn ghost" id="dl-link" href="{{ page.link }}" hidden>הורדה</a>{% endif %}
     {% if page.file %}<a class="btn ghost" href="{{ page.file }}" download>הורדת קובץ</a>{% endif %}
+    <button class="btn ghost" id="fs-btn" onclick="viewerFs()" hidden>מסך מלא</button>
     <button class="btn ghost" onclick="window.print()">הדפסה</button>
     <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
     <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
   </div>
-  {% if page.link contains "drive.google.com" or page.link contains "docs.google.com" %}
-  <p class="muted small">הקובץ שמור ב-Google Drive ונפתח שם.</p>
-  {% endif %}
 </article>
 <p><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
 <script>
-// קישור Google Drive: מוסיפים כפתור הורדה ישירה
 (function(){
-  const a=document.getElementById('open-link'), d=document.getElementById('dl-link'); if(!a||!d) return;
-  const m=a.href.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/) || a.href.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/);
-  if(!m) return;
-  if(m.length===2) d.href='https://drive.google.com/uc?export=download&id='+m[1];
-  else d.href='https://docs.google.com/'+m[1]+'/d/'+m[2]+'/export?format='+({document:'docx',presentation:'pptx',spreadsheets:'xlsx'}[m[1]]);
-  d.hidden=false;
+  const file = {{ page.file | jsonify }}, link = {{ page.link | jsonify }};
+  const v = document.getElementById('viewer');
+  const abs = u => new URL(u, location.href).href;
+  const ext = u => ((u||'').split('?')[0].split('.').pop()||'').toLowerCase();
+  const frame = (src, cls) => '<iframe class="'+(cls||'')+'" src="'+src+'" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>';
+  let html = '';
+  // 1. קובץ קטן ששמור באתר עצמו
+  if (file) {
+    const e = ext(file);
+    if (['mp3','m4a','wav','ogg','aac'].includes(e)) html = '<audio controls preload="metadata" src="'+file+'"></audio>';
+    else if (['mp4','webm','m4v'].includes(e)) html = '<video controls preload="metadata" playsinline src="'+file+'"></video>';
+    else if (e === 'pdf') html = frame(file, 'doc');
+    else if (['pptx','ppt','docx','doc','xlsx'].includes(e)) html = frame('https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(abs(file)), 'doc');
+    else if (['jpg','jpeg','png','gif','webp'].includes(e)) html = '<img src="'+file+'" alt="">';
+  }
+  // 2. קובץ גדול ב-Google Drive: תצוגה מקדימה בתוך הדף + כפתור הורדה
+  if (!html && link) {
+    let m;
+    const dl = document.getElementById('dl-link');
+    if ((m = link.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/))) {
+      html = frame('https://drive.google.com/file/d/'+m[1]+'/preview', 'doc');
+      if (dl) { dl.href = 'https://drive.google.com/uc?export=download&id='+m[1]; dl.hidden = false; }
+    } else if ((m = link.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/))) {
+      html = frame('https://docs.google.com/'+m[1]+'/d/'+m[2]+(m[1]==='presentation'?'/embed?start=false&loop=false':'/preview'), 'doc');
+      if (dl) { dl.href = 'https://docs.google.com/'+m[1]+'/d/'+m[2]+'/export?format='+({document:'docx',presentation:'pptx',spreadsheets:'xlsx'}[m[1]]); dl.hidden = false; }
+    } else if ((m = link.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/))) {
+      html = frame('https://drive.google.com/embeddedfolderview?id='+m[1]+'#grid', 'doc');
+    }
+  }
+  if (html) { v.innerHTML = html; v.hidden = false; if (v.querySelector('iframe,video')) document.getElementById('fs-btn').hidden = false; }
+  window.viewerFs = function(){
+    const el = v.querySelector('iframe,video') || v;
+    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+  };
 })();
 </script>

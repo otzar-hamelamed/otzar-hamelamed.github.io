@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }} | {{ site.title }}</title>
+<meta name="description" content="{{ page.content | strip_html | strip_newlines | truncate: 150 }}">
+<meta property="og:title" content="{{ page.title }} | {{ site.title }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%235a3414'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8cf8a' font-family='serif'>א</text></svg>">
+<style>
+  html,body{margin:0;height:100%;background:#1a0e04;overflow:hidden}
+  #tool{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<iframe id="tool" src="{{ page.file }}" title="{{ page.title | escape }}" allow="fullscreen; autoplay; clipboard-write"></iframe>
+<script src="/assets/js/program-bar.js" data-kind="tool" data-back="/kelim/" data-title="{{ page.title | escape }}"></script>
+</body>
+</html>

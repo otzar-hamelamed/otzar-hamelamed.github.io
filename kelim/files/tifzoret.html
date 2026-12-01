@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מחולל תפזורות - כלי למלמד</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #ecf0f1;
+            --accent-color: #3498db;
+            --border-color: #bdc3c7;
+            --highlight-color: #f1c40f; /* Yellow for screen */
+            --print-highlight: #dcdcdc; /* Grey for print */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-bsd {
+            width: 100%;
+            text-align: right;
+            font-size: 12px;
+            font-family: serif;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 20px;
+        }
+
+        .options-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        input[type="text"], textarea, select {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            font-family: inherit;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-generate {
+            background-color: var(--primary-color);
+            color: white;
+            flex-grow: 2;
+        }
+
+        .btn-generate:hover {
+            background-color: #1a252f;
+        }
+
+        .btn-print {
+            background-color: var(--accent-color);
+            color: white;
+            flex-grow: 1;
+        }
+
+        .btn-print:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-solution {
+            background-color: #f39c12;
+            color: white;
+            flex-grow: 1;
+        }
+        
+        .btn-solution:hover {
+            background-color: #d35400;
+        }
+
+        .btn-clear {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        /* Puzzle Display */
+        #puzzle-container {
+            display: none; /* Hidden until generated */
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        /* Class to toggle solution visibility */
+        #puzzle-container.show-solution .cell.solution-cell {
+            background-color: var(--highlight-color);
+            color: black;
+        }
+
+        .puzzle-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-decoration: underline;
+        }
+
+        .grid {
+            display: grid;
+            gap: 1px;
+            background-color: #333;
+            border: 2px solid #333;
+            margin-bottom: 20px;
+            direction: ltr; /* Keeps grid structure stable */
+        }
+
+        .cell {
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 18px;
+            width: 30px;
+            height: 30px;
+            user-select: none;
+            direction: rtl; /* Hebrew letters inside */
+        }
+
+        .word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .word-item {
+            background-color: var(--secondary-color);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 16px;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            font-style: italic;
+            color: #666;
+            text-align: center;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            .container {
+                box-shadow: none;
+                border: none;
+                width: 100%;
+                max-width: 100%;
+                padding: 0;
+            }
+            .input-section, .header-bsd, h1, .instructions {
+                display: none;
+            }
+            #puzzle-container {
+                display: flex !important;
+                page-break-inside: avoid;
+            }
+            .puzzle-title {
+                display: block;
+                font-size: 30px;
+                margin-top: 0;
+            }
+            .grid {
+                border: 2px solid black;
+                background-color: black;
+            }
+            .cell {
+                width: 30px; /* Adjusted for larger grids */
+                height: 30px;
+                font-size: 16px;
+                border: 1px solid #ccc;
+            }
+            
+            /* Print colors for solution */
+            #puzzle-container.show-solution .cell.solution-cell {
+                background-color: var(--print-highlight) !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                color: black;
+                font-weight: 900;
+            }
+
+            .word-item {
+                background: none;
+                border: 1px solid #333;
+            }
+            #print-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 20px;
+                width: 100%;
+            }
+            #print-bsd {
+                text-align: right;
+                font-size: 12px;
+                font-family: serif;
+                display: block !important;
+            }
+        }
+
+        #print-header, #print-bsd {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bsd">בס"ד</div>
+    
+    <div class="container">
+        <h1>מחולל תפזורות - כלי עזר למלמד</h1>
+        
+        <div class="input-section">
+            <div>
+                <label for="puzzleTitle">כותרת הדף:</label>
+                <input type="text" id="puzzleTitle" placeholder="הכנס כותרת כאן..." value="תפזורת לשבת קודש">
+            </div>
+
+            <div>
+                <label for="wordInput">רשימת מילים (מופרדות בפסיק או בשורה חדשה):</label>
+                <textarea id="wordInput" placeholder="לדוגמה: שבת, נרות, קידוש, חלה, יין"></textarea>
+            </div>
+
+            <div class="options-row">
+                <div style="flex: 1;">
+                    <label for="difficulty">רמת קושי:</label>
+                    <select id="difficulty">
+                        <option value="1">רמה 1 - התחלה (8x8, ישר בלבד)</option>
+                        <option value="2">רמה 2 - קל (10x10, ישר בלבד)</option>
+                        <option value="3">רמה 3 - בסיסי (12x12, ישר בלבד)</option>
+                        <option value="4">רמה 4 - בינוני (10x10, כולל הפוך)</option>
+                        <option value="5">רמה 5 - בינוני פלוס (12x12, כולל הפוך)</option>
+                        <option value="6">רמה 6 - מתקדם (12x12, כולל אלכסון)</option>
+                        <option value="7">רמה 7 - מתקדם פלוס (15x15, כולל אלכסון)</option>
+                        <option value="8">רמה 8 - קשה (15x15, ישר, הפוך ואלכסונים)</option>
+                        <option value="9">רמה 9 - מצטיינים (18x18, כל הכיוונים חוץ מאלכסון הפוך)</option>
+                        <option value="10">רמה 10 - אלוף התפזורות (20x20, כל 8 הכיוונים)</option>
+                    </select>
+                </div>
+                
+                <div style="flex: 1; display: flex; align-items: flex-end; padding-bottom: 10px;">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="normalizeCheck" checked>
+                        הפוך אותיות סופיות לרגילות (ך->כ, ם->מ וכו')
+                    </label>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-generate" onclick="generatePuzzle()">צור תפזורת</button>
+                <button class="btn-solution" onclick="toggleSolution()">הצג/הסתר פתרונות</button>
+                <button class="btn-print" onclick="window.print()">הדפס דף</button>
+                <button class="btn-clear" onclick="clearPuzzle()">נקה הכל</button>
+            </div>
+            <div class="instructions" id="msgBox">
+                הכנס מילים ולחץ על "צור תפזורת". לאחר מכן תוכל להדפיס.
+            </div>
+        </div>
+
+        <!-- Print Header Elements -->
+        <div id="print-bsd">בס"ד</div>
+        <div id="print-header">
+            <h2 id="print-title-display"></h2>
+            <p>שם התלמיד/ה: _________________</p>
+        </div>
+
+        <div id="puzzle-container">
+            <div class="grid" id="grid"></div>
+            <h3>מחסן מילים:</h3>
+            <div class="word-list" id="words-display"></div>
+        </div>
+    </div>
+
+    <script>
+        const ALPHABET = "אבגדהוזחטיכלמנסעפצקרשת";
+        const FINAL_LETTERS_MAP = {
+            'ך': 'כ',
+            'ם': 'מ',
+            'ן': 'נ',
+            'ף': 'פ',
+            'ץ': 'צ'
+        };
+        
+        let isSolutionVisible = false;
+
+        function clearPuzzle() {
+            document.getElementById('wordInput').value = '';
+            document.getElementById('puzzleTitle').value = 'תפזורת לשבת קודש';
+            document.getElementById('puzzle-container').style.display = 'none';
+            document.getElementById('msgBox').innerText = 'הכנס מילים ולחץ על "צור תפזורת".';
+            document.getElementById('puzzle-container').classList.remove('show-solution');
+            isSolutionVisible = false;
+        }
+
+        function toggleSolution() {
+            const container = document.getElementById('puzzle-container');
+            if (container.style.display === 'none' || container.style.display === '') {
+                alert('אנא צור תפזורת תחילה.');
+                return;
+            }
+            isSolutionVisible = !isSolutionVisible;
+            if (isSolutionVisible) {
+                container.classList.add('show-solution');
+            } else {
+                container.classList.remove('show-solution');
+            }
+        }
+
+        function normalizeWord(word) {
+            return word.split('').map(char => FINAL_LETTERS_MAP[char] || char).join('');
+        }
+
+        function generatePuzzle() {
+            // Reset solution view
+            document.getElementById('puzzle-container').classList.remove('show-solution');
+            isSolutionVisible = false;
+
+            const title = document.getElementById('puzzleTitle').value || "תפזורת";
+            document.getElementById('print-title-display').innerText = title;
+
+            // Get words
+            let rawText = document.getElementById('wordInput').value;
+            let words = rawText.split(/[\n,]+/).map(w => w.trim()).filter(w => w.length > 0);
+            
+            // Clean non-Hebrew characters
+            words = words.map(w => w.replace(/[^א-ת]/g, ""));
+
+            if (words.length === 0) {
+                alert("אנא הכנס לפחות מילה אחת בעברית.");
+                return;
+            }
+
+            const difficulty = parseInt(document.getElementById('difficulty').value);
+            const normalize = document.getElementById('normalizeCheck').checked;
+            
+            let size, directions;
+
+            // Configure Difficulty
+            // [row_change, col_change]
+            // [0, 1] = Right (Left-to-Right visual)
+            // [0, -1] = Left (Right-to-Left visual)
+            // [1, 0] = Down
+            // [-1, 0] = Up
+            switch(difficulty) {
+                case 1: // 8x8, Basic H, V
+                    size = 8;
+                    directions = [[0, 1], [1, 0]];
+                    break;
+                case 2: // 10x10, Basic H, V
+                    size = 10;
+                    directions = [[0, 1], [1, 0]];
+                    break;
+                case 3: // 12x12, Basic H, V
+                    size = 12;
+                    directions = [[0, 1], [1, 0]];
+                    break;
+                case 4: // 10x10, + Reverse
+                    size = 10;
+                    directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                    break;
+                case 5: // 12x12, + Reverse
+                    size = 12;
+                    directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                    break;
+                case 6: // 12x12, + Diag (Simple)
+                    size = 12;
+                    directions = [[0, 1], [1, 0], [1, 1]];
+                    break;
+                case 7: // 15x15, + Diag (Simple)
+                    size = 15;
+                    directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+                    break;
+                case 8: // 15x15, + Reverse + Diag (Simple)
+                    size = 15;
+                    directions = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1]];
+                    break;
+                case 9: // 18x18, All except reverse diag
+                    size = 18;
+                    directions = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1]];
+                    break;
+                case 10: // 20x20, All 8
+                    size = 20;
+                    directions = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+                    break;
+                default:
+                    size = 12;
+                    directions = [[0, 1], [1, 0]];
+            }
+
+            // Create empty grid (store objects instead of just chars to track solutions)
+            // grid[row][col] = { char: '', isSolution: false }
+            let grid = Array(size).fill(null).map(() => Array(size).fill(null).map(() => ({ char: '', isSolution: false })));
+            let placedWords = [];
+
+            // Sort words by length
+            words.sort((a, b) => b.length - a.length);
+
+            // Attempt to place words
+            for (let originalWord of words) {
+                // Use normalized word for grid placement if checked, otherwise original
+                let gridWord = normalize ? normalizeWord(originalWord) : originalWord;
+                
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 100) {
+                    const dir = directions[Math.floor(Math.random() * directions.length)];
+                    const row = Math.floor(Math.random() * size);
+                    const col = Math.floor(Math.random() * size);
+
+                    if (canPlace(grid, gridWord, row, col, dir, size)) {
+                        placeWord(grid, gridWord, row, col, dir);
+                        placedWords.push(originalWord); // Keep original for display list
+                        placed = true;
+                    }
+                    attempts++;
+                }
+            }
+
+            // Fill empty cells
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c].char === '') {
+                        grid[r][c].char = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                        // Random fillers are not part of solution
+                    }
+                }
+            }
+
+            renderGrid(grid, size);
+            renderWordList(placedWords);
+            
+            document.getElementById('puzzle-container').style.display = 'flex';
+            document.getElementById('msgBox').innerText = `התפזורת מוכנה! שובצו ${placedWords.length} מתוך ${words.length} מילים.`;
+        }
+
+        function canPlace(grid, word, row, col, dir, size) {
+            let r = row;
+            let c = col;
+            for (let i = 0; i < word.length; i++) {
+                if (r < 0 || r >= size || c < 0 || c >= size) return false;
+                // Check collision: if cell is not empty AND not same char
+                if (grid[r][c].char !== '' && grid[r][c].char !== word[i]) return false;
+                r += dir[0];
+                c += dir[1];
+            }
+            return true;
+        }
+
+        function placeWord(grid, word, row, col, dir) {
+            let r = row;
+            let c = col;
+            for (let i = 0; i < word.length; i++) {
+                grid[r][c].char = word[i];
+                grid[r][c].isSolution = true; // Mark as part of solution
+                r += dir[0];
+                c += dir[1];
+            }
+        }
+
+        function renderGrid(grid, size) {
+            const container = document.getElementById('grid');
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const cellData = grid[r][c];
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (cellData.isSolution) {
+                        cell.classList.add('solution-cell');
+                    }
+                    cell.innerText = cellData.char;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function renderWordList(words) {
+            const list = document.getElementById('words-display');
+            list.innerHTML = '';
+            words.forEach(word => {
+                const item = document.createElement('div');
+                item.className = 'word-item';
+                item.innerText = word;
+                list.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>

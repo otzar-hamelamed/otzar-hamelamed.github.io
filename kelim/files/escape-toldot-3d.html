@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>חדר בריחה תלת-מימדי: מסע באוהלי יצחק - פרשת תולדות</title>
+    <!-- טעינת Tailwind CSS לעיצוב ממשק המשתמש -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- טעינת Three.js לבניית העולם התלת-מימדי -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- טעינת גופנים עבריים מותאמים לאווירה תנ"כית -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* הגדרות בסיס וטיפוגרפיה */
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #140e0a;
+            color: #fdf8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-biblical {
+            font-family: 'Frank Ruhl Libre', serif;
+        }
+
+        /* קנבס תלת-מימדי גמיש הממלא את המסגרת */
+        #three-container {
+            position: relative;
+            width: 100%;
+            height: 64vh;
+            min-height: 360px;
+            max-height: 700px;
+            background: radial-gradient(circle at center, #291d36 0%, #140e0a 100%);
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #three-container:active {
+            cursor: grabbing;
+        }
+
+        #three-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* מרקם קלף לחלונות החידה */
+        .parchment-card {
+            background: linear-gradient(145deg, #fbf3e4 0%, #f1e1c4 100%);
+            color: #2d1e12;
+            border: 3px solid #b48342;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(180, 131, 66, 0.25);
+        }
+
+        /* כפתור זהב בולט */
+        .btn-gold {
+            background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+            border: 1px solid #fbbf24;
+            box-shadow: 0 4px 12px rgba(180, 83, 9, 0.45);
+            transition: all 0.2s ease;
+        }
+        .btn-gold:hover {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            transform: translateY(-1px);
+        }
+        .btn-gold:active {
+            transform: translateY(1px);
+        }
+
+        /* כפתורי תנועה תלת-מימדיים על המסך */
+        .dpad-btn {
+            background: rgba(28, 25, 23, 0.78);
+            border: 1.5px solid rgba(251, 191, 36, 0.55);
+            color: #fde68a;
+            backdrop-filter: blur(4px);
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+        .dpad-btn:active, .dpad-btn.pressed {
+            background: rgba(217, 119, 6, 0.85);
+            color: #ffffff;
+            transform: scale(0.94);
+        }
+
+        /* אנימציית כניסה לחלונות */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modalPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-stone-950">
+
+    <!-- סרגל עליון: כותרת, חותמות, שעון וכפתור שמע -->
+    <header class="w-full bg-gradient-to-l from-amber-950 via-stone-900 to-amber-950 border-b-2 border-amber-700/60 px-4 py-2.5 shadow-lg z-20">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-600/20 border border-amber-500/50 flex items-center justify-center text-amber-400">
+                    <!-- אייקון מגילה -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-biblical text-lg sm:text-2xl font-bold text-amber-300 tracking-wide">
+                            חדר בריחה תלת-מימדי: אוהלי יצחק
+                        </h1>
+                        <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 rounded-md">3D</span>
+                    </div>
+                    <p class="text-xs text-amber-200/80">פרשת תולדות (בראשית כ"ה–כ"ח) • סיירו בחצר ופתרו את החידות</p>
+                </div>
+            </div>
+
+            <!-- מד חותמות + שעון + שמע -->
+            <div class="flex items-center gap-2.5 sm:gap-4">
+                <div class="flex items-center gap-1.5 bg-stone-950/70 px-3 py-1.5 rounded-xl border border-amber-800/60" title="חותמות השער שנפתחו">
+                    <span class="text-xs text-amber-200/80 ml-1 hidden sm:inline">חותמות:</span>
+                    <span id="seal-dot-1" class="w-3.5 h-3.5 rounded-full bg-stone-700 border border-stone-500 transition-all duration-500"></span>
+                    <span id="seal-dot-2" class="w-3.5 h-3.5 rounded-full bg-stone-700 border border-stone-500 transition-all duration-500"></span>
+                    <span id="seal-dot-3" class="w-3.5 h-3.5 rounded-full bg-stone-700 border border-stone-500 transition-all duration-500"></span>
+                    <span id="seal-dot-4" class="w-3.5 h-3.5 rounded-full bg-stone-700 border border-stone-500 transition-all duration-500"></span>
+                </div>
+
+                <div class="bg-stone-950/70 px-3 py-1.5 rounded-xl border border-amber-800/60 text-amber-300 font-mono text-sm sm:text-base font-bold">
+                    <span id="timer-display">00:00</span>
+                </div>
+
+                <button id="sound-toggle" onclick="toggleSound()" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-700/50 text-amber-300 transition" title="הפעל או השתק צלילים">
+                    <svg id="sound-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="sound-off-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- אזור מרכזי: עולם תלת-מימדי אינטראקטיבי -->
+    <main class="flex-grow flex flex-col items-center justify-center p-2 sm:p-3 relative">
+
+        <!-- הודעת סטטוס צפה (Toast) -->
+        <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+            <div class="bg-amber-900/95 border-2 border-amber-400 text-amber-50 px-5 py-2.5 rounded-2xl shadow-2xl font-medium text-sm sm:text-base flex items-center gap-2 max-w-md text-center">
+                <span id="toast-icon">✨</span>
+                <span id="toast-text">הודעה</span>
+            </div>
+        </div>
+
+        <!-- מסגרת העולם התלת-מימדי -->
+        <div class="w-full max-w-6xl bg-stone-900 rounded-2xl border-2 border-amber-700/70 shadow-2xl overflow-hidden relative">
+
+            <!-- סרגל הנחיות עליון מעל התצוגה התלת-מימדית -->
+            <div class="bg-stone-950/90 border-b border-amber-800/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-200/90">
+                <span>🧭 <strong>תנועה:</strong> גררו עם העכבר/אצבע להביט סביב • חיצים / WASD או כפתורי התנועה להליכה • לחצו על חפץ זוהר לפתיחת החידה</span>
+                <button onclick="openIntroModal()" class="text-amber-400 hover:text-amber-300 underline font-medium">הוראות המשחק</button>
+            </div>
+
+            <!-- מיכל הקנבס התלת-מימדי -->
+            <div id="three-container">
+                <!-- כוונת מרכזית עדינה ותווית זיהוי חפץ -->
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-10">
+                    <div id="reticle-dot" class="w-2.5 h-2.5 rounded-full border-2 border-amber-300/70 bg-amber-400/20 transition-transform duration-150"></div>
+                    <div id="hover-label" class="mt-2 px-3 py-1 rounded-full bg-stone-950/85 border border-amber-400/70 text-amber-200 text-xs sm:text-sm font-bold shadow-lg opacity-0 transition-opacity duration-150">
+                        שם המוקד
+                    </div>
+                </div>
+
+                <!-- כפתורי ניווט מהיר למוקדים (פינה ימנית עליונה בתוך התצוגה) -->
+                <div class="absolute top-3 right-3 z-10 flex flex-wrap gap-1.5 max-w-[260px] sm:max-w-none">
+                    <button onclick="faceTarget('pot')" class="dpad-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="הפנה מבט לקדירת הנזיד">
+                        <span>🍲</span><span class="hidden sm:inline">הקדירה</span>
+                    </button>
+                    <button onclick="faceTarget('well')" class="dpad-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="הפנה מבט לבאר המים">
+                        <span>⛲</span><span class="hidden sm:inline">הבאר</span>
+                    </button>
+                    <button onclick="faceTarget('chest')" class="dpad-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="הפנה מבט לאוהל ולארגז">
+                        <span>⛺</span><span class="hidden sm:inline">האוהל</span>
+                    </button>
+                    <button onclick="faceTarget('gate')" class="dpad-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="הפנה מבט לשער היציאה">
+                        <span>🚪</span><span class="hidden sm:inline">השער</span>
+                    </button>
+                </div>
+
+                <!-- בקרי תנועה על המסך למובייל ולעכבר (פינה שמאלית תחתונה בתוך התצוגה) -->
+                <div class="absolute bottom-3 left-3 z-10 grid grid-cols-3 gap-1.5 w-32 h-32 sm:w-36 sm:h-36" dir="ltr">
+                    <div></div>
+                    <button id="btn-move-forward" class="dpad-btn rounded-xl flex items-center justify-center text-lg font-bold shadow-lg" aria-label="קדימה">▲</button>
+                    <div></div>
+                    <button id="btn-move-left" class="dpad-btn rounded-xl flex items-center justify-center text-lg font-bold shadow-lg" aria-label="שמאלה">◀</button>
+                    <button id="btn-move-backward" class="dpad-btn rounded-xl flex items-center justify-center text-lg font-bold shadow-lg" aria-label="אחורה">▼</button>
+                    <button id="btn-move-right" class="dpad-btn rounded-xl flex items-center justify-center text-lg font-bold shadow-lg" aria-label="ימינה">▶</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- סרגל תחתון: תרמיל החפצים (Inventory) וסטטוס התקדמות -->
+        <div class="w-full max-w-6xl mt-2.5 bg-stone-900/95 border-2 border-amber-800/70 rounded-2xl p-3 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-bold text-sm sm:text-base flex items-center gap-1.5">
+                    <span>🎒</span>
+                    <span>תרמיל המסע:</span>
+                </span>
+                <span class="text-xs text-stone-400 hidden md:inline">(לחצו על חפץ שנאסף לפרטים)</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap justify-center" id="inventory-slots">
+                <div id="inv-slot-0" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-950/80 border-2 border-dashed border-stone-700 flex flex-col items-center justify-center text-stone-600 text-xs"><span>ריק</span></div>
+                <div id="inv-slot-1" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-950/80 border-2 border-dashed border-stone-700 flex flex-col items-center justify-center text-stone-600 text-xs"><span>ריק</span></div>
+                <div id="inv-slot-2" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-950/80 border-2 border-dashed border-stone-700 flex flex-col items-center justify-center text-stone-600 text-xs"><span>ריק</span></div>
+                <div id="inv-slot-3" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-950/80 border-2 border-dashed border-stone-700 flex flex-col items-center justify-center text-stone-600 text-xs"><span>ריק</span></div>
+            </div>
+
+            <div class="text-xs sm:text-sm text-amber-200/90 bg-stone-950/70 px-3.5 py-2 rounded-xl border border-amber-900/60 text-center">
+                <span id="progress-text">נפתחו 0 מתוך 4 חותמות</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- חלון מודאלי לחידות, פתיחה וניצחון -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div id="modal-box" class="parchment-card w-full max-w-2xl rounded-2xl p-5 sm:p-7 relative modal-animate my-auto">
+            <button id="modal-close-btn" onclick="closeModal()" class="hidden absolute top-4 left-4 w-9 h-9 rounded-full bg-amber-900/15 hover:bg-amber-900/30 text-amber-950 font-bold flex items-center justify-center transition" title="סגור חלון">
+                ✕
+            </button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. מנוע שמע מובנה (Web Audio API)
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.25, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + delay + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playClickSound() { playTone(520, 'triangle', 0.12); }
+        function playErrorSound() {
+            playTone(190, 'sawtooth', 0.22);
+            playTone(165, 'sawtooth', 0.25, 0.12);
+        }
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.2, 0);
+            playTone(659.25, 'triangle', 0.2, 0.12);
+            playTone(783.99, 'triangle', 0.35, 0.24);
+        }
+        function playVictorySound() {
+            [523.25, 659.25, 783.99, 1046.50].forEach((n, idx) => playTone(n, 'triangle', 0.35, idx * 0.14));
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-on-icon').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('sound-off-icon').classList.toggle('hidden', soundEnabled);
+            if (soundEnabled) playClickSound();
+        }
+
+        /* ==========================================================================
+           2. מצב המשחק (Game State)
+           ========================================================================== */
+        const gameState = {
+            started: false,
+            secondsElapsed: 0,
+            timerInterval: null,
+            sealsUnlocked: { 1: false, 2: false, 3: false, 4: false },
+            chestCleaned: false,
+            inventory: [],
+            selectedItem: null,
+            puzzle1Order: [],
+            puzzle4Order: []
+        };
+
+        let toastTimeout = null;
+        function showToast(text, icon = '✨') {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-text').textContent = text;
+            document.getElementById('toast-icon').textContent = icon;
+
+            banner.classList.remove('opacity-0', '-translate-y-3');
+            banner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('opacity-0', '-translate-y-3');
+                banner.classList.remove('opacity-100', 'translate-y-0');
+            }, 3400);
+        }
+
+        function startTimer() {
+            if (gameState.timerInterval) return;
+            gameState.timerInterval = setInterval(() => {
+                gameState.secondsElapsed++;
+                const mins = String(Math.floor(gameState.secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(gameState.secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function updateProgressUI() {
+            let count = 0;
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`seal-dot-${i}`);
+                if (gameState.sealsUnlocked[i]) {
+                    count++;
+                    dot.classList.remove('bg-stone-700', 'border-stone-500');
+                    dot.classList.add('bg-amber-400', 'border-amber-200', 'shadow-[0_0_8px_#fbbf24]');
+                    // עדכון צבע החותמת התלת-מימדית מעל השער
+                    if (sealOrbs3D[i]) {
+                        sealOrbs3D[i].material.color.setHex(0xfbbf24);
+                        sealOrbs3D[i].material.emissive.setHex(0xd97706);
+                        sealOrbs3D[i].material.emissiveIntensity = 1.2;
+                    }
+                } else {
+                    if (sealOrbs3D[i]) {
+                        sealOrbs3D[i].material.color.setHex(0x44403c);
+                        sealOrbs3D[i].material.emissive.setHex(0x000000);
+                        sealOrbs3D[i].material.emissiveIntensity = 0;
+                    }
+                }
+            }
+            document.getElementById('progress-text').textContent = `נפתחו ${count} מתוך 4 חותמות`;
+        }
+
+        /* ==========================================================================
+           3. בניית העולם התלת-מימדי (Three.js)
+           ========================================================================== */
+        let scene, camera, renderer, raycaster;
+        let interactableMeshes = [];
+        let hoveredPuzzleId = null;
+
+        // אובייקטים מונפשים בתלת-מימד
+        let flameMeshes = [];
+        let steamMeshes = [];
+        let firePointLight = null;
+        let beaconRings = [];
+        let dustLayerMesh3D = null;
+        let leftGatePivot = null;
+        let rightGatePivot = null;
+        let gateOpened = false;
+        const sealOrbs3D = {};
+
+        // בקרי מצלמה ותנועה בגוף ראשון
+        const player = {
+            x: 0,
+            y: 2.35,
+            z: 9.5,
+            yaw: 0,       // סיבוב אופקי (0 = מביט לכיוון צפון -Z)
+            pitch: -0.06, // הטיה אנכית קלה
+            speed: 0.14
+        };
+
+        const moveKeys = { forward: false, backward: false, left: false, right: false };
+        let isDraggingLook = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+        let totalDragDistance = 0;
+
+        // מיקומי המוקדים בסצנה התלת-מימדית (לניווט מהיר והתנגשויות)
+        const stationLocations = {
+            pot:   { x: -6.5, z: 2.5,  label: '🍲 קדירת נזיד העדשים (חידה 1)', id: 1 },
+            well:  { x: 6.8,  z: 2.0,  label: '⛲ באר המים העתיקה (חידה 2)',   id: 2 },
+            chest: { x: -6.8, z: -7.5, label: '🏹 אוהל יצחק וארגז הציד (חידה 3)', id: 3 },
+            gate:  { x: 6.5,  z: -11.5,label: '🚪 שער הברכות והיציאה (חידה 4)', id: 4 }
+        };
+
+        function initThreeScene() {
+            const container = document.getElementById('three-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // יצירת סצנה וערפל מדברי לילי חמים
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1b1528);
+            scene.fog = new THREE.FogExp2(0x1b1528, 0.022);
+
+            // מצלמת שחקן
+            camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 140);
+            camera.rotation.order = 'YXZ';
+            updateCameraTransform();
+
+            // רנדרר עם הצללות
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.insertBefore(renderer.domElement, container.firstChild);
+
+            raycaster = new THREE.Raycaster();
+
+            // תאורה: אור ירח תכלכל + תאורה סביבתית חמה
+            const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x78350f, 0.72);
+            scene.add(hemiLight);
+
+            const moonLight = new THREE.DirectionalLight(0xfef3c7, 0.65);
+            moonLight.position.set(18, 28, -20);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 1024;
+            moonLight.shadow.mapSize.height = 1024;
+            moonLight.shadow.camera.near = 2;
+            moonLight.shadow.camera.far = 75;
+            const d = 22;
+            moonLight.shadow.camera.left = -d;
+            moonLight.shadow.camera.right = d;
+            moonLight.shadow.camera.top = d;
+            moonLight.shadow.camera.bottom = -d;
+            scene.add(moonLight);
+
+            // בניית חלקי העולם התלת-מימדי
+            buildSkyAndEnvironment();
+            buildCourtyardWalls();
+            buildStation1CampfirePot();
+            buildStation2AncientWell();
+            buildStation3TentAndChest();
+            buildStation4ExitGate();
+
+            // חיבור אירועי עכבר, מגע ומקלדת
+            setupControls(container);
+
+            // התאמת גודל בעת שינוי גודל חלון
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function buildSkyAndEnvironment() {
+            // קרקע חולית נרחבת
+            const groundGeo = new THREE.PlaneGeometry(140, 140);
+            const groundMat = new THREE.MeshStandardMaterial({
+                color: 0x854d1e,
+                roughness: 0.95,
+                metalness: 0.02
+            });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // רחבת אבן מרכזית בתוך החצר
+            const plazaGeo = new THREE.CircleGeometry(13.5, 36);
+            const plazaMat = new THREE.MeshStandardMaterial({
+                color: 0x6b3e18,
+                roughness: 0.9
+            });
+            const plaza = new THREE.Mesh(plazaGeo, plazaMat);
+            plaza.rotation.x = -Math.PI / 2;
+            plaza.position.y = 0.02;
+            plaza.receiveShadow = true;
+            scene.add(plaza);
+
+            // שבילי אבן המובילים אל ארבעת המוקדים
+            const pathMat = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 });
+            Object.values(stationLocations).forEach(st => {
+                const dist = Math.hypot(st.x, st.z);
+                const steps = Math.floor(dist / 1.4);
+                for (let i = 1; i < steps; i++) {
+                    const t = i / steps;
+                    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.08, 7), pathMat);
+                    stone.position.set(st.x * t + (Math.sin(i * 3) * 0.25), 0.04, st.z * t);
+                    stone.receiveShadow = true;
+                    scene.add(stone);
+                }
+            });
+
+            // ירח וכוכבים בשמיים
+            const moon = new THREE.Mesh(
+                new THREE.SphereGeometry(2.2, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            moon.position.set(25, 34, -38);
+            scene.add(moon);
+
+            const starGeo = new THREE.BufferGeometry();
+            const starVerts = [];
+            for (let i = 0; i < 240; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 35 + Math.random() * 45;
+                const y = 14 + Math.random() * 35;
+                starVerts.push(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+            }
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+            const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.35 }));
+            scene.add(stars);
+
+            // דיונות חול מסביב לחצר באופק
+            const duneMat = new THREE.MeshStandardMaterial({ color: 0x5c2d10, roughness: 1 });
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                const dune = new THREE.Mesh(new THREE.ConeGeometry(16, 7 + (i % 3) * 2, 12), duneMat);
+                dune.position.set(Math.cos(a) * 42, 2.5, Math.sin(a) * 42);
+                scene.add(dune);
+            }
+
+            // עצי דקל מדבריים ליד החומה
+            createPalmTree(12.5, -6);
+            createPalmTree(-12.8, 7.5);
+        }
+
+        function createPalmTree(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f5e2e, roughness: 0.8 });
+
+            for (let i = 0; i < 6; i++) {
+                const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.24 - i * 0.015, 0.28 - i * 0.015, 0.95, 8), trunkMat);
+                seg.position.set(Math.sin(i * 0.2) * 0.15, 0.45 + i * 0.9, 0);
+                seg.castShadow = true;
+                group.add(seg);
+            }
+
+            for (let j = 0; j < 7; j++) {
+                const angle = (j / 7) * Math.PI * 2;
+                const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 2.4), leafMat);
+                leaf.position.set(Math.cos(angle) * 1.1, 5.6, Math.sin(angle) * 1.1);
+                leaf.rotation.y = -angle;
+                leaf.rotation.x = 0.35;
+                leaf.castShadow = true;
+                group.add(leaf);
+            }
+            scene.add(group);
+        }
+
+        function buildCourtyardWalls() {
+            // חומת אבן המקיפה את החצר (יוצרת תחושה של חדר בריחה סגור עם שער יציאה)
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.85 });
+
+            // קיר דרומי (+Z), מערבי (-X), מזרחי (+X)
+            const southWall = new THREE.Mesh(new THREE.BoxGeometry(31, 3.2, 0.9), wallMat);
+            southWall.position.set(0, 1.6, 15);
+            southWall.castShadow = true;
+            southWall.receiveShadow = true;
+            scene.add(southWall);
+
+            const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 31), wallMat);
+            westWall.position.set(-15, 1.6, 0);
+            westWall.castShadow = true;
+            westWall.receiveShadow = true;
+            scene.add(westWall);
+
+            const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 31), wallMat);
+            eastWall.position.set(15, 1.6, 0);
+            eastWall.castShadow = true;
+            eastWall.receiveShadow = true;
+            scene.add(eastWall);
+
+            // קיר צפוני (-Z) מחולק לשניים כדי להשאיר פתח לשער היציאה ב-x = 6.5
+            const northWallLeft = new THREE.Mesh(new THREE.BoxGeometry(19, 3.2, 0.9), wallMat);
+            northWallLeft.position.set(-5.5, 1.6, -15);
+            northWallLeft.castShadow = true;
+            scene.add(northWallLeft);
+
+            const northWallRight = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 0.9), wallMat);
+            northWallRight.position.set(12, 1.6, -15);
+            northWallRight.castShadow = true;
+            scene.add(northWallRight);
+
+            // עמודי אבן בפינות החומה
+            [[-15, -15], [15, -15], [-15, 15], [15, 15]].forEach(([px, pz]) => {
+                const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.8, 1.5), pillarMat);
+                pillar.position.set(px, 1.9, pz);
+                pillar.castShadow = true;
+                scene.add(pillar);
+            });
+        }
+
+        /* --------------------------------------------------------------------------
+           מוקד 1 (3D): מדורה וקדירת נזיד העדשים האדום
+           -------------------------------------------------------------------------- */
+        function buildStation1CampfirePot() {
+            const group = new THREE.Group();
+            group.position.set(stationLocations.pot.x, 0, stationLocations.pot.z);
+            scene.add(group);
+
+            // מעגל אבנים סביב המדורה
+            const stoneMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
+            for (let i = 0; i < 10; i++) {
+                const a = (i / 10) * Math.PI * 2;
+                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), stoneMat);
+                rock.position.set(Math.cos(a) * 1.15, 0.18, Math.sin(a) * 1.15);
+                rock.castShadow = true;
+                group.add(rock);
+            }
+
+            // גחלים לוחשות
+            const ember = new THREE.Mesh(
+                new THREE.CircleGeometry(0.95, 16),
+                new THREE.MeshBasicMaterial({ color: 0x9a3412 })
+            );
+            ember.rotation.x = -Math.PI / 2;
+            ember.position.y = 0.05;
+            group.add(ember);
+
+            // להבות אש מונפשות
+            const flameColors = [0xea580c, 0xf97316, 0xfbbf24];
+            for (let f = 0; f < 3; f++) {
+                const fMesh = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.32 - f * 0.07, 0.95 - f * 0.15, 8),
+                    new THREE.MeshBasicMaterial({ color: flameColors[f], transparent: true, opacity: 0.9 })
+                );
+                fMesh.position.set((f - 1) * 0.16, 0.45, (f % 2) * 0.12);
+                group.add(fMesh);
+                flameMeshes.push(fMesh);
+            }
+
+            // אור מדורה חם ומרצד
+            firePointLight = new THREE.PointLight(0xf97316, 2.2, 14);
+            firePointLight.position.set(0, 1.3, 0);
+            group.add(firePointLight);
+
+            // חצובת עץ מעל האש
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f2310, roughness: 0.9 });
+            for (let t = 0; t < 3; t++) {
+                const angle = (t / 3) * Math.PI * 2;
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.7, 6), woodMat);
+                pole.position.set(Math.cos(angle) * 0.65, 1.25, Math.sin(angle) * 0.65);
+                pole.rotation.z = Math.cos(angle) * 0.42;
+                pole.rotation.x = -Math.sin(angle) * 0.42;
+                pole.castShadow = true;
+                group.add(pole);
+            }
+
+            // קדירת הנחושת עם הנזיד האדום
+            const potMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.62, 18, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65),
+                new THREE.MeshStandardMaterial({ color: 0x7c2d12, metalness: 0.45, roughness: 0.5, side: THREE.DoubleSide })
+            );
+            potMesh.position.set(0, 1.45, 0);
+            potMesh.castShadow = true;
+            group.add(potMesh);
+
+            // נזיד עדשים אדום בתוך הקדירה
+            const stewMesh = new THREE.Mesh(
+                new THREE.CircleGeometry(0.55, 18),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 })
+            );
+            stewMesh.rotation.x = -Math.PI / 2;
+            stewMesh.position.set(0, 1.56, 0);
+            group.add(stewMesh);
+
+            // אדים עולים מהנזיד
+            for (let s = 0; s < 3; s++) {
+                const steam = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.16, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.35 })
+                );
+                steam.position.set((s - 1) * 0.18, 1.7 + s * 0.3, 0);
+                steam.userData.offset = s * 2.1;
+                group.add(steam);
+                steamMeshes.push(steam);
+            }
+
+            // טבעת סימון זוהרת + אזור לחיצה
+            addBeaconAndHitbox(group, 1, '🍲 קדירת נזיד העדשים', 1.5, 2.6);
+        }
+
+        /* --------------------------------------------------------------------------
+           מוקד 2 (3D): באר המים העתיקה
+           -------------------------------------------------------------------------- */
+        function buildStation2AncientWell() {
+            const group = new THREE.Group();
+            group.position.set(stationLocations.well.x, 0, stationLocations.well.z);
+            scene.add(group);
+
+            const stoneMat = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3416, roughness: 0.85 });
+
+            // דופן אבן מעגלית של הבאר
+            const wellWall = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.45, 1.55, 1.15, 20, 1, true),
+                new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85, side: THREE.DoubleSide })
+            );
+            wellWall.position.y = 0.575;
+            wellWall.castShadow = true;
+            wellWall.receiveShadow = true;
+            group.add(wellWall);
+
+            // שפת הבאר העליונה
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.16, 10, 24), stoneMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = 1.15;
+            rim.castShadow = true;
+            group.add(rim);
+
+            // מי הבאר הכחולים בפנים
+            const water = new THREE.Mesh(
+                new THREE.CircleGeometry(1.38, 20),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.3 })
+            );
+            water.rotation.x = -Math.PI / 2;
+            water.position.y = 0.85;
+            group.add(water);
+
+            // עמודי עץ וגגון מעל הבאר
+            [-1.3, 1.3].forEach(px => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.7, 8), woodMat);
+                post.position.set(px, 1.35, 0);
+                post.castShadow = true;
+                group.add(post);
+            });
+
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.05, 4), woodMat);
+            roof.position.set(0, 3.1, 0);
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+            group.add(roof);
+
+            // חבל ודלי
+            const rope = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6),
+                new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+            );
+            rope.position.set(0, 2.1, 0);
+            group.add(rope);
+
+            const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.35, 12), woodMat);
+            bucket.position.set(0, 1.4, 0);
+            group.add(bucket);
+
+            addBeaconAndHitbox(group, 2, '⛲ באר המים העתיקה', 1.8, 3.4);
+        }
+
+        /* --------------------------------------------------------------------------
+           מוקד 3 (3D): אוהל יצחק וארגז העץ המאובק
+           -------------------------------------------------------------------------- */
+        function buildStation3TentAndChest() {
+            const group = new THREE.Group();
+            group.position.set(stationLocations.chest.x, 0, stationLocations.chest.z);
+            group.rotation.y = 0.55; // פונה באלכסון אל מרכז החצר
+            scene.add(group);
+
+            // יריעת האוהל הגדולה (פתוחה בחזית כדי שניתן יהיה להיכנס ולראות את הארגז)
+            const tentMat = new THREE.MeshStandardMaterial({
+                color: 0x4a2c16,
+                roughness: 0.92,
+                side: THREE.DoubleSide
+            });
+            const tentCone = new THREE.Mesh(
+                new THREE.ConeGeometry(4.2, 3.8, 7, 1, true, 0.65, Math.PI * 1.65),
+                tentMat
+            );
+            tentCone.position.set(0, 1.9, -0.8);
+            tentCone.castShadow = true;
+            tentCone.receiveShadow = true;
+            group.add(tentCone);
+
+            // עמוד עץ מרכזי בתוך האוהל
+            const pole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.14, 3.7, 8),
+                new THREE.MeshStandardMaterial({ color: 0x291509 })
+            );
+            pole.position.set(0, 1.85, -1.2);
+            group.add(pole);
+
+            // ארגז העץ העתיק בפתח האוהל
+            const chestWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.3 });
+
+            const chestBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.95), chestWood);
+            chestBody.position.set(0, 0.425, 0.4);
+            chestBody.castShadow = true;
+            chestBody.receiveShadow = true;
+            group.add(chestBody);
+
+            const chestLid = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.22, 1.0), chestWood);
+            chestLid.position.set(0, 0.92, 0.4);
+            chestLid.castShadow = true;
+            group.add(chestLid);
+
+            // מנעול נחושת בחזית הארגז
+            const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.08), brassMat);
+            lock.position.set(0, 0.78, 0.91);
+            group.add(lock);
+
+            // שכבת אבק מדברי על מכסה הארגז (תוסר בעת שימוש בכד המים)
+            dustLayerMesh3D = new THREE.Mesh(
+                new THREE.BoxGeometry(1.42, 0.05, 0.88),
+                new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 1 })
+            );
+            dustLayerMesh3D.position.set(0, 1.04, 0.4);
+            group.add(dustLayerMesh3D);
+
+            // קשת ואשפת חיצים שעונות ליד הארגז
+            const bow = new THREE.Mesh(
+                new THREE.TorusGeometry(0.75, 0.04, 8, 20, Math.PI),
+                new THREE.MeshStandardMaterial({ color: 0xd97706 })
+            );
+            bow.position.set(1.15, 0.85, 0.3);
+            bow.rotation.z = -Math.PI / 2;
+            group.add(bow);
+
+            addBeaconAndHitbox(group, 3, '🏹 אוהל יצחק וארגז הציד', 2.2, 3.0);
+        }
+
+        /* --------------------------------------------------------------------------
+           מוקד 4 (3D): שער היציאה והברכות בחומה הצפונית
+           -------------------------------------------------------------------------- */
+        function buildStation4ExitGate() {
+            const group = new THREE.Group();
+            group.position.set(stationLocations.gate.x, 0, -15);
+            scene.add(group);
+
+            const stoneArchMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.75 });
+            const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+            const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.35 });
+
+            // עמודי השער וקורה עליונה
+            [-2.2, 2.2].forEach(px => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.4, 1.2), stoneArchMat);
+                post.position.set(px, 2.2, 0);
+                post.castShadow = true;
+                group.add(post);
+            });
+
+            const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.85, 1.3), stoneArchMat);
+            lintel.position.set(0, 4.4, 0);
+            lintel.castShadow = true;
+            group.add(lintel);
+
+            // 4 אבני חותם זוהרות על משקוף השער (נדלקות ככל שפותרים חידות)
+            [-1.35, -0.45, 0.45, 1.35].forEach((sx, idx) => {
+                const orb = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.22, 14, 14),
+                    new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.4 })
+                );
+                orb.position.set(sx, 4.4, 0.68);
+                group.add(orb);
+                sealOrbs3D[idx + 1] = orb;
+            });
+
+            // דלתות עץ כפולות הנפתחות על ציר בעת הניצחון
+            leftGatePivot = new THREE.Group();
+            leftGatePivot.position.set(-1.8, 0, 0);
+            const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.78, 3.9, 0.22), doorWoodMat);
+            leftDoor.position.set(0.89, 1.95, 0);
+            leftDoor.castShadow = true;
+            const leftRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 16), goldTrimMat);
+            leftRing.position.set(1.4, 1.9, 0.14);
+            leftGatePivot.add(leftDoor, leftRing);
+            group.add(leftGatePivot);
+
+            rightGatePivot = new THREE.Group();
+            rightGatePivot.position.set(1.8, 0, 0);
+            const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.78, 3.9, 0.22), doorWoodMat);
+            rightDoor.position.set(-0.89, 1.95, 0);
+            rightDoor.castShadow = true;
+            const rightRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 16), goldTrimMat);
+            rightRing.position.set(-1.4, 1.9, 0.14);
+            rightGatePivot.add(rightDoor, rightRing);
+            group.add(rightGatePivot);
+
+            // אור זהוב שממתין מעבר לשער
+            const beyondLight = new THREE.PointLight(0xfde68a, 1.8, 12);
+            beyondLight.position.set(0, 2.2, -3.5);
+            group.add(beyondLight);
+
+            addBeaconAndHitbox(group, 4, '🚪 שער הברכות והיציאה', 2.4, 4.2);
+        }
+
+        // הוספת טבעת זוהרת על הקרקע ואזור לחיצה תלת-מימדי (Raycasting Hitbox)
+        function addBeaconAndHitbox(parentGroup, puzzleId, label, radius, height) {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(radius * 0.85, radius, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.06;
+            parentGroup.add(ring);
+            beaconRings.push(ring);
+
+            const hitbox = new THREE.Mesh(
+                new THREE.CylinderGeometry(radius, radius, height, 12),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            hitbox.position.y = height / 2;
+            hitbox.userData = { puzzleId, label };
+            parentGroup.add(hitbox);
+            interactableMeshes.push(hitbox);
+        }
+
+        /* ==========================================================================
+           4. שליטה במצלמה, הליכה בגוף ראשון וזיהוי לחיצות (Raycasting)
+           ========================================================================== */
+        function updateCameraTransform() {
+            camera.position.set(player.x, player.y, player.z);
+            camera.rotation.y = player.yaw;
+            camera.rotation.x = player.pitch;
+        }
+
+        // הפניית מבט מהירה אל אחד המוקדים
+        function faceTarget(key) {
+            playClickSound();
+            const target = stationLocations[key];
+            if (!target) return;
+            const dx = target.x - player.x;
+            const dz = target.z - player.z;
+            player.yaw = Math.atan2(-dx, -dz);
+            player.pitch = -0.05;
+            updateCameraTransform();
+            showToast(`הפנית מבט אל: ${target.label}`, '🧭');
+        }
+
+        function setupControls(container) {
+            // גרירה להסתכלות סביב (עכבר)
+            container.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                isDraggingLook = true;
+                dragStartX = lastPointerX = e.clientX;
+                dragStartY = lastPointerY = e.clientY;
+                totalDragDistance = 0;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                // בדיקת ריחוף מעל חפצים תלת-מימדיים
+                updateHoverRaycast(e.clientX, e.clientY, container);
+
+                if (!isDraggingLook) return;
+                const dx = e.clientX - lastPointerX;
+                const dy = e.clientY - lastPointerY;
+                totalDragDistance += Math.hypot(dx, dy);
+
+                player.yaw -= dx * 0.0045;
+                player.pitch = Math.max(-0.65, Math.min(0.65, player.pitch - dy * 0.004));
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+                updateCameraTransform();
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isDraggingLook) return;
+                isDraggingLook = false;
+                // אם זו הייתה לחיצה קצרה ולא גרירה — בדוק אם נלחץ מוקד תלת-מימדי
+                if (totalDragDistance < 8 && !e.target.closest('button')) {
+                    triggerRaycastClick(e.clientX, e.clientY, container);
+                }
+            });
+
+            // גרירה והקשה במסכי מגע (Touch)
+            container.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button') || e.touches.length === 0) return;
+                const t = e.touches[0];
+                isDraggingLook = true;
+                dragStartX = lastPointerX = t.clientX;
+                dragStartY = lastPointerY = t.clientY;
+                totalDragDistance = 0;
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (!isDraggingLook || e.touches.length === 0) return;
+                const t = e.touches[0];
+                const dx = t.clientX - lastPointerX;
+                const dy = t.clientY - lastPointerY;
+                totalDragDistance += Math.hypot(dx, dy);
+
+                player.yaw -= dx * 0.0055;
+                player.pitch = Math.max(-0.65, Math.min(0.65, player.pitch - dy * 0.0045));
+                lastPointerX = t.clientX;
+                lastPointerY = t.clientY;
+                updateCameraTransform();
+            }, { passive: true });
+
+            container.addEventListener('touchend', (e) => {
+                if (!isDraggingLook) return;
+                isDraggingLook = false;
+                if (totalDragDistance < 12 && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    triggerRaycastClick(t.clientX, t.clientY, container);
+                }
+            });
+
+            // מקלדת (תומך בחיצים, WASD וגם מקשים בעברית כשהמקלדת על עברית!)
+            window.addEventListener('keydown', (e) => {
+                if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
+                const k = e.key.toLowerCase();
+                if (k === 'arrowup' || k === 'w' || k === "'") moveKeys.forward = true;
+                if (k === 'arrowdown' || k === 's' || k === 'ד') moveKeys.backward = true;
+                if (k === 'arrowleft' || k === 'a' || k === 'ש') moveKeys.left = true;
+                if (k === 'arrowright' || k === 'd' || k === 'ג') moveKeys.right = true;
+            });
+
+            window.addEventListener('keyup', (e) => {
+                const k = e.key.toLowerCase();
+                if (k === 'arrowup' || k === 'w' || k === "'") moveKeys.forward = false;
+                if (k === 'arrowdown' || k === 's' || k === 'ד') moveKeys.backward = false;
+                if (k === 'arrowleft' || k === 'a' || k === 'ש') moveKeys.left = false;
+                if (k === 'arrowright' || k === 'd' || k === 'ג') moveKeys.right = false;
+            });
+
+            // חיבור כפתורי D-Pad שעל המסך
+            bindHoldButton('btn-move-forward', 'forward');
+            bindHoldButton('btn-move-backward', 'backward');
+            bindHoldButton('btn-move-left', 'left');
+            bindHoldButton('btn-move-right', 'right');
+        }
+
+        function bindHoldButton(btnId, dirKey) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const start = (e) => { e.preventDefault(); moveKeys[dirKey] = true; btn.classList.add('pressed'); };
+            const end = (e) => { e.preventDefault(); moveKeys[dirKey] = false; btn.classList.remove('pressed'); };
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end);
+        }
+
+        function updateHoverRaycast(clientX, clientY, container) {
+            const rect = container.getBoundingClientRect();
+            if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return;
+
+            const mouse = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(interactableMeshes, false);
+
+            const labelEl = document.getElementById('hover-label');
+            const dotEl = document.getElementById('reticle-dot');
+
+            if (hits.length > 0) {
+                const data = hits[0].object.userData;
+                hoveredPuzzleId = data.puzzleId;
+                labelEl.textContent = `${data.label} — לחצו לפתיחה`;
+                labelEl.classList.remove('opacity-0');
+                dotEl.classList.add('scale-150', 'bg-amber-400');
+                container.style.cursor = 'pointer';
+            } else {
+                hoveredPuzzleId = null;
+                labelEl.classList.add('opacity-0');
+                dotEl.classList.remove('scale-150', 'bg-amber-400');
+                container.style.cursor = isDraggingLook ? 'grabbing' : 'grab';
+            }
+        }
+
+        function triggerRaycastClick(clientX, clientY, container) {
+            const rect = container.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(interactableMeshes, false);
+            if (hits.length > 0) {
+                openPuzzle(hits[0].object.userData.puzzleId);
+            }
+        }
+
+        function updatePlayerMovement() {
+            if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
+
+            let moveForward = 0;
+            if (moveKeys.forward) moveForward += 1;
+            if (moveKeys.backward) moveForward -= 1;
+
+            // סיבוב שמאלה/ימינה עם המקשים
+            if (moveKeys.left) player.yaw += 0.032;
+            if (moveKeys.right) player.yaw -= 0.032;
+
+            if (moveForward !== 0) {
+                const nextX = player.x - Math.sin(player.yaw) * player.speed * moveForward;
+                const nextZ = player.z - Math.cos(player.yaw) * player.speed * moveForward;
+
+                // שמירה על גבולות החצר הפנימיים (מאפשר לצאת דרך השער רק לאחר הניצחון!)
+                const maxZ = 13.2;
+                const minZ = gateOpened ? -22 : -13.0;
+                const clampedX = Math.max(-13.2, Math.min(13.2, nextX));
+                const clampedZ = Math.max(minZ, Math.min(maxZ, nextZ));
+
+                // מניעת כניסה לתוך גוף הבאר או האש
+                const distToWell = Math.hypot(clampedX - stationLocations.well.x, clampedZ - stationLocations.well.z);
+                const distToFire = Math.hypot(clampedX - stationLocations.pot.x, clampedZ - stationLocations.pot.z);
+
+                if (distToWell > 2.2 && distToFire > 2.0) {
+                    player.x = clampedX;
+                    player.z = clampedZ;
+                }
+            }
+            updateCameraTransform();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('three-container');
+            if (!container || !camera || !renderer) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        // לולאת האנימציה הראשית (60fps)
+        function animateLoop(time) {
+            requestAnimationFrame(animateLoop);
+            const t = (time || 0) * 0.001;
+
+            updatePlayerMovement();
+
+            // הנפשת להבות המדורה ואור האש
+            flameMeshes.forEach((f, idx) => {
+                f.scale.y = 0.85 + Math.sin(t * 9 + idx * 2) * 0.22;
+                f.scale.x = 0.92 + Math.cos(t * 7 + idx) * 0.12;
+            });
+            if (firePointLight) {
+                firePointLight.intensity = 2.0 + Math.sin(t * 11) * 0.35;
+            }
+
+            // הנפשת אדים העולים מקדירת הנזיד
+            steamMeshes.forEach((s) => {
+                const cycle = (t * 0.6 + s.userData.offset) % 1;
+                s.position.y = 1.65 + cycle * 1.1;
+                s.scale.setScalar(0.7 + cycle * 0.8);
+                s.material.opacity = (1 - cycle) * 0.4;
+            });
+
+            // פעימת טבעות המוקדים
+            beaconRings.forEach((r, i) => {
+                const pulse = 1 + Math.sin(t * 3 + i) * 0.07;
+                r.scale.set(pulse, pulse, 1);
+            });
+
+            // פתיחה חלקה של דלתות השער לאחר הניצחון
+            if (gateOpened && leftGatePivot && rightGatePivot) {
+                if (leftGatePivot.rotation.y > -Math.PI * 0.55) {
+                    leftGatePivot.rotation.y -= 0.025;
+                    rightGatePivot.rotation.y += 0.025;
+                }
+            }
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        /* ==========================================================================
+           5. ניהול תרמיל החפצים (Inventory)
+           ========================================================================== */
+        function addToInventory(item) {
+            if (gameState.inventory.some(i => i.id === item.id)) return;
+            gameState.inventory.push(item);
+            renderInventory();
+        }
+
+        function renderInventory() {
+            for (let idx = 0; idx < 4; idx++) {
+                const slot = document.getElementById(`inv-slot-${idx}`);
+                const item = gameState.inventory[idx];
+                if (item) {
+                    slot.className = 'w-14 h-14 sm:w-16 sm:h-16 rounded-xl cursor-pointer flex flex-col items-center justify-center p-1 text-center transition-all bg-stone-800 hover:bg-stone-700 border-2 border-amber-500 shadow';
+                    slot.innerHTML = `
+                        <span class="text-xl sm:text-2xl leading-none">${item.icon}</span>
+                        <span class="text-[10px] sm:text-xs text-amber-100 font-medium mt-1 leading-tight">${item.name}</span>
+                    `;
+                    slot.onclick = () => {
+                        playClickSound();
+                        showToast(`${item.name}: ${item.hint}`, item.icon);
+                    };
+                } else {
+                    slot.className = 'w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-stone-950/80 border-2 border-dashed border-stone-700 flex flex-col items-center justify-center text-stone-600 text-xs';
+                    slot.innerHTML = '<span>ריק</span>';
+                    slot.onclick = null;
+                }
+            }
+        }
+
+        /* ==========================================================================
+           6. חלונות מודאליים וארבע חידות פרשת תולדות
+           ========================================================================== */
+        function showModal(htmlContent, allowClose = true) {
+            const overlay = document.getElementById('modal-overlay');
+            const closeBtn = document.getElementById('modal-close-btn');
+            document.getElementById('modal-content').innerHTML = htmlContent;
+            overlay.classList.remove('hidden');
+            closeBtn.classList.toggle('hidden', !allowClose);
+        }
+
+        function closeModal() {
+            playClickSound();
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function openIntroModal() {
+            showModal(`
+                <div class="text-center space-y-4">
+                    <div class="inline-block px-3.5 py-1 rounded-full bg-amber-800/15 border border-amber-800/30 text-amber-900 text-xs sm:text-sm font-bold">
+                        חוויה תלת-מימדית • פרשת תולדות
+                    </div>
+                    <h2 class="font-biblical text-2xl sm:text-4xl font-black text-amber-950">
+                        מסע באוהלי יצחק אבינו
+                    </h2>
+                    <p class="text-stone-800 text-sm sm:text-base leading-relaxed max-w-xl mx-auto">
+                        אתם נמצאים בתוך חצר אוהלי יצחק אבינו בארץ גרר. תוכלו <strong>להביט סביב ב-360 מעלות ולהתהלך בחצר</strong>,
+                        להתקרב אל המוקדים הזוהרים ולפתור 4 חידות מתוך פסוקי פרשת תולדות כדי לפתוח את שער היציאה!
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right bg-amber-950/10 p-3.5 rounded-xl border border-amber-900/20 text-xs sm:text-sm">
+                        <div><strong>🖱️ מבט 360°:</strong> גררו עם העכבר או האצבע על המסך.</div>
+                        <div><strong>🚶 הליכה בחצר:</strong> מקשי החיצים / WASD או החיצים שעל המסך.</div>
+                        <div><strong>🎯 פתיחת חידה:</strong> לחצו/הקישו על חפץ זוהר בסצנה.</div>
+                        <div><strong>🧭 ניווט מהיר:</strong> השתמשו בכפתורי המוקדים בפינה הימנית.</div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button onclick="beginGame()" class="btn-gold text-white font-bold text-base sm:text-lg px-8 py-3 rounded-xl cursor-pointer">
+                            ${gameState.started ? 'המשך בסיור' : 'היכנס לחצר התלת-מימדית!'}
+                        </button>
+                    </div>
+                </div>
+            `, gameState.started);
+        }
+
+        function beginGame() {
+            playSuccessSound();
+            gameState.started = true;
+            startTimer();
+            closeModal();
+            showToast('סובבו את המבט בחצר ולחצו על אחד המוקדים הזוהרים!', '🧭');
+        }
+
+        function openPuzzle(puzzleId) {
+            playClickSound();
+            if (puzzleId === 1) renderPuzzle1();
+            if (puzzleId === 2) renderPuzzle2();
+            if (puzzleId === 3) renderPuzzle3();
+            if (puzzleId === 4) renderPuzzle4();
+        }
+
+        /* --- חידה 1: קדירת הנזיד ומכירת הבכורה --- */
+        const puzzle1Steps = [
+            { id: 'c', text: 'יעקב מבקש: "מִכְרָה כַיּוֹם אֶת בְּכֹרָתְךָ לִי"' },
+            { id: 'a', text: 'יעקב נזיד נזיד, ועשו בא מן השדה והוא עייף' },
+            { id: 'd', text: 'עשו נשבע ומוכר את בכורתו ליעקב בלחם ונזיד עדשים' },
+            { id: 'b', text: 'עשו אומר: "הַלְעִיטֵנִי נָא מִן הָאָדֹם הָאָדֹם הַזֶּה"' }
+        ];
+        const puzzle1Correct = ['a', 'b', 'c', 'd'];
+
+        function renderPuzzle1() {
+            if (gameState.sealsUnlocked[1]) {
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-4xl">🍲✅</div>
+                        <h3 class="font-biblical text-2xl font-bold text-amber-950">חותמת קדירת הנזיד כבר נפתחה!</h3>
+                        <p class="text-stone-700">כבר פתרתם את סדר מכירת הבכורה ואספתם את <strong>מפתח הנחושת</strong>.</p>
+                        <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">חזרה לחצר</button>
+                    </div>
+                `);
+                return;
+            }
+
+            const selectedHtml = gameState.puzzle1Order.map((stepId, idx) => {
+                const step = puzzle1Steps.find(s => s.id === stepId);
+                return `<div class="bg-amber-800/15 border border-amber-800/40 rounded-lg px-3 py-2 text-sm font-medium">
+                    <strong>${idx + 1}.</strong> ${step.text}
+                </div>`;
+            }).join('');
+
+            const buttonsHtml = puzzle1Steps.map(step => {
+                const alreadyPicked = gameState.puzzle1Order.includes(step.id);
+                return `
+                    <button onclick="pickPuzzle1Step('${step.id}')" ${alreadyPicked ? 'disabled' : ''}
+                        class="w-full text-right p-3 rounded-xl border-2 transition text-sm sm:text-base font-medium ${
+                            alreadyPicked
+                                ? 'bg-stone-300/60 border-stone-400 text-stone-500 cursor-not-allowed'
+                                : 'bg-white/80 hover:bg-amber-100 border-amber-700/50 text-amber-950 shadow-sm cursor-pointer'
+                        }">
+                        ${step.text}
+                    </button>
+                `;
+            }).join('');
+
+            showModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2 text-amber-900">
+                        <span class="text-2xl">🍲</span>
+                        <h3 class="font-biblical text-2xl font-bold">חידה 1: קדירת נזיד העדשים</h3>
+                    </div>
+                    <p class="text-sm sm:text-base text-stone-800">
+                        <strong>לחצו על המשפטים לפי סדר התרחשותם בפרשה</strong> (בראשית כ"ה, כ"ט–ל"ד):
+                    </p>
+                    <div class="space-y-2">${buttonsHtml}</div>
+                    ${gameState.puzzle1Order.length > 0 ? `
+                        <div class="bg-amber-950/10 p-3 rounded-xl border border-amber-900/30 space-y-1.5">
+                            <div class="flex justify-between items-center text-xs font-bold text-amber-900">
+                                <span>הסדר שבחרתם (${gameState.puzzle1Order.length}/4):</span>
+                                <button onclick="resetPuzzle1()" class="text-red-700 hover:underline">אפס בחירה</button>
+                            </div>
+                            ${selectedHtml}
+                        </div>
+                    ` : ''}
+                    <div class="flex items-center justify-between pt-2 border-t border-amber-900/20">
+                        <button onclick="showHint(1)" class="text-xs sm:text-sm text-amber-900 hover:underline font-bold">💡 רמז מהפסוקים</button>
+                        <button onclick="resetPuzzle1()" class="text-xs sm:text-sm text-stone-600 hover:text-stone-900">נקה סדר</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function pickPuzzle1Step(stepId) {
+            playClickSound();
+            if (gameState.puzzle1Order.includes(stepId)) return;
+            gameState.puzzle1Order.push(stepId);
+
+            if (gameState.puzzle1Order.length === 4) {
+                const isCorrect = gameState.puzzle1Order.every((val, idx) => val === puzzle1Correct[idx]);
+                if (isCorrect) {
+                    playSuccessSound();
+                    gameState.sealsUnlocked[1] = true;
+                    updateProgressUI();
+                    addToInventory({
+                        id: 'copper_key',
+                        name: 'מפתח נחושת',
+                        icon: '🗝️',
+                        hint: 'מתאים למנעול הארגז שבאוהל יצחק!'
+                    });
+                    showModal(`
+                        <div class="text-center space-y-4">
+                            <div class="text-5xl">🗝️✨</div>
+                            <h3 class="font-biblical text-2xl sm:text-3xl font-bold text-amber-950">כל הכבוד! חותמת #1 נפתחה</h3>
+                            <p class="text-stone-800 text-sm sm:text-base">
+                                סידרתם במדויק את פרשת מכירת הבכורה! ליד הכירה מצאתם <strong>מפתח נחושת עתיק</strong> שנוסף לתרמיל שלכם.
+                            </p>
+                            <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">המשך בחצר</button>
+                        </div>
+                    `);
+                    checkAllSeals();
+                } else {
+                    playErrorSound();
+                    showToast('הסדר אינו מדויק לפי הפסוקים. נסו שוב!', '⚠️');
+                    gameState.puzzle1Order = [];
+                    renderPuzzle1();
+                }
+            } else {
+                renderPuzzle1();
+            }
+        }
+
+        function resetPuzzle1() {
+            playClickSound();
+            gameState.puzzle1Order = [];
+            renderPuzzle1();
+        }
+
+        /* --- חידה 2: בארות המים של יצחק --- */
+        function renderPuzzle2() {
+            if (gameState.sealsUnlocked[2]) {
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-4xl">⛲✅</div>
+                        <h3 class="font-biblical text-2xl font-bold text-amber-950">חותמת הבארות כבר נפתחה!</h3>
+                        <p class="text-stone-700">כבר התאמתם את שמות הבארות ומילאתם את <strong>כד המים החיים</strong>.</p>
+                        <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">חזרה לחצר</button>
+                    </div>
+                `);
+                return;
+            }
+
+            showModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2 text-amber-900">
+                        <span class="text-2xl">⛲</span>
+                        <h3 class="font-biblical text-2xl font-bold">חידה 2: בארות המים של יצחק</h3>
+                    </div>
+                    <p class="text-sm sm:text-base text-stone-800">
+                        התאימו לכל באר את הסיבה לקריאת שמה בתורה (בראשית כ"ו, כ'–כ"ב):
+                    </p>
+                    <div class="space-y-3 bg-white/70 p-4 rounded-xl border border-amber-800/30">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="well-esek" class="font-biblical text-lg font-bold text-amber-950">1. באר עֵשֶׂק:</label>
+                            <select id="well-esek" class="p-2.5 rounded-lg border-2 border-amber-700/50 bg-amber-50 text-amber-950 text-sm font-medium">
+                                <option value="">-- בחרו פירוש --</option>
+                                <option value="רחובות">כִּי עַתָּה הִרְחִיב ה' לָנוּ וּפָרִינוּ בָאָרֶץ</option>
+                                <option value="עסק">כִּי הִתְעַשְּׂקוּ עִמּוֹ (עוררו עמו ריב)</option>
+                                <option value="שטנה">וַיָּרִיבוּ גַּם עָלֶיהָ (מלשון איבה ושטנה)</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="well-sitnah" class="font-biblical text-lg font-bold text-amber-950">2. באר שִׂטְנָה:</label>
+                            <select id="well-sitnah" class="p-2.5 rounded-lg border-2 border-amber-700/50 bg-amber-50 text-amber-950 text-sm font-medium">
+                                <option value="">-- בחרו פירוש --</option>
+                                <option value="רחובות">כִּי עַתָּה הִרְחִיב ה' לָנוּ וּפָרִינוּ בָאָרֶץ</option>
+                                <option value="עסק">כִּי הִתְעַשְּׂקוּ עִמּוֹ (עוררו עמו ריב)</option>
+                                <option value="שטנה">וַיָּרִיבוּ גַּם עָלֶיהָ (מלשון איבה ושטנה)</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="well-rechovot" class="font-biblical text-lg font-bold text-amber-950">3. באר רְחֹבוֹת:</label>
+                            <select id="well-rechovot" class="p-2.5 rounded-lg border-2 border-amber-700/50 bg-amber-50 text-amber-950 text-sm font-medium">
+                                <option value="">-- בחרו פירוש --</option>
+                                <option value="רחובות">כִּי עַתָּה הִרְחִיב ה' לָנוּ וּפָרִינוּ בָאָרֶץ</option>
+                                <option value="עסק">כִּי הִתְעַשְּׂקוּ עִמּוֹ (עוררו עמו ריב)</option>
+                                <option value="שטנה">וַיָּרִיבוּ גַּם עָלֶיהָ (מלשון איבה ושטנה)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2">
+                        <button onclick="showHint(2)" class="text-xs sm:text-sm text-amber-900 hover:underline font-bold">💡 רמז מהפסוקים</button>
+                        <button onclick="checkPuzzle2()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl cursor-pointer">בדוק תשובה</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function checkPuzzle2() {
+            const v1 = document.getElementById('well-esek').value;
+            const v2 = document.getElementById('well-sitnah').value;
+            const v3 = document.getElementById('well-rechovot').value;
+
+            if (!v1 || !v2 || !v3) {
+                playErrorSound();
+                showToast('אנא בחרו פירוש לכל שלוש הבארות.', '⚠️');
+                return;
+            }
+
+            if (v1 === 'עסק' && v2 === 'שטנה' && v3 === 'רחובות') {
+                playSuccessSound();
+                gameState.sealsUnlocked[2] = true;
+                updateProgressUI();
+                addToInventory({
+                    id: 'water_jug',
+                    name: 'כד מים חיים',
+                    icon: '🏺',
+                    hint: 'כד מלא מים צלולים — יכול לשטוף אבק עתיק מעל ארגז האוהל!'
+                });
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-5xl">🏺💧</div>
+                        <h3 class="font-biblical text-2xl sm:text-3xl font-bold text-amber-950">נכון מאוד! חותמת #2 נפתחה</h3>
+                        <p class="text-stone-800 text-sm sm:text-base">
+                            התאמתם במדויק את שמות הבארות! מילאתם מן הבאר <strong>כד מים חיים</strong> צלולים שנוסף לתרמיל.
+                        </p>
+                        <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">המשך בחצר</button>
+                    </div>
+                `);
+                checkAllSeals();
+            } else {
+                playErrorSound();
+                showToast('אחת או יותר מההתאמות אינה נכונה. בדקו שוב!', '⚠️');
+            }
+        }
+
+        /* --- חידה 3: ארגז האוהל וצופן המספרים --- */
+        function renderPuzzle3() {
+            if (gameState.sealsUnlocked[3]) {
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-4xl">🏹✅</div>
+                        <h3 class="font-biblical text-2xl font-bold text-amber-950">ארגז האוהל כבר נפתח!</h3>
+                        <p class="text-stone-700">כבר פתחתם את צופן המספרים ואספתם את <strong>מגילת הברכות</strong>.</p>
+                        <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">חזרה לחצר</button>
+                    </div>
+                `);
+                return;
+            }
+
+            if (!gameState.chestCleaned) {
+                const hasWater = gameState.inventory.some(i => i.id === 'water_jug');
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-4xl">📦🏜️</div>
+                        <h3 class="font-biblical text-2xl font-bold text-amber-950">ארגז העץ המאובק שבאוהל</h3>
+                        <p class="text-stone-800 text-sm sm:text-base">
+                            מכסה הארגז מכוסה בשכבה עבה של חול ואבק מדברי, ולא ניתן לקרוא את החריטה שעליו.
+                        </p>
+                        ${hasWater ? `
+                            <div class="bg-sky-900/10 border border-sky-700/40 p-4 rounded-xl space-y-3">
+                                <p class="text-sm text-sky-950 font-medium">יש בתרמיל שלכם <strong>כד מים חיים</strong> מן הבאר!</p>
+                                <button onclick="cleanChestWithWater()" class="btn-gold text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+                                    🏺 שפוך מים ושטוף את האבק
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="bg-amber-900/10 border border-amber-800/30 p-3 rounded-xl text-xs sm:text-sm text-amber-950">
+                                💡 רמז: גשו אל באר המים בחצר כדי להשיג מים לשטיפת האבק.
+                            </div>
+                        `}
+                    </div>
+                `);
+                return;
+            }
+
+            const hasKey = gameState.inventory.some(i => i.id === 'copper_key');
+            showModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2 text-amber-900">
+                        <span class="text-2xl">🔐</span>
+                        <h3 class="font-biblical text-2xl font-bold">חידה 3: צופן המספרים בארגז</h3>
+                    </div>
+                    <p class="text-sm sm:text-base text-stone-800">
+                        האבק נשטף! הזינו את שלושת המספרים מתוך פסוקי פרשת תולדות:
+                    </p>
+                    <div class="space-y-3 bg-white/75 p-4 rounded-xl border border-amber-800/30">
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="num-1" class="text-sm sm:text-base font-medium text-stone-900">
+                                1. בן כמה שנים היה יצחק כשנשא את רבקה? <span class="text-xs text-stone-500">(בראשית כ"ה, כ')</span>
+                            </label>
+                            <input id="num-1" type="number" min="1" max="180" placeholder="?" class="w-20 p-2 text-center font-bold text-lg rounded-lg border-2 border-amber-700/60 bg-amber-50 text-amber-950">
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="num-2" class="text-sm sm:text-base font-medium text-stone-900">
+                                2. בן כמה שנים היה יצחק כשנולדו יעקב ועשו? <span class="text-xs text-stone-500">(בראשית כ"ה, כ"ו)</span>
+                            </label>
+                            <input id="num-2" type="number" min="1" max="180" placeholder="?" class="w-20 p-2 text-center font-bold text-lg rounded-lg border-2 border-amber-700/60 bg-amber-50 text-amber-950">
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="num-3" class="text-sm sm:text-base font-medium text-stone-900">
+                                3. כמה בארות חפר יצחק בנחל גרר לפני שעלה לבאר שבע?
+                            </label>
+                            <input id="num-3" type="number" min="1" max="20" placeholder="?" class="w-20 p-2 text-center font-bold text-lg rounded-lg border-2 border-amber-700/60 bg-amber-50 text-amber-950">
+                        </div>
+                    </div>
+
+                    ${!hasKey ? `
+                        <div class="bg-red-900/10 border border-red-800/40 p-2.5 rounded-xl text-xs sm:text-sm text-red-950 font-medium">
+                            🗝️ שימו לב: תזדקקו למפתח הנחושת (מקדירת הנזיד) כדי לפתוח את מנעול הארגז!
+                        </div>
+                    ` : `
+                        <div class="bg-emerald-900/10 border border-emerald-800/40 p-2.5 rounded-xl text-xs sm:text-sm text-emerald-950 font-medium">
+                            🗝️ מפתח הנחושת שבתרמילכם מוכן לשימוש במנעול הארגז!
+                        </div>
+                    `}
+
+                    <div class="flex items-center justify-between pt-2">
+                        <button onclick="showHint(3)" class="text-xs sm:text-sm text-amber-900 hover:underline font-bold">💡 רמז מהפסוקים</button>
+                        <button onclick="checkPuzzle3()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl cursor-pointer">פתח את הארגז</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function cleanChestWithWater() {
+            playSuccessSound();
+            gameState.chestCleaned = true;
+            if (dustLayerMesh3D) dustLayerMesh3D.visible = false;
+            showToast('המים שטפו את האבק מעל הארגז התלת-מימדי!', '💧');
+            renderPuzzle3();
+        }
+
+        function checkPuzzle3() {
+            const n1 = parseInt(document.getElementById('num-1').value, 10);
+            const n2 = parseInt(document.getElementById('num-2').value, 10);
+            const n3 = parseInt(document.getElementById('num-3').value, 10);
+
+            if (n1 !== 40 || n2 !== 60 || n3 !== 3) {
+                playErrorSound();
+                showToast('אחד המספרים אינו תואם לפסוקי הפרשה. נסו שוב!', '⚠️');
+                return;
+            }
+
+            const hasKey = gameState.inventory.some(i => i.id === 'copper_key');
+            if (!hasKey) {
+                playErrorSound();
+                showToast('המספרים נכונים! אך חסר לכם מפתח הנחושת מקדירת הנזיד.', '🗝️');
+                return;
+            }
+
+            playSuccessSound();
+            gameState.sealsUnlocked[3] = true;
+            updateProgressUI();
+            addToInventory({
+                id: 'blessing_scroll',
+                name: 'מגילת הברכות',
+                icon: '📜',
+                hint: 'מגילה חתומה ובה נוסח ברכת יצחק אבינו!'
+            });
+            showModal(`
+                <div class="text-center space-y-4">
+                    <div class="text-5xl">📜✨</div>
+                    <h3 class="font-biblical text-2xl sm:text-3xl font-bold text-amber-950">הארגז נפתח! חותמת #3 הוסרה</h3>
+                    <p class="text-stone-800 text-sm sm:text-base">
+                        בעזרת צופן המספרים (<strong>40, 60, 3</strong>) ומפתח הנחושת, מצאתם בתוך הארגז את <strong>מגילת הברכות</strong>. כעת גשו אל שער היציאה!
+                    </p>
+                    <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">אל שער היציאה</button>
+                </div>
+            `);
+            checkAllSeals();
+        }
+
+        /* --- חידה 4: שער הברכות והיציאה --- */
+        const blessingTokens = [
+            { id: 'w3', text: 'וּמִשְׁמַנֵּי הָאָרֶץ' },
+            { id: 'w1', text: 'וְיִתֶּן לְךָ הָאֱלֹהִים' },
+            { id: 'w4', text: 'וְרֹב דָּגָן וְתִירֹשׁ' },
+            { id: 'w2', text: 'מִטַּל הַשָּׁמַיִם' }
+        ];
+        const blessingCorrect = ['w1', 'w2', 'w3', 'w4'];
+
+        function renderPuzzle4() {
+            const hasScroll = gameState.inventory.some(i => i.id === 'blessing_scroll');
+            const otherSealsDone = gameState.sealsUnlocked[1] && gameState.sealsUnlocked[2] && gameState.sealsUnlocked[3];
+
+            if (!otherSealsDone || !hasScroll) {
+                showModal(`
+                    <div class="text-center space-y-4">
+                        <div class="text-4xl">🚪🔒</div>
+                        <h3 class="font-biblical text-2xl font-bold text-amber-950">שער היציאה נעול</h3>
+                        <p class="text-stone-800 text-sm sm:text-base">
+                            רק לאחר שייפתחו שלוש החותמות שבחצר ותובא לכאן <strong>מגילת הברכות</strong> — ייפתח השער.
+                        </p>
+                        <div class="flex justify-center gap-3 text-sm font-bold">
+                            <span class="${gameState.sealsUnlocked[1] ? 'text-emerald-700' : 'text-stone-500'}">${gameState.sealsUnlocked[1] ? '✅' : '⬜'} חותמת הקדירה</span>
+                            <span class="${gameState.sealsUnlocked[2] ? 'text-emerald-700' : 'text-stone-500'}">${gameState.sealsUnlocked[2] ? '✅' : '⬜'} חותמת הבארות</span>
+                            <span class="${gameState.sealsUnlocked[3] ? 'text-emerald-700' : 'text-stone-500'}">${gameState.sealsUnlocked[3] ? '✅' : '⬜'} חותמת הארגז</span>
+                        </div>
+                        <button onclick="closeModal()" class="btn-gold text-white font-bold px-6 py-2.5 rounded-xl">חזרה לחצר</button>
+                    </div>
+                `);
+                return;
+            }
+
+            const assembledText = gameState.puzzle4Order.map(id => {
+                const tok = blessingTokens.find(t => t.id === id);
+                return `<span class="inline-block bg-amber-800 text-amber-50 px-3 py-1 rounded-lg font-biblical text-base sm:text-lg shadow">${tok.text}</span>`;
+            }).join(' ');
+
+            const tokensButtons = blessingTokens.map(tok => {
+                const used = gameState.puzzle4Order.includes(tok.id);
+                return `
+                    <button onclick="pickBlessingToken('${tok.id}')" ${used ? 'disabled' : ''}
+                        class="p-3 rounded-xl border-2 font-biblical text-base sm:text-lg font-bold transition ${
+                            used
+                                ? 'bg-stone-300 border-stone-400 text-stone-500 cursor-not-allowed'
+                                : 'bg-white hover:bg-amber-100 border-amber-700 text-amber-950 shadow cursor-pointer'
+                        }">
+                        ${tok.text}
+                    </button>
+                `;
+            }).join('');
+
+            showModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2 text-amber-900">
+                        <span class="text-2xl">📜</span>
+                        <h3 class="font-biblical text-2xl font-bold">חידה אחרונה: חותמת הברכה בשער</h3>
+                    </div>
+                    <p class="text-sm sm:text-base text-stone-800">
+                        הרכיבו את פסוק הברכה שבירך יצחק אבינו (בראשית כ"ז, כ"ח) לפי הסדר הנכון:
+                    </p>
+                    <div class="min-h-[64px] bg-amber-950/10 border-2 border-dashed border-amber-800/50 rounded-xl p-3 flex flex-wrap items-center justify-center gap-2">
+                        ${assembledText || '<span class="text-stone-500 text-sm">לחצו על חלקי הפסוק למטה לפי הסדר...</span>'}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${tokensButtons}</div>
+                    <div class="flex items-center justify-between pt-2 border-t border-amber-900/20">
+                        <button onclick="showHint(4)" class="text-xs sm:text-sm text-amber-900 hover:underline font-bold">💡 רמז מהפסוק</button>
+                        <button onclick="resetPuzzle4()" class="text-xs sm:text-sm text-red-800 hover:underline font-medium">אפס הרכבה</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function pickBlessingToken(tokenId) {
+            playClickSound();
+            if (gameState.puzzle4Order.includes(tokenId)) return;
+            gameState.puzzle4Order.push(tokenId);
+
+            if (gameState.puzzle4Order.length === 4) {
+                const isCorrect = gameState.puzzle4Order.every((val, idx) => val === blessingCorrect[idx]);
+                if (isCorrect) {
+                    gameState.sealsUnlocked[4] = true;
+                    updateProgressUI();
+                    clearInterval(gameState.timerInterval);
+                    gateOpened = true; // פותח את דלתות השער התלת-מימדיות!
+                    playVictorySound();
+                    openVictoryModal();
+                } else {
+                    playErrorSound();
+                    showToast('סדר מילות הברכה אינו מדויק. נסו שוב!', '⚠️');
+                    gameState.puzzle4Order = [];
+                    renderPuzzle4();
+                }
+            } else {
+                renderPuzzle4();
+            }
+        }
+
+        function resetPuzzle4() {
+            playClickSound();
+            gameState.puzzle4Order = [];
+            renderPuzzle4();
+        }
+
+        function checkAllSeals() {
+            if (gameState.sealsUnlocked[1] && gameState.sealsUnlocked[2] && gameState.sealsUnlocked[3]) {
+                showToast('שלוש החותמות נפתחו! גשו אל שער היציאה עם מגילת הברכות.', '🚪');
+            }
+        }
+
+        function showHint(puzzleNum) {
+            playClickSound();
+            const hints = {
+                1: `רמז (בראשית כ"ה, כ"ט–ל"ד): תחילה עשו בא עייף מן השדה, אחר כך ביקש "מן האדום האדום הזה", יעקב ביקש שימכור לו את הבכורה, ולבסוף עשו נשבע ומכר.`,
+                2: `רמז (בראשית כ"ו, כ'–כ"ב): "עסק" מלשון התעסקות וריב; "שטנה" מלשון איבה; "רחובות" מלשון "כי עתה הרחיב ה' לנו".`,
+                3: `רמז: בראשית כ"ה, כ': "וַיְהִי יִצְחָק בֶּן אַרְבָּעִים שָׁנָה בְּקַחְתּוֹ אֶת רִבְקָה...". בראשית כ"ה, כ"ו: "וְיִצְחָק בֶּן שִׁשִּׁים שָׁנָה בְּלֶדֶת אֹתָם". ובנחל גרר חפר 3 בארות (עסק, שטנה, רחובות).`,
+                4: `רמז (בראשית כ"ז, כ"ח): "וְיִתֶּן לְךָ הָאֱלֹהִים מִטַּל הַשָּׁמַיִם וּמִשְׁמַנֵּי הָאָרֶץ וְרֹב דָּגָן וְתִירֹשׁ".`
+            };
+            showToast(hints[puzzleNum], '💡');
+        }
+
+        /* ==========================================================================
+           7. מסך ניצחון ואיפוס המשחק
+           ========================================================================== */
+        function openVictoryModal() {
+            const mins = String(Math.floor(gameState.secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(gameState.secondsElapsed % 60).padStart(2, '0');
+
+            showModal(`
+                <div class="text-center space-y-5">
+                    <div class="inline-block px-4 py-1 rounded-full bg-emerald-800/15 border border-emerald-700/40 text-emerald-900 font-bold text-sm">
+                        הצלחתם! שער החצר התלת-מימדי נפתח לרווחה
+                    </div>
+
+                    <h2 class="font-biblical text-3xl sm:text-4xl font-black text-amber-950">
+                        ברכת הדרך לבאר שבע!
+                    </h2>
+
+                    <div class="bg-amber-950/10 border border-amber-900/30 rounded-2xl p-4 sm:p-5 space-y-2">
+                        <p class="font-biblical text-xl sm:text-2xl font-bold text-amber-950 leading-relaxed">
+                            "וְיִתֶּן לְךָ הָאֱלֹהִים מִטַּל הַשָּׁמַיִם וּמִשְׁמַנֵּי הָאָרֶץ וְרֹב דָּגָן וְתִירֹשׁ"
+                        </p>
+                        <p class="text-xs text-stone-600">(בראשית כ"ז, כ"ח)</p>
+                    </div>
+
+                    <p class="text-stone-800 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+                        פתרתם בהצלחה את כל ארבע החותמות של פרשת תולדות!
+                        זמן הסיום שלכם: <strong class="font-mono text-lg text-amber-900">${mins}:${secs}</strong>
+                    </p>
+
+                    <div class="pt-2 flex flex-wrap justify-center gap-3">
+                        <button onclick="closeModal()" class="px-6 py-3 rounded-xl border-2 border-amber-800 text-amber-950 font-bold hover:bg-amber-900/10 cursor-pointer">
+                            🚪 צא דרך השער הפתוח
+                        </button>
+                        <button onclick="restartGame()" class="btn-gold text-white font-bold px-7 py-3 rounded-xl cursor-pointer">
+                            🔄 שחק שוב מההתחלה
+                        </button>
+                    </div>
+                </div>
+            `, true);
+        }
+
+        function restartGame() {
+            playClickSound();
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = null;
+            gameState.secondsElapsed = 0;
+            gameState.started = false;
+            gameState.sealsUnlocked = { 1: false, 2: false, 3: false, 4: false };
+            gameState.chestCleaned = false;
+            gameState.inventory = [];
+            gameState.selectedItem = null;
+            gameState.puzzle1Order = [];
+            gameState.puzzle4Order = [];
+
+            // איפוס מיקום השחקן ודלתות השער
+            player.x = 0;
+            player.z = 9.5;
+            player.yaw = 0;
+            player.pitch = -0.06;
+            updateCameraTransform();
+
+            gateOpened = false;
+            if (leftGatePivot && rightGatePivot) {
+                leftGatePivot.rotation.y = 0;
+                rightGatePivot.rotation.y = 0;
+            }
+            if (dustLayerMesh3D) dustLayerMesh3D.visible = true;
+
+            document.getElementById('timer-display').textContent = '00:00';
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`seal-dot-${i}`);
+                dot.className = 'w-3.5 h-3.5 rounded-full bg-stone-700 border border-stone-500 transition-all duration-500';
+            }
+
+            renderInventory();
+            updateProgressUI();
+            openIntroModal();
+        }
+
+        // אתחול העולם התלת-מימדי ואנימציית המשחק בטעינת העמוד
+        window.onload = function() {
+            initThreeScene();
+            updateProgressUI();
+            openIntroModal();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>

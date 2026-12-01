@@ -2,7 +2,9 @@
 // נטען בסוף דף התוכנה ואינו משנה את התוכנה עצמה.
 (function () {
   const me = document.currentScript;
-  const KIND = (me && me.dataset.kind) === 'gemara' ? 'gemara' : 'mishna';
+  const KIND = ['mishna', 'gemara', 'tool'].includes(me && me.dataset.kind) ? me.dataset.kind : 'mishna';
+  const IS_TOOL = KIND === 'tool';
+  const BACK = (me && me.dataset.back) || '/';
   const NAME = KIND === 'gemara' ? 'היכל הגמרא' : 'היכל המשנה';
   const UNIT = KIND === 'gemara' ? 'סוגיות' : 'פרקים';
 
@@ -49,6 +51,23 @@
   function copy(url) {
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(() => msg('הקישור הועתק'), () => prompt('העתיקו את הקישור:', url));
     else prompt('העתיקו את הקישור:', url);
+  }
+
+  // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
+  if (IS_TOOL) {
+    const bar = document.createElement('div'); bar.id = 'ob-bar';
+    bar.innerHTML = `<button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
+      <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
+      <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>`;
+    document.body.appendChild(bar);
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(((me && me.dataset.title) || document.title) + '\n' + location.href), '_blank', 'noopener');
+      else toggleFs();
+    });
+    const fsLabel = () => { const s = bar.querySelector('.ob-fs'); if (s) s.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
+    document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+    return;
   }
 
   // ---------- חיבור לתוכנה: הוספת פרק לספרייה של התוכנה ומעבר אליו ----------
@@ -131,7 +150,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
   // ---------- מסך מלא ----------
-  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
   function toggleFs() {
     const d = document.documentElement;
     if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);

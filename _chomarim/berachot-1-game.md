@@ -1,6 +1,6 @@
 ---
 title: "משחק חזרה: ברכות פרק א' - מאימתי"
-nose: משניות
+nose: משנה
 kitot: [ג, ד]
 sug: משחק
 link: /mishna/?perek=berachot-1

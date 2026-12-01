@@ -36,6 +36,12 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
     <p>מערכת השקלא וטריא: מהלך הסוגיא, זיהוי קושיא ותירוץ, טריוויה, מילים בארמית ועוד.</p>
     <span class="go">כניסה לתוכנה ←</span>
   </a>
+  <a class="card" href="/kelim/">
+    <span class="ico">🎲</span>
+    <h3>עוד תוכנות ומשחקים</h3>
+    <p>מחולל תפזורות, חדרי בריחה לפרשת השבוע, משחק מילים בארמית ועוד.</p>
+    <span class="go">לכל התוכנות ←</span>
+  </a>
   <a class="card" href="/perakim/">
     <span class="ico">📚</span>
     <h3>פרקים מוכנים</h3>
@@ -46,7 +52,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 
 <h2 class="section-title">ספריית החומרים</h2>
 <div class="cards">
-  {% assign last = site.chomarim | sort: "date" | reverse %}
+  {% assign last = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
   {% for c in last limit:3 %}
   <a class="card" href="{{ c.url }}"><span class="tag">{{ c.sug }} · {{ c.nose }}</span><h3>{{ c.title }}</h3><span class="go">לפרטים ←</span></a>
   {% endfor %}

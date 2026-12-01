@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>צורבא מרבנן - מערכת ניהול משחקים</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Assistant', sans-serif; background-color: #f4ece1; transition: background-color 0.3s ease; min-height: screen; }
+        .hebrew-serif { font-family: 'Frank Ruhl Libre', serif; }
+        .library-bg { background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80'); background-size: cover; background-position: center; }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .btn-option { transition: all 0.2s; border: 2px solid #8b4513; }
+        .btn-option:hover { background-color: #8b4513; color: white; }
+        .error-bg { background-color: #fee2e2 !important; }
+        .certificate-border { border: 15px double #8b4513; padding: 40px; background: #fff; position: relative; }
+        @media print { .no-print { display: none; } body { background: white; } }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- מסך תפריט ראשי -->
+    <div id="main-menu" class="max-w-2xl w-full bg-white p-8 rounded-xl card-shadow text-center">
+        <h1 class="text-5xl font-bold mb-8 hebrew-serif text-brown-800">צורבא מרבנן</h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <button onclick="showSetup('official')" class="p-6 bg-amber-100 border-2 border-amber-800 rounded-xl hover:bg-amber-200 transition">
+                <div class="text-2xl font-bold text-amber-900">משחק מובנה</div>
+                <div class="text-sm">40 מילים נפוצות מהגמרא</div>
+            </button>
+            <button onclick="showGameManager()" class="p-6 bg-blue-100 border-2 border-blue-800 rounded-xl hover:bg-blue-200 transition">
+                <div class="text-2xl font-bold text-blue-900">ניהול משחקים (למורה)</div>
+                <div id="game-count" class="text-sm italic">טוען...</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- ניהול משחקים - שולחן המורה -->
+    <div id="game-manager" class="hidden max-w-2xl w-full bg-white p-8 rounded-xl card-shadow">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold hebrew-serif">שולחן המורה - ניהול משחקים</h2>
+            <button onclick="backToMenu()" class="text-amber-800 hover:underline font-bold">חזרה לתפריט</button>
+        </div>
+        <div id="games-list" class="space-y-3 mb-6 max-h-64 overflow-y-auto p-4 border rounded bg-gray-50">
+            <!-- רשימת משחקים תופיע כאן -->
+        </div>
+        <div class="flex gap-4">
+            <button onclick="showCreateGame()" class="flex-1 py-3 bg-green-700 text-white rounded-lg font-bold hover:bg-green-800 transition">צור משחק חדש</button>
+            <label class="flex-1 py-3 bg-amber-700 text-white rounded-lg font-bold hover:bg-amber-800 transition text-center cursor-pointer">ייבוא משחק מקובץ<input type="file" accept=".json,application/json" class="hidden" onchange="importGames(this)"></label>
+        </div>
+    </div>
+
+    <!-- יצירת משחק חדש -->
+    <div id="create-game" class="hidden max-w-3xl w-full bg-white p-8 rounded-xl card-shadow">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-3xl font-bold hebrew-serif">יצירת משחק חדש</h2>
+            <button onclick="showGameManager()" class="text-gray-500 hover:text-black">ביטול</button>
+        </div>
+        
+        <div class="mb-6">
+            <label class="block font-bold mb-1">שם המשחק (למשל: מסכת מכות דף ב'):</label>
+            <input type="text" id="new-game-name" class="w-full p-3 border-2 rounded text-lg focus:border-amber-800 outline-none">
+        </div>
+        
+        <div class="bg-amber-50 p-6 rounded-lg mb-6 border border-amber-200">
+            <h3 class="font-bold mb-4 text-amber-900 underline">הוספת מילה חדשה:</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="text-sm">מילה בארמית (עם ניקוד):</label>
+                    <input type="text" id="new-word-a" class="w-full p-2 border rounded">
+                </div>
+                <div>
+                    <label class="text-sm">פירוש בעברית:</label>
+                    <input type="text" id="new-word-h" class="w-full p-2 border rounded">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="text-sm">רמז (משפט מהגמרא בארמית):</label>
+                <input type="text" id="new-word-hint" class="w-full p-2 border rounded">
+            </div>
+            <button onclick="addWordToNewGame()" class="bg-amber-800 text-white px-6 py-2 rounded hover:bg-amber-900 w-full font-bold shadow-md">הוסף מילה לרשימה</button>
+        </div>
+
+        <div id="new-words-preview" class="mb-6 max-h-48 overflow-y-auto border p-2 rounded bg-gray-50 text-sm">
+            <p class="text-gray-400 italic">המילים שתבחר יופיעו כאן...</p>
+        </div>
+
+        <div class="flex gap-3">
+            <button onclick="saveNewGame()" class="flex-1 py-3 bg-blue-800 text-white rounded font-bold hover:bg-blue-900 shadow-lg">שמור משחק בתוכנה</button>
+        </div>
+    </div>
+
+    <!-- מסך פתיחה למשחק -->
+    <div id="setup-screen" class="hidden max-w-md w-full bg-white p-8 rounded-xl card-shadow text-center">
+        <h1 id="playing-title" class="text-3xl font-bold mb-6 hebrew-serif text-brown-800">שם המשחק</h1>
+        <div class="mb-6 text-right">
+            <label class="block mb-2 font-bold">שם התלמיד:</label>
+            <input type="text" id="student-name" class="w-full p-3 border-2 border-amber-800 rounded-lg text-lg text-center focus:ring-2 focus:ring-amber-500 outline-none">
+        </div>
+        <button onclick="startGame()" class="bg-amber-800 text-white px-8 py-4 rounded-full text-2xl font-bold w-full hover:bg-amber-900 shadow-lg transition">התחל בלימוד!</button>
+    </div>
+
+    <!-- מסכי המשחק, המעבר והתעודה -->
+    <div id="game-screen" class="hidden max-w-2xl w-full bg-white/95 p-6 rounded-2xl card-shadow relative">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <div>
+                <span id="game-mode-label" class="text-amber-800 font-bold">שלב: </span>
+                <span id="level-num" class="text-xl">1</span>/4
+                <span class="mr-4 text-amber-800 font-bold">נקודות: </span>
+                <span id="score-val" class="text-xl">0</span>
+            </div>
+            <div id="player-display" class="font-bold text-lg text-amber-900"></div>
+        </div>
+        <div class="text-center mb-8">
+            <div id="word-display" class="text-7xl font-bold hebrew-serif text-brown-900 mb-4 p-6 bg-amber-50 rounded-lg shadow-inner">מילה</div>
+            <button onclick="document.getElementById('hint-text').classList.toggle('hidden')" class="text-amber-700 underline text-sm italic hover:text-amber-900">צריך עזרה? (רמז)</button>
+            <div id="hint-text" class="hidden mt-4 p-4 bg-blue-50 border-r-4 border-blue-500 text-blue-900 italic text-xl"></div>
+        </div>
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="feedback-area" class="mt-6 text-center min-h-[3rem] font-bold text-xl"></div>
+    </div>
+
+    <!-- מסך מעבר שלב -->
+    <div id="transition-screen" class="hidden max-w-md w-full bg-white p-10 rounded-xl card-shadow text-center">
+        <h2 class="text-4xl font-bold mb-6 hebrew-serif text-amber-900">יישר כוח!</h2>
+        <p class="text-2xl mb-8">סיימת שלב בהצלחה.<br>ממשיכים במעלה ההר לשלב הבא!</p>
+        <button onclick="proceedToNextStage()" class="bg-green-700 text-white px-10 py-4 rounded-full text-2xl font-bold w-full hover:bg-green-800 transition shadow-xl">המשך</button>
+    </div>
+
+    <!-- תעודת סיום -->
+    <div id="certificate-screen" class="hidden w-full max-w-4xl no-print">
+        <div class="certificate-border text-center bg-white shadow-2xl relative">
+            <div class="absolute top-4 left-4 text-xs text-gray-400 no-print">בס"ד</div>
+            <h1 class="text-7xl font-black mb-10 hebrew-serif text-amber-900">עלה נעלה!</h1>
+            <h2 class="text-3xl font-bold mb-4">תעודת הערכה והוקרה</h2>
+            <p class="text-xl mb-6 italic">מוענקת בזאת לתלמיד היקר והשקדן:</p>
+            <div id="cert-name" class="text-6xl font-bold my-8 text-blue-900 underline decoration-double">ישראל ישראלי</div>
+            <p id="cert-desc" class="text-3xl leading-relaxed max-w-3xl mx-auto font-serif">
+                על עמלו והצלחתו ברכישת שפת הגמרא (ארמית),<br>
+                בקיאותו במילות היסוד והפגנת ידע מרשים.
+            </p>
+            <p class="text-4xl font-bold mt-12 text-amber-800">"צורבא מרבנן"</p>
+            
+            <div class="mt-20 flex justify-around items-end">
+                <div class="text-center">
+                    <div class="w-56 border-b-2 border-black mb-2"></div>
+                    <p class="font-bold text-xl">חתימת המורה</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-serif mb-2" id="current-hebrew-date"></p>
+                    <p class="font-bold text-xl">תאריך</p>
+                </div>
+            </div>
+        </div>
+        <div class="mt-8 text-center no-print flex justify-center gap-4">
+            <button onclick="window.print()" class="bg-blue-600 text-white px-10 py-3 rounded-lg text-xl hover:bg-blue-700">הדפס תעודה</button>
+            <button onclick="backToMenu()" class="bg-gray-600 text-white px-10 py-3 rounded-lg text-xl hover:bg-gray-700">חזרה לתפריט</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // שמירה בדפדפן (במקום Firebase): משחקים שיצרתם נשמרים במחשב הזה,
+        // ואפשר לייצא אותם לקובץ ולייבא במחשב אחר. משחקים מוכנים מהאתר נטענים מ-/kelim/aramit/games.json
+        const STORE_KEY = 'aramit_custom_games';
+        let user = true;
+        const distractorsPool = ["אם", "נשאלה", "אם תרצה", "יש", "אומר", "כן", "איש", "צריך", "למה", "היה", "כאן", "איך", "שם", "ועוד", "לך", "אחת", "טעם", "אדון", "משיב", "נוח", "גם", "סוף", "עולה", "עשה", "רואה", "בא", "הלך", "שמע", "כתב", "למד", "יושב", "מסיים", "שואל", "תירוץ", "קושיה", "ראיה", "מעשה"];
+        let siteGames = [];
+        function readLocal() { try { const g = JSON.parse(localStorage.getItem(STORE_KEY)); return Array.isArray(g) ? g : []; } catch (e) { return []; } }
+        function writeLocal(arr) { try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; } }
+        async function initFirebase() {
+            try {
+                const r = await fetch('/kelim/aramit/games.json', { cache: 'no-cache' });
+                // הרשימה: [{ name, file }] - כל משחק שמור כקובץ JSON שיוצא מהתוכנה
+                if (r.ok) {
+                    const list = await r.json();
+                    const got = await Promise.all((Array.isArray(list) ? list : []).map(it => fetch(it.file).then(x => x.json()).then(g => ({ ...g, name: it.name || g.name })).catch(() => null)));
+                    siteGames = got.filter(g => g && g.name && Array.isArray(g.words)).map((g, i) => ({ ...cleanGame(g), id: 'site_' + i, fromSite: true }));
+                }
+            } catch (e) {}
+            loadGames();
+        }
+        function cleanGame(g) {
+            return { name: String(g.name || 'משחק'), createdAt: g.createdAt || new Date().toISOString(),
+                words: (g.words || []).filter(w => w && w.a && w.h).map(w => ({ a: String(w.a), h: String(w.h), hint: w.hint ? String(w.hint) : '', dist: Array.isArray(w.dist) && w.dist.length ? w.dist.map(String) : ["יש", "אין", "למה"] })) };
+        }
+        window.exportGame = (id) => {
+            const g = customGames.find(x => x.id === id); if (!g) return;
+            const blob = new Blob([JSON.stringify(cleanGame(g), null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = g.name.replace(/[^\u0590-\u05FFa-zA-Z0-9]+/g, '_') + '.json';
+            document.body.appendChild(a); a.click(); a.remove();
+        };
+        window.importGames = (input) => {
+            const f = input.files && input.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = (e) => {
+                try {
+                    let d = JSON.parse(e.target.result); if (!Array.isArray(d)) d = [d];
+                    const games = d.filter(g => g && g.name && Array.isArray(g.words)).map(cleanGame);
+                    if (!games.length) throw 0;
+                    const mine = readLocal();
+                    games.forEach((g, i) => mine.push({ id: 'game_' + Date.now() + '_' + i, ...g }));
+                    writeLocal(mine); loadGames(); alert('נוספו ' + games.length + ' משחקים.');
+                } catch (err) { alert('הקובץ לא נקרא. ודאו שזה קובץ משחק שיוצא מהתוכנה.'); }
+                input.value = '';
+            };
+            rd.readAsText(f, 'UTF-8');
+        };
+
+        // משתני משחק
+        let customGames = [];
+        let currentGameData = null;
+        let currentWordIndex = 0;
+        let score = 0;
+        let failedWords = [];
+        let isReviewMode = false;
+        let newGameWords = [];
+
+        // טעינת רשימת המשחקים
+        async function loadGames() {
+            customGames = [...siteGames, ...readLocal()];
+            updateGameCountUI();
+            renderGamesListUI();
+        }
+
+        function updateGameCountUI() {
+            const el = document.getElementById('game-count');
+            if (el) el.innerText = `${customGames.length} משחקים שמורים`;
+        }
+
+        function renderGamesListUI() {
+            const list = document.getElementById('games-list');
+            if (!list) return;
+            list.innerHTML = customGames.length ? "" : "<p class='text-gray-400 text-center italic'>אין עדיין משחקים שיצרת. לחץ למטה כדי ליצור את הראשון!</p>";
+            customGames.forEach(g => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center p-4 bg-white rounded-lg border shadow-sm hover:border-amber-400 transition";
+                div.innerHTML = `
+                    <div class="text-right">
+                        <div class="font-bold text-amber-900">${g.name}</div>
+                        <div class="text-xs text-gray-500">${g.words.length} מילים</div>
+                    </div>
+                    <div class="flex gap-4">
+                        <button class="bg-amber-600 text-white px-4 py-1 rounded-md text-sm hover:bg-amber-700 play-btn">שחק</button>
+                        <button class="text-amber-800 text-xs hover:underline export-btn">ייצוא לקובץ</button>
+                        ${g.fromSite ? '<span class="text-xs text-gray-400">מהאתר</span>' : '<button class="text-red-600 text-xs hover:underline delete-btn">מחק</button>'}
+                    </div>
+                `;
+                div.querySelector('.play-btn').onclick = () => playCustomGame(g.id);
+                const del = div.querySelector('.delete-btn'); if (del) del.onclick = () => deleteGame(g.id);
+                div.querySelector('.export-btn').onclick = () => exportGame(g.id);
+                list.appendChild(div);
+            });
+        }
+
+        // יצירת משחק חדש
+        window.addWordToNewGame = () => {
+            const a = document.getElementById('new-word-a').value.trim();
+            const h = document.getElementById('new-word-h').value.trim();
+            const hint = document.getElementById('new-word-hint').value.trim();
+            
+            if (!a || !h) {
+                alert("אנא הזן מילה בארמית ופירוש בעברית.");
+                return;
+            }
+            
+            // יצירת מסיחים אוטומטיים
+            let dists = [];
+            let pool = distractorsPool.filter(x => x !== h.replace(/[\u0591-\u05C7]/g, ""));
+            for(let i=0; i<3; i++) {
+                let randIdx = Math.floor(Math.random() * pool.length);
+                dists.push(pool.splice(randIdx, 1)[0]);
+            }
+
+            newGameWords.push({ a, h, hint, dist: dists });
+            
+            // איפוס שדות
+            document.getElementById('new-word-a').value = "";
+            document.getElementById('new-word-h').value = "";
+            document.getElementById('new-word-hint').value = "";
+            
+            renderNewWordsPreview();
+        };
+
+        function renderNewWordsPreview() {
+            const div = document.getElementById('new-words-preview');
+            if (newGameWords.length === 0) {
+                div.innerHTML = "<p class='text-gray-400 italic'>המילים שתבחר יופיעו כאן...</p>";
+                return;
+            }
+            div.innerHTML = newGameWords.map((w, i) => `
+                <div class='flex justify-between items-center border-b py-2'>
+                    <span>${i+1}. <b>${w.a}</b> - ${w.h}</span>
+                    <button onclick="removeWord(${i})" class="text-red-500 text-xs">מחק</button>
+                </div>
+            `).join('');
+        }
+        
+        window.removeWord = (index) => {
+            newGameWords.splice(index, 1);
+            renderNewWordsPreview();
+        };
+
+        window.saveNewGame = async () => {
+                        const name = document.getElementById('new-game-name').value.trim();
+            if (!name) { alert("אנא תן שם למשחק."); return; }
+            if (newGameWords.length === 0) { alert("אנא הוסף לפחות מילה אחת למשחק."); return; }
+            
+            const mine = readLocal();
+            mine.push({ id: "game_" + Date.now(), name: name, words: newGameWords, createdAt: new Date().toISOString() });
+            if (!writeLocal(mine)) { alert("הדפדפן לא מאפשר לשמור. נסו דפדפן אחר, או לא במצב גלישה פרטית."); return; }
+            alert("המשחק נשמר בדפדפן במחשב הזה! כדי להעביר אותו למחשב אחר, לחצו 'ייצוא לקובץ'.");
+            loadGames();
+            showGameManager();
+        };
+
+        window.deleteGame = async (id) => {
+            if (!confirm("האם למחוק את המשחק לצמיתות?")) return;
+            writeLocal(readLocal().filter(g => g.id !== id));
+            loadGames();
+        };
+
+        // לוגיקת המשחק
+        window.playCustomGame = (id) => {
+            currentGameData = customGames.find(g => g.id === id);
+            showSetup('custom');
+        };
+
+        window.showSetup = (type) => {
+            hideAll();
+            if (type === 'official') {
+                currentGameData = { name: "משחק מובנה - מילות יסוד", words: wordBankOfficial };
+            }
+            document.getElementById('playing-title').innerText = currentGameData.name;
+            document.getElementById('setup-screen').classList.remove('hidden');
+        };
+
+        window.startGame = () => {
+            const name = document.getElementById('student-name').value.trim();
+            if (!name) { alert("אנא הכנס את שם התלמיד."); return; }
+            score = 0; currentWordIndex = 0; failedWords = []; isReviewMode = false;
+            hideAll();
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.body.classList.add('library-bg');
+            document.getElementById('player-display').innerText = "שלום, " + name;
+            renderQuestion();
+        };
+
+        function renderQuestion() {
+            let list = isReviewMode ? failedWords : currentGameData.words;
+            if (currentWordIndex >= list.length) {
+                if (!isReviewMode && failedWords.length > 0) { startReview(); return; }
+                finishGame(); return;
+            }
+
+            // שלב חדש כל 10 מילים
+            if (!isReviewMode && currentWordIndex > 0 && currentWordIndex % 10 === 0 && !window._t) {
+                window._t = true; showTransition(); return;
+            }
+            window._t = false;
+
+            const wordObj = list[currentWordIndex];
+            document.getElementById('level-num').innerText = isReviewMode ? "חזרה" : Math.floor(currentWordIndex / 10) + 1;
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('word-display').innerText = wordObj.a;
+            document.getElementById('hint-text').innerText = "רמז מהגמרא: " + (wordObj.hint || "אין רמז למילה זו");
+            document.getElementById('hint-text').classList.add('hidden');
+            document.getElementById('feedback-area').innerText = "";
+            document.body.classList.remove('error-bg');
+
+            let correctText = wordObj.h.replace(/[\u0591-\u05C7]/g, "");
+            let options = [...wordObj.dist, correctText].map(o => o.replace(/[\u0591-\u05C7]/g, ""));
+            options.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option p-4 rounded-xl text-2xl bg-white shadow-sm hover:shadow-lg font-bold";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, correctText, wordObj);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct, wordObj) {
+            const feedback = document.getElementById('feedback-area');
+            const btns = document.querySelectorAll('.btn-option');
+            btns.forEach(b => b.disabled = true);
+
+            if (selected === correct) {
+                score += 10;
+                feedback.innerText = "יישר כוח! נכון מאוד!";
+                feedback.className = "mt-6 text-center min-h-[3rem] font-bold text-2xl text-green-600";
+                setTimeout(() => { currentWordIndex++; renderQuestion(); }, 1200);
+            } else {
+                document.body.classList.add('error-bg');
+                feedback.innerHTML = `טעות. התשובה הנכונה היא: <span class='underline'>${correct}</span>`;
+                feedback.className = "mt-6 text-center min-h-[3rem] font-bold text-2xl text-red-600";
+                if (!isReviewMode) failedWords.push(wordObj);
+                setTimeout(() => { document.body.classList.remove('error-bg'); currentWordIndex++; renderQuestion(); }, 2800);
+            }
+        }
+
+        function startReview() {
+            isReviewMode = true; currentWordIndex = 0;
+            document.getElementById('feedback-area').innerText = "נשאר לנו עוד קצת... חוזרים על המילים שהתקשינו בהן";
+            setTimeout(renderQuestion, 2500);
+        }
+
+        function showTransition() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('transition-screen').classList.remove('hidden');
+        }
+        
+        window.proceedToNextStage = () => {
+            document.getElementById('transition-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            renderQuestion();
+        };
+
+        function finishGame() {
+            hideAll();
+            document.getElementById('certificate-screen').classList.remove('hidden');
+            document.getElementById('cert-name').innerText = document.getElementById('student-name').value;
+            document.getElementById('cert-desc').innerText = `על סיום מוצלח של לימוד המילים בשיעור: ${currentGameData.name}`;
+            try {
+                const options = { calendar: 'hebrew', day: 'numeric', month: 'long', year: 'numeric' };
+                document.getElementById('current-hebrew-date').innerText = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', options).format(new Date());
+            } catch(e) { document.getElementById('current-hebrew-date').innerText = ""; }
+            document.body.classList.remove('library-bg');
+        }
+
+        // ניווט
+        window.showGameManager = () => { hideAll(); document.getElementById('game-manager').classList.remove('hidden'); };
+        window.showCreateGame = () => { hideAll(); newGameWords = []; renderNewWordsPreview(); document.getElementById('create-game').classList.remove('hidden'); };
+        window.backToMenu = () => { hideAll(); document.getElementById('main-menu').classList.remove('hidden'); document.body.classList.remove('library-bg'); };
+        function hideAll() {
+            ['main-menu', 'game-manager', 'create-game', 'setup-screen', 'game-screen', 'transition-screen', 'certificate-screen'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+
+        const wordBankOfficial = [
+            { a: "אִי", h: "אם", hint: "אִי הָכִי", dist: ["אין", "אני", "איפה"] },
+            { a: "אִיבַּעְיָא", h: "נשאלה", hint: "אִיבַּעְיָא לְהוּ", dist: ["אולי", "באמת", "יצא"] },
+            { a: "אִיבָּעֵית", h: "אם תרצה", hint: "אִיבָּעֵית אֵימָא", dist: ["בעיה", "קשה", "שאלה"] },
+            { a: "אִיכָּא", h: "יש", hint: "אִיכָּא בֵּינַיְיהוּ", dist: ["אין", "הולך", "למה"] },
+            { a: "אִילֵימָא", h: "אם נאמר", hint: "אִילֵימָא דְּקָתָנֵי", dist: ["חזק", "אולי", "לבן"] },
+            { a: "אֵימָא", h: "אומר", hint: "אֵימָא סֵיפָא", dist: ["אמא", "הוא", "הם"] },
+            { a: "אִין", h: "כן", hint: "אִין הָכִי נַמִי", dist: ["לא", "אין", "אולי"] },
+            { a: "אִינִישׁ", h: "איש", hint: "לָא יְהֵא אִינִישׁ", dist: ["עונש", "נשים", "חדש"] },
+            { a: "אִצְטְרִיךְ", h: "צריך", hint: "הָא דְּאִצְטְרִיךְ", dist: ["הצליח", "שמח", "נשבר"] },
+            { a: "אִית", h: "יש", hint: "אִית לֵיהּ", dist: ["אין", "את", "היה"] }
+        ];
+
+        initFirebase();
+    </script>
+</body>
+</html>
