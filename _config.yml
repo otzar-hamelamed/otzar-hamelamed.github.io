@@ -31,3 +31,8 @@ defaults:
 # רשימות קבועות לסינון (רשימת הנושאים נמצאת ב-_data/nosim.yml)
 kitot: [א, ב, ג, ד, ה, ו, ז, ח]
 sugim: [משחק, תוכנה, מערך שיעור, דף עבודה, מצגת, שמע, וידאו, אחר]
+
+# בלי המרת גרשיים למירכאות מסולסלות (רש"י נשאר רש"י)
+kramdown:
+  smart_quotes: ["apos", "apos", "quot", "quot"]
+  typographic_symbols: { hellip: "...", mdash: "---", ndash: "--", laquo: "<<", raquo: ">>", laquo_space: "<< ", raquo_space: " >>" }

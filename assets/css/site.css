@@ -149,3 +149,8 @@ a.card:hover{transform:translateY(-3px)}
 .hodaa-ico{font-size:22px;line-height:1.4;color:var(--gold)}
 .hodaa b{color:var(--brown-d)}
 .card.mumlatz{border-top-color:var(--brown)}
+.chiddush-body a.fn-ref{font-size:.7em;vertical-align:super;text-decoration:none;font-family:Assistant,sans-serif;padding:0 1px}
+.chiddush-body p.fn-note{font-family:Assistant,sans-serif;font-size:16px;line-height:1.6;margin:0 0 .5em;color:var(--muted)}
+.chiddush-body a.fn-back{text-decoration:none;font-weight:700;margin-left:4px}
+.chiddush-body :target{background:var(--gold-xl);border-radius:4px}
+.chiddush-body h2{font-size:24px;margin:1.2em 0 .4em}

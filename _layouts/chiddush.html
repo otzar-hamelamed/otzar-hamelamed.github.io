@@ -18,3 +18,14 @@ layout: default
   </div>
 </article>
 <p class="no-print"><a href="/chiddushim/">→ לכל החידושים</a></p>
+<script>
+// הערות שוליים שהודבקו מ-Word: מחברים בין המספר בטקסט להערה למטה ובחזרה
+(function(){
+  const body=document.querySelector('.chiddush-body'); if(!body) return;
+  body.querySelectorAll('a[href^="#_ftn"]').forEach(a=>{
+    const m=a.getAttribute('href').match(/^#_ftn(ref)?(\d+)$/); if(!m) return;
+    if(m[1]){ a.id='_ftn'+m[2]; a.classList.add('fn-back'); a.closest('p')&&a.closest('p').classList.add('fn-note'); }
+    else { a.id='_ftnref'+m[2]; a.classList.add('fn-ref'); }
+  });
+})();
+</script>
