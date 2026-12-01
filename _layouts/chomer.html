@@ -1,0 +1,39 @@
+---
+layout: default
+---
+{% assign icons = "משחק:🎲,מערך שיעור:📋,דף עבודה:📝,מצגת:🖥️,אחר:📎" | split: "," %}
+{% assign ico = "📎" %}{% for i in icons %}{% assign kv = i | split: ":" %}{% if kv[0] == page.sug %}{% assign ico = kv[1] %}{% endif %}{% endfor %}
+<nav class="crumbs"><a href="/sifriya/">ספריית החומרים</a> ‹ <a href="/sifriya/?nose={{ page.nose | url_encode }}">{{ page.nose }}</a></nav>
+<article class="panel chomer">
+  <div class="chomer-tags">
+    <span class="tag">{{ ico }} {{ page.sug }}</span>
+    <span class="tag">{{ page.nose }}</span>
+    {% if page.kitot.size > 0 %}<span class="tag">כיתה {{ page.kitot | join: "', " }}'</span>{% endif %}
+  </div>
+  <h1>{{ page.title }}</h1>
+  <div class="chomer-body">{{ content }}</div>
+
+  <div class="chomer-actions">
+    {% if page.link %}<a class="btn gold" id="open-link" href="{{ page.link }}" target="{% if page.link contains '://' %}_blank{% endif %}" rel="noopener">פתיחה</a>
+    <a class="btn ghost" id="dl-link" href="{{ page.link }}" hidden>הורדה</a>{% endif %}
+    {% if page.file %}<a class="btn ghost" href="{{ page.file }}" download>הורדת קובץ</a>{% endif %}
+    <button class="btn ghost" onclick="window.print()">הדפסה</button>
+    <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
+    <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
+  </div>
+  {% if page.link contains "drive.google.com" or page.link contains "docs.google.com" %}
+  <p class="muted small">הקובץ שמור ב-Google Drive ונפתח שם.</p>
+  {% endif %}
+</article>
+<p><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
+<script>
+// קישור Google Drive: מוסיפים כפתור הורדה ישירה
+(function(){
+  const a=document.getElementById('open-link'), d=document.getElementById('dl-link'); if(!a||!d) return;
+  const m=a.href.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/) || a.href.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/);
+  if(!m) return;
+  if(m.length===2) d.href='https://drive.google.com/uc?export=download&id='+m[1];
+  else d.href='https://docs.google.com/'+m[1]+'/d/'+m[2]+'/export?format='+({document:'docx',presentation:'pptx',spreadsheets:'xlsx'}[m[1]]);
+  d.hidden=false;
+})();
+</script>

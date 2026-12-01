@@ -44,8 +44,16 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   </a>
 </div>
 
+<h2 class="section-title">ספריית החומרים</h2>
+<div class="cards">
+  {% assign last = site.chomarim | sort: "date" | reverse %}
+  {% for c in last limit:3 %}
+  <a class="card" href="{{ c.url }}"><span class="tag">{{ c.sug }} · {{ c.nose }}</span><h3>{{ c.title }}</h3><span class="go">לפרטים ←</span></a>
+  {% endfor %}
+</div>
+<p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>
+
 <h2 class="section-title">בקרוב בעזרת ה'</h2>
 <div class="cards">
-  <div class="card soon"><span class="tag">בקרוב</span><h3>ספריית חומרים</h3><p>משחקים, מערכי שיעור, דפי עבודה ומצגות, לפי נושא וכיתה.</p></div>
   <div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור.</p></div>
 </div>

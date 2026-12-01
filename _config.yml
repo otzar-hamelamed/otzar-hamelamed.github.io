@@ -8,3 +8,17 @@ permalink: pretty
 exclude:
   - README.md
   - .pages.yml
+
+# ספריית החומרים: כל חומר הוא קובץ בתיקייה _chomarim
+collections:
+  chomarim:
+    output: true
+    permalink: /sifriya/:name/
+defaults:
+  - scope: { path: "", type: chomarim }
+    values: { layout: chomer }
+
+# רשימות קבועות לסינון
+nosim: [משניות, גמרא, פרשת השבוע, חגים, הלכה]
+kitot: [א, ב, ג, ד, ה, ו, ז, ח]
+sugim: [משחק, מערך שיעור, דף עבודה, מצגת, אחר]

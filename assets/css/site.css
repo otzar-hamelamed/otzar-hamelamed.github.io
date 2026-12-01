@@ -101,3 +101,22 @@ a.card:hover{transform:translateY(-3px)}
   body{background:#fff;font-size:14pt}
   .panel,.card,.perek-row{box-shadow:none;border-color:#999}
 }
+
+/* ספריית החומרים */
+.small{font-size:15px}
+.filters{display:flex;flex-direction:column;gap:10px;margin:16px 0 8px;padding:16px}
+.f-row{display:flex;align-items:flex-start;gap:10px}
+.f-label{flex:none;width:44px;font-weight:700;padding-top:8px;color:var(--brown)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:16px;border-radius:20px;padding:2px 14px;cursor:pointer}
+.chips button:hover{border-color:var(--gold)}
+.chips button.on{background:var(--brown);border-color:var(--brown);color:var(--gold-xl);font-weight:700}
+.card[hidden]{display:none}
+.crumbs{font-size:15px;margin-bottom:10px;color:var(--muted)}
+.crumbs a{text-decoration:none}
+.chomer h1{font-size:32px;margin-top:10px}
+.chomer-tags{display:flex;gap:6px;flex-wrap:wrap}
+.chomer-body{font-size:19px}
+.chomer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+@media print{ .crumbs,.chomer-actions,.filters{display:none!important} }
+[hidden]{display:none!important}
