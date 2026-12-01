@@ -55,6 +55,20 @@ components:
     type: date
     required: true
     description: לפי התאריך נקבע הסדר באתר ובפס "מה חדש"
+  parasha:
+    label: פרשה
+    type: select
+    description: "לא חובה. החומר יופיע בדף הבית בשבוע של הפרשה"
+    options:
+      multiple: true
+      values: ["בראשית", "נח", "לך לך", "וירא", "חיי שרה", "תולדות", "ויצא", "וישלח", "וישב", "מקץ", "ויגש", "ויחי", "שמות", "וארא", "בא", "בשלח", "יתרו", "משפטים", "תרומה", "תצוה", "כי תשא", "ויקהל", "פקודי", "ויקרא", "צו", "שמיני", "תזריע", "מצורע", "אחרי מות", "קדושים", "אמור", "בהר", "בחוקותי", "במדבר", "נשא", "בהעלותך", "שלח", "קורח", "חוקת", "בלק", "פינחס", "מטות", "מסעי", "דברים", "ואתחנן", "עקב", "ראה", "שופטים", "כי תצא", "כי תבוא", "נצבים", "וילך", "האזינו", "וזאת הברכה"]
+  moed:
+    label: חג / מועד
+    type: select
+    description: "לא חובה. החומר יופיע בדף הבית כשהמועד מתקרב"
+    options:
+      multiple: true
+      values: ["ראש השנה", "יום כיפור", "סוכות", "שמחת תורה", "י\"ט כסלו", "חנוכה", "עשרה בטבת", "י' שבט", "ט\"ו בשבט", "פורים", "י\"א ניסן", "פסח", "ל\"ג בעומר", "שבועות", "ג' תמוז", "י\"ב תמוז", "בין המצרים ותשעה באב", "חודש אלול"]
   mumlatz:
     label: מומלץ
     type: boolean
@@ -76,6 +90,8 @@ content:
       - { name: title, label: שם החומר, type: string, required: true }
       - { name: nose, component: nose }
       - { name: kitot, component: kitot }
+      - { name: parasha, component: parasha }
+      - { name: moed, component: moed }
       - name: sug
         label: סוג
         type: select
@@ -109,6 +125,8 @@ content:
       - { name: title, label: שם התוכנה, type: string, required: true }
       - { name: nose, component: nose }
       - { name: kitot, component: kitot }
+      - { name: parasha, component: parasha }
+      - { name: moed, component: moed }
       - name: file
         label: קובץ התוכנה (HTML)
         type: file
@@ -133,7 +151,8 @@ content:
     fields:
       - { name: title, label: כותרת, type: string, required: true }
       - { name: nose, component: nose }
-      - { name: parasha, label: פרשה, type: string, description: "לא חובה. למשל: ויצא" }
+      - { name: parasha, component: parasha }
+      - { name: moed, component: moed }
       - { name: mekor, label: מקור, type: string, description: לא חובה }
       - { name: date, component: date }
       - { name: mumlatz, component: mumlatz }
@@ -151,6 +170,15 @@ content:
       - { name: date, label: תאריך, type: date, required: true }
       - { name: until, label: להציג עד תאריך, type: date, description: "לא חובה. אחרי התאריך ההודעה תיעלם מעצמה" }
       - { name: chashuv, label: הודעה חשובה (מודגשת), type: boolean }
+
+  - name: odot
+    label: דף אודות
+    type: file
+    path: odot/index.md
+    fields:
+      - { name: title, label: כותרת בלשונית הדפדפן, type: string }
+      - { name: layout, type: string, hidden: true, default: default }
+      - { name: body, label: הטקסט, type: rich-text }
 
   - name: hagdarot
     label: הגדרות האתר

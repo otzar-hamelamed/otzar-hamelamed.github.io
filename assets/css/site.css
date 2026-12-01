@@ -154,3 +154,8 @@ a.card:hover{transform:translateY(-3px)}
 .chiddush-body a.fn-back{text-decoration:none;font-weight:700;margin-left:4px}
 .chiddush-body :target{background:var(--gold-xl);border-radius:4px}
 .chiddush-body h2{font-size:24px;margin:1.2em 0 .4em}
+/* לוח עברי בדף הבית */
+.luach{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 22px;margin-top:14px;padding:10px 16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);font-size:18px}
+.luach-date{font-family:"Frank Ruhl Libre",serif;font-weight:700;font-size:21px;color:var(--brown-d)}
+.luach-item a{font-weight:700}
+.luach:empty{display:none}

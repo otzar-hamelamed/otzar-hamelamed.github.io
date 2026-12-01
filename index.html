@@ -11,6 +11,12 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
 </section>
 
+<div class="luach" id="luach">
+  <span class="luach-date" id="luach-date"></span>
+  <span class="luach-item" id="luach-parasha" hidden></span>
+  <span class="luach-item" id="luach-moed" hidden></span>
+</div>
+
 {% assign hodaot = site.data.hodaot | sort: "date" | reverse %}
 {% for h in hodaot %}
 <div class="hodaa{% if h.chashuv %} chashuv{% endif %}" data-until="{{ h.until | date: '%Y-%m-%d' }}">
@@ -31,6 +37,21 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   </ul>
 </div>
 {% endif %}
+
+
+{% assign allc = site.chomarim | concat: site.kelim | concat: site.chiddushim | sort: "date" | reverse %}
+{% assign kinds = "parasha,moed" | split: "," %}
+{% for kind in kinds %}
+<section id="upcoming-{{ kind }}" hidden>
+  <h2 class="section-title up-title"></h2>
+  <div class="cards">
+  {% for c in allc %}{% assign v = c[kind] %}{% if v and v != "" %}
+    <a class="card" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  {% endif %}{% endfor %}
+  </div>
+  <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a></p>
+</section>
+{% endfor %}
 
 {% assign mumlatzim = site.chomarim | concat: site.kelim | concat: site.chiddushim | where_exp: "i", "i.mumlatz == true" | sort: "date" | reverse %}
 {% if mumlatzim.size > 0 %}
@@ -91,6 +112,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 {% else %}
 <div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור יעלו כאן בעזרת ה'.</p></div>
 {% endif %}
+
 
 <script>
 // הסתרת הודעות שעבר זמנן

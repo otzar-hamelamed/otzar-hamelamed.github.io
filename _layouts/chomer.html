@@ -9,8 +9,11 @@ layout: default
     <span class="tag">{{ ico }} {{ page.sug }}</span>
     <span class="tag">{{ page.nose }}</span>
     {% if page.kitot.size > 0 %}<span class="tag">כיתה {{ page.kitot | join: "', " }}'</span>{% endif %}
+    {% for x in page.parasha %}<a class="tag" href="/sifriya/?parasha={{ x | url_encode }}">פרשת {{ x }}</a>{% endfor %}
+    {% for x in page.moed %}<a class="tag" href="/sifriya/?moed={{ x | url_encode }}">{{ x }}</a>{% endfor %}
   </div>
   <h1>{{ page.title }}</h1>
+  {% if page.date %}<p class="muted small" style="margin-top:-6px">נוסף: <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%d/%m/%Y" }}</time></p>{% endif %}
   <div class="chomer-body">{{ content }}</div>
 
   <!-- צפייה בתוך האתר: שמע, וידאו, PDF, מצגת, או תצוגה מקדימה של Google Drive -->
