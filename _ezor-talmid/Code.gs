@@ -19,7 +19,7 @@ var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן של�
 
 var HEADERS = {
   'תלמידים': ['שם משתמש', 'סיסמה', 'שם', 'כיתה'],
-  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)'],
+  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)', 'מותר ללחוץ "סיימתי" (כן/לא)'],
   'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)'],
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
@@ -46,7 +46,7 @@ function hachana() {
   });
   // עמודות שנשמרות כטקסט (כדי שסיסמה 0123 לא תהפוך ל-123, ותאריך לא ישתנה)
   ss.getSheetByName('תלמידים').getRange('A:D').setNumberFormat('@');
-  ss.getSheetByName('משימות').getRange('A:H').setNumberFormat('@');
+  ss.getSheetByName('משימות').getRange('A:I').setNumberFormat('@');
   ss.getSheetByName('שאלות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תוצאות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תשובות').getRange('A:G').setNumberFormat('@');
@@ -105,8 +105,12 @@ var ACTIONS = {
     var st = student(req);
     var task = findTask(st, req.kod);
     var base = { ok: true, kod: task.kod, shem: task.shem, hesber: task.hesber };
-    if (task.tool) { base.tool = task.tool; return base; }
     var all = questions(task.kod);
+    // משימה בתוכנה: קודם התוכנה, ואחריה (אם יש) שאלות ביקורת
+    if (task.tool && req.part !== 'questions') {
+      base.tool = task.tool; base.manual = task.manual; base.checkQ = all.length;
+      return base;
+    }
     var only = onlyList(req.only, all.length);
     var qs = all.map(function (q, i) {
       return { i: i, q: q.q, stage: only ? 0 : q.stage, options: q.wrong.length ? shuffle([q.right[0]].concat(q.wrong)) : null };
@@ -142,12 +146,15 @@ var ACTIONS = {
     var totalSec = Math.max(0, Math.round(Number(req.total) || 0));
     var row, details = [], stars = 0, points = 0, correct = 0, of = 0, type;
 
-    if (task.tool) {
+    if (task.tool && req.part !== 'questions') {
+      if (!req.auto && !task.manual && !questions(task.kod).length) throw new Error('במשימה הזאת צריך לסיים את התוכנה עד הסוף');
       type = T_TOOL;
       stars = clamp(Math.round(Number(req.stars) || 0), 0, 3);
       points = P_TOOL + P_STAR * stars;
       correct = 1; of = 1;
-      row = [id, date, st.u, st.name, st.kita, task.kod, task.shem, req.auto ? 'זוהה סיום' : 'סימן שסיים', '', 100, totalSec, type, stars, points];
+      var done = (req.done || []).slice(0, 20).map(function (x) { return String(x).slice(0, 60); }).join(', ');
+      var note = req.auto ? 'זוהה סיום' + (done ? ': ' + done : '') : (task.manual ? 'סימן שסיים' : 'עבר לשאלות');
+      row = [id, date, st.u, st.name, st.kita, task.kod, task.shem, note, '', 100, totalSec, type, stars, points];
     } else {
       var all = questions(task.kod);
       var only = onlyList(req.only, all.length);
@@ -210,8 +217,8 @@ var ACTIONS = {
     var tasks = rows('משימות').filter(function (r) { return r[0].trim(); }).map(function (r) {
       var t = taskObj(r);
       return {
-        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool, nose: t.nose,
-        count: t.tool ? 1 : (counts[norm(t.kod)] || 0),
+        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool, nose: t.nose, manual: t.manual,
+        count: t.tool ? 1 : (counts[norm(t.kod)] || 0), qcount: counts[norm(t.kod)] || 0,
         assigned: studs.filter(function (s) { return isAssigned(t, s); }).map(function (s) { return s.u; })
       };
     });
@@ -239,6 +246,42 @@ var ACTIONS = {
     return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats };
   },
 
+  // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
+  addTask: function (req) {
+    checkTeacher(req);
+    var t = req.task || {}, qs = (req.questions || []).slice(0, 300);
+    var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 500); };
+    var shem = cut(t.shem, 120);
+    if (!shem) throw new Error('חסר שם למשימה');
+    var rawTools = [].concat(t.tool || []).join(' ').split(/[\s,]+/).filter(String);
+    var tools = toolList(rawTools.join(' '));
+    if (rawTools.length !== tools.length) throw new Error('הקישורים צריכים להיות מתוך האתר');
+    var tool = tools.join(' ');
+    var clean = qs.map(function (q) {
+      return { q: cut(q.q), right: cut(q.right, 300), wrong: (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
+    }).filter(function (q) { return q.q && q.right; });
+    if (!tool && !clean.length) throw new Error('אין שאלות במשימה');
+    var ss = SpreadsheetApp.getActive();
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var used = {};
+      rows('משימות').forEach(function (r) { used[norm(r[0])] = 1; });
+      var kod = 'm' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyMMddHHmm'), k = kod, n = 2;
+      while (used[norm(k)]) k = kod + '-' + (n++);
+      kod = k;
+      ss.getSheetByName('משימות').appendRow([kod, shem, cut(t.hesber), cut(t.lemi, 200) || 'כולם', 'כן', isoDate(t.ad), tools.map(function (x) { return 'https://otzar-hamelamed.github.io' + x; }).join(' '), cut(t.nose, 60), t.manual === false ? 'לא' : 'כן']);
+      if (clean.length) {
+        var out = clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage]; });
+        var sh = ss.getSheetByName('שאלות');
+        sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    return { ok: true, kod: kod, count: clean.length };
+  },
+
   // כניסת מורה: פירוט של הגשה אחת
   pirut: function (req) {
     checkTeacher(req);
@@ -262,22 +305,22 @@ function progressOf(u, results) {
   var per = {};
   results.forEach(function (r) {
     if (norm(r.u) !== norm(u)) return;
-    var k = norm(r.kod);
+    var k = norm(r.kod) + (r.type === T_TOOL ? '|t' : '|q');
     var x = per[k] = per[k] || { best: null, fix: 0 };
     if (r.type === T_FIX) { x.fix = Math.max(x.fix, r.points); return; }
     if (!x.best || r.points > x.best.points) x.best = r;
   });
-  var points = 0, stars = 0, done = 0;
+  var points = 0, stars = 0, kods = {};
   Object.keys(per).forEach(function (k) {
     var x = per[k];
     if (!x.best) return;
-    done++;
+    kods[k.split('|')[0]] = 1;
     stars += x.best.stars;
     // תיקון טעויות מוסיף נקודות רק על השאלות שהיו שגויות בניסיון הטוב ביותר
     var room = x.best.type === T_FULL ? P_FIX * Math.max(0, x.best.of - x.best.correct) : 0;
     points += x.best.points + Math.min(x.fix, room);
   });
-  return { points: points, stars: stars, done: done };
+  return { points: points, stars: stars, done: Object.keys(kods).length };
 }
 
 /* ---------- עזרים ---------- */
@@ -370,12 +413,18 @@ function toolPath(s) {
   return '';
 }
 
+// כמה קישורים (שלבים) עם רווח או פסיק ביניהם
+function toolList(s) {
+  return String(s || '').split(/[\s,،]+/).map(toolPath).filter(String).slice(0, 10);
+}
+
 function taskObj(r) {
   var act = norm(r[4]);
   return {
     kod: r[0].trim(), shem: r[1].trim() || r[0].trim(), hesber: r[2].trim(), lemi: r[3].trim(),
     active: ['לא', 'no', 'false', '0'].indexOf(act) < 0,
-    ad: isoDate(r[5]), tool: toolPath(r[6]), nose: String(r[7] || '').trim()
+    ad: isoDate(r[5]), tool: toolList(r[6]).join(' '), nose: String(r[7] || '').trim(),
+    manual: ['לא', 'no', 'false', '0'].indexOf(norm(r[8])) < 0
   };
 }
 
@@ -445,6 +494,7 @@ function tasksFor(st, results) {
     x.attempts++;
     if (!x.first) x.first = r.date;
     x.last = { correct: r.correct, of: r.of, sec: r.sec, date: r.date, stars: r.stars, type: r.type };
+    if (r.type === T_TOOL) x.toolDone = true; else x.lastQ = x.last;
     x.stars = Math.max(x.stars, r.stars);
   });
   return rows('משימות').map(taskObj).filter(function (t) {
@@ -453,8 +503,8 @@ function tasksFor(st, results) {
     var x = mine[norm(t.kod)] || {};
     return {
       kod: t.kod, shem: t.shem, hesber: t.hesber, ad: t.ad, tool: !!t.tool,
-      count: t.tool ? 0 : counts[norm(t.kod)], attempts: x.attempts || 0, stars: x.stars || 0,
-      first: x.first || '', last: x.last || null
+      count: counts[norm(t.kod)] || 0, attempts: x.attempts || 0, stars: x.stars || 0,
+      first: x.first || '', last: x.last || null, toolDone: !!x.toolDone, lastQ: x.lastQ || null
     };
   });
 }

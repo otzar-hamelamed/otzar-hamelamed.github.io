@@ -90,11 +90,14 @@
         <div class="ez-task-main">
           <h3>${t.tool ? '🎮 ' : ''}${esc(t.shem)}</h3>
           ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
-          <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' : t.count + ' שאלות'}</span>
+          <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' + (t.count ? ` + ${t.count} שאלות ביקורת` : '') : t.count + ' שאלות'}</span>
           ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
-          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? '✓ הושלם' : `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>`} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
+          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>`} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
         </div>
-        <button class="btn ${t.attempts ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${t.attempts ? (t.tool ? 'לשחק שוב' : 'לפתור שוב') : 'התחלה ←'}</button>
+        <span class="ez-task-btns">
+          ${t.tool && t.count && t.toolDone && !t.lastQ ? `<button class="btn gold" data-kod="${esc(t.kod)}" data-part="questions">לשאלות הביקורת ←</button>` : ''}
+          <button class="btn ${t.attempts ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${t.attempts ? (t.tool ? 'לשחק שוב' : 'לפתור שוב') : 'התחלה ←'}</button>
+        </span>
       </div>`;
     };
     view(`
@@ -109,22 +112,22 @@
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}`);
     document.getElementById('ez-out').onclick = logout;
     document.getElementById('ez-ladder-btn').onclick = () => { const l = document.getElementById('ez-ladder'); l.hidden = !l.hidden; };
-    root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod));
+    root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
   }
 
   /* ---------- פתיחת משימה ---------- */
-  async function start(kod, only) {
+  async function start(kod, only, part) {
     loading('פותח את המשימה...');
     try {
-      const t = await api('task', Object.assign({ kod, only }, me));
+      const t = await api('task', Object.assign({ kod, only, part }, me));
       if (t.tool) return toolTask(t);
       run = {
-        kod: t.kod, shem: t.shem, qs: t.questions, stages: t.stages, fix: t.fix, only,
+        kod: t.kod, shem: t.shem, qs: t.questions, stages: t.stages, fix: t.fix, only, part,
         i: 0, answers: [], stageStars: [], t0: Date.now(), sent: false, started: true
       };
       run.stage = -1;
       next();
-    } catch (err) { showError(err.message, () => start(kod, only)); }
+    } catch (err) { showError(err.message, () => start(kod, only, part)); }
   }
 
   // השאלה הבאה, או פתיחת שלב חדש
@@ -231,7 +234,7 @@
     loading('בודק את התשובות...');
     const total = (Date.now() - run.t0) / 1000;
     try {
-      const r = await api('submit', Object.assign({ kod: run.kod, answers: run.answers, total, only: run.only }, me));
+      const r = await api('submit', Object.assign({ kod: run.kod, answers: run.answers, total, only: run.only, part: run.part }, me));
       run.sent = true;
       result(r);
     } catch (err) {
@@ -278,8 +281,9 @@
     if (!run.fix) E.popStars(document.getElementById('ez-bs'), Math.min(3, Math.round(r.stars / Math.max(1, run.stages.length))), 3);
     celebrate(r, before, after, r.correct === r.of);
     document.getElementById('ez-back').onclick = load;
-    document.getElementById('ez-redo').onclick = () => start(kod);
-    if (wrong.length) document.getElementById('ez-fix').onclick = () => start(kod, wrong);
+    const part = run.part;
+    document.getElementById('ez-redo').onclick = () => start(kod, undefined, part);
+    if (wrong.length) document.getElementById('ez-fix').onclick = () => start(kod, wrong, part);
   }
 
   function celebrate(r, before, after, perfect) {
@@ -296,50 +300,132 @@
   let poll = null;
   function stopTool() { if (poll) { clearInterval(poll); poll = null; } window.removeEventListener('message', onMsg); }
   function onMsg(e) {
-    if (e.origin !== location.origin || !e.data || e.data.type !== 'otzar-done' || !run || run.sent) return;
-    toolDone(true, e.data.stars);
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'otzar-done' || !run || run.sent || !run.steps) return;
+    run.stars = Math.max(run.stars || 0, e.data.stars || 3); run.done.push(stepTitle(run.steps[run.step]));
+    nextStep(true);
   }
 
-  // זיהוי אוטומטי של מסך הסיום בתוכנות האתר
-  function detect(doc) {
-    const vis = el => el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
-    const w = doc.getElementById('winScreen');                       // חדר בריחה: אוהל יצחק
-    if (vis(w)) { const s = (doc.getElementById('stars') || {}).textContent || ''; return { stars: (s.match(/⭐/g) || []).length || 3 }; }
-    if (vis(doc.getElementById('certificate-screen'))) return { stars: 3 };   // ארמית
-    const lb = doc.getElementById('final-leaderboard');                // ויצא
-    if (lb && lb.children.length && vis(lb)) return { stars: 3 };
-    if (doc.body && /ברכת הדרך לבאר שבע/.test(doc.body.innerText || '')) return { stars: 3 };   // אוהלי יצחק תלת-מימד
-    return null;
+  // זיהוי מסכי סיום בתוכנות האתר. final = סיום של כל המשחק; אחרת = סיום של שער אחד (בהיכלות)
+  const shown = el => {
+    if (!el || !el.isConnected || !el.getClientRects().length) return false;
+    for (let x = el; x && x.nodeType === 1; x = x.parentElement) {
+      if (x.hidden || x.classList.contains('hidden') || x.classList.contains('screen-hidden') || x.classList.contains('opacity-0')) return false;
+      const cs = x.ownerDocument.defaultView.getComputedStyle(x);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+    }
+    return true;
+  };
+  const txt = el => (el && el.textContent || '').trim();
+  const DETECT = [
+    // חדרי בריחה ומשחק הארמית
+    { key: 'win', final: true, test: d => { const w = d.getElementById('winScreen'); if (!shown(w)) return null; const s = txt(d.getElementById('stars')); return { stars: (s.match(/⭐/g) || []).length || 3 }; } },
+    { key: 'cert', final: true, test: d => shown(d.getElementById('certificate-screen')) && { stars: 3 } },
+    { key: 'board', final: true, test: d => { const lb = d.getElementById('final-leaderboard'); return lb && lb.children.length && shown(lb) && { stars: 3 }; } },
+    { key: 'beer', final: true, test: d => d.body && /ברכת הדרך לבאר שבע/.test(d.body.innerText || '') && { stars: 3 } },
+    // היכל המשנה
+    { key: 'm-order', label: 'סדר המשנה', test: d => { const m = d.getElementById('order-msg'); return shown(m) && /מסודרת נכון/.test(txt(m)); } },
+    { key: 'm-class', label: 'סיווג המשנה', test: d => { const s = d.getElementById('screen-class'); return shown(s) && /סיווגתם את כל/.test(txt(s)); } },
+    { key: 'm-quiz', label: d => txt(d.getElementById('qz-title')) || 'שאלות', test: d => shown(d.getElementById('qz-summary')) },
+    { key: 'm-match', label: 'ביאור מילים', test: d => { const m = d.getElementById('mt-done'); return shown(m) && /כל המילים במקום/.test(txt(m)); } },
+    { key: 'm-ws', label: 'תפזורת', test: d => { const l = d.getElementById('ws-list'); if (!shown(l)) return false; const w = l.querySelectorAll('.ws-w'); return w.length > 0 && l.querySelectorAll('.ws-w.found').length === w.length; } },
+    // היכל הגמרא
+    { key: 'g-time', label: 'ציר הזמן', test: d => { const f = d.getElementById('phase1-feedback'); return shown(f) && /סידרתם נכון/.test(txt(f)); } },
+    { key: 'g-stat', label: d => txt(d.getElementById('phase2-level-indicator')) || 'משפטים', test: d => shown(d.getElementById('phase2-controls')) && shown(d.getElementById('phase2-success-msg')) },
+    { key: 'g-trivia', label: 'חידון', test: d => shown(d.getElementById('trivia-summary')) },
+    { key: 'g-aram', label: 'חידון ארמית', test: d => shown(d.getElementById('aramaic-summary')) },
+    { key: 'g-ws', label: 'תפזורת', test: d => { const a = d.getElementById('custom-alert'); return shown(a) && /מצאתם את כל המילים/.test(txt(a)); } },
+    { key: 'g-cross', label: 'תשבץ', test: d => { const a = d.getElementById('custom-alert'); return shown(a) && /כל התשובות בתשבץ נכונות/.test(txt(a)); } },
+    { key: 'g-final', label: 'כל השערים', test: d => shown(d.getElementById('screen-final-summary')) }
+  ];
+
+  // קישור של שלב → מה נטען במסגרת
+  function stepSrc(path) {
+    path = path.split('#')[0];
+    const base = path.split('?')[0].replace(/\/?$/, '/');
+    if (KELIM[base]) return KELIM[base] + (path.includes('?') ? '?' + path.split('?')[1] : '');
+    if (/^\/sifriya\//.test(base)) return base + '?embed=1';
+    return path;
   }
+  const stepTitle = p => (window.EZ_STEPS || {})[p.split('?')[0].replace(/\/?$/, '/')] || 'שלב';
+  const isView = p => /^\/sifriya\//.test(p);   // מצגת, סרטון או דף: אין מה לזהות, רק "צפיתי"
 
   function toolTask(t) {
-    const path = t.tool.split('#')[0];
-    const base = path.split('?')[0].replace(/\/?$/, '/');
-    const src = KELIM[base] || path;
-    run = { kod: t.kod, shem: t.shem, tool: true, t0: Date.now(), sent: false, started: true };
-    view(`
+    const steps = t.tool.split(/\s+/).filter(Boolean);
+    run = { kod: t.kod, shem: t.shem, hesber: t.hesber, tool: true, manual: t.manual !== false, checkQ: t.checkQ || 0, steps, step: 0, t0: Date.now(), sent: false, started: true, done: [], seen: {} };
+    window.addEventListener('message', onMsg);
+    stepView();
+  }
+
+  function stepView() {
+    if (poll) { clearInterval(poll); poll = null; }
+    const p = run.steps[run.step], last = run.step === run.steps.length - 1, view1 = isView(p);
+    const canManual = run.manual || run.checkQ || view1;
+    const btnText = !last ? (view1 ? 'צפיתי, לשלב הבא ←' : 'סיימתי, לשלב הבא ←') : run.checkQ ? (view1 ? 'צפיתי, לשאלות ←' : 'סיימתי, לשאלות ←') : (view1 ? 'צפיתי ✓' : 'סיימתי ✓');
+    const multi = run.steps.length > 1 || run.checkQ;
+    root.innerHTML = `
       <div class="ez-bar ez-toolbar">
-        <b>🎮 ${esc(t.shem)}</b>
+        <b>${view1 ? '📚' : '🎮'} ${esc(run.shem)}</b>
         <span class="muted" id="ez-clock">0:00</span>
         <span class="ez-actions" style="margin:0">
-          <button class="btn gold sm" id="ez-done" disabled>סיימתי ✓</button>
+          <button class="btn gold sm" id="ez-done" disabled ${canManual ? '' : 'hidden'}>${btnText} (${view1 ? 20 : 30})</button>
           <button class="btn ghost sm" id="ez-full">מסך מלא</button>
           <button class="btn ghost sm" id="ez-exit">יציאה</button>
         </span>
       </div>
-      ${t.hesber ? `<p class="muted small" style="margin:0 0 8px">${esc(t.hesber)}</p>` : ''}
-      <div class="ez-frame-wrap" id="ez-wrap"><iframe id="ez-frame" src="${esc(src)}" title="${esc(t.shem)}" allow="fullscreen; autoplay"></iframe></div>`);
+      ${multi ? `<div class="ez-stages">${run.steps.map((s, k) => `
+        <div class="ez-stage${k < run.step ? ' done' : k === run.step ? ' cur' : ''}"><span class="ez-stage-dot">${k < run.step ? '✓' : k + 1}</span><small>${esc(stepTitle(s))}</small></div>`).join('<span class="ez-stage-line"></span>')}
+        ${run.checkQ ? `<span class="ez-stage-line"></span><div class="ez-stage"><span class="ez-stage-dot">❓</span><small>שאלות ביקורת</small></div>` : ''}</div>` : ''}
+      <div class="ez-gates" id="ez-gates" hidden></div>
+      <p class="muted small" style="margin:0 0 8px">${run.hesber && run.step === 0 ? esc(run.hesber) + ' · ' : ''}${canManual ? (view1 ? 'כשתסיים לצפות, לחץ על הכפתור למעלה.' : 'כשתסיים, לחץ על הכפתור למעלה.') : 'האתר יזהה לבד כשתסיים.'}</p>
+      <div class="ez-frame-wrap" id="ez-wrap"><iframe id="ez-frame" src="${esc(stepSrc(p))}" title="${esc(stepTitle(p))}" allow="fullscreen; autoplay"></iframe></div>`;
+    window.scrollTo(0, 0);
     const frame = document.getElementById('ez-frame'), btn = document.getElementById('ez-done');
-    window.addEventListener('message', onMsg);
+    const t0 = Date.now(), wait = view1 ? 20 : 30;
+    run.seen = {}; run.stepDone = [];
     poll = setInterval(() => {
-      const sec = (Date.now() - run.t0) / 1000;
-      document.getElementById('ez-clock').textContent = time(sec);
-      if (sec >= 30) btn.disabled = false;
-      try { const d = frame.contentDocument; const r = d && detect(d); if (r) toolDone(true, r.stars); } catch (e) {}
+      document.getElementById('ez-clock').textContent = time((Date.now() - run.t0) / 1000);
+      const left = Math.ceil(wait - (Date.now() - t0) / 1000);
+      if (run.stepDone.length || (canManual && left <= 0)) { if (btn.disabled) { btn.disabled = false; btn.hidden = false; btn.textContent = btnText; } }
+      else if (canManual) btn.textContent = btnText + ' (' + left + ')';
+      if (view1) return;
+      let d; try { d = frame.contentDocument; } catch (e) { return; }
+      if (!d || !d.body) return;
+      for (const det of DETECT) {
+        let r; try { r = det.test(d); } catch (e) { r = null; }
+        if (!r) { run.seen[det.key] = false; continue; }
+        if (run.seen[det.key]) continue;          // עדיין אותו מסך
+        run.seen[det.key] = true;
+        if (det.final) { run.done.push(stepTitle(p)); run.stars = Math.max(run.stars || 0, r.stars || 3); return nextStep(true); }
+        const label = typeof det.label === 'function' ? det.label(d) : det.label;
+        if (!run.stepDone.includes(label)) { run.stepDone.push(label); run.done.push(label); gateDone(label); }
+      }
     }, 1000);
-    btn.onclick = async () => { if (await E.confirmBox('סיימת את המשימה?', 'כן, סיימתי', 'עוד לא')) toolDone(false, 0); };
+    btn.onclick = async () => {
+      if (run.stepDone.length) return nextStep(true);
+      const q = view1 ? 'צפית בכל החומר?' : !last ? 'סיימת את השלב הזה?' : run.checkQ ? 'סיימת? עכשיו יש שאלות ביקורת.' : 'סיימת את המשימה?';
+      if (await E.confirmBox(q, view1 ? 'כן, צפיתי' : 'כן, סיימתי', 'עוד לא')) { if (view1) run.done.push(stepTitle(p) + ' (צפייה)'); else run.manualUsed = true; nextStep(false); }
+    };
     document.getElementById('ez-full').onclick = () => { const w = document.getElementById('ez-wrap'); (w.requestFullscreen || w.webkitRequestFullscreen || (() => {})).call(w); };
     document.getElementById('ez-exit').onclick = async () => { if (await E.confirmBox('לצאת בלי לסיים? ההתקדמות במשימה לא תישמר.', 'לצאת', 'להישאר')) { run.sent = true; load(); } };
+  }
+
+  async function nextStep(auto) {
+    if (run.step < run.steps.length - 1) {
+      if (auto) { E.confetti(40); siteToast('כל הכבוד! עוברים לשלב הבא'); await new Promise(r => setTimeout(r, 1800)); }
+      run.step++;
+      return stepView();
+    }
+    const allAuto = !run.manualUsed && run.done.length > 0;
+    toolDone(allAuto, allAuto ? Math.min(3, run.stars || run.done.length) : 0);
+  }
+
+  // סיום של שער אחד בהיכל: חגיגה קטנה ורשימה בסרגל
+  function gateDone(label) {
+    E.confetti(35);
+    const g = document.getElementById('ez-gates');
+    g.hidden = false;
+    g.innerHTML = '✓ סיימת: ' + run.stepDone.map(x => `<span class="ez-chart-tag best">${esc(x)}</span>`).join(' ') + ' <span class="muted small">אפשר להמשיך לעוד שער, או ללחוץ "סיימתי".</span>';
+    siteToast('כל הכבוד! סיימת: ' + label);
   }
 
   async function toolDone(auto, stars) {
@@ -348,16 +434,18 @@
     stopTool();
     const total = (Date.now() - run.t0) / 1000;
     // נותנים לתלמיד לראות את מסך הסיום של התוכנה, ואז עוברים לתוצאה
-    if (auto) { E.confetti(60); await new Promise(r => setTimeout(r, 2500)); }
+    if (auto) { E.confetti(60); await new Promise(r => setTimeout(r, 2000)); }
     try {
-      const r = await api('submit', Object.assign({ kod: run.kod, total, auto, stars: auto ? stars : 0 }, me));
+      const r = await api('submit', Object.assign({ kod: run.kod, total, auto, stars: auto ? stars : 0, done: run.done }, me));
       run.sent = true;
       const before = level(r.before.points), after = level(r.progress.points);
+      const kod = run.kod, checkQ = run.checkQ;
       view(`
         <div class="panel ez-result">
           <h2>🎮 ${esc(run.shem)}</h2>
           <div class="ez-bigstars" id="ez-bs"></div>
-          <p class="ez-praise">${auto ? 'סיימת את המשימה! כל הכבוד ✦' : 'המשימה סומנה כגמורה ✓'}</p>
+          <p class="ez-praise">${run.steps.length > 1 ? (auto ? 'סיימת את כל השלבים! כל הכבוד ✦' : 'כל השלבים סומנו כגמורים ✓') : auto ? 'סיימת את התוכנה! כל הכבוד ✦' : 'התוכנה סומנה כגמורה ✓'}</p>
+          ${run.done.length ? `<p>${run.done.map(x => `<span class="ez-chart-tag best">${esc(x)}</span>`).join(' ')}</p>` : ''}
           <p class="muted">זמן: ${time(r.sec)}</p>
           <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : 'הנקודות נשמרות לפי הפעם הכי טובה'}</div>
           <div class="ez-mini-lv">
@@ -365,11 +453,14 @@
             <div class="ez-progress big"><span id="ez-lvbar" style="width:${before.i === after.i ? before.pct : 0}%"></span></div>
             <small class="muted"><b id="ez-points">${r.before.points}</b> נקודות</small>
           </div>
-          <p class="ez-actions" style="justify-content:center"><button class="btn" id="ez-back">חזרה למשימות</button></p>
+          <p class="ez-actions" style="justify-content:center">${checkQ
+            ? `<button class="btn gold" id="ez-check">עכשיו ${checkQ} שאלות ביקורת ←</button>`
+            : '<button class="btn" id="ez-back">חזרה למשימות</button>'}</p>
         </div>`);
       E.popStars(document.getElementById('ez-bs'), r.stars, 3);
       celebrate(r, before, after, auto && r.stars === 3);
-      document.getElementById('ez-back').onclick = load;
+      if (checkQ) document.getElementById('ez-check').onclick = () => start(kod, undefined, 'questions');
+      else document.getElementById('ez-back').onclick = load;
     } catch (err) {
       run.sending = false;
       view(`<div class="panel">${errBox('הסיום עוד לא נשמר: ' + err.message)}<button class="btn gold" id="ez-again">לשלוח שוב</button></div>`);
