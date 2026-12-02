@@ -49,7 +49,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
     <a class="card" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endif %}{% endfor %}
   </div>
-  <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a></p>
+  <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a> <a class="btn ghost up-more-ch" href="/chiddushim/">לכל חידושי התורה ←</a></p>
 </section>
 {% endfor %}
 

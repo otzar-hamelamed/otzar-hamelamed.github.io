@@ -80,6 +80,7 @@
     if (!n) return;
     sec.querySelector('.up-title').textContent = (kind === 'parasha' ? '📖 לפרשת השבוע: ' : '✨ ל') + label;
     const a = sec.querySelector('.up-more'); if (a) a.href = more;
+    const ch = sec.querySelector('.up-more-ch'); if (ch) ch.href = more.replace('/sifriya/', '/chiddushim/');
     sec.hidden = false;
   }
 })();
