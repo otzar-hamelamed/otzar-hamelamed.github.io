@@ -7,6 +7,8 @@
   let pw = store.get(KEY);
   let D = null;           // הנתונים מהגיליון
   let kita = '';          // סינון לפי כיתה
+  let tab = 'table';      // טבלה או גרפים
+  let focusU = '';        // התלמיד שנבחר בגרפים
 
   const view = html => { root.innerHTML = html; };
   const errBox = msg => '<p class="ez-err" role="alert">' + esc(msg) + '</p>';
@@ -97,6 +99,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button></div>
+      ${tab === 'charts' ? charts(studs, kitot) : `
       ${remind.length ? `<div class="ez-remind"><b>⏰ עוד לא הגישו:</b>${remind.map(x => `<div>${esc(x.t.shem)} <span class="ez-due ${x.d.cls}">${esc(x.d.left < 0 ? 'באיחור' : x.d.left === 0 ? 'להגשה היום' : x.d.left === 1 ? 'להגשה מחר' : 'עד ' + heb(x.t.ad))}</span>: ${x.missing.map(s => esc(s.name)).join(', ')}</div>`).join('')}</div>` : ''}
       ${!studs.length ? '<div class="panel empty">אין עדיין תלמידים בגיליון.</div>'
         : !tasks.length ? '<div class="panel empty">אין עדיין משימות לתלמידים האלה.</div>'
@@ -104,14 +108,138 @@
         <div class="ez-table-wrap"><table class="ez-table">
           <thead><tr><th>תלמיד</th><th>דרגה</th>${head}<th>סיים</th></tr></thead>
           <tbody>${body}</tbody>
-        </table></div>`}
+        </table></div>`}`}
       <div id="ez-panel"></div>`);
     document.getElementById('ez-out').onclick = logout;
     document.getElementById('ez-refresh').onclick = () => load();
     document.getElementById('ez-tools-btn').onclick = toolsPanel;
     root.querySelectorAll('.ez-kitot button').forEach(b => b.onclick = () => { kita = b.dataset.k; table(); });
+    root.querySelectorAll('.ez-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; table(); });
+    root.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => {
+      focusU = b.dataset.focus; table();
+      const el = document.getElementById('ez-focus'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     root.querySelectorAll('.ez-cell').forEach(b => b.onclick = () => student(b.dataset.u, b.dataset.kod));
     root.querySelectorAll('.ez-th').forEach(b => b.onclick = () => taskStats(b.dataset.task));
+  }
+
+  /* ---------- גרפים ---------- */
+  const avg = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+  const pctTxt = v => v == null ? '—' : Math.round(v * 100) + '%';
+
+  // הציון של תלמיד במשימה: לפי הפעם הראשונה שפתר (כמו בבדיקה אמיתית)
+  function firstScore(u, kod) {
+    const r = attempts(u, kod).find(x => x.type === 'שאלות' || !x.type);
+    return r && r.of ? r.correct / r.of : null;
+  }
+
+  // פס אופקי אחד: שם, פס, ערך
+  function bar(label, v, opts) {
+    opts = opts || {};
+    const w = v == null ? 0 : Math.max(2, Math.round(v * 100));
+    const tip = opts.tip ? ` title="${esc(opts.tip)}"` : '';
+    const tag = opts.tag ? `<span class="ez-chart-tag ${opts.tagCls || ''}">${esc(opts.tag)}</span>` : '';
+    const name = opts.focus != null
+      ? `<button class="link" data-focus="${esc(opts.focus)}">${esc(label)}</button>`
+      : esc(label);
+    return `<div class="ez-chart-row${opts.on ? ' on' : ''}"${tip}><span class="ez-chart-name">${name}${tag}</span>
+      <span class="ez-chart-track"><span class="ez-chart-fill" style="width:${w}%"></span></span>
+      <span class="ez-chart-val">${opts.val != null ? esc(opts.val) : pctTxt(v)}</span></div>`;
+  }
+
+  function chartBox(title, sub, rows) {
+    return `<section class="panel ez-chart"><h3>${title}</h3>${sub ? `<p class="muted small">${sub}</p>` : ''}
+      ${rows.length ? rows.join('') : '<p class="muted">עוד אין מספיק נתונים.</p>'}</section>`;
+  }
+
+  // חזק וחלש: רק כשיש לפחות שני ערכים שונים
+  function bestWorst(items) {
+    const ok = items.filter(x => x.v != null);
+    if (ok.length < 2) return {};
+    const best = ok.reduce((a, b) => b.v > a.v ? b : a), worst = ok.reduce((a, b) => b.v < a.v ? b : a);
+    return best.v === worst.v ? {} : { best: best.key, worst: worst.key };
+  }
+
+  function charts(studs, kitot) {
+    const qTasks = D.tasks.filter(t => t.count && !t.tool && studs.some(s => t.assigned.includes(s.u)));
+    const allTasks = D.tasks.filter(t => t.count && studs.some(s => t.assigned.includes(s.u)));
+    const topicOf = t => t.nose || 'ללא נושא';
+    const topics = [...new Set(qTasks.map(topicOf))];
+
+    // ציון כל תלמיד בכל משימה
+    const sc = {};
+    studs.forEach(s => { sc[s.u] = {}; qTasks.forEach(t => { if (t.assigned.includes(s.u)) sc[s.u][t.kod] = firstScore(s.u, t.kod); }); });
+    const scoresOf = (s, f) => qTasks.filter(t => (!f || f(t)) && sc[s.u][t.kod] != null).map(t => sc[s.u][t.kod]);
+    const studentAvg = s => avg(scoresOf(s));
+    let assignedN = 0, doneN = 0;
+    studs.forEach(s => allTasks.forEach(t => { if (t.assigned.includes(s.u)) { assignedN++; if (full(attempts(s.u, t.kod)).length) doneN++; } }));
+    const everyScore = studs.flatMap(s => scoresOf(s));
+
+    const tiles = `<div class="ez-tiles">
+      <div class="ez-tile"><b>${studs.length}</b><span>תלמידים</span></div>
+      <div class="ez-tile"><b>${allTasks.length}</b><span>משימות</span></div>
+      <div class="ez-tile"><b>${assignedN ? Math.round(100 * doneN / assignedN) + '%' : '—'}</b><span>מהמשימות הוגשו</span></div>
+      <div class="ez-tile"><b>${pctTxt(avg(everyScore))}</b><span>הצלחה ממוצעת</span></div>
+    </div>`;
+
+    const out = [tiles];
+
+    // לפי כיתה (רק כשמסתכלים על כל הכיתות)
+    if (!kita && kitot.length > 1) {
+      const rows = kitot.map(k => {
+        const ss = studs.filter(s => s.kita === k);
+        const v = avg(ss.flatMap(s => scoresOf(s)));
+        return { key: k, v, n: ss.length };
+      });
+      const bw = bestWorst(rows);
+      out.push(chartBox('הצלחה לפי כיתה', 'ממוצע התשובות הנכונות של כל כיתה.', rows.map(r =>
+        bar('כיתה ' + r.key, r.v, { tip: r.n + ' תלמידים', tag: r.key === bw.best ? 'הכי חזקה' : r.key === bw.worst ? 'צריכה חיזוק' : '', tagCls: r.key === bw.best ? 'best' : 'weak' }))));
+    }
+
+    // לפי נושא
+    const tRows = topics.map(n => ({ key: n, v: avg(studs.flatMap(s => scoresOf(s, t => topicOf(t) === n))) }));
+    const tbw = bestWorst(tRows);
+    out.push(chartBox('הצלחה לפי נושא' + (kita ? ' · כיתה ' + esc(kita) : ''), 'באיזה נושא הכיתה חזקה ובאיזה צריך לחזור. את הנושא כותבים בגיליון, בדף משימות.',
+      tRows.sort((a, b) => (b.v || 0) - (a.v || 0)).map(r => bar(r.key, r.v, { tag: r.key === tbw.best ? 'הכי חזק' : r.key === tbw.worst ? 'צריך חיזוק' : '', tagCls: r.key === tbw.best ? 'best' : 'weak' }))));
+
+    // דירוג תלמידים
+    const sRows = studs.map(s => ({ s, v: studentAvg(s) })).sort((a, b) => (b.v == null) - (a.v == null) || (b.v || 0) - (a.v || 0));
+    out.push(chartBox('הצלחה לפי תלמיד', 'לחיצה על שם תלמיד מראה איפה הוא הצטיין ואיפה צריך חיזוק.',
+      sRows.map(r => bar(r.s.name + (kita ? '' : ' · ' + r.s.kita), r.v, { focus: r.s.u, on: r.s.u === focusU, tip: r.v == null ? 'עוד לא פתר משימות' : '' }))));
+
+    // תלמיד אחד
+    const f = studs.find(s => s.u === focusU);
+    if (f) {
+      const fT = topics.map(n => ({ key: n, v: avg(scoresOf(f, t => topicOf(t) === n)) })).filter(x => x.v != null);
+      const fbw = bestWorst(fT);
+      const mine = allTasks.filter(t => t.assigned.includes(f.u));
+      const done = mine.filter(t => full(attempts(f.u, t.kod)).length).length;
+      const lv = level(f.progress.points);
+      const taskRows = qTasks.filter(t => t.assigned.includes(f.u)).map(t => ({ t, v: sc[f.u][t.kod] }));
+      const kbw = bestWorst(taskRows.map(x => ({ key: x.t.kod, v: x.v })));
+      out.push(`<section class="panel ez-chart ez-focus" id="ez-focus">
+        <h3>${esc(f.name)}${f.kita ? ' · כיתה ' + esc(f.kita) : ''}</h3>
+        <div class="ez-tiles">
+          <div class="ez-tile"><b>${pctTxt(studentAvg(f))}</b><span>הצלחה ממוצעת</span></div>
+          <div class="ez-tile"><b>${done} מתוך ${mine.length}</b><span>משימות הוגשו</span></div>
+          <div class="ez-tile"><b>${lv.icon} ${esc(lv.name)}</b><span>${f.progress.points} נקודות</span></div>
+        </div>
+        ${fbw.best ? `<p><span class="ez-chart-tag best">הצטיין</span> ${esc(fbw.best)} &nbsp; <span class="ez-chart-tag weak">צריך חיזוק</span> ${esc(fbw.worst)}</p>` : ''}
+        <h4>לפי נושא</h4>
+        ${fT.length ? fT.sort((a, b) => b.v - a.v).map(r => bar(r.key, r.v)).join('') : '<p class="muted">עוד לא פתר משימות.</p>'}
+        <h4>לפי משימה</h4>
+        ${taskRows.length ? taskRows.map(x => bar(x.t.shem, x.v, { val: x.v == null ? 'לא הגיש' : null, tag: x.t.kod === kbw.best ? 'הכי טוב' : x.t.kod === kbw.worst ? 'הכי חלש' : '', tagCls: x.t.kod === kbw.best ? 'best' : 'weak' })).join('') : ''}
+      </section>`);
+    }
+
+    // לפי משימה
+    out.push(chartBox('הצלחה לפי משימה', 'ממוצע התשובות הנכונות בכל משימה, בפעם הראשונה שפתרו.',
+      qTasks.map(t => {
+        const vals = studs.map(s => sc[s.u][t.kod]).filter(v => v != null);
+        return bar(t.shem, avg(vals), { tip: vals.length + ' הגישו' });
+      })));
+
+    return `<div class="ez-charts">${out.join('')}</div>`;
   }
 
   function panel(html) {

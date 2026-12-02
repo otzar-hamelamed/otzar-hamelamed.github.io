@@ -281,3 +281,28 @@ td.due-late{background:#fdf0ec;font-weight:700;font-size:14px}
 .ez-toolrow span{font-weight:700;min-width:160px}
 .ez-toolrow code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:left;font-size:14px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.ez-bigstars .ez-star.on,.ez-plus,.ez-modal-box,.ez-stage-num{animation:none}}
+/* כניסת מורה: גרפים */
+.ez-tabs{margin:0 0 12px}
+.ez-charts{display:grid;grid-template-columns:1fr;max-width:860px;margin:0 auto;gap:16px;align-items:start}
+.ez-chart h3{font-size:21px;margin-bottom:2px}
+.ez-chart h4{font-size:17px;margin:14px 0 4px;color:var(--brown)}
+.ez-chart .muted.small{margin:0 0 10px}
+.ez-focus{grid-column:1/-1;border-top:5px solid var(--gold)}
+.ez-charts>.ez-tiles{grid-column:1/-1}
+.ez-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:6px}
+.ez-tile{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}
+.ez-tile b{font-family:"Frank Ruhl Libre",serif;font-size:26px;color:var(--brown-d);line-height:1.2}
+.ez-tile span{color:var(--muted);font-size:15px}
+.ez-chart-row{display:grid;grid-template-columns:minmax(90px,34%) 1fr 56px;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}
+.ez-chart-row:hover{background:var(--gold-xl)}
+.ez-chart-row.on{background:var(--gold-xl);outline:1px solid var(--gold)}
+.ez-chart-name{font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere;text-align:right}
+.ez-chart-name button{background:none;border:0;font:inherit;font-weight:600;color:var(--brown);cursor:pointer;padding:0;text-decoration:underline dotted;min-height:30px;text-align:right}
+.ez-chart-track{height:14px;background:var(--line);border-radius:4px;overflow:hidden}
+.ez-chart-fill{display:block;height:100%;background:var(--brown-l);border-radius:4px}
+.ez-chart-val{font-weight:700;font-size:15px;text-align:left;white-space:nowrap}
+.ez-chart-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:0 8px;white-space:nowrap;margin-inline-start:6px;vertical-align:middle}
+
+.ez-chart-tag.best{background:#e3f0df;color:#2f6b2c}
+.ez-chart-tag.weak{background:#fde2b8;color:#8a4a0c}
+@media (max-width:600px){.ez-chart-row{grid-template-columns:minmax(80px,38%) 1fr 52px}}
