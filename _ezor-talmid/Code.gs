@@ -19,7 +19,7 @@ var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן של�
 
 var HEADERS = {
   'תלמידים': ['שם משתמש', 'סיסמה', 'שם', 'כיתה'],
-  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)'],
+  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)'],
   'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)'],
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
@@ -46,7 +46,7 @@ function hachana() {
   });
   // עמודות שנשמרות כטקסט (כדי שסיסמה 0123 לא תהפוך ל-123, ותאריך לא ישתנה)
   ss.getSheetByName('תלמידים').getRange('A:D').setNumberFormat('@');
-  ss.getSheetByName('משימות').getRange('A:G').setNumberFormat('@');
+  ss.getSheetByName('משימות').getRange('A:H').setNumberFormat('@');
   ss.getSheetByName('שאלות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תוצאות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תשובות').getRange('A:G').setNumberFormat('@');
@@ -55,8 +55,8 @@ function hachana() {
   if (t.getLastRow() === 1) t.appendRow(['talmid1', '1234', 'תלמיד לדוגמה', 'ג']);
   var m = ss.getSheetByName('משימות');
   if (m.getLastRow() === 1) {
-    m.appendRow(['dugma', 'משימה לדוגמה', 'משימה קצרה כדי לראות איך זה עובד', 'כולם', 'כן', '', '']);
-    m.appendRow(['borcha', 'חדר בריחה לדוגמה', 'משימה מתוך תוכנה באתר', 'כולם', 'כן', '', 'https://otzar-hamelamed.github.io/kelim/escape-toldot/']);
+    m.appendRow(['dugma', 'משימה לדוגמה', 'משימה קצרה כדי לראות איך זה עובד', 'כולם', 'כן', '', '', 'חשבון']);
+    m.appendRow(['borcha', 'חדר בריחה לדוגמה', 'משימה מתוך תוכנה באתר', 'כולם', 'כן', '', 'https://otzar-hamelamed.github.io/kelim/escape-toldot/', 'פרשת שבוע']);
   }
   var s = ss.getSheetByName('שאלות');
   if (s.getLastRow() === 1) {
@@ -210,7 +210,7 @@ var ACTIONS = {
     var tasks = rows('משימות').filter(function (r) { return r[0].trim(); }).map(function (r) {
       var t = taskObj(r);
       return {
-        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool,
+        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool, nose: t.nose,
         count: t.tool ? 1 : (counts[norm(t.kod)] || 0),
         assigned: studs.filter(function (s) { return isAssigned(t, s); }).map(function (s) { return s.u; })
       };
@@ -375,7 +375,7 @@ function taskObj(r) {
   return {
     kod: r[0].trim(), shem: r[1].trim() || r[0].trim(), hesber: r[2].trim(), lemi: r[3].trim(),
     active: ['לא', 'no', 'false', '0'].indexOf(act) < 0,
-    ad: isoDate(r[5]), tool: toolPath(r[6])
+    ad: isoDate(r[5]), tool: toolPath(r[6]), nose: String(r[7] || '').trim()
   };
 }
 
