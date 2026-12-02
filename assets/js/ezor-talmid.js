@@ -1,16 +1,19 @@
-// אזור תלמיד: כניסה, רשימת משימות, פתרון משימה ותוצאה.
+// אזור תלמיד: כניסה, התקדמות ודרגות, רשימת משימות, פתרון בשלבים, תיקון טעויות ומשימות בתוכנות האתר.
 (function () {
-  const { root, API, esc, api, time, date, grade, store } = window.Ezor;
+  const E = window.Ezor;
+  const { root, API, esc, api, time, due, level, LEVELS, grade, starsHtml, store } = E;
   if (!root || !API) return;
   const KEY = 'otzar_talmid';
+  const KELIM = window.EZ_KELIM || {};   // /kelim/x/ → /kelim/files/x.html
   let me = store.get(KEY);      // {u, p}
+  let data = null;              // מה שחזר מהכניסה
   let run = null;               // משימה פתוחה
 
-  const view = html => { root.innerHTML = html; window.scrollTo(0, 0); };
-  const loading = t => view('<div class="panel empty">' + esc(t || 'רגע...') + '</div>');
+  const view = html => { stopTool(); root.innerHTML = html; window.scrollTo(0, 0); };
+  const loading = t => view('<div class="panel empty ez-loading">' + esc(t || 'רגע...') + '</div>');
   const errBox = msg => '<p class="ez-err" role="alert">' + esc(msg) + '</p>';
 
-  window.addEventListener('beforeunload', e => { if (run && !run.sent) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (run && !run.sent && run.started) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- כניסה ---------- */
   function loginForm(msg) {
@@ -31,83 +34,155 @@
       btn.disabled = true; btn.textContent = 'נכנס...';
       try {
         const cred = { u: f.u.value.trim(), p: f.p.value.trim() };
-        const data = await api('login', cred);
+        data = await api('login', cred);
         me = cred; store.set(KEY, me);
-        list(data);
+        list();
       } catch (err) { loginForm(err.message); }
     });
   }
 
-  function logout() { me = null; store.del(KEY); loginForm(); }
+  function logout() { me = null; data = null; store.del(KEY); loginForm(); }
 
-  /* ---------- רשימת משימות ---------- */
   async function load() {
     loading('טוען את המשימות...');
-    try { list(await api('login', me)); }
-    catch (err) { if (/סיסמה/.test(err.message)) logout(); else showError(err.message); }
+    try { data = await api('login', me); list(); }
+    catch (err) { if (/סיסמה/.test(err.message)) logout(); else showError(err.message, load); }
   }
 
-  function showError(msg) {
-    view(`<div class="panel">${errBox(msg)}<p><button class="btn" id="ez-retry">לנסות שוב</button> <button class="btn ghost" id="ez-out">יציאה</button></p></div>`);
-    document.getElementById('ez-retry').onclick = load;
-    document.getElementById('ez-out').onclick = logout;
+  function showError(msg, retry) {
+    view(`<div class="panel">${errBox(msg)}<p class="ez-actions"><button class="btn" id="ez-retry">לנסות שוב</button> <button class="btn ghost" id="ez-home">חזרה למשימות</button></p></div>`);
+    document.getElementById('ez-retry').onclick = retry || load;
+    document.getElementById('ez-home').onclick = load;
   }
 
-  function list(data) {
-    run = null;
-    const todo = data.tasks.filter(t => !t.attempts), done = data.tasks.filter(t => t.attempts);
-    const card = t => `
-      <div class="ez-task${t.attempts ? ' done' : ''}">
-        <div class="ez-task-main">
-          <h3>${esc(t.shem)}</h3>
-          ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
-          <span class="muted small">${t.count} שאלות</span>
-          ${t.last ? `<div class="ez-score ${grade(t.last.correct, t.last.of)}">✓ הושלם: ${t.last.correct} מתוך ${t.last.of} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
+  /* ---------- כרטיס התקדמות ---------- */
+  function progressCard(pr) {
+    const lv = level(pr.points);
+    return `
+      <div class="panel ez-prog">
+        <div class="ez-lv-icon">${lv.icon}</div>
+        <div class="ez-prog-main">
+          <div class="ez-prog-top"><b>${esc(data.name)}</b><span class="ez-lv-name">דרגה: ${esc(lv.name)}</span></div>
+          <div class="ez-prog-nums">
+            <span><b id="ez-points">${pr.points}</b> נקודות</span>
+            <span><b>${pr.stars}</b> <span class="ez-star on">★</span></span>
+            <span><b>${pr.done}</b> משימות הושלמו</span>
+          </div>
+          <div class="ez-progress big"><span id="ez-lvbar" style="width:${lv.pct}%"></span></div>
+          <div class="small muted">${lv.next ? `עוד ${lv.next.min - pr.points} נקודות לדרגת ${esc(lv.next.name)} ${lv.next.icon}` : 'הגעת לדרגה הגבוהה ביותר!'}</div>
         </div>
-        <button class="btn ${t.attempts ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${t.attempts ? 'לפתור שוב' : 'התחלה ←'}</button>
+        <button class="btn ghost sm" id="ez-ladder-btn">כל הדרגות</button>
+        <div id="ez-ladder" class="ez-ladder" hidden>${LEVELS.map(([min, name, icon], k) =>
+          `<div class="${k <= lv.i ? 'on' : ''}${k === lv.i ? ' cur' : ''}"><span>${k <= lv.i ? icon : '🔒'}</span><b>${esc(name)}</b><small>${min} נק'</small></div>`).join('')}</div>
       </div>`;
+  }
+
+  /* ---------- רשימת משימות ---------- */
+  function list() {
+    run = null;
+    const tasks = data.tasks.slice().sort((a, b) => (a.ad || '9999') < (b.ad || '9999') ? -1 : (a.ad || '9999') > (b.ad || '9999') ? 1 : 0);
+    const todo = tasks.filter(t => !t.attempts), done = tasks.filter(t => t.attempts);
+    const urgent = todo.filter(t => t.ad && due(t.ad, data.today).left <= 1);
+    const card = t => {
+      const d = due(t.ad, data.today, !!t.attempts);
+      return `
+      <div class="ez-task${t.attempts ? ' done' : ''}${d && !t.attempts && d.left < 0 ? ' late' : ''}">
+        <div class="ez-task-main">
+          <h3>${t.tool ? '🎮 ' : ''}${esc(t.shem)}</h3>
+          ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
+          <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' : t.count + ' שאלות'}</span>
+          ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
+          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? '✓ הושלם' : `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>`} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
+        </div>
+        <button class="btn ${t.attempts ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${t.attempts ? (t.tool ? 'לשחק שוב' : 'לפתור שוב') : 'התחלה ←'}</button>
+      </div>`;
+    };
     view(`
       <div class="ez-bar">
-        <div><b>שלום, ${esc(data.name)}</b>${data.kita ? ` <span class="tag">כיתה ${esc(data.kita)}</span>` : ''}</div>
+        <div>שלום, <b>${esc(data.name)}</b>${data.kita ? ` <span class="tag">כיתה ${esc(data.kita)}</span>` : ''}</div>
         <button class="btn ghost sm" id="ez-out">יציאה</button>
       </div>
+      ${progressCard(data.progress)}
+      ${urgent.length ? `<div class="ez-remind" role="status">⏰ תזכורת: ${urgent.length === 1 ? 'יש משימה אחת' : `יש ${urgent.length} משימות`} שצריך להגיש ${urgent.some(t => due(t.ad, data.today).left < 0) ? '(חלק באיחור!)' : 'בקרוב'}: ${urgent.map(t => esc(t.shem)).join(', ')}</div>` : ''}
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}`);
     document.getElementById('ez-out').onclick = logout;
+    document.getElementById('ez-ladder-btn').onclick = () => { const l = document.getElementById('ez-ladder'); l.hidden = !l.hidden; };
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod));
   }
 
-  /* ---------- פתרון משימה ---------- */
-  async function start(kod) {
+  /* ---------- פתיחת משימה ---------- */
+  async function start(kod, only) {
     loading('פותח את המשימה...');
     try {
-      const t = await api('task', Object.assign({ kod }, me));
-      run = { kod: t.kod, shem: t.shem, qs: t.questions, i: 0, answers: [], t0: Date.now(), sent: false };
-      question();
-    } catch (err) { showError(err.message); }
+      const t = await api('task', Object.assign({ kod, only }, me));
+      if (t.tool) return toolTask(t);
+      run = {
+        kod: t.kod, shem: t.shem, qs: t.questions, stages: t.stages, fix: t.fix, only,
+        i: 0, answers: [], stageStars: [], t0: Date.now(), sent: false, started: true
+      };
+      run.stage = -1;
+      next();
+    } catch (err) { showError(err.message, () => start(kod, only)); }
+  }
+
+  // השאלה הבאה, או פתיחת שלב חדש
+  function next() {
+    const q = run.qs[run.i];
+    if (q.stage !== run.stage) {
+      run.stage = q.stage;
+      if (run.stages.length > 1) return stageIntro();
+    }
+    question();
+  }
+
+  function stageMap() {
+    if (run.stages.length < 2) return '';
+    return `<div class="ez-stages">${run.stages.map((s, k) => `
+      <div class="ez-stage${k < run.stage ? ' done' : k === run.stage ? ' cur' : ''}">
+        <span class="ez-stage-dot">${k < run.stage ? '✓' : k + 1}</span>
+        <small>${esc(s)}</small>
+        ${k < run.stage ? starsHtml(run.stageStars[k] || 0, 3) : ''}
+      </div>`).join('<span class="ez-stage-line"></span>')}</div>`;
+  }
+
+  function stageIntro() {
+    const n = run.qs.filter(q => q.stage === run.stage).length;
+    view(`
+      ${stageMap()}
+      <div class="panel ez-stage-intro">
+        <div class="ez-stage-num">${run.stage + 1}</div>
+        <h2>${esc(run.stages[run.stage])}</h2>
+        <p class="muted">${n} שאלות · אפשר להרוויח עד 3 כוכבים</p>
+        <button class="btn gold" id="ez-go">יוצאים לדרך ←</button>
+      </div>`);
+    document.getElementById('ez-go').onclick = question;
+    document.getElementById('ez-go').focus();
   }
 
   function question() {
     const q = run.qs[run.i], n = run.qs.length;
+    const inStage = run.qs.filter(x => x.stage === q.stage), k = inStage.indexOf(q);
     run.qStart = Date.now();
     view(`
+      ${stageMap()}
       <div class="ez-bar">
-        <b>${esc(run.shem)}</b>
-        <span class="muted">שאלה ${run.i + 1} מתוך ${n}</span>
+        <b>${esc(run.shem)}${run.fix ? ' · תיקון טעויות' : ''}</b>
+        <span class="muted">${run.stages.length > 1 ? `שאלה ${k + 1} מתוך ${inStage.length} בשלב` : `שאלה ${run.i + 1} מתוך ${n}`}</span>
       </div>
       <div class="ez-progress"><span style="width:${Math.round(100 * run.i / n)}%"></span></div>
       <div class="panel ez-q">
         <h2>${esc(q.q)}</h2>
         ${q.options
-          ? `<div class="ez-opts">${q.options.map((o, k) => `<button class="ez-opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>`
+          ? `<div class="ez-opts">${q.options.map((o, j) => `<button class="ez-opt" data-k="${j}">${esc(o)}</button>`).join('')}</div>`
           : `<form id="ez-free" class="ez-free"><input name="a" autocomplete="off" required placeholder="כתבו כאן את התשובה"><button class="btn gold">המשך ←</button></form>`}
       </div>`);
     if (q.options) {
       root.querySelectorAll('.ez-opt').forEach(b => b.onclick = () => {
         root.querySelectorAll('.ez-opt').forEach(x => x.disabled = true);
         b.classList.add('on');
-        setTimeout(() => answer(q.options[+b.dataset.k]), 250);
+        setTimeout(() => answer(q.options[+b.dataset.k]), 300);
       });
     } else {
       const f = document.getElementById('ez-free');
@@ -117,16 +192,46 @@
   }
 
   function answer(a) {
-    run.answers.push({ i: run.qs[run.i].i, a, sec: (Date.now() - run.qStart) / 1000 });
+    const q = run.qs[run.i];
+    run.answers.push({ i: q.i, a, sec: (Date.now() - run.qStart) / 1000 });
     run.i++;
-    if (run.i < run.qs.length) question(); else submit();
+    const nq = run.qs[run.i];
+    if (!nq) return submit();
+    if (nq.stage !== q.stage) return stageDone(q.stage);
+    next();
+  }
+
+  // סוף שלב (לא האחרון): בדיקה וכוכבים
+  async function stageDone(stage) {
+    loading('בודק את השלב...');
+    const idx = run.qs.filter(q => q.stage === stage).map(q => q.i);
+    const ans = run.answers.filter(a => idx.includes(a.i));
+    let r;
+    try { r = await api('check', Object.assign({ kod: run.kod, answers: ans.map(a => ({ i: a.i, a: a.a })) }, me)); }
+    catch (err) { return showError(err.message, () => stageDone(stage)); }
+    const right = r.results.filter(x => x.ok).length, total = r.results.length;
+    const p = total ? right / total : 0;
+    const stars = p === 1 ? 3 : p >= 0.7 ? 2 : p >= 0.4 ? 1 : 0;
+    run.stageStars[stage] = stars;
+    view(`
+      <div class="panel ez-stage-done">
+        <p class="muted">${esc(run.stages[stage])} הושלם!</p>
+        <div class="ez-bigstars" id="ez-bs"></div>
+        <div class="ez-big ${grade(right, total)}">${right} <small>מתוך</small> ${total}</div>
+        <div class="ez-plus">+${right * 10 + stars * 5} נקודות</div>
+        <p>${stars === 3 ? 'מושלם! ✦' : stars === 2 ? 'יפה מאוד!' : stars === 1 ? 'טוב, ממשיכים להתאמץ!' : 'לא נורא, בשלב הבא יהיה יותר טוב!'}</p>
+        <button class="btn gold" id="ez-next">לשלב הבא ←</button>
+      </div>`);
+    E.popStars(document.getElementById('ez-bs'), stars, 3);
+    if (stars === 3) E.confetti(50);
+    document.getElementById('ez-next').onclick = next;
   }
 
   async function submit() {
     loading('בודק את התשובות...');
     const total = (Date.now() - run.t0) / 1000;
     try {
-      const r = await api('submit', Object.assign({ kod: run.kod, answers: run.answers, total }, me));
+      const r = await api('submit', Object.assign({ kod: run.kod, answers: run.answers, total, only: run.only }, me));
       run.sent = true;
       result(r);
     } catch (err) {
@@ -135,17 +240,33 @@
     }
   }
 
+  // מסך הסיום: נקודות, כוכבים, פס דרגה, ופירוט התשובות
   function result(r) {
-    const kod = run.kod;
+    const kod = run.kod, wrong = r.details.filter(d => !d.ok).map(d => d.i);
+    const before = level(r.before.points), after = level(r.progress.points);
+    const multi = !run.fix && run.stages.length > 1;
     view(`
       <div class="panel ez-result">
-        <h2>${esc(run.shem)}</h2>
+        <h2>${esc(run.shem)}${run.fix ? ' · תיקון טעויות' : ''}</h2>
+        ${run.fix ? '' : '<div class="ez-bigstars" id="ez-bs"></div>'}
         <div class="ez-big ${grade(r.correct, r.of)}">${r.correct} <small>מתוך</small> ${r.of}</div>
-        <p class="muted">זמן: ${time(r.sec)}</p>
-        ${r.correct === r.of ? '<p class="ez-praise">כל הכבוד! הכל נכון ✦</p>' : ''}
+        <p class="muted">זמן: ${time(r.sec)}${multi ? ` · ${r.stars} כוכבים מתוך ${run.stages.length * 3}` : ''}</p>
+        ${r.correct === r.of ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
+        <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : run.fix || r.gained === 0 && r.correct < r.of ? 'הנקודות נשמרות לפי הפעם הכי טובה' : ''}</div>
+        <div class="ez-mini-lv">
+          <span>${after.icon} ${esc(after.name)}</span>
+          <div class="ez-progress big"><span id="ez-lvbar" style="width:${before.i === after.i ? before.pct : 0}%"></span></div>
+          <small class="muted"><b id="ez-points">${r.before.points}</b> נקודות${after.next ? ` · עוד ${after.next.min - r.progress.points} לדרגת ${esc(after.next.name)}` : ''}</small>
+        </div>
       </div>
+      <p class="ez-actions">
+        ${wrong.length ? `<button class="btn gold" id="ez-fix">לתרגל רק את מה שטעיתי (${wrong.length})</button>` : ''}
+        <button class="btn" id="ez-back">חזרה למשימות</button>
+        <button class="btn ghost" id="ez-redo">לפתור הכל שוב</button>
+      </p>
       <div class="ez-details">
-        ${r.details.map(d => `
+        ${r.details.map((d, k) => `
+          ${multi && (k === 0 || r.details[k - 1].stage !== d.stage) ? `<h3 class="ez-stage-h">${esc(run.stages[d.stage] || '')} ${starsHtml(r.stageStars[d.stage] || 0, 3)}</h3>` : ''}
           <div class="ez-d ${d.ok ? 'ok' : 'no'}">
             <span class="ez-mark">${d.ok ? '✓' : '✗'}</span>
             <div><b>${esc(d.q)}</b>
@@ -153,10 +274,107 @@
               ${d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
             </div>
           </div>`).join('')}
-      </div>
-      <p class="ez-actions"><button class="btn" id="ez-back">חזרה למשימות</button> <button class="btn ghost" id="ez-redo">לפתור שוב</button></p>`);
+      </div>`);
+    if (!run.fix) E.popStars(document.getElementById('ez-bs'), Math.min(3, Math.round(r.stars / Math.max(1, run.stages.length))), 3);
+    celebrate(r, before, after, r.correct === r.of);
     document.getElementById('ez-back').onclick = load;
     document.getElementById('ez-redo').onclick = () => start(kod);
+    if (wrong.length) document.getElementById('ez-fix').onclick = () => start(kod, wrong);
+  }
+
+  function celebrate(r, before, after, perfect) {
+    setTimeout(() => {
+      E.countUp(document.getElementById('ez-points'), r.progress.points, r.before.points);
+      const bar = document.getElementById('ez-lvbar');
+      if (bar) bar.style.width = after.pct + '%';
+    }, 400);
+    if (after.i > before.i) setTimeout(() => E.levelUp(after), 1300);
+    else if (perfect || r.gained >= 30) E.confetti(perfect ? 80 : 40);
+  }
+
+  /* ---------- משימה בתוכנה מהאתר ---------- */
+  let poll = null;
+  function stopTool() { if (poll) { clearInterval(poll); poll = null; } window.removeEventListener('message', onMsg); }
+  function onMsg(e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'otzar-done' || !run || run.sent) return;
+    toolDone(true, e.data.stars);
+  }
+
+  // זיהוי אוטומטי של מסך הסיום בתוכנות האתר
+  function detect(doc) {
+    const vis = el => el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
+    const w = doc.getElementById('winScreen');                       // חדר בריחה: אוהל יצחק
+    if (vis(w)) { const s = (doc.getElementById('stars') || {}).textContent || ''; return { stars: (s.match(/⭐/g) || []).length || 3 }; }
+    if (vis(doc.getElementById('certificate-screen'))) return { stars: 3 };   // ארמית
+    const lb = doc.getElementById('final-leaderboard');                // ויצא
+    if (lb && lb.children.length && vis(lb)) return { stars: 3 };
+    if (doc.body && /ברכת הדרך לבאר שבע/.test(doc.body.innerText || '')) return { stars: 3 };   // אוהלי יצחק תלת-מימד
+    return null;
+  }
+
+  function toolTask(t) {
+    const path = t.tool.split('#')[0];
+    const base = path.split('?')[0].replace(/\/?$/, '/');
+    const src = KELIM[base] || path;
+    run = { kod: t.kod, shem: t.shem, tool: true, t0: Date.now(), sent: false, started: true };
+    view(`
+      <div class="ez-bar ez-toolbar">
+        <b>🎮 ${esc(t.shem)}</b>
+        <span class="muted" id="ez-clock">0:00</span>
+        <span class="ez-actions" style="margin:0">
+          <button class="btn gold sm" id="ez-done" disabled>סיימתי ✓</button>
+          <button class="btn ghost sm" id="ez-full">מסך מלא</button>
+          <button class="btn ghost sm" id="ez-exit">יציאה</button>
+        </span>
+      </div>
+      ${t.hesber ? `<p class="muted small" style="margin:0 0 8px">${esc(t.hesber)}</p>` : ''}
+      <div class="ez-frame-wrap" id="ez-wrap"><iframe id="ez-frame" src="${esc(src)}" title="${esc(t.shem)}" allow="fullscreen; autoplay"></iframe></div>`);
+    const frame = document.getElementById('ez-frame'), btn = document.getElementById('ez-done');
+    window.addEventListener('message', onMsg);
+    poll = setInterval(() => {
+      const sec = (Date.now() - run.t0) / 1000;
+      document.getElementById('ez-clock').textContent = time(sec);
+      if (sec >= 30) btn.disabled = false;
+      try { const d = frame.contentDocument; const r = d && detect(d); if (r) toolDone(true, r.stars); } catch (e) {}
+    }, 1000);
+    btn.onclick = async () => { if (await E.confirmBox('סיימת את המשימה?', 'כן, סיימתי', 'עוד לא')) toolDone(false, 0); };
+    document.getElementById('ez-full').onclick = () => { const w = document.getElementById('ez-wrap'); (w.requestFullscreen || w.webkitRequestFullscreen || (() => {})).call(w); };
+    document.getElementById('ez-exit').onclick = async () => { if (await E.confirmBox('לצאת בלי לסיים? ההתקדמות במשימה לא תישמר.', 'לצאת', 'להישאר')) { run.sent = true; load(); } };
+  }
+
+  async function toolDone(auto, stars) {
+    if (run.sent || run.sending) return;
+    run.sending = true;
+    stopTool();
+    const total = (Date.now() - run.t0) / 1000;
+    // נותנים לתלמיד לראות את מסך הסיום של התוכנה, ואז עוברים לתוצאה
+    if (auto) { E.confetti(60); await new Promise(r => setTimeout(r, 2500)); }
+    try {
+      const r = await api('submit', Object.assign({ kod: run.kod, total, auto, stars: auto ? stars : 0 }, me));
+      run.sent = true;
+      const before = level(r.before.points), after = level(r.progress.points);
+      view(`
+        <div class="panel ez-result">
+          <h2>🎮 ${esc(run.shem)}</h2>
+          <div class="ez-bigstars" id="ez-bs"></div>
+          <p class="ez-praise">${auto ? 'סיימת את המשימה! כל הכבוד ✦' : 'המשימה סומנה כגמורה ✓'}</p>
+          <p class="muted">זמן: ${time(r.sec)}</p>
+          <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : 'הנקודות נשמרות לפי הפעם הכי טובה'}</div>
+          <div class="ez-mini-lv">
+            <span>${after.icon} ${esc(after.name)}</span>
+            <div class="ez-progress big"><span id="ez-lvbar" style="width:${before.i === after.i ? before.pct : 0}%"></span></div>
+            <small class="muted"><b id="ez-points">${r.before.points}</b> נקודות</small>
+          </div>
+          <p class="ez-actions" style="justify-content:center"><button class="btn" id="ez-back">חזרה למשימות</button></p>
+        </div>`);
+      E.popStars(document.getElementById('ez-bs'), r.stars, 3);
+      celebrate(r, before, after, auto && r.stars === 3);
+      document.getElementById('ez-back').onclick = load;
+    } catch (err) {
+      run.sending = false;
+      view(`<div class="panel">${errBox('הסיום עוד לא נשמר: ' + err.message)}<button class="btn gold" id="ez-again">לשלוח שוב</button></div>`);
+      document.getElementById('ez-again').onclick = () => toolDone(auto, stars);
+    }
   }
 
   if (me) load(); else loginForm();

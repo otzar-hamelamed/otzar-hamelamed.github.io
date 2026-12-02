@@ -7,6 +7,13 @@ description: מעקב אחרי המשימות של התלמידים
 <p class="crumbs"><a href="/talmid/">אזור תלמיד</a> ‹ כניסת מורה</p>
 {% if api != "" %}
 <div id="ezor" class="ez-wide" data-api="{{ api }}"><div class="panel empty">טוען...</div></div>
+<script>
+window.EZ_TOOLS = [
+  { "title": "היכל המשנה", "url": "/mishna/" },
+  { "title": "היכל הגמרא", "url": "/gemara/" }{% for k in site.kelim %},
+  { "title": {{ k.title | jsonify }}, "url": {{ k.url | jsonify }} }{% endfor %}
+];
+</script>
 <script src="/assets/js/ezor.js"></script>
 <script src="/assets/js/ezor-more.js"></script>
 {% else %}

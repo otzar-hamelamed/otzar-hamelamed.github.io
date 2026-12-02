@@ -215,3 +215,69 @@ a.card:hover{transform:translateY(-3px)}
 .ez-qs .ez-progress{margin:6px 0}
 @media (max-width:600px){.ez-q h2{font-size:23px}.ez-big{font-size:44px}}
 @media print{.ez-bar button,.ez-close,.ez-foot{display:none!important}.ez-table-wrap{overflow:visible}}
+/* אזור תלמיד: נקודות, דרגות, שלבים ואפקטים */
+.ez-progress.big{height:14px;margin:6px 0}
+.ez-stars{color:var(--gold);letter-spacing:1px;font-size:18px}
+.ez-stars i{font-style:normal;color:var(--line)}
+.ez-star{display:inline-block;color:var(--line)}
+.ez-star.on{color:var(--gold)}
+.ez-bigstars{font-size:54px;line-height:1.1;margin:4px 0}
+.ez-bigstars .ez-star{margin:0 4px;transform:scale(.6);opacity:.5}
+.ez-bigstars .ez-star.on{animation:ez-pop .5s cubic-bezier(.3,1.6,.5,1) both;text-shadow:0 2px 8px rgba(184,137,47,.45)}
+@keyframes ez-pop{0%{transform:scale(.2) rotate(-40deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.ez-plus{font-size:24px;font-weight:900;color:var(--gold);animation:ez-rise .8s ease-out both;min-height:1em}
+@keyframes ez-rise{0%{transform:translateY(16px);opacity:0}100%{transform:none;opacity:1}}
+.ez-prog{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px;border-top:5px solid var(--gold)}
+.ez-lv-icon{font-size:52px;line-height:1;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--gold-xl);box-shadow:inset 0 0 0 3px var(--gold)}
+.ez-prog-main{flex:1;min-width:220px}
+.ez-prog-top{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+.ez-prog-top b{font-size:22px;font-family:"Frank Ruhl Libre",serif}
+.ez-lv-name{font-weight:700;color:var(--brown-l)}
+.ez-prog-nums{display:flex;gap:18px;flex-wrap:wrap;margin-top:2px}
+.ez-prog-nums b{font-size:20px;color:var(--brown-d)}
+.ez-ladder{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ez-ladder div{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#fff;opacity:.55}
+.ez-ladder div.on{opacity:1}
+.ez-ladder div.cur{border:2px solid var(--gold);background:var(--gold-xl)}
+.ez-ladder span{font-size:28px}
+.ez-ladder small{color:var(--muted)}
+.ez-mini-lv{max-width:360px;margin:10px auto 0}
+.ez-remind{background:#fff3d6;border:1px solid var(--gold);border-right:5px solid #c0552a;border-radius:var(--r);padding:10px 16px;margin:12px 0;font-weight:600}
+.ez-remind div{font-weight:400;margin-top:4px}
+.ez-due{display:inline-block;font-size:14px;font-weight:700;border-radius:20px;padding:0 10px;margin-inline-start:6px}
+.due-far{background:var(--gold-xl);color:var(--brown)}
+.due-soon{background:#fde2b8;color:#8a4a0c}
+.due-late{color:#a3341a}
+span.due-late,.ez-due.due-late{background:#fbe3dc}
+td.due-late{background:#fdf0ec;font-weight:700;font-size:14px}
+.due-ok{background:#e3f0df;color:#2f6b2c}
+.ez-task.late{border-right-color:#a3341a}
+.ez-stages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.ez-stage{display:flex;flex-direction:column;align-items:center;min-width:64px;text-align:center}
+.ez-stage small{font-size:13px;color:var(--muted);max-width:110px;line-height:1.2}
+.ez-stage .ez-stars{font-size:13px}
+.ez-stage-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#fff;border:2px solid var(--line);color:var(--muted)}
+.ez-stage.cur .ez-stage-dot{border-color:var(--gold);background:var(--gold);color:#fff;box-shadow:0 0 0 4px var(--gold-xl)}
+.ez-stage.done .ez-stage-dot{border-color:#3d7a3a;background:#3d7a3a;color:#fff}
+.ez-stage-line{flex:0 1 30px;height:3px;background:var(--line);margin-bottom:22px}
+.ez-stage-intro,.ez-stage-done{text-align:center}
+.ez-stage-num{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font:900 44px "Frank Ruhl Libre",serif;background:var(--gold);color:#fff;animation:ez-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.ez-stage-h{display:flex;gap:10px;align-items:center;margin:12px 0 0;font-size:20px}
+.ez-confetti{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+.ez-confetti span{position:absolute;top:-30px;animation:ez-fall linear forwards}
+@keyframes ez-fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),105vh) rotate(540deg);opacity:.8}}
+.ez-modal{position:fixed;inset:0;z-index:90;background:rgba(43,26,14,.55);display:grid;place-items:center;padding:16px}
+.ez-modal-box{background:var(--paper);border:2px solid var(--gold);border-radius:18px;padding:24px 28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:ez-pop .45s cubic-bezier(.3,1.5,.5,1) both}
+.ez-levelup .ez-lv-icon{margin:0 auto 10px;width:110px;height:110px;font-size:72px}
+.ez-levelup h2{font-size:34px;margin:0}
+.ez-toolbar{position:sticky;top:0;z-index:5}
+.ez-frame-wrap{height:calc(100vh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.ez-frame-wrap iframe{width:100%;height:100%;border:0;display:block}
+.ez-frame-wrap:fullscreen{height:100vh;border-radius:0}
+.ez-th-due{display:block;font-weight:400;font-size:13px}
+.ez-lvcell{text-align:right!important;font-weight:700;font-size:15px}
+.ez-lvcell small{display:block;font-weight:400;color:var(--muted)}
+.ez-toolrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.ez-toolrow span{font-weight:700;min-width:160px}
+.ez-toolrow code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:left;font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.ez-bigstars .ez-star.on,.ez-plus,.ez-modal-box,.ez-stage-num{animation:none}}

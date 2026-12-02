@@ -31,15 +31,104 @@ window.Ezor = (function () {
     return m + ':' + String(s).padStart(2, '0');
   }
 
-  // "2026-12-02 20:13" → "02.12 20:13"
+  /* ---------- תאריכים ---------- */
+  const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const isoD = iso => new Date(iso + 'T12:00:00');
+  // תאריך עברי קצר (בלי שנה), או 05.12 אם אין
+  function heb(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}/.test(iso || '')) return iso || '';
+    const d = isoD(iso.slice(0, 10));
+    const h = window.hebDate ? window.hebDate(d) : null;
+    return h ? h.split(' ').slice(0, -1).join(' ') : iso.slice(8, 10) + '.' + iso.slice(5, 7);
+  }
+  // "2026-12-02 20:13" → "י"א כסלו 20:13"
   function date(s) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/.exec(s || '');
-    return m ? m[3] + '.' + m[2] + ' ' + m[4] : (s || '');
+    const m = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/.exec(s || '');
+    return m ? heb(m[1]) + ' ' + m[2] : (s || '');
+  }
+  const daysBetween = (a, b) => Math.round((isoD(b) - isoD(a)) / 864e5);
+  // מצב ההגשה של משימה
+  function due(ad, today, done) {
+    if (!ad) return null;
+    const left = daysBetween(today, ad);
+    const day = (left === 0 ? 'היום' : left === 1 ? 'מחר' : 'יום ' + DAYS[isoD(ad).getDay()] + ', ' + heb(ad));
+    if (done) return { cls: 'due-ok', text: 'היה להגשה עד ' + heb(ad), left };
+    if (left < 0) return { cls: 'due-late', text: 'באיחור! היה להגשה עד ' + heb(ad), left };
+    if (left <= 1) return { cls: 'due-soon', text: 'להגשה ' + day, left };
+    return { cls: 'due-far', text: 'להגשה עד ' + day, left };
+  }
+
+  /* ---------- דרגות ---------- */
+  const LEVELS = [
+    [0, 'מתחיל', '🌱'], [50, 'מתמיד', '📖'], [150, 'שקדן', '✏️'], [300, 'חרוץ', '⭐'],
+    [500, 'למדן', '📚'], [800, 'בקיא', '🏅'], [1200, 'מצטיין', '🎖️'], [1700, 'אלוף', '🏆'], [2500, 'כתר תורה', '👑']
+  ];
+  function level(points) {
+    let i = 0;
+    while (i + 1 < LEVELS.length && points >= LEVELS[i + 1][0]) i++;
+    const [min, name, icon] = LEVELS[i], next = LEVELS[i + 1];
+    return {
+      i, name, icon, min, next: next ? { min: next[0], name: next[1], icon: next[2] } : null,
+      pct: next ? Math.round(100 * (points - min) / (next[0] - min)) : 100
+    };
   }
 
   function grade(correct, of) {
     const p = of ? correct / of : 0;
     return p >= 0.8 ? 'g-good' : p >= 0.5 ? 'g-mid' : 'g-low';
+  }
+  const starsHtml = (n, max) => '<span class="ez-stars" aria-label="' + n + ' כוכבים">' + '★'.repeat(n) + '<i>' + '★'.repeat(Math.max(0, (max || 3) - n)) + '</i></span>';
+
+  /* ---------- אפקטים ---------- */
+  const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function confetti(n) {
+    if (calm()) return;
+    const box = document.createElement('div');
+    box.className = 'ez-confetti';
+    const bits = ['✦', '★', '◆', '●', '▲'], cols = ['#b8892f', '#e6cc85', '#5a3414', '#3d7a3a', '#c0552a', '#2f5f8a'];
+    for (let k = 0; k < (n || 70); k++) {
+      const s = document.createElement('span');
+      s.textContent = bits[k % bits.length];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.color = cols[k % cols.length];
+      s.style.fontSize = 12 + Math.random() * 18 + 'px';
+      s.style.animationDelay = Math.random() * 0.6 + 's';
+      s.style.animationDuration = 1.8 + Math.random() * 1.4 + 's';
+      s.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 3800);
+  }
+  // מספר שעולה בהדרגה
+  function countUp(el, to, from) {
+    from = from || 0;
+    if (calm() || to === from) { el.textContent = to; return; }
+    const t0 = performance.now(), dur = 900;
+    const step = t => { const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // כוכבים שנדלקים אחד אחרי השני
+  function popStars(el, n, max) {
+    el.innerHTML = Array.from({ length: max || 3 }, (_, k) => `<span class="ez-star${k < n ? ' on' : ''}" style="animation-delay:${0.25 + k * 0.35}s">★</span>`).join('');
+  }
+  function levelUp(lv) {
+    confetti(110);
+    const o = document.createElement('div');
+    o.className = 'ez-modal';
+    o.innerHTML = `<div class="ez-modal-box ez-levelup"><div class="ez-lv-icon">${lv.icon}</div><h2>עלית דרגה!</h2><p>מעכשיו אתה <b>${esc(lv.name)}</b></p><button class="btn gold">יופי!</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector('button').onclick = () => o.remove();
+    o.querySelector('button').focus();
+  }
+  function confirmBox(text, yes, no) {
+    return new Promise(res => {
+      const o = document.createElement('div');
+      o.className = 'ez-modal';
+      o.innerHTML = `<div class="ez-modal-box"><p>${esc(text)}</p><p class="ez-actions" style="justify-content:center"><button class="btn gold" data-v="1">${esc(yes)}</button><button class="btn ghost" data-v="">${esc(no)}</button></p></div>`;
+      document.body.appendChild(o);
+      o.querySelectorAll('button').forEach(b => b.onclick = () => { o.remove(); res(!!b.dataset.v); });
+    });
   }
 
   const store = {
@@ -48,5 +137,5 @@ window.Ezor = (function () {
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
 
-  return { root, API, esc, api, time, date, grade, store };
+  return { root, API, esc, api, time, date, heb, due, LEVELS, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store };
 })();
