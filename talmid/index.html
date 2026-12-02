@@ -1,0 +1,19 @@
+---
+layout: default
+title: אזור תלמיד
+description: כניסת תלמידים למשימות שהמלמד נתן
+---
+{% assign api = site.data.hagdarot.ezor_talmid | default: "" | strip %}
+<h1>אזור תלמיד</h1>
+{% if api != "" %}
+<div id="ezor" data-api="{{ api }}"><div class="panel empty">טוען...</div></div>
+<noscript><div class="panel empty">כדי להיכנס צריך לאפשר JavaScript בדפדפן.</div></noscript>
+<p class="ez-foot"><a href="/talmid/more/">כניסת מורה</a></p>
+<script>
+window.EZ_KELIM = { {% for k in site.kelim %}{{ k.url | jsonify }}: {{ k.file | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %} };
+</script>
+<script src="/assets/js/ezor.js"></script>
+<script src="/assets/js/ezor-talmid.js"></script>
+{% else %}
+<div class="panel empty">אזור התלמיד ייפתח בקרוב, בעזרת ה'.</div>
+{% endif %}

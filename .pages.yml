@@ -193,6 +193,10 @@ content:
         label: קישור לטופס הבקשות (Google Forms)
         type: string
         description: "הקישור המלא שמתחיל ב-https://docs.google.com/forms/"
+      - name: ezor_talmid
+        label: קישור לאזור התלמיד (Google Apps Script)
+        type: string
+        description: "הקישור שמתחיל ב-https://script.google.com/macros/s/ ומסתיים ב-/exec. ריק = אזור התלמיד סגור"
 
   - name: perakim_mishna
     label: פרקים מוכנים - משנה

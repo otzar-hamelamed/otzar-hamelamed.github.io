@@ -1,3 +1,6 @@
 # הגדרות האתר
 goatcounter: "otzar-hamelamed"
 tofes_bakashot: "https://docs.google.com/forms/d/e/1FAIpQLSe9t5uis_fVaRyBq3huMF_-CDzFy_EpUApYYbjy8-e0zPk48w/viewform"
+
+# קישור לאזור התלמיד (Google Apps Script, מסתיים ב-/exec). ריק = אזור התלמיד סגור
+ezor_talmid: ""
