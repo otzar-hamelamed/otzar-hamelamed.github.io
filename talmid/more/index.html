@@ -1,0 +1,14 @@
+---
+layout: default
+title: כניסת מורה
+description: מעקב אחרי המשימות של התלמידים
+---
+{% assign api = site.data.hagdarot.ezor_talmid | default: "" | strip %}
+<p class="crumbs"><a href="/talmid/">אזור תלמיד</a> ‹ כניסת מורה</p>
+{% if api != "" %}
+<div id="ezor" class="ez-wide" data-api="{{ api }}"><div class="panel empty">טוען...</div></div>
+<script src="/assets/js/ezor.js"></script>
+<script src="/assets/js/ezor-more.js"></script>
+{% else %}
+<div class="panel empty">אזור התלמיד עוד לא חובר לגיליון.</div>
+{% endif %}

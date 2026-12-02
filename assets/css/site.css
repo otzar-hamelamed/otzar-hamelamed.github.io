@@ -159,3 +159,59 @@ a.card:hover{transform:translateY(-3px)}
 .luach-date{font-family:"Frank Ruhl Libre",serif;font-weight:700;font-size:21px;color:var(--brown-d)}
 .luach-item a{font-weight:700}
 .luach:empty{display:none}
+/* אזור תלמיד */
+.ez-login{max-width:420px;margin:10px auto;display:flex;flex-direction:column;gap:14px}
+.ez-login label{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--brown)}
+.ez-login input,.ez-free input{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;background:#fff;color:var(--ink)}
+.ez-login input:focus,.ez-free input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.ez-err{margin:0;padding:10px 14px;border-radius:10px;background:#fbe3dc;color:#8a2a12;font-weight:600}
+.ez-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;margin-bottom:12px}
+.ez-task{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-right:5px solid var(--gold);border-radius:var(--r);padding:14px 18px;margin-bottom:10px;box-shadow:var(--shadow)}
+.ez-task.done{border-right-color:#3d7a3a}
+.ez-task-main{flex:1;min-width:200px}
+.ez-task h3{margin:0;font-size:22px}
+.ez-task p{margin:2px 0;color:var(--muted)}
+.ez-score{font-weight:700;margin-top:4px}
+.g-good{color:#2f6b2c}.g-mid{color:#9c6b12}.g-low{color:#a3341a}
+.ez-progress{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 14px}
+.ez-progress span{display:block;height:100%;background:var(--gold);transition:width .3s}
+.ez-q h2{font-size:28px;margin-bottom:18px}
+.ez-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ez-opt{min-height:64px;border:2px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:21px;font-weight:600;color:var(--ink);cursor:pointer;padding:8px 14px}
+.ez-opt:hover:not(:disabled){border-color:var(--gold);background:var(--gold-xl)}
+.ez-opt.on{border-color:var(--brown);background:var(--brown);color:var(--gold-xl)}
+.ez-free{display:flex;gap:10px;flex-wrap:wrap}
+.ez-free input{flex:1;min-width:200px;font-size:21px}
+.ez-result{text-align:center}
+.ez-big{font-family:"Frank Ruhl Libre",serif;font-size:56px;font-weight:900;line-height:1.1}
+.ez-big small{font-size:24px;font-weight:500}
+.ez-praise{font-size:22px;font-weight:700;color:#2f6b2c}
+.ez-details{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.ez-d{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.ez-d.ok{border-right:4px solid #3d7a3a}.ez-d.no{border-right:4px solid #a3341a}
+.ez-mark{font-size:22px;font-weight:900;line-height:1.3}
+.ez-d.ok .ez-mark{color:#2f6b2c}.ez-d.no .ez-mark{color:#a3341a}
+.ez-right{color:#2f6b2c;font-weight:600}
+.ez-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ez-foot{text-align:center;margin-top:30px;font-size:15px}
+.ez-kitot{margin-bottom:12px}
+.ez-table-wrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.ez-table{border-collapse:collapse;width:100%;font-size:16px}
+.ez-table th,.ez-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.ez-table thead th{background:var(--gold-xl);position:sticky;top:0}
+.ez-th{background:none;border:0;font:inherit;font-weight:700;color:var(--brown);cursor:pointer;text-decoration:underline dotted;padding:4px}
+.ez-name{text-align:right!important;font-weight:700}
+.ez-name small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.ez-cell{display:flex;flex-direction:column;align-items:center;width:100%;min-width:74px;background:none;border:1px solid transparent;border-radius:8px;font:inherit;cursor:pointer;padding:2px 6px;color:inherit}
+.ez-cell:hover{border-color:var(--gold);background:var(--gold-xl)}
+.ez-cell small{font-size:13px;color:var(--muted)}
+.ez-none{color:var(--muted)}
+.ez-na{background:#f1ead9}
+.ez-sum{font-weight:700}
+.ez-panel{margin-top:18px;position:relative}
+.ez-close{float:left}
+.ez-qs{padding:10px 0;border-bottom:1px solid var(--line)}
+.ez-qs-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ez-qs .ez-progress{margin:6px 0}
+@media (max-width:600px){.ez-q h2{font-size:23px}.ez-big{font-size:44px}}
+@media print{.ez-bar button,.ez-close,.ez-foot{display:none!important}.ez-table-wrap{overflow:visible}}
