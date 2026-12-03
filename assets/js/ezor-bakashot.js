@@ -11,7 +11,11 @@ window.EzBakashot = (function () {
   }
 
   async function start(target, password) {
-    el = target; pw = password;
+    pw = password;
+    // קודם הקבצים שנשלחו מהאתר, ואחריהם ההודעות מהטופס
+    target.innerHTML = '<div id="bk-sent"></div><div id="bk-main"></div>';
+    el = target.querySelector('#bk-main');
+    if (window.EzSentFiles) window.EzSentFiles(target.querySelector('#bk-sent'), pw);
     if (!document.getElementById('nihul-css')) {
       const l = document.createElement('link');
       l.id = 'nihul-css'; l.rel = 'stylesheet'; l.href = '/assets/css/nihul.css';

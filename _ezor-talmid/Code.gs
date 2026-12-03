@@ -25,7 +25,11 @@ var HEADERS = {
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
   'הגדרות': ['הגדרה', 'ערך', 'הסבר'],
-  'נקודות כיתה': ['תאריך', 'שם משתמש', 'שם', 'כיתה', 'נקודות', 'מאיפה']
+  'נקודות כיתה': ['תאריך', 'שם משתמש', 'שם', 'כיתה', 'נקודות', 'מאיפה'],
+  'דרגות': ['מכמה נקודות', 'שם הדרגה', 'סמל'],
+  'הצטיינויות': ['שם', 'סמל', 'על מה (נקודות / כוכבים / משימות / משימות בלי טעויות / נקודות כיתה)', 'כמה'],
+  'קבצים פרטיים': ['מזהה בדרייב', 'שם', 'למי (כיתה / שמות משתמש / כולם)', 'גלוי (כן/לא)', 'תאריך', 'סוג', 'גודל'],
+  'קבצים שנשלחו': ['מזהה', 'תאריך', 'שם השולח', 'טלפון', 'תלמיד', 'הסבר', 'שם הקובץ', 'קישור בדרייב', 'טופל']
 };
 
 var T_FULL = 'שאלות', T_FIX = 'תיקון טעויות', T_TOOL = 'תוכנה';
@@ -69,6 +73,11 @@ function hachana() {
   }
   var h = ss.getSheetByName('הגדרות');
   if (h.getLastRow() === 1) h.appendRow(['סיסמת מורה', DEFAULT_PW, 'הסיסמה לכניסת מורה באתר. חובה להחליף!']);
+  var dr = ss.getSheetByName('דרגות');
+  if (dr.getLastRow() === 1) dr.getRange(2, 1, DEF_LEVELS.length, 3).setValues(DEF_LEVELS);
+  var hz = ss.getSheetByName('הצטיינויות');
+  if (hz.getLastRow() === 1) hz.getRange(2, 1, DEF_BADGES.length, 4).setValues(DEF_BADGES);
+  hachanaExtra(ss);
 
   ['Sheet1', 'גיליון1', 'גיליון 1'].forEach(function (n) {
     var d = ss.getSheetByName(n);
@@ -99,7 +108,7 @@ var ACTIONS = {
   login: function (req) {
     var st = student(req);
     var res = rows('תוצאות').map(resultObj);
-    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonusMap()) };
+    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonusMap()), rank: levelsData(), files: filesFor(st) };
   },
 
   // פתיחת משימה: השאלות (בלי התשובות הנכונות) לפי שלבים, או קישור לתוכנה
@@ -191,7 +200,7 @@ var ACTIONS = {
       var stageStars = [];
       if (only) {
         type = T_FIX;
-        points = P_FIX * correct;
+        points = 0;   // תרגול בלבד
       } else {
         type = T_FULL;
         Object.keys(byStage).forEach(function (k) { stageStars[k] = starsFor(byStage[k].right, byStage[k].total); stars += stageStars[k]; });
@@ -263,7 +272,7 @@ var ACTIONS = {
     var pending = answers.filter(function (r) { return r[7] === PENDING; }).slice(-300).map(function (r) {
       return { id: r[0], u: r[1], kod: r[2], n: Number(r[3]) || 0, q: r[4], a: r[5], model: openModel(r[6]) };
     });
-    return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending };
+    return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending, rank: levelsData() };
   },
 
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
@@ -368,23 +377,24 @@ function progressOf(u, results, bonus) {
     if (norm(r.u) !== norm(u)) return;
     var k = norm(r.kod) + (r.type === T_TOOL ? '|t' : '|q');
     var x = per[k] = per[k] || { best: null, fix: 0 };
-    if (r.type === T_FIX) { x.fix = Math.max(x.fix, r.points); return; }
+    // תרגול "רק מה שטעיתי" הוא תרגול בלבד, בלי נקודות
+    if (r.type === T_FIX) return;
     if (!x.best || r.points > x.best.points) x.best = r;
   });
-  var points = 0, stars = 0, kods = {};
+  // בכל משימה נספרת רק הפעם הטובה ביותר: מי שמשתפר מקבל רק את ההפרש
+  var points = 0, stars = 0, kods = {}, perfect = 0;
   Object.keys(per).forEach(function (k) {
     var x = per[k];
     if (!x.best) return;
     kods[k.split('|')[0]] = 1;
     stars += x.best.stars;
-    // תיקון טעויות מוסיף נקודות רק על השאלות שהיו שגויות בניסיון הטוב ביותר
-    var room = x.best.type === T_FULL ? P_FIX * Math.max(0, x.best.of - x.best.correct) : 0;
-    points += x.best.points + Math.min(x.fix, room);
+    points += x.best.points;
+    if (x.best.type === T_FULL && x.best.of > 0 && x.best.correct === x.best.of) perfect++;
   });
   // נקודות מהכיתה (לוח הנקודות). לא יורד מתחת לאפס
   var kita = Math.max(0, (bonus || {})[norm(u)] || 0);
   points += kita * P_KITA;
-  return { points: points, stars: stars, done: Object.keys(kods).length, kita: kita };
+  return { points: points, stars: stars, done: Object.keys(kods).length, kita: kita, perfect: perfect };
 }
 
 // סך הנקודות מהכיתה לכל תלמיד
@@ -667,19 +677,23 @@ function tasksFor(st, results) {
   results.forEach(function (r) {
     if (norm(r.u) !== norm(st.u)) return;
     var k = norm(r.kod);
-    var x = mine[k] = mine[k] || { attempts: 0, stars: 0, fixes: 0 };
+    var x = mine[k] = mine[k] || { attempts: 0, stars: 0, fixes: 0, best: {} };
     if (r.type === T_FIX) { x.fixes++; return; }
     x.attempts++;
+    var part = r.type === T_TOOL ? 't' : 'q';
+    x.best[part] = Math.max(x.best[part] || 0, r.points);
     if (!x.first) x.first = r.date;
     x.last = { correct: r.correct, of: r.of, sec: r.sec, date: r.date, stars: r.stars, type: r.type };
     if (r.type === T_TOOL) x.toolDone = true; else x.lastQ = x.last;
     x.stars = Math.max(x.stars, r.stars);
   });
+  var maxQ = questionMax();
   return rows('משימות').map(taskObj).filter(function (t) {
     return t.kod && t.active && isAssigned(t, st) && (t.tool || counts[norm(t.kod)]);
   }).map(function (t) {
-    var x = mine[norm(t.kod)] || {};
+    var x = mine[norm(t.kod)] || {}, b = x.best || {};
     return {
+      max: (t.tool ? P_TOOL + 3 * P_STAR : 0) + (maxQ[norm(t.kod)] || 0), got: (b.t || 0) + (b.q || 0),
       kod: t.kod, shem: t.shem, hesber: t.hesber, ad: t.ad, tool: !!t.tool,
       count: counts[norm(t.kod)] || 0, attempts: x.attempts || 0, stars: x.stars || 0,
       first: x.first || '', last: x.last || null, toolDone: !!x.toolDone, lastQ: x.lastQ || null
@@ -971,3 +985,318 @@ ACTIONS.bakashaTupal = function (req) {
   } finally { lock.releaseLock(); }
   return { ok: true };
 };
+
+
+/* ---------- הנקודות המקסימליות לכל משימה ---------- */
+// כל שאלה: P_RIGHT. כל שלב: עד 3 כוכבים
+function questionMax() {
+  var by = {};
+  rows('שאלות').forEach(function (r) {
+    if (!r[1].trim() || !(r[2].trim() || kindOf(r[7]) === K_OPEN)) return;
+    var k = norm(r[0]);
+    var x = by[k] = by[k] || { n: 0, names: {}, named: 0 };
+    x.n++;
+    var sn = String(r[6] || '').trim();
+    if (sn) { x.names[sn] = 1; x.named = 1; }
+  });
+  var out = {};
+  Object.keys(by).forEach(function (k) {
+    var x = by[k], stages = x.named ? Math.max(1, Object.keys(x.names).length) : Math.ceil(x.n / STAGE_SIZE);
+    out[k] = x.n * P_RIGHT + stages * 3 * P_STAR;
+  });
+  return out;
+}
+
+/* ---------- דרגות והצטיינויות: המורה קובע ---------- */
+var DEF_LEVELS = [[0, 'מתחיל', '🌱'], [50, 'מתמיד', '📖'], [150, 'שקדן', '✏️'], [300, 'חרוץ', '⭐'], [500, 'למדן', '📚'],
+  [800, 'בקיא', '🏅'], [1200, 'מצטיין', '🎖️'], [1700, 'אלוף', '🏆'], [2500, 'כתר תורה', '👑']];
+var DEF_BADGES = [['כוכב עולה', '🌟', 'כוכבים', 10], ['בלי טעויות', '💎', 'משימות בלי טעויות', 5], ['מתמיד', '📚', 'משימות', 10], ['חבר טוב', '🤝', 'נקודות כיתה', 10]];
+var BADGE_KINDS = ['נקודות', 'כוכבים', 'משימות', 'משימות בלי טעויות', 'נקודות כיתה'];
+
+function levelsData() {
+  var ss = SpreadsheetApp.getActive(), out = { levels: null, badges: [] };
+  if (ss.getSheetByName('דרגות')) {
+    var l = rows('דרגות').map(function (r) { return [Math.max(0, Math.round(Number(r[0]) || 0)), String(r[1]).trim(), String(r[2]).trim() || '⭐']; })
+      .filter(function (r) { return r[1]; }).sort(function (a, b) { return a[0] - b[0]; });
+    if (l.length) { l[0][0] = 0; out.levels = l; }
+  }
+  if (ss.getSheetByName('הצטיינויות')) {
+    out.badges = rows('הצטיינויות').map(function (r) {
+      return { name: String(r[0]).trim(), icon: String(r[1]).trim() || '🏅', kind: badgeKind(r[2]), n: Math.max(1, Math.round(Number(r[3]) || 0)) };
+    }).filter(function (b) { return b.name && b.kind; });
+  }
+  return out;
+}
+function badgeKind(s) {
+  s = norm(s);
+  if (/טעו/.test(s)) return 'משימות בלי טעויות';
+  if (/כית/.test(s)) return 'נקודות כיתה';
+  if (/כוכב/.test(s)) return 'כוכבים';
+  if (/משימ/.test(s)) return 'משימות';
+  if (/נקוד/.test(s)) return 'נקודות';
+  return '';
+}
+
+// כניסת מורה: שמירת הדרגות וההצטיינויות
+ACTIONS.saveRank = function (req) {
+  checkTeacher(req);
+  var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
+  var lv = (req.levels || []).slice(0, 50).map(function (l) { return [Math.max(0, Math.round(Number(l[0]) || 0)), cut(l[1], 40), cut(l[2], 8) || '⭐']; })
+    .filter(function (l) { return l[1]; }).sort(function (a, b) { return a[0] - b[0]; });
+  if (!lv.length) throw new Error('צריך לפחות דרגה אחת');
+  lv[0][0] = 0;
+  var bd = (req.badges || []).slice(0, 50).map(function (b) { return [cut(b.name, 40), cut(b.icon, 8) || '🏅', badgeKind(b.kind), Math.max(1, Math.round(Number(b.n) || 0))]; })
+    .filter(function (b) { return b[0] && b[2]; });
+  var ss = SpreadsheetApp.getActive();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    [['דרגות', lv, 3], ['הצטיינויות', bd, 4]].forEach(function (x) {
+      var sh = ss.getSheetByName(x[0]) || ss.insertSheet(x[0]);
+      sh.getRange(1, 1, 1, x[2]).setValues([HEADERS[x[0]]]).setFontWeight('bold').setBackground('#f5e8c4');
+      if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, x[2]).clearContent();
+      if (x[1].length) sh.getRange(2, 1, x[1].length, x[2]).setValues(x[1]);
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, rank: levelsData() };
+};
+
+
+/* ---------- תלמידים וכיתות מכניסת המורה ---------- */
+var U_RE = /^[a-z0-9א-ת._\-]{2,30}$/i;
+
+// כל התלמידים עם הסיסמאות (רק למורה)
+ACTIONS.students = function (req) {
+  checkTeacher(req);
+  return { ok: true, students: rows('תלמידים').filter(function (r) { return r[0].trim(); }).map(function (r) {
+    return { u: r[0].trim(), p: String(r[1]).trim(), name: r[2].trim(), kita: r[3].trim() };
+  }) };
+};
+
+// הוספה או עריכה של תלמיד. orig = שם המשתמש הקיים (בעריכה). את שם המשתמש לא משנים אחרי שנוצר
+ACTIONS.studentSave = function (req) {
+  checkTeacher(req);
+  var x = req.student || {}, cut = function (v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
+  var name = cut(x.name, 60), kita = cut(x.kita, 20), pw = cut(x.p, 30);
+  if (!name) throw new Error('חסר שם לתלמיד');
+  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var v = sh.getDataRange().getDisplayValues(), row = -1, used = {};
+    for (var i = 1; i < v.length; i++) { used[norm(v[i][0])] = 1; if (req.orig && norm(v[i][0]) === norm(req.orig)) row = i; }
+    if (req.orig) {
+      if (row < 0) throw new Error('התלמיד לא נמצא');
+      sh.getRange(row + 1, 2, 1, 3).setValues([[pw || v[row][1], name, kita]]);
+      return { ok: true, u: v[row][0] };
+    }
+    var u = cut(x.u, 30) || nextUser(used);
+    if (!U_RE.test(u)) throw new Error('שם משתמש: 2 עד 30 אותיות או ספרות, בלי רווחים');
+    if (used[norm(u)]) throw new Error('שם המשתמש "' + u + '" כבר תפוס');
+    sh.appendRow([u, pw || randomPw(), name, kita]);
+    return { ok: true, u: u };
+  } finally {
+    lock.releaseLock();
+  }
+};
+
+// הוספת הרבה תלמידים בבת אחת: רשימת שמות לכיתה אחת
+ACTIONS.studentsAdd = function (req) {
+  checkTeacher(req);
+  var kita = String(req.kita || '').trim().slice(0, 20);
+  var names = (req.names || []).map(function (n) { return String(n).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60); }).filter(String).slice(0, 80);
+  if (!names.length) throw new Error('אין שמות');
+  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var used = {};
+    rows('תלמידים').forEach(function (r) { used[norm(r[0])] = 1; });
+    var out = names.map(function (n) { var u = nextUser(used); used[u] = 1; return [u, randomPw(), n, kita]; });
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, 4).setValues(out);
+    return { ok: true, count: out.length };
+  } finally {
+    lock.releaseLock();
+  }
+};
+
+ACTIONS.studentDelete = function (req) {
+  checkTeacher(req);
+  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues();
+  for (var i = v.length - 1; i >= 1; i--) if (norm(v[i][0]) === norm(req.u)) { sh.deleteRow(i + 1); return { ok: true }; }
+  throw new Error('התלמיד לא נמצא');
+};
+
+// שינוי שם של כיתה (למשל במעבר שנה): אצל כל התלמידים שלה
+ACTIONS.classRename = function (req) {
+  checkTeacher(req);
+  var from = norm(req.from), to = String(req.to || '').trim().slice(0, 20);
+  if (!from || !to) throw new Error('חסר שם כיתה');
+  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues(), n = 0;
+  for (var i = 1; i < v.length; i++) if (norm(v[i][3]) === from) { sh.getRange(i + 1, 4).setValue(to); n++; }
+  return { ok: true, count: n };
+};
+
+// שם משתמש פנוי: מספר מ-101 (קל לילדים להקליד)
+function nextUser(used) {
+  for (var n = 101; n < 100000; n++) if (!used[String(n)]) return String(n);
+  return 't' + Date.now();
+}
+function randomPw() { return String(1000 + Math.floor(Math.random() * 9000)); }
+
+
+/* ---------- קבצים פרטיים: בדרייב של המורה, נפתחים רק לתלמידים שהוא בוחר ---------- */
+var MAX_FILE = 25 * 1024 * 1024;
+
+function hachanaExtra(ss) {
+  ss.getSheetByName('קבצים פרטיים').getRange('A:G').setNumberFormat('@');
+  ss.getSheetByName('קבצים שנשלחו').getRange('A:I').setNumberFormat('@');
+  var h = ss.getSheetByName('הגדרות'), has = false;
+  rows('הגדרות').forEach(function (r) { if (norm(r[0]) === norm('קוד לשליחת קבצים')) has = true; });
+  if (!has) h.appendRow(['קוד לשליחת קבצים', '', 'מי שיודע את הקוד יכול לשלוח לך קבצים מהאתר. ריק = רק תלמידים מחוברים']);
+  privateFolder('FILES_FOLDER', 'אוצר המלמד - קבצים פרטיים');
+  privateFolder('SENT_FOLDER', 'אוצר המלמד - קבצים שנשלחו');
+}
+
+// תיקייה פרטית בדרייב (נוצרת פעם אחת, ולא משותפת עם אף אחד)
+function privateFolder(key, name) {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty(key);
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var f = DriveApp.createFolder(name);
+  props.setProperty(key, f.getId());
+  return f;
+}
+
+function fileRows() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים');
+  if (!sh) return [];
+  return rows('קבצים פרטיים').filter(function (r) { return r[0].trim(); }).map(function (r) {
+    return { id: r[0].trim(), name: r[1], lemi: r[2], visible: norm(r[3]) === 'כן', date: r[4], mime: r[5], size: Number(r[6]) || 0 };
+  });
+}
+
+function filesFor(st) {
+  return fileRows().filter(function (f) { return f.visible && String(f.lemi).trim() && isAssigned({ lemi: f.lemi }, st); })
+    .map(function (f) { return { id: f.id, name: f.name, mime: f.mime, size: f.size, date: f.date }; });
+}
+
+ACTIONS.files = function (req) {
+  checkTeacher(req);
+  return { ok: true, files: fileRows() };
+};
+
+// העלאה מהמחשב של המורה, או קובץ שכבר יש בדרייב (קישור)
+ACTIONS.fileAdd = function (req) {
+  checkTeacher(req);
+  var file;
+  if (req.link) {
+    var m = /[-\w]{25,}/.exec(String(req.link));
+    if (!m) throw new Error('זה לא נראה כמו קישור לקובץ בדרייב');
+    try { file = DriveApp.getFileById(m[0]); } catch (e) { throw new Error('לא מצאתי את הקובץ בדרייב שלך'); }
+  } else {
+    var bytes = Utilities.base64Decode(String(req.data || ''));
+    if (!bytes.length) throw new Error('הקובץ ריק');
+    if (bytes.length > MAX_FILE) throw new Error('הקובץ גדול מדי (עד 25MB). קובץ גדול: מעלים לדרייב ומדביקים כאן קישור');
+    file = privateFolder('FILES_FOLDER', 'אוצר המלמד - קבצים פרטיים').createFile(Utilities.newBlob(bytes, String(req.mime || 'application/octet-stream'), String(req.name || 'קובץ').slice(0, 120)));
+  }
+  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים');
+  var date = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  sh.appendRow([file.getId(), file.getName(), String(req.lemi || '').slice(0, 200), req.visible ? 'כן' : 'לא', date, file.getMimeType(), String(file.getSize())]);
+  return { ok: true, files: fileRows() };
+};
+
+// שינוי: למי, גלוי/מוסתר, שם. remove = הסרה מהרשימה (הקובץ נשאר בדרייב)
+ACTIONS.fileSet = function (req) {
+  checkTeacher(req);
+  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים'), v = sh.getDataRange().getDisplayValues();
+  for (var i = 1; i < v.length; i++) {
+    if (v[i][0].trim() !== String(req.id)) continue;
+    if (req.remove) sh.deleteRow(i + 1);
+    else {
+      if (req.lemi != null) sh.getRange(i + 1, 3).setValue(String(req.lemi).slice(0, 200));
+      if (req.visible != null) sh.getRange(i + 1, 4).setValue(req.visible ? 'כן' : 'לא');
+      if (req.name) sh.getRange(i + 1, 2).setValue(String(req.name).slice(0, 120));
+    }
+    return { ok: true, files: fileRows() };
+  }
+  throw new Error('הקובץ לא נמצא ברשימה');
+};
+
+// תלמיד פותח קובץ: רק אם הוא גלוי ושייך לו
+ACTIONS.fileGet = function (req) {
+  var st = student(req);
+  var f = filesFor(st).filter(function (x) { return x.id === String(req.id); })[0];
+  if (!f) throw new Error('הקובץ לא נמצא');
+  var file = DriveApp.getFileById(f.id), mime = file.getMimeType(), blob;
+  // מסמך או מצגת של גוגל: נפתח כ-PDF
+  if (/^application\/vnd\.google-apps\./.test(mime)) { blob = file.getAs('application/pdf'); mime = 'application/pdf'; }
+  else blob = file.getBlob();
+  var bytes = blob.getBytes();
+  if (bytes.length > MAX_FILE) throw new Error('הקובץ גדול מדי לפתיחה כאן');
+  return { ok: true, name: f.name, mime: mime, data: Utilities.base64Encode(bytes) };
+};
+
+
+/* ---------- שליחת קבצים למורה (בקוד שליחה, או תלמיד מחובר) ---------- */
+var SEND_EXT = /\.(pdf|pptx?|ppsx?|docx?|xlsx?|jpe?g|png|gif|mp3|m4a|wav|html?|txt)$/i;
+var MAX_SEND = 15 * 1024 * 1024;
+
+ACTIONS.sendFile = function (req) {
+  var who = '', code = '';
+  if (req.u) { var st = student(req); who = st.name + ' (' + st.u + (st.kita ? ', כיתה ' + st.kita : '') + ')'; }
+  else {
+    rows('הגדרות').forEach(function (r) { if (norm(r[0]) === norm('קוד לשליחת קבצים')) code = String(r[1]).trim(); });
+    if (!code || norm(req.code) !== norm(code)) { Utilities.sleep(800); throw new Error('קוד השליחה לא נכון'); }
+  }
+  var name = String(req.sender || '').trim().slice(0, 60), phone = String(req.phone || '').trim().slice(0, 30);
+  if (!who && (!name || !/\d{6,}/.test(phone.replace(/\D/g, '')))) throw new Error('צריך למלא שם וטלפון');
+  var fname = String(req.fname || '').replace(/[\\\/:*?"<>|]+/g, '_').trim().slice(0, 120);
+  if (!SEND_EXT.test(fname)) throw new Error('אפשר לשלוח רק מצגת, וורד, אקסל, PDF, תמונה, שמע או דף אינטרנט');
+  // הגבלה: עד 30 קבצים בשעה, כדי שלא יציפו
+  var cache = CacheService.getScriptCache(), cnt = Number(cache.get('send_count') || 0);
+  if (cnt >= 30) throw new Error('נשלחו הרבה קבצים בשעה האחרונה. אפשר לנסות שוב מאוחר יותר');
+  var bytes = Utilities.base64Decode(String(req.data || ''));
+  if (!bytes.length) throw new Error('הקובץ ריק');
+  if (bytes.length > MAX_SEND) throw new Error('הקובץ גדול מדי (עד 15MB)');
+  cache.put('send_count', String(cnt + 1), 3600);
+  var file = privateFolder('SENT_FOLDER', 'אוצר המלמד - קבצים שנשלחו').createFile(Utilities.newBlob(bytes, 'application/octet-stream', fname));
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('קבצים שנשלחו');
+  var id = Utilities.getUuid().slice(0, 8);
+  sh.appendRow([id, Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'), name, phone, who,
+    String(req.note || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 500), fname, file.getUrl(), '']);
+  return { ok: true };
+};
+
+ACTIONS.sentFiles = function (req) {
+  checkTeacher(req);
+  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים שנשלחו');
+  if (!sh) return { ok: true, list: [] };
+  return { ok: true, list: rows('קבצים שנשלחו').map(function (r) {
+    return { id: r[0], date: r[1], sender: r[2], phone: r[3], who: r[4], note: r[5], fname: r[6], url: r[7], done: norm(r[8]) === 'כן' };
+  }).reverse().slice(0, 200) };
+};
+
+ACTIONS.sentFileDone = function (req) {
+  checkTeacher(req);
+  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים שנשלחו'), v = sh.getDataRange().getDisplayValues();
+  for (var i = 1; i < v.length; i++) if (v[i][0] === String(req.id)) { sh.getRange(i + 1, 9).setValue(req.done ? 'כן' : ''); return { ok: true }; }
+  throw new Error('לא נמצא');
+};
+
+// קוד השליחה, כדי שהמורה יראה וישנה אותו מכניסת המורה
+ACTIONS.sendCode = function (req) {
+  checkTeacher(req);
+  var sh = SpreadsheetApp.getActive().getSheetByName('הגדרות'), v = sh.getDataRange().getDisplayValues(), row = -1;
+  for (var i = 1; i < v.length; i++) if (norm(v[i][0]) === norm('קוד לשליחת קבצים')) row = i;
+  if (req.set != null) {
+    var c = String(req.set).trim().slice(0, 30);
+    if (c && c.length < 4) throw new Error('קוד של 4 תווים לפחות, או ריק כדי לסגור');
+    if (row < 0) sh.appendRow(['קוד לשליחת קבצים', c, 'מי שיודע את הקוד יכול לשלוח לך קבצים מהאתר. ריק = רק תלמידים מחוברים']);
+    else sh.getRange(row + 1, 2).setValue(c);
+    return { ok: true, code: c };
+  }
+  return { ok: true, code: row < 0 ? '' : v[row][1] };
+};
+

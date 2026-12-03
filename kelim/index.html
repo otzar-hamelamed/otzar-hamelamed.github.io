@@ -9,15 +9,15 @@ description: תוכנות ומשחקים שפועלים בדפדפן, עם מס�
 {% if klim.size > 0 %}
 <h2 class="section-title">כלים למלמד בכיתה</h2>
 <div class="cards">
-  {% for c in klim %}<a class="card" href="{{ c.url }}"><span class="ico">{{ c.icon }}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 22 }}</p><span class="go">הפעלה ←</span></a>{% endfor %}
+  {% for c in klim %}{% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="ico">{{ c.icon }}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 22 }}</p><span class="go">הפעלה ←</span></a>{% endfor %}
 </div>
 <h2 class="section-title">תוכנות ומשחקי לימוד</h2>
 {% endif %}
 {% assign tools = site.kelim | where_exp: "i", "i.klei_melamed != true" | sort: "date" | reverse %}
 {% include filters.html items=tools %}
 <div class="cards" id="items">
-  <a class="card item" href="/mishna/" data-nose="משנה" data-kitot="||" data-sug="תוכנה"><span class="tag">📜 תוכנה · משנה</span><h3>היכל המשנה</h3><p>חזרה על משניות בדרך של משחק, עם פרקים מוכנים.</p><span class="go">הפעלה ←</span></a>
-  <a class="card item" href="/gemara/" data-nose="גמרא" data-kitot="||" data-sug="תוכנה"><span class="tag">📖 תוכנה · גמרא</span><h3>היכל הגמרא</h3><p>מערכת השקלא וטריא, עם סוגיות מוכנות.</p><span class="go">הפעלה ←</span></a>
+  <a class="card item sug" style="--sc:#16a3a3" href="/mishna/" data-nose="משנה" data-kitot="||" data-sug="תוכנה"><span class="tag">💻 תוכנה · משנה</span><span class="ico">📜</span><h3>היכל המשנה</h3><p>חזרה על משניות בדרך של משחק, עם פרקים מוכנים.</p><span class="go">הפעלה ←</span></a>
+  <a class="card item sug" style="--sc:#16a3a3" href="/gemara/" data-nose="גמרא" data-kitot="||" data-sug="תוכנה"><span class="tag">💻 תוכנה · גמרא</span><span class="ico">📖</span><h3>היכל הגמרא</h3><p>מערכת השקלא וטריא, עם סוגיות מוכנות.</p><span class="go">הפעלה ←</span></a>
   {% for c in tools %}{% include item-card.html c=c %}{% endfor %}
 </div>
 <div class="empty" id="none" hidden>לא נמצאו תוכנות מתאימות.</div>

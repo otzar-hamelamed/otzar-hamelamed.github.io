@@ -9,6 +9,7 @@
   let kita = '';          // סינון לפי כיתה
   let tab = 'table';      // טבלה או גרפים
   let focusU = '';        // התלמיד שנבחר בגרפים
+  let dirty = false;      // שינו תלמידים: לטעון מחדש כשעוברים לשונית
 
   const view = html => { root.innerHTML = html; };
   const errBox = msg => '<p class="ez-err" role="alert">' + esc(msg) + '</p>';
@@ -33,6 +34,7 @@
     view('<div class="panel empty">טוען את הנתונים מהגיליון...</div>');
     try {
       D = await api('teacher', { pw });
+      E.setRank(D.rank); dirty = false;
       store.set(KEY, pw);
       table();
     } catch (err) {
@@ -118,8 +120,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="new" class="${tab === 'new' ? 'on' : ''}">➕ משימה חדשה</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button></div>
-      ${tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="new" class="${tab === 'new' ? 'on' : ''}">➕ משימה חדשה</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button></div>
+      ${/^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${shownP.length ? `<div class="ez-pend"><b>✍️ תשובות לבדיקה (${pend.length})</b>
         <p class="muted small">תשובות לשאלות פתוחות. מה שתסמן נכון מוסיף לתלמיד נקודות.</p>
         ${shownP.map((p, k) => `<div class="ez-pitem">
@@ -142,7 +144,12 @@
     document.getElementById('ez-refresh').onclick = () => load();
     document.getElementById('ez-tools-btn').onclick = toolsPanel;
     root.querySelectorAll('.ez-kitot button').forEach(b => b.onclick = () => { kita = b.dataset.k; table(); });
-    root.querySelectorAll('.ez-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; table(); });
+    root.querySelectorAll('.ez-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; if (dirty) load(); else table(); });
+    const m2 = document.getElementById('ez-more2');
+    if (m2 && tab === 'studs' && window.EzStudents) window.EzStudents(m2, pw, () => { dirty = true; });
+    if (m2 && tab === 'rank' && window.EzRank) window.EzRank(m2, pw, rank => { D.rank = rank; });
+    if (m2 && tab === 'files' && window.EzFiles) window.EzFiles(m2, pw, kitot);
+    if (m2 && tab === 'report' && window.EzReport) window.EzReport(m2, D, kitot, kita);
     root.querySelectorAll('[data-mk]').forEach(b => b.onclick = async () => {
       const p = shownP[+b.dataset.mk], item = b.closest('.ez-pitem');
       item.querySelectorAll('button').forEach(x => x.disabled = true);

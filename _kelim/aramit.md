@@ -1,6 +1,7 @@
 ---
 title: "צורבא מרבנן: מילים בארמית"
 nose: גמרא
+sug: משחק
 kitot: [ה, ו, ז, ח]
 icon: 📜
 file: /kelim/files/aramit.html

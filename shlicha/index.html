@@ -1,0 +1,15 @@
+---
+layout: default
+title: שליחת קובץ למלמד
+description: שליחת משחק, מצגת או חומר אחר למלמד, בקוד שליחה
+---
+{% assign api = site.data.hagdarot.ezor_talmid | default: "" | strip %}
+<p class="crumbs"><a href="/bakashot/">תיבת בקשות</a> ‹ שליחת קובץ</p>
+{% if api != "" %}
+<div id="ezor" data-api="{{ api }}"><div class="panel empty">טוען...</div></div>
+<script src="/assets/js/ezor.js"></script>
+<script src="/assets/js/ezor-shlicha.js"></script>
+<script>window.EzSend(document.getElementById('ezor'), null, null);</script>
+{% else %}
+<div class="panel empty">שליחת קבצים תיפתח בקרוב.</div>
+{% endif %}
