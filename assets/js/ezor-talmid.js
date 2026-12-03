@@ -8,8 +8,12 @@
   let me = store.get(KEY);      // {u, p}
   let data = null;              // מה שחזר מהכניסה
   let run = null;               // משימה פתוחה
+  root.classList.add('ez-kid');
+  // הדמות המלווה (אם הקובץ נטען)
+  const D = window.Dmut || { say() {}, mood() {}, hide() {}, show() {} };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
 
-  const view = html => { stopTool(); root.innerHTML = html; window.scrollTo(0, 0); };
+  const view = html => { stopTool(); D.show(); root.innerHTML = html; window.scrollTo(0, 0); };
   const loading = t => view('<div class="panel empty ez-loading">' + esc(t || 'רגע...') + '</div>');
   const errBox = msg => '<p class="ez-err" role="alert">' + esc(msg) + '</p>';
 
@@ -28,6 +32,7 @@
       </form>`);
     const f = document.getElementById('ez-login');
     f.u.focus();
+    D.say(msg ? 'לא נורא, בודקים ומנסים שוב' : 'שלום! כותבים שם משתמש וסיסמה, ומתחילים ללמוד', msg ? 'comfort' : 'wave', 6000);
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const btn = f.querySelector('button');
@@ -87,8 +92,9 @@
       const d = due(t.ad, data.today, !!t.attempts);
       return `
       <div class="ez-task${t.attempts ? ' done' : ''}${d && !t.attempts && d.left < 0 ? ' late' : ''}">
+        <span class="ez-ticon" aria-hidden="true">${t.attempts ? '✅' : t.tool ? '🎮' : '📝'}</span>
         <div class="ez-task-main">
-          <h3>${t.tool ? '🎮 ' : ''}${esc(t.shem)}</h3>
+          <h3>${esc(t.shem)}</h3>
           ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
           <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' + (t.count ? ` + ${t.count} שאלות ביקורת` : '') : t.count + ' שאלות'}</span>
           ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
@@ -110,6 +116,11 @@
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}`);
+    const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
+    const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
+    D.say(hello + ' ' + (urgent.length ? 'יש משימה שצריך להגיש בקרוב. בוא נתחיל בה!'
+      : todo.length ? (todo.length === 1 ? 'מחכה לך משימה חדשה.' : `מחכות לך ${todo.length} משימות חדשות.`) + ' בהצלחה!'
+      : done.length ? 'סיימת את כל המשימות. אלוף!' : 'עוד אין משימות. בקרוב יגיעו.'), todo.length ? 'wave' : 'cheer', 6500);
     document.getElementById('ez-out').onclick = logout;
     document.getElementById('ez-ladder-btn').onclick = () => { const l = document.getElementById('ez-ladder'); l.hidden = !l.hidden; };
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
@@ -160,6 +171,7 @@
         <p class="muted">${n} שאלות · אפשר להרוויח עד 3 כוכבים</p>
         <button class="btn gold" id="ez-go">יוצאים לדרך ←</button>
       </div>`);
+    D.say(run.stage === 0 ? 'יוצאים לדרך! אני איתך' : pick(['עוד שלב, ואנחנו ממשיכים!', 'יופי של התקדמות! ממשיכים', 'שלב חדש, כוחות חדשים!']), 'happy', 3500);
     document.getElementById('ez-go').onclick = question;
     document.getElementById('ez-go').focus();
   }
@@ -168,6 +180,7 @@
     const q = run.qs[run.i], n = run.qs.length;
     const inStage = run.qs.filter(x => x.stage === q.stage), k = inStage.indexOf(q);
     run.qStart = Date.now();
+    D.mood('think', 1800);
     view(`
       ${stageMap()}
       <div class="ez-bar">
@@ -227,6 +240,8 @@
       </div>`);
     E.popStars(document.getElementById('ez-bs'), stars, 3);
     if (stars === 3) E.confetti(50);
+    D.say(stars === 3 ? 'מושלם! שלושה כוכבים!' : stars === 2 ? 'יפה מאוד! עוד קצת ושלושה כוכבים' : stars === 1 ? 'טוב! ממשיכים להתאמץ' : 'לא נורא. בשלב הבא יהיה יותר טוב, אני סומך עליך!',
+      stars === 3 ? 'cheer' : stars ? 'happy' : 'comfort', 5000);
     document.getElementById('ez-next').onclick = next;
   }
 
@@ -280,6 +295,11 @@
       </div>`);
     if (!run.fix) E.popStars(document.getElementById('ez-bs'), Math.min(3, Math.round(r.stars / Math.max(1, run.stages.length))), 3);
     celebrate(r, before, after, r.correct === r.of);
+    const pc = r.of ? r.correct / r.of : 0;
+    D.say(r.correct === r.of ? (run.fix ? 'תיקנת הכל! אלוף!' : pick(['יישר כח! הכל נכון!', 'וואו, הכל נכון! כל הכבוד!']))
+      : pc >= 0.7 ? 'כל הכבוד! כמעט הכל נכון'
+      : wrong.length ? 'כדאי לתרגל את מה שטעית. ביחד נצליח!' : 'ממשיכים ללמוד, ומשתפרים!',
+      r.correct === r.of ? 'cheer' : pc >= 0.7 ? 'happy' : 'comfort', 6000);
     document.getElementById('ez-back').onclick = load;
     const part = run.part;
     document.getElementById('ez-redo').onclick = () => start(kod, undefined, part);
@@ -292,7 +312,7 @@
       const bar = document.getElementById('ez-lvbar');
       if (bar) bar.style.width = after.pct + '%';
     }, 400);
-    if (after.i > before.i) setTimeout(() => E.levelUp(after), 1300);
+    if (after.i > before.i) setTimeout(() => { E.levelUp(after); D.say('מזל טוב! עלית לדרגת ' + after.name + '!', 'cheer', 6000); }, 1300);
     else if (perfect || r.gained >= 30) E.confetti(perfect ? 80 : 40);
   }
 
@@ -358,6 +378,7 @@
 
   function stepView() {
     if (poll) { clearInterval(poll); poll = null; }
+    D.hide();
     const p = run.steps[run.step], last = run.step === run.steps.length - 1, view1 = isView(p);
     const canManual = run.manual || run.checkQ || view1;
     const btnText = !last ? (view1 ? 'צפיתי, לשלב הבא ←' : 'סיימתי, לשלב הבא ←') : run.checkQ ? (view1 ? 'צפיתי, לשאלות ←' : 'סיימתי, לשאלות ←') : (view1 ? 'צפיתי ✓' : 'סיימתי ✓');
@@ -459,6 +480,7 @@
         </div>`);
       E.popStars(document.getElementById('ez-bs'), r.stars, 3);
       celebrate(r, before, after, auto && r.stars === 3);
+      D.say(checkQ ? 'כל הכבוד! עכשיו כמה שאלות קצרות, ונראה מה למדת' : 'סיימת! כל הכבוד!', 'cheer', 5500);
       if (checkQ) document.getElementById('ez-check').onclick = () => start(kod, undefined, 'questions');
       else document.getElementById('ez-back').onclick = load;
     } catch (err) {

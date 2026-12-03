@@ -14,6 +14,7 @@ window.EZ_KELIM = { {% for k in site.kelim %}{{ k.url | jsonify }}: {{ k.file | 
 window.EZ_STEPS = { "/mishna/": "היכל המשנה", "/gemara/": "היכל הגמרא"{% for k in site.kelim %}, {{ k.url | jsonify }}: {{ k.title | jsonify }}{% endfor %}{% for c in site.chomarim %}, {{ c.url | jsonify }}: {{ c.title | jsonify }}{% endfor %} };
 </script>
 <script src="/assets/js/ezor.js"></script>
+<script src="/assets/js/ezor-dmut.js"></script>
 <script src="/assets/js/ezor-talmid.js"></script>
 {% else %}
 <div class="panel empty">אזור התלמיד ייפתח בקרוב, בעזרת ה'.</div>

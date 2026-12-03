@@ -368,3 +368,79 @@ button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
 .ez-savebar .ez-err{margin:0}
 .ez-bq{scroll-margin-top:12px}
 @media (max-width:600px){.ez-savebar .sum{display:none}.ez-savebar #b-save{flex:1}.ez-savebar #b-msg{flex:1 1 100%;order:-1}.ez-savebar #b-msg:empty{display:none}}
+/* ===== אזור תלמיד צבעוני + הדמות המלווה ===== */
+.dm{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:95;display:flex;align-items:flex-end;gap:4px;pointer-events:none;transition:opacity .25s,transform .25s}
+.dm[hidden]{display:none!important}
+.dm.dm-away{opacity:0;transform:translateY(40px)}
+.dm-btn{pointer-events:auto;background:none;border:0;padding:0;cursor:pointer;width:112px;-webkit-tap-highlight-color:transparent}
+.dm-btn:focus-visible{outline:3px solid var(--gold);border-radius:12px}
+.dm-svg{display:block;width:100%;height:auto;overflow:visible}
+.dm-svg *{transform-box:view-box}
+.dm-body{transform-origin:70px 184px;animation:dm-bob 2.8s ease-in-out infinite}
+.dm-eyes{transform-origin:70px 62px;transition:transform .08s}
+.dm-blink .dm-eyes{transform:scaleY(.12)}
+.dm-head{transform-origin:70px 92px;transition:transform .35s}
+.dm-arm{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.dm-arm-r{transform-origin:103px 101px}
+.dm-arm-l{transform-origin:37px 101px}
+.dm-m-open,.dm-m-o{display:none}
+.dm-happy .dm-m-smile,.dm-cheer .dm-m-smile,.dm-wave .dm-m-smile,.dm-think .dm-m-smile{display:none}
+.dm-happy .dm-m-open,.dm-cheer .dm-m-open,.dm-wave .dm-m-open{display:inline}
+.dm-think .dm-m-o{display:inline}
+.dm-wave .dm-arm-r{animation:dm-wave .45s ease-in-out 5 alternate both}
+.dm-happy .dm-body{animation:dm-jump .55s ease-out 2}
+.dm-happy .dm-arm-r{transform:rotate(-70deg)}
+.dm-cheer .dm-body{animation:dm-jump .5s ease-out 4}
+.dm-cheer .dm-arm-r{transform:rotate(-160deg)}
+.dm-cheer .dm-arm-l{transform:rotate(160deg)}
+.dm-comfort .dm-head{transform:rotate(-9deg)}
+.dm-comfort .dm-arm-r{transform:rotate(-55deg)}
+.dm-think .dm-head{transform:rotate(6deg)}
+.dm-think .dm-arm-r{transform:rotate(-125deg)}
+@keyframes dm-bob{50%{transform:translateY(-3px)}}
+@keyframes dm-jump{0%,100%{transform:translateY(0) scaleY(1)}15%{transform:translateY(0) scaleY(.94)}45%{transform:translateY(-18px) scaleY(1.03)}75%{transform:translateY(0) scaleY(.97)}}
+@keyframes dm-wave{from{transform:rotate(-125deg)}to{transform:rotate(-165deg)}}
+.dm-bubble{pointer-events:auto;position:relative;max-width:min(260px,62vw);margin-bottom:96px;background:#fff;border:2px solid #f0a92e;border-radius:18px;padding:10px 14px;font-weight:700;font-size:17px;line-height:1.35;color:var(--ink);box-shadow:0 6px 18px rgba(43,26,14,.18)}
+.dm-bubble::after{content:"";position:absolute;left:-17px;bottom:16px;border:8px solid transparent;border-right-color:#f0a92e}
+.dm-bubble.on{animation:dm-pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes dm-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:600px){.dm-btn{width:74px}.dm-bubble{margin-bottom:60px;font-size:15px;padding:8px 12px}.ez-kid{padding-bottom:120px}}
+@media (prefers-reduced-motion:reduce){.dm *,.dm{animation:none!important;transition:none!important}}
+
+/* צבעים */
+.ez-kid{--k1:#2f80d1;--k2:#f08a24;--k3:#1f9e8f;--k4:#7b5cd6;--k5:#d94f4f;--k6:#3d9a3a}
+.ez-kid .ez-bar{background:linear-gradient(100deg,#fff8e6,#eaf4ff);border-color:#e7d7b0}
+.ez-kid .ez-prog{background:linear-gradient(135deg,#fff6dc 0%,#ffe7c2 45%,#e3f3ff 100%);border:2px solid #f3c66b;border-top:6px solid #f0a92e}
+.ez-kid .ez-lv-icon{background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd36b);box-shadow:inset 0 0 0 3px #f0a92e,0 4px 10px rgba(240,169,46,.35)}
+.ez-kid .ez-progress span{background:linear-gradient(90deg,#f6c343,#f08a24 55%,#3d9a3a)}
+.ez-kid .ez-progress.big{background:#fff;box-shadow:inset 0 0 0 1px #f0d9a6}
+.ez-kid .ez-prog-nums span{background:#fff;border-radius:20px;padding:2px 12px;box-shadow:0 1px 0 #f0d9a6}
+.ez-kid .section-title{color:#c2611a}
+.ez-kid .section-title::after{background:linear-gradient(90deg,transparent,#f3c66b,#9cc9f0)}
+.ez-kid .ez-task{--c:var(--k1);border:2px solid color-mix(in srgb,var(--c) 28%,#fff);border-right:7px solid var(--c);background:linear-gradient(90deg,#fff 40%,color-mix(in srgb,var(--c) 9%,#fff))}
+.ez-kid .ez-task:nth-of-type(6n+2){--c:var(--k2)}
+.ez-kid .ez-task:nth-of-type(6n+3){--c:var(--k3)}
+.ez-kid .ez-task:nth-of-type(6n+4){--c:var(--k4)}
+.ez-kid .ez-task:nth-of-type(6n+5){--c:var(--k5)}
+.ez-kid .ez-task:nth-of-type(6n){--c:var(--k6)}
+.ez-kid .ez-task.done{--c:var(--k6);opacity:.92}
+.ez-kid .ez-task .btn.gold{background:var(--c);border-color:var(--c);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.ez-kid .ez-task .btn.gold:hover{filter:brightness(1.08)}
+.ez-ticon{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:color-mix(in srgb,var(--c,var(--gold)) 16%,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c,var(--gold)) 35%,#fff)}
+.ez-kid .ez-task h3{color:color-mix(in srgb,var(--c) 55%,#2b1a0e)}
+.ez-kid .ez-opt{--c:var(--k1);border:2px solid color-mix(in srgb,var(--c) 40%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,#fff);transition:transform .1s}
+.ez-kid .ez-opt:nth-child(4n+2){--c:var(--k2)}
+.ez-kid .ez-opt:nth-child(4n+3){--c:var(--k3)}
+.ez-kid .ez-opt:nth-child(4n){--c:var(--k4)}
+.ez-kid .ez-opt:hover:not(:disabled){background:color-mix(in srgb,var(--c) 12%,#fff);border-color:var(--c);transform:translateY(-2px)}
+.ez-kid .ez-opt.on{background:var(--c);border-color:var(--c);color:#fff;transform:translateY(2px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.ez-kid .ez-q{border-top:6px solid var(--k1)}
+.ez-kid .ez-stage-num{background:linear-gradient(135deg,#f6c343,#f08a24);box-shadow:0 6px 16px rgba(240,138,36,.35)}
+.ez-kid .ez-stage.cur .ez-stage-dot{background:var(--k2);border-color:var(--k2);box-shadow:0 0 0 4px #ffe3c4}
+.ez-kid .ez-stage.done .ez-stage-dot{background:var(--k6);border-color:var(--k6)}
+.ez-kid .ez-result,.ez-kid .ez-stage-done,.ez-kid .ez-stage-intro{background:linear-gradient(180deg,#fff 0%,#fff7e3 100%);border:2px solid #f3d18a}
+.ez-kid .ez-plus{color:#e07b12}
+.ez-kid .ez-login{border-top:6px solid var(--k2);background:linear-gradient(180deg,#fff,#fff6e6)}
+.ez-kid .ez-remind{background:#fff0e0;border-color:#f0a92e}
+@media (min-width:601px) and (max-width:1339px){.ez-kid{padding-left:118px}}
+.dm-bubble{cursor:pointer}
