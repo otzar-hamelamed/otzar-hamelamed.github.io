@@ -46,7 +46,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   <h2 class="section-title up-title"></h2>
   <div class="cards">
   {% for c in allc %}{% assign v = c[kind] %}{% if v and v != "" %}
-    <a class="card" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+    <a class="card" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}</span><h3>{{ c.title }}</h3>{% if c.takzir %}<p>{{ c.takzir }}</p>{% endif %}<span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endif %}{% endfor %}
   </div>
   <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a> <a class="btn ghost up-more-ch" href="/chiddushim/">לכל חידושי התורה ←</a></p>
@@ -58,7 +58,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 <h2 class="section-title">⭐ מומלצים</h2>
 <div class="cards">
   {% for c in mumlatzim limit:6 %}
-  <a class="card mumlatz" href="{{ c.url }}"><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 18 }}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  <a class="card mumlatz" href="{{ c.url }}"><span class="tag">{% if c.collection == "chiddushim" %}חידושי תורה{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{% if c.takzir %}{{ c.takzir }}{% else %}{{ c.content | strip_html | truncatewords: 18 }}{% endif %}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 {% endif %}

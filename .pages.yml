@@ -155,6 +155,7 @@ content:
       - { name: parasha, component: parasha }
       - { name: moed, component: moed }
       - { name: mekor, label: מקור, type: string, description: לא חובה }
+      - { name: takzir, label: תקציר, type: text, description: מופיע בכרטיס לפני שפותחים את ההערה (לא חובה) }
       - { name: date, component: date }
       - { name: mumlatz, component: mumlatz }
       - { name: body, label: הטקסט, type: rich-text }
