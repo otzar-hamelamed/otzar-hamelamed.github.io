@@ -21,7 +21,7 @@ var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן של�
 var HEADERS = {
   'תלמידים': ['שם משתמש', 'סיסמה', 'שם', 'כיתה'],
   'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)', 'מותר ללחוץ "סיימתי" (כן/לא)'],
-  'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)'],
+  'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)', 'סוג (לא חובה: פתוחה / התאמה / סדר)'],
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
   'הגדרות': ['הגדרה', 'ערך', 'הסבר'],
@@ -49,7 +49,7 @@ function hachana() {
   // עמודות שנשמרות כטקסט (כדי שסיסמה 0123 לא תהפוך ל-123, ותאריך לא ישתנה)
   ss.getSheetByName('תלמידים').getRange('A:D').setNumberFormat('@');
   ss.getSheetByName('משימות').getRange('A:I').setNumberFormat('@');
-  ss.getSheetByName('שאלות').getRange('A:G').setNumberFormat('@');
+  ss.getSheetByName('שאלות').getRange('A:H').setNumberFormat('@');
   ss.getSheetByName('תוצאות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תשובות').getRange('A:G').setNumberFormat('@');
 
@@ -115,7 +115,12 @@ var ACTIONS = {
     }
     var only = onlyList(req.only, all.length);
     var qs = all.map(function (q, i) {
-      return { i: i, q: q.q, stage: only ? 0 : q.stage, options: q.wrong.length ? shuffle([q.right[0]].concat(q.wrong)) : null };
+      var o = { i: i, q: q.q, stage: only ? 0 : q.stage, options: null };
+      if (q.kind === K_OPEN) o.type = 'open';
+      else if (q.kind === K_MATCH) { o.type = 'match'; o.left = q.pairs.map(function (p) { return p[0]; }); o.right = mixed(q.pairs.map(function (p) { return p[1]; })); }
+      else if (q.kind === K_ORDER) { o.type = 'order'; o.items = mixed(q.items); }
+      else if (q.wrong.length) o.options = shuffle([q.right[0]].concat(q.wrong));
+      return o;
     }).filter(function (q) { return !only || only.indexOf(q.i) >= 0; });
     if (!qs.length) throw new Error('אין עדיין שאלות במשימה הזאת');
     base.questions = qs;
@@ -132,7 +137,8 @@ var ACTIONS = {
     var out = (req.answers || []).map(function (a) {
       var q = all[a.i];
       if (!q) return null;
-      return { i: a.i, ok: isRight(q, a.a), right: q.right.join(' / ') };
+      if (q.kind === K_OPEN) return { i: a.i, ok: false, pending: true, right: '' };
+      return { i: a.i, ok: isRight(q, a.a), right: q.show };
     }).filter(Boolean);
     return { ok: true, results: out };
   },
@@ -166,15 +172,20 @@ var ACTIONS = {
       all.forEach(function (q, i) {
         if (only && only.indexOf(i) < 0) return;
         var a = ans[i] || { a: '', sec: 0 };
-        var given = String(a.a == null ? '' : a.a).slice(0, 300);
+        var given = String(a.a == null ? '' : a.a).slice(0, q.kind === K_OPEN ? 3000 : 1000);
+        var sec = Math.max(0, Math.round(Number(a.sec) || 0));
+        sum += sec;
+        // שאלה פתוחה: לא נבדקת עכשיו. המורה יסמן נכון/לא נכון בכניסת המורה
+        if (q.kind === K_OPEN) {
+          details.push({ i: i, n: i + 1, q: q.q, a: given, right: OPEN_MARK + (q.right[0] || ''), ok: false, pending: true, sec: sec, stage: q.stage });
+          return;
+        }
         var ok = isRight(q, given);
         if (ok) correct++;
         of++;
-        var sec = Math.max(0, Math.round(Number(a.sec) || 0));
-        sum += sec;
         var sg = byStage[q.stage] = byStage[q.stage] || { right: 0, total: 0 };
         sg.total++; if (ok) sg.right++;
-        details.push({ i: i, n: i + 1, q: q.q, a: given, right: q.right.join(' / '), ok: ok, sec: sec, stage: q.stage });
+        details.push({ i: i, n: i + 1, q: q.q, a: given, right: q.show, ok: ok, sec: sec, stage: q.stage });
       });
       if (totalSec < sum) totalSec = sum;
       var stageStars = [];
@@ -196,13 +207,14 @@ var ACTIONS = {
       ss.getSheetByName('תוצאות').appendRow(row);
       if (details.length) {
         var sh = ss.getSheetByName('תשובות');
-        var out = details.map(function (d) { return [id, st.u, task.kod, d.n, d.q, d.a, d.right, d.ok ? 'כן' : 'לא', d.sec]; });
+        var out = details.map(function (d) { return [id, st.u, task.kod, d.n, d.q, d.a, d.right, d.pending ? PENDING : d.ok ? 'כן' : 'לא', d.sec]; });
         sh.getRange(sh.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
       }
     } finally {
       lock.releaseLock();
     }
     var after = progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap());
+    details.forEach(function (d) { if (d.pending) d.right = ''; });
     return {
       ok: true, type: type, correct: correct, of: of, sec: totalSec, stars: stars, details: details,
       stageStars: stageStars || [], gained: after.points - before.points, before: before, progress: after
@@ -235,8 +247,9 @@ var ACTIONS = {
       if (!seen[k]) { seen[k] = 1; firstIds[r.id] = 1; }
     });
     var qstats = {};
-    rows('תשובות').forEach(function (r) {
-      if (!firstIds[r[0]]) return;
+    var answers = rows('תשובות');
+    answers.forEach(function (r) {
+      if (!firstIds[r[0]] || r[7] === PENDING) return;
       var kod = r[2], n = Number(r[3]) || 0;
       var list = qstats[kod] = qstats[kod] || [];
       var item = list.filter(function (x) { return x.n === n && x.q === r[4]; })[0];
@@ -246,7 +259,11 @@ var ACTIONS = {
       else { var w = r[5] || '(ללא תשובה)'; item.wrong[w] = (item.wrong[w] || 0) + 1; }
     });
     Object.keys(qstats).forEach(function (k) { qstats[k].sort(function (a, b) { return a.n - b.n; }); });
-    return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats };
+    // תשובות לשאלות פתוחות שהמורה עוד לא בדק
+    var pending = answers.filter(function (r) { return r[7] === PENDING; }).slice(-300).map(function (r) {
+      return { id: r[0], u: r[1], kod: r[2], n: Number(r[3]) || 0, q: r[4], a: r[5], model: openModel(r[6]) };
+    });
+    return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending };
   },
 
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
@@ -260,9 +277,18 @@ var ACTIONS = {
     var tools = toolList(rawTools.join(' '));
     if (rawTools.length !== tools.length) throw new Error('הקישורים צריכים להיות מתוך האתר');
     var tool = tools.join(' ');
+    var KINDS = { open: K_OPEN, match: K_MATCH, order: K_ORDER };
     var clean = qs.map(function (q) {
-      return { q: cut(q.q), right: cut(q.right, 300), wrong: (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
-    }).filter(function (q) { return q.q && q.right; });
+      var kind = KINDS[q.type] || '';
+      var right = kind === K_MATCH || kind === K_ORDER ? splitList(cut(q.right, 1500)).join(' | ') : cut(q.right, 300);
+      return { q: cut(q.q), right: right, kind: kind, wrong: kind ? [] : (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
+    }).filter(function (q) {
+      if (!q.q) return false;
+      if (q.kind === K_OPEN) return true;
+      if (q.kind === K_MATCH) return pairsOf(q.right).length >= 2;
+      if (q.kind === K_ORDER) return splitList(q.right).length >= 2;
+      return !!q.right;
+    });
     if (!tool && !clean.length) throw new Error('אין שאלות במשימה');
     var ss = SpreadsheetApp.getActive();
     var lock = LockService.getScriptLock();
@@ -275,9 +301,9 @@ var ACTIONS = {
       kod = k;
       ss.getSheetByName('משימות').appendRow([kod, shem, cut(t.hesber), cut(t.lemi, 200) || 'כולם', 'כן', isoDate(t.ad), tools.map(function (x) { return 'https://otzar-hamelamed.github.io' + x; }).join(' '), cut(t.nose, 60), t.manual === false ? 'לא' : 'כן']);
       if (clean.length) {
-        var out = clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage]; });
+        var out = clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage, q.kind]; });
         var sh = ss.getSheetByName('שאלות');
-        sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out);
+        sh.getRange(sh.getLastRow() + 1, 1, out.length, 8).setValues(out);
       }
     } finally {
       lock.releaseLock();
@@ -289,9 +315,41 @@ var ACTIONS = {
   pirut: function (req) {
     checkTeacher(req);
     var list = rows('תשובות').filter(function (r) { return r[0] === String(req.id); }).map(function (r) {
-      return { n: Number(r[3]) || 0, q: r[4], a: r[5], right: r[6], ok: r[7] === 'כן', sec: Number(r[8]) || 0 };
+      var open = isOpenRow(r[6]);
+      return { n: Number(r[3]) || 0, q: r[4], a: r[5], right: open ? openModel(r[6]) : r[6], ok: r[7] === 'כן', sec: Number(r[8]) || 0, open: open, pending: r[7] === PENDING };
     });
     return { ok: true, details: list };
+  },
+
+  // כניסת מורה: סימון תשובה לשאלה פתוחה כנכונה או לא נכונה. מעדכן גם את הציון והנקודות של ההגשה
+  mark: function (req) {
+    checkTeacher(req);
+    var ss = SpreadsheetApp.getActive(), now = req.ok ? 'כן' : 'לא';
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var sh = ss.getSheetByName('תשובות'), v = sh.getDataRange().getDisplayValues(), row = -1;
+      for (var i = 1; i < v.length; i++) {
+        if (v[i][0] === String(req.id) && Number(v[i][3]) === Number(req.n)) { row = i; break; }
+      }
+      if (row < 0 || !isOpenRow(v[row][6])) throw new Error('התשובה לא נמצאה');
+      var was = v[row][7];
+      if (was === now) return { ok: true };
+      sh.getRange(row + 1, 8).setValue(now);
+      var dc = (now === 'כן' ? 1 : 0) - (was === 'כן' ? 1 : 0), dof = was === PENDING ? 1 : 0;
+      var rs = ss.getSheetByName('תוצאות'), rv = rs.getDataRange().getValues();
+      for (var j = 1; j < rv.length; j++) {
+        if (String(rv[j][0]) !== String(req.id)) continue;
+        var c = (Number(rv[j][7]) || 0) + dc, of = (Number(rv[j][8]) || 0) + dof;
+        var per = rv[j][11] === T_FIX ? P_FIX : P_RIGHT;
+        rs.getRange(j + 1, 8, 1, 3).setValues([[c, of, of ? Math.round(100 * c / of) : 0]]);
+        rs.getRange(j + 1, 14).setValue((Number(rv[j][13]) || 0) + per * dc);
+        break;
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    return { ok: true };
   }
 };
 
@@ -407,8 +465,52 @@ function norm(s) {
 
 function isRight(q, given) {
   var g = norm(given);
-  return g !== '' && q.right.some(function (r) { return norm(r) === g; });
+  if (g === '') return false;
+  if (q.kind === K_ORDER) {
+    var mine = splitList(given).map(norm);
+    return mine.length === q.items.length && q.items.every(function (x, i) { return norm(x) === mine[i]; });
+  }
+  if (q.kind === K_MATCH) {
+    var got = {};
+    pairsOf(given).forEach(function (p) { got[norm(p[0])] = norm(p[1]); });
+    return q.pairs.every(function (p) { return got[norm(p[0])] === norm(p[1]); });
+  }
+  return q.right.some(function (r) { return norm(r) === g; });
 }
+
+/* ---------- סוגי שאלות: פתוחה, התאמה, סדר ---------- */
+var K_OPEN = 'פתוחה', K_MATCH = 'התאמה', K_ORDER = 'סדר';
+var PENDING = 'ממתין לבדיקה';
+var OPEN_MARK = '✍️ ';   // בדף "תשובות": סימן לשאלה פתוחה (ואחריו התשובה לדוגמה, אם יש)
+
+function kindOf(s) {
+  s = norm(s);
+  if (/^פתוח/.test(s) || s === 'open') return K_OPEN;
+  if (/^התאמ/.test(s) || s === 'match') return K_MATCH;
+  if (/^סדר/.test(s) || s === 'order') return K_ORDER;
+  return '';
+}
+// רשימה בתא אחד: מופרדת ב- | או בשורות
+function splitList(s) { return String(s || '').split(/\s*[|\n]\s*/).map(function (x) { return x.trim(); }).filter(String); }
+// "מילה = פירוש | מילה = פירוש"
+function pairsOf(s) {
+  return splitList(s).map(function (x) {
+    var k = x.indexOf('=');
+    return k > 0 ? [x.slice(0, k).trim(), x.slice(k + 1).trim()] : null;
+  }).filter(function (p) { return p && p[0] && p[1]; });
+}
+// ערבוב שלא משאיר את הסדר המקורי (כשאפשר)
+function mixed(list) {
+  var a = list.slice();
+  if (a.length < 2) return a;
+  for (var t = 0; t < 8; t++) {
+    shuffle(a);
+    if (a.some(function (x, i) { return x !== list[i]; })) break;
+  }
+  return a;
+}
+function isOpenRow(right) { return String(right || '').indexOf(OPEN_MARK.trim()) === 0; }
+function openModel(right) { return String(right || '').replace(OPEN_MARK.trim(), '').trim(); }
 
 function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -508,13 +610,24 @@ function findTask(st, kod) {
 // השאלות של משימה, כל אחת עם מספר שלב (0, 1, 2...)
 function questions(kod) {
   var list = rows('שאלות').filter(function (r) { return norm(r[0]) === norm(kod) && r[1].trim(); }).map(function (r) {
-    return {
+    var q = {
       q: r[1].trim(),
       right: r[2].split(';').map(function (x) { return x.trim(); }).filter(String),
       wrong: [r[3], r[4], r[5]].map(function (x) { return String(x || '').trim(); }).filter(String),
-      stageName: String(r[6] || '').trim()
+      stageName: String(r[6] || '').trim(),
+      kind: kindOf(r[7])
     };
-  }).filter(function (q) { return q.right.length; });
+    if (q.kind === K_MATCH) { q.pairs = pairsOf(r[2]); q.show = q.pairs.map(function (p) { return p[0] + ' = ' + p[1]; }).join(' | '); }
+    else if (q.kind === K_ORDER) { q.items = splitList(r[2]); q.show = q.items.join(' | '); }
+    else if (q.kind === K_OPEN) { q.right = [String(r[2] || '').trim()]; q.show = q.right[0]; }
+    else q.show = q.right.join(' / ');
+    return q;
+  }).filter(function (q) {
+    if (q.kind === K_OPEN) return true;
+    if (q.kind === K_MATCH) return q.pairs.length >= 2;
+    if (q.kind === K_ORDER) return q.items.length >= 2;
+    return q.right.length;
+  });
   var named = list.some(function (q) { return q.stageName; });
   var names = [], cur = 0;
   list.forEach(function (q, i) {
@@ -544,7 +657,7 @@ function stageNames(all) {
 
 function questionCounts() {
   var c = {};
-  rows('שאלות').forEach(function (r) { if (r[1].trim() && r[2].trim()) { var k = norm(r[0]); c[k] = (c[k] || 0) + 1; } });
+  rows('שאלות').forEach(function (r) { if (r[1].trim() && (r[2].trim() || kindOf(r[7]) === K_OPEN)) { var k = norm(r[0]); c[k] = (c[k] || 0) + 1; } });
   return c;
 }
 

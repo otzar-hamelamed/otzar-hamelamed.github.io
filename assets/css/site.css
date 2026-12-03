@@ -490,3 +490,44 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 @media (max-width:600px){.ez-kid .ez-q h2{font-size:24px;padding:18px}.ez-kid .ez-opt{font-size:19px}}
 .ez-kid .ez-prog{background:linear-gradient(135deg,#fff6dc 0%,#ffe7c2 45%,#e3f3ff 100%)}
 .ez-kid .ez-bigstars .ez-star.on{color:#f5b301;text-shadow:0 3px 10px rgba(245,179,1,.5)}
+/* סוגי שאלות: פתוחה, התאמה, סדר */
+.ez-hint{color:var(--muted);font-size:16px;margin:0 0 12px}
+.ez-open{flex-direction:column;align-items:stretch}
+.ez-open textarea{min-height:140px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:20px;background:#fff;color:var(--ink);resize:vertical}
+.ez-open textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.ez-open .ez-hint{margin:0}
+.ez-open .btn{align-self:flex-end}
+.ez-match{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ez-mcol,.ez-order{display:flex;flex-direction:column;gap:10px}
+.ez-mi,.ez-oi{position:relative;min-height:56px;border:2px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:19px;font-weight:600;color:var(--ink);cursor:pointer;padding:8px 14px 8px 42px;text-align:start;transition:transform .12s,background .12s}
+.ez-mi:hover,.ez-oi:hover{border-color:var(--gold)}
+.ez-mi.sel{border-color:#e0a800;background:#fff7d6;box-shadow:0 0 0 4px #ffe58a;transform:scale(1.03)}
+.ez-mi[data-p]::after,.ez-oi[data-p]::after{content:attr(data-p);position:absolute;left:9px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--pc,var(--brown));color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center}
+.ez-mi.paired{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,#fff)}
+.ez-p0{--pc:#e4572e}.ez-p1{--pc:#2f80d1}.ez-p2{--pc:#3d9a4a}.ez-p3{--pc:#9b59b6}.ez-p4{--pc:#d08c00}.ez-p5{--pc:#16a3a3}
+.ez-oi.on{--pc:#2f80d1;border-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,#fff)}
+.ez-qsend{margin:16px 0 0;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.ez-wait{font-size:20px;font-weight:700;color:#6a4cc4}
+.ez-d.wait{border-right:4px solid #7b5cd6}
+.ez-mine{white-space:pre-line}
+.ez-kid .ez-q .ez-hint,.ez-kid .ez-q .ez-match,.ez-kid .ez-q .ez-order,.ez-kid .ez-q .ez-qsend{padding:0 22px}
+.ez-kid .ez-q .ez-open .ez-hint{padding:0}
+@media (max-width:600px){.ez-match{gap:8px}.ez-mi,.ez-oi{font-size:17px;padding:8px 10px 8px 38px}}
+/* יוצר המשימות: סוג השאלה, זוגות, סידור */
+.ez-qtype{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ez-qtype button{min-height:34px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;border-radius:17px;padding:2px 12px;cursor:pointer}
+.ez-qtype button:hover{border-color:var(--gold)}
+.ez-qtype button.on{background:var(--brown);border-color:var(--brown);color:var(--gold-xl);font-weight:700}
+.ez-eq{font-weight:800;color:var(--muted)}
+.ez-mark.ez-mk-t{background:var(--gold-xl);border-color:var(--gold-l);color:var(--brown);cursor:default}
+/* כניסת מורה: תשובות פתוחות לבדיקה */
+.ez-pend{background:#f3efff;border:1px solid #c9bdf3;border-right:5px solid #7b5cd6;border-radius:var(--r);padding:10px 16px;margin:12px 0}
+.ez-pend>p{margin:2px 0 8px}
+.ez-pitem{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;display:grid;gap:4px}
+.ez-pitem.done-ok{border-color:#3d7a3a;background:#f1f8ef}.ez-pitem.done-no{border-color:#a3341a;background:#fdf1ee}
+.ez-pans{background:var(--paper);border-radius:8px;padding:8px 12px;font-size:17px}
+.ez-pbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.btn.ez-yes{background:#3d7a3a;border-color:#3d7a3a;color:#fff}
+.btn.ez-no-on{background:#a3341a;border-color:#a3341a;color:#fff}
+.ez-d.wait .ez-mark{font-size:19px}
+.ez-pair,.ez-ordrow{grid-column:1/-1}

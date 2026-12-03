@@ -116,7 +116,7 @@
           ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
           <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' + (t.count ? ` + ${t.count} שאלות ביקורת` : '') : t.count + ' שאלות'}</span>
           ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
-          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>`} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
+          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : (t.last.of ? `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>` : '✍️ נשלח למלמד')} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
         </div>
         <span class="ez-task-btns">
           ${t.tool && t.count && t.toolDone && !t.lastQ ? `<button class="btn gold" data-kod="${esc(t.kod)}" data-part="questions">לשאלות הביקורת ←</button>` : ''}
@@ -208,10 +208,24 @@
       <div class="ez-progress"><span style="width:${Math.round(100 * run.i / n)}%"></span></div>
       <div class="panel ez-q">
         <h2>${esc(q.q)}</h2>
-        ${q.options
+        ${q.type === 'open'
+          ? `<form id="ez-free" class="ez-free ez-open"><textarea name="a" rows="5" maxlength="3000" required placeholder="כתבו כאן את התשובה"></textarea>
+              <p class="ez-hint">✍️ את התשובה הזאת המלמד יקרא ויבדוק</p><button class="btn gold">שליחה ←</button></form>`
+          : q.type === 'match'
+          ? `<p class="ez-hint">לוחצים על משהו בטור אחד, ואז על מה שמתאים לו בטור השני. לחיצה נוספת מבטלת.</p>
+            <div class="ez-match"><div class="ez-mcol">${q.left.map((t, j) => `<button class="ez-mi" data-l="${j}">${esc(t)}</button>`).join('')}</div>
+              <div class="ez-mcol">${q.right.map((t, j) => `<button class="ez-mi" data-r="${j}">${esc(t)}</button>`).join('')}</div></div>
+            <p class="ez-qsend"><button class="btn gold" id="ez-send" disabled>המשך ←</button></p>`
+          : q.type === 'order'
+          ? `<p class="ez-hint">לוחצים על השורות לפי הסדר הנכון: קודם על הראשונה, אחר כך על השנייה, וכן הלאה. לחיצה נוספת מבטלת.</p>
+            <div class="ez-order">${q.items.map((t, j) => `<button class="ez-oi" data-o="${j}">${esc(t)}</button>`).join('')}</div>
+            <p class="ez-qsend"><button class="btn ghost" id="ez-reset">מההתחלה</button> <button class="btn gold" id="ez-send" disabled>המשך ←</button></p>`
+          : q.options
           ? `<div class="ez-opts">${q.options.map((o, j) => `<button class="ez-opt" data-k="${j}">${esc(o)}</button>`).join('')}</div>`
           : `<form id="ez-free" class="ez-free"><input name="a" autocomplete="off" required placeholder="כתבו כאן את התשובה"><button class="btn gold">המשך ←</button></form>`}
       </div>`);
+    if (q.type === 'match') return matchQ(q);
+    if (q.type === 'order') return orderQ(q);
     if (q.options) {
       root.querySelectorAll('.ez-opt').forEach(b => b.onclick = () => {
         root.querySelectorAll('.ez-opt').forEach(x => x.disabled = true);
@@ -224,6 +238,61 @@
       f.a.focus();
       f.addEventListener('submit', e => { e.preventDefault(); K.pop(); answer(f.a.value.trim()); });
     }
+  }
+
+  // התאמה: כל זוג מקבל צבע ומספר משלו
+  function matchQ(q) {
+    const pair = {};   // מספר בטור הראשון → מספר בטור השני
+    let sel = null;
+    const send = document.getElementById('ez-send');
+    const ownerOf = r => Object.keys(pair).find(l => pair[l] === r);
+    const paint = () => {
+      root.querySelectorAll('.ez-mi').forEach(b => {
+        const isL = b.dataset.l != null, j = +(isL ? b.dataset.l : b.dataset.r);
+        const l = isL ? (pair[j] != null ? j : null) : ownerOf(j);
+        b.className = 'ez-mi' + (l != null ? ' paired ez-p' + (l % 6) : '') + (sel && sel.l === isL && sel.j === j ? ' sel' : '');
+        if (l != null) b.dataset.p = +l + 1; else delete b.dataset.p;
+        b.setAttribute('aria-pressed', l != null || (sel && sel.l === isL && sel.j === j) ? 'true' : 'false');
+      });
+      send.disabled = Object.keys(pair).length < q.left.length;
+    };
+    root.querySelectorAll('.ez-mi').forEach(b => b.onclick = () => {
+      const isL = b.dataset.l != null, j = +(isL ? b.dataset.l : b.dataset.r);
+      const has = isL ? pair[j] != null : ownerOf(j) != null;
+      if (sel && sel.l !== isL) {
+        const l = isL ? j : sel.j, r = isL ? sel.j : j;
+        const old = ownerOf(r); if (old != null) delete pair[old];
+        pair[l] = r; sel = null; K.pop();
+      } else if (has && !sel) {
+        if (isL) delete pair[j]; else delete pair[ownerOf(j)];
+      } else sel = sel && sel.l === isL && sel.j === j ? null : { l: isL, j };
+      paint();
+    });
+    send.onclick = () => { K.pop(); answer(q.left.map((t, l) => t + ' = ' + q.right[pair[l]]).join(' | ')); };
+    paint();
+  }
+
+  // סידור: לוחצים לפי הסדר, וכל שורה מקבלת את המספר שלה
+  function orderQ(q) {
+    let seq = [];
+    const send = document.getElementById('ez-send');
+    const paint = () => {
+      root.querySelectorAll('.ez-oi').forEach(b => {
+        const k = seq.indexOf(+b.dataset.o);
+        b.classList.toggle('on', k >= 0);
+        if (k >= 0) b.dataset.p = k + 1; else delete b.dataset.p;
+        b.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false');
+      });
+      send.disabled = seq.length < q.items.length;
+    };
+    root.querySelectorAll('.ez-oi').forEach(b => b.onclick = () => {
+      const j = +b.dataset.o, k = seq.indexOf(j);
+      if (k >= 0) seq = seq.slice(0, k); else { seq.push(j); K.pop(); }
+      paint();
+    });
+    document.getElementById('ez-reset').onclick = () => { seq = []; paint(); };
+    send.onclick = () => { K.pop(); answer(seq.map(j => q.items[j]).join(' | ')); };
+    paint();
   }
 
   function answer(a) {
@@ -244,7 +313,9 @@
     let r;
     try { r = await api('check', Object.assign({ kod: run.kod, answers: ans.map(a => ({ i: a.i, a: a.a })) }, me)); }
     catch (err) { return showError(err.message, () => stageDone(stage)); }
-    const right = r.results.filter(x => x.ok).length, total = r.results.length;
+    const graded = r.results.filter(x => !x.pending);
+    if (!graded.length) { run.stageStars[stage] = 0; return next(); }   // רק שאלות פתוחות: המלמד יבדוק
+    const right = graded.filter(x => x.ok).length, total = graded.length;
     const p = total ? right / total : 0;
     const stars = p === 1 ? 3 : p >= 0.7 ? 2 : p >= 0.4 ? 1 : 0;
     run.stageStars[stage] = stars;
@@ -281,16 +352,18 @@
 
   // מסך הסיום: נקודות, כוכבים, פס דרגה, ופירוט התשובות
   function result(r) {
-    const kod = run.kod, wrong = r.details.filter(d => !d.ok).map(d => d.i);
+    const kod = run.kod, wrong = r.details.filter(d => !d.ok && !d.pending).map(d => d.i);
+    const waiting = r.details.filter(d => d.pending).length, perfect = r.of > 0 && r.correct === r.of;
     const before = level(r.before.points), after = level(r.progress.points);
     const multi = !run.fix && run.stages.length > 1;
     view(`
       <div class="panel ez-result">
         <h2>${esc(run.shem)}${run.fix ? ' · תיקון טעויות' : ''}</h2>
         ${run.fix ? '' : '<div class="ez-bigstars" id="ez-bs"></div>'}
-        <div class="ez-big ${grade(r.correct, r.of)}">${r.correct} <small>מתוך</small> ${r.of}</div>
+        ${r.of ? `<div class="ez-big ${grade(r.correct, r.of)}">${r.correct} <small>מתוך</small> ${r.of}</div>` : ''}
+        ${waiting ? `<p class="ez-wait">✍️ ${waiting === 1 ? 'תשובה אחת נשלחה' : waiting + ' תשובות נשלחו'} למלמד לבדיקה</p>` : ''}
         <p class="muted">זמן: ${time(r.sec)}${multi ? ` · ${r.stars} כוכבים מתוך ${run.stages.length * 3}` : ''}</p>
-        ${r.correct === r.of ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
+        ${perfect ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
         <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : run.fix || r.gained === 0 && r.correct < r.of ? 'הנקודות נשמרות לפי הפעם הכי טובה' : ''}</div>
         <div class="ez-mini-lv">
           <span>${after.icon} ${esc(after.name)}</span>
@@ -306,24 +379,25 @@
       <div class="ez-details">
         ${r.details.map((d, k) => `
           ${multi && (k === 0 || r.details[k - 1].stage !== d.stage) ? `<h3 class="ez-stage-h">${esc(run.stages[d.stage] || '')} ${starsHtml(r.stageStars[d.stage] || 0, 3)}</h3>` : ''}
-          <div class="ez-d ${d.ok ? 'ok' : 'no'}">
-            <span class="ez-mark">${d.ok ? '✓' : '✗'}</span>
+          <div class="ez-d ${d.pending ? 'wait' : d.ok ? 'ok' : 'no'}">
+            <span class="ez-mark">${d.pending ? '✍️' : d.ok ? '✓' : '✗'}</span>
             <div><b>${esc(d.q)}</b>
-              <div>התשובה שלי: ${esc(d.a || '(בלי תשובה)')}</div>
-              ${d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
+              <div class="ez-mine">התשובה שלי: ${esc(d.a || '(בלי תשובה)')}</div>
+              ${d.pending ? '<div class="muted small">המלמד יבדוק</div>' : d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
             </div>
           </div>`).join('')}
       </div>`);
     const rs = Math.min(3, Math.round(r.stars / Math.max(1, run.stages.length)));
     if (!run.fix) { E.popStars(document.getElementById('ez-bs'), rs, 3); if (rs) K.stars(rs); }
-    if (r.correct === r.of) setTimeout(K.win, run.fix ? 200 : 1300);
-    else if (r.of && r.correct / r.of < 0.5) setTimeout(K.soft, 400);
-    celebrate(r, before, after, r.correct === r.of);
+    if (perfect) setTimeout(K.win, run.fix ? 200 : 1300);
+    else if (!r.of) setTimeout(K.go, 300);
+    else if (r.correct / r.of < 0.5) setTimeout(K.soft, 400);
+    celebrate(r, before, after, perfect);
     const pc = r.of ? r.correct / r.of : 0;
-    D.say(r.correct === r.of ? (run.fix ? 'תיקנת הכל! אלוף!' : pick(['יישר כח! הכל נכון!', 'וואו, הכל נכון! כל הכבוד!']))
+    D.say(!r.of ? 'יפה מאוד! שלחת את התשובות למלמד' : perfect ? (run.fix ? 'תיקנת הכל! אלוף!' : pick(['יישר כח! הכל נכון!', 'וואו, הכל נכון! כל הכבוד!']))
       : pc >= 0.7 ? 'כל הכבוד! כמעט הכל נכון'
       : wrong.length ? 'כדאי לתרגל את מה שטעית. ביחד נצליח!' : 'ממשיכים ללמוד, ומשתפרים!',
-      r.correct === r.of ? 'cheer' : pc >= 0.7 ? 'happy' : 'comfort', 6000);
+      !r.of ? 'happy' : perfect ? 'cheer' : pc >= 0.7 ? 'happy' : 'comfort', 6000);
     document.getElementById('ez-back').onclick = load;
     const part = run.part;
     document.getElementById('ez-redo').onclick = () => start(kod, undefined, part);
