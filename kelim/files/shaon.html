@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שעון לכיתה - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:14px 14px 76px;min-height:0;overflow:auto}
+  html.mini main{padding:8px;gap:8px}
+  .ring{position:relative;width:min(78vw,calc(100vh - 430px));aspect-ratio:1;max-width:620px;min-width:150px}
+  html.mini .ring{width:min(80vw,calc(100vh - 250px))}
+  html.mini #tickRow,html.mini #adj{display:none!important}
+  html.mini .btn.big{min-height:44px;font-size:18px;padding:6px 16px}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .bg{fill:#fffaf0;stroke:#eadcbd}
+  .ring .fg{fill:none;stroke-linecap:round;transition:stroke .6s}
+  .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;direction:ltr}
+  .digits{font:800 clamp(40px,15vmin,170px)/1 Assistant,Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--brown-d);letter-spacing:1px}
+  .sub{direction:rtl;color:var(--muted);font-weight:700;font-size:clamp(14px,2.6vmin,22px);margin-top:6px}
+  .adj{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .adj .btn{min-width:64px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .presets .btn{min-width:62px}
+  .presets .btn.sel{background:var(--brown);color:var(--gold-xl)}
+  .end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;background:rgba(192,57,43,.92);color:#fff;
+    font:900 clamp(40px,12vw,140px)/1.1 "Frank Ruhl Libre",serif;text-align:center;cursor:pointer;animation:flash 1s steps(2) 4}
+  .end.on{display:flex}
+  .end small{display:block;font:700 22px Assistant,Arial,sans-serif;margin-top:20px;opacity:.9}
+  @keyframes flash{50%{background:rgba(52,28,8,.92)}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>⏱️ שעון לכיתה</h1>
+  <div class="seg" id="mode"><button data-m="down" class="on">ספירה לאחור</button><button data-m="up">סטופר</button></div>
+  <button class="btn ghost sm ico" id="sound"></button>
+</header>
+<main>
+  <div class="presets" id="presets">
+    <button class="btn ghost" data-s="60">דקה</button>
+    <button class="btn ghost" data-s="120">2 דק'</button>
+    <button class="btn ghost" data-s="180">3 דק'</button>
+    <button class="btn ghost" data-s="300">5 דק'</button>
+    <button class="btn ghost" data-s="600">10 דק'</button>
+    <button class="btn ghost" data-s="900">15 דק'</button>
+  </div>
+  <div class="ring">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="88" stroke-width="14"/><circle class="fg" id="arc" cx="100" cy="100" r="88" stroke-width="14"/></svg>
+    <div class="time"><div class="digits" id="digits">5:00</div><div class="sub" id="sub"></div></div>
+  </div>
+  <div class="adj" id="adj">
+    <button class="btn ghost" data-d="-60">− דקה</button>
+    <button class="btn ghost" data-d="-10">− 10 שנ'</button>
+    <button class="btn ghost" data-d="10">+ 10 שנ'</button>
+    <button class="btn ghost" data-d="60">+ דקה</button>
+  </div>
+  <div class="row" style="justify-content:center">
+    <button class="btn gold big" id="go">▶ התחלה</button>
+    <button class="btn big" id="reset">↺ מההתחלה</button>
+  </div>
+  <label class="chk small" id="tickRow"><input type="checkbox" id="tick"> תקתוק ב-10 השניות האחרונות</label>
+</main>
+<div class="end" id="end"><div>הזמן נגמר!<small>לחיצה לסגירה</small></div></div>
+
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, store, snd } = K;
+  const KEY = 'otzar_shaon_v1';
+  const S = Object.assign({ mode:'down', total:300, tick:false }, store.get(KEY, {}));
+  const save = () => store.set(KEY, { mode:S.mode, total:S.total, tick:S.tick });
+  const C = 2 * Math.PI * 88;
+  const arc = $('arc'); arc.style.strokeDasharray = C;
+
+  let running = false, endAt = 0, left = S.total * 1000, startAt = 0, elapsed = 0, raf = 0, lastSec = -1;
+
+  const fmt = ms => {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0');
+  };
+  const fmtUp = ms => { const t = Math.floor(ms / 1000); const m = Math.floor(t / 60), s = t % 60; return m + ':' + String(s).padStart(2,'0'); };
+
+  function color(p){ return p > 0.5 ? '#27ae60' : p > 0.2 ? '#e6a01e' : '#c0392b'; }
+  function render(){
+    const down = S.mode === 'down';
+    if (down){
+      const ms = running ? endAt - performance.now() : left;
+      const p = S.total ? Math.max(0, ms) / (S.total * 1000) : 0;
+      $('digits').textContent = fmt(ms);
+      arc.style.strokeDashoffset = C * (1 - p);
+      arc.style.stroke = color(p);
+      $('sub').textContent = running ? '' : (left === S.total * 1000 ? 'מוכן' : 'בהפסקה');
+    } else {
+      const ms = running ? elapsed + performance.now() - startAt : elapsed;
+      $('digits').textContent = fmtUp(ms);
+      arc.style.strokeDashoffset = C * (1 - ((ms / 60000) % 1));
+      arc.style.stroke = '#2980b9';
+      $('sub').textContent = running ? '' : (ms ? 'בהפסקה' : 'מוכן');
+    }
+  }
+  function loop(){
+    if (!running) return;
+    if (S.mode === 'down'){
+      const ms = endAt - performance.now();
+      const sec = Math.ceil(ms / 1000);
+      if (S.tick && sec <= 10 && sec > 0 && sec !== lastSec){ lastSec = sec; snd.tick(); }
+      if (ms <= 0){ running = false; left = 0; render(); finish(); return; }
+    }
+    render(); raf = requestAnimationFrame(loop);
+  }
+  function finish(){ syncButtons(); snd.bell(); $('end').classList.add('on'); }
+  $('end').onclick = () => { $('end').classList.remove('on'); reset(); };
+
+  function start(){
+    if (running) return pause();
+    if (S.mode === 'down'){ if (left <= 0) left = S.total * 1000; if (!left) return; endAt = performance.now() + left; lastSec = -1; }
+    else startAt = performance.now();
+    running = true; syncButtons(); loop();
+  }
+  function pause(){
+    if (!running) return;
+    if (S.mode === 'down') left = Math.max(0, endAt - performance.now()); else elapsed += performance.now() - startAt;
+    running = false; cancelAnimationFrame(raf); syncButtons(); render();
+  }
+  function reset(){ running = false; cancelAnimationFrame(raf); left = S.total * 1000; elapsed = 0; syncButtons(); render(); }
+  function syncButtons(){
+    const down = S.mode === 'down';
+    $('go').textContent = running ? '⏸ עצירה' : ((down ? left < S.total * 1000 && left > 0 : elapsed > 0) ? '▶ המשך' : '▶ התחלה');
+    $('presets').hidden = $('adj').hidden = $('tickRow').hidden = !down;
+    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('sel', +b.dataset.s === S.total));
+  }
+  function setTotal(sec){
+    S.total = Math.max(5, Math.min(sec, 3 * 3600)); save();
+    reset();
+  }
+  $('presets').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setTotal(+b.dataset.s); };
+  $('adj').onclick = e => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    const d = +b.dataset.d;
+    if (running){ endAt += d * 1000; if (endAt - performance.now() > S.total * 1000) S.total = Math.ceil((endAt - performance.now()) / 1000); return; }
+    if (left !== S.total * 1000){ left = Math.max(1000, left + d * 1000); render(); return; }
+    setTotal(S.total + d);
+  };
+  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === S.mode) return; pause(); S.mode = b.dataset.m; save(); reset(); };
+  $('go').onclick = start;
+  $('reset').onclick = reset;
+  $('tick').checked = S.tick; $('tick').onchange = e => { S.tick = e.target.checked; save(); };
+  K.soundButton($('sound'));
+  document.addEventListener('keydown', e => {
+    if (['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName)) return;
+    if ($('end').classList.contains('on')){ if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); $('end').click(); } return; }
+    if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); start(); }
+  });
+  syncButtons(); render();
+})();
+</script>
+</body>
+</html>

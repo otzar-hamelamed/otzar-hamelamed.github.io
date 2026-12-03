@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>לוח נקודות - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 80px}
+  html.mini .stage{padding:8px}
+  .ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,170px),1fr));gap:12px}
+  .card{position:relative;background:#fff;border:1px solid var(--line);border-bottom:6px solid var(--c);border-radius:16px;padding:12px 10px 10px;text-align:center;
+    cursor:pointer;user-select:none;box-shadow:0 4px 14px rgba(52,28,8,.08);transition:transform .12s}
+  .card:hover{transform:translateY(-2px)}
+  .card:active{transform:scale(.97)}
+  .card .nm{font-weight:800;font-size:clamp(17px,2.2vw,24px);color:var(--brown-d);line-height:1.2;min-height:1.2em;word-break:break-word}
+  .card .sc{font:900 clamp(34px,5vw,58px)/1.1 Assistant,Arial,sans-serif;color:var(--c);font-variant-numeric:tabular-nums}
+  .card .mem{font-size:14px;color:var(--muted);line-height:1.35;margin-top:4px}
+  .card .minus{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:20px;line-height:1;padding:0}
+  .card .minus:hover{background:var(--gold-xl);color:var(--brown)}
+  .card.lead::after{content:"👑";position:absolute;top:-14px;right:10px;font-size:26px}
+  .plus{position:absolute;left:50%;top:30%;font:900 34px Assistant;color:#27ae60;pointer-events:none;animation:up .8s forwards}
+  .plus.neg{color:#c0392b}
+  @keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
+  .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:20px;grid-column:1/-1}
+  .sync{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
+  .sync b{color:var(--brown)}
+  .sync.bad b{color:#a12a1a}
+  .hint{color:var(--muted);text-align:center;font-size:15px;margin-top:14px}
+  html.mini .hint{display:none}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>⭐ לוח נקודות</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת הרשימה</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="ctrl">
+      <div class="seg" id="mode"><button data-v="s">תלמידים</button><button data-v="g">קבוצות</button></div>
+      <button class="btn ghost" id="reset">↺ איפוס הלוח</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="hint">לחיצה על כרטיס מוסיפה נקודה. הכפתור הקטן "−" מוריד נקודה.</div>
+  </section>
+  <aside class="k-side" id="panel">
+    <h2 class="k-h">התלמידים</h2>
+    <div id="lists"></div>
+    <div class="sync" id="sync" hidden></div>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, snd, lists } = K;
+  const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50','#e84393','#7f8c8d'];
+  const KEY = 'otzar_nekudot_v1', PKEY = 'otzar_nekudot_pending';
+  const S = Object.assign({ mode:'s', s:{}, g:{}, sync:true }, store.get(KEY, {}));
+  if (/[?&]kvutzot=1/.test(location.search)) S.mode = 'g';
+  const save = () => store.set(KEY, S);
+  const groups = () => ((store.get('otzar_kvutzot_v1', {}).last || {})[lists.name]) || [];
+  const scores = () => (S[S.mode][lists.name] = S[S.mode][lists.name] || {});
+
+  /* ---------- הלוח ---------- */
+  function items(){
+    if (S.mode === 's') return lists.names.map(n => ({ key:n, name:n }));
+    return groups().map(g => ({ key:g.name, name:g.name, members:g.members }));
+  }
+  function render(){
+    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mode));
+    const it = items(), sc = scores(), box = $('board');
+    box.style.setProperty('--w', S.mode === 'g' ? '220px' : (it.length > 30 ? '140px' : '170px'));
+    if (!it.length){
+      box.innerHTML = S.mode === 's'
+        ? '<div class="empty">קודם מקלידים את שמות התלמידים ברשימה</div>'
+        : '<div class="empty">עוד לא חילקתם את הרשימה הזו לקבוצות.<br><br><a class="btn gold" href="kvutzot.html' + (K.mini ? '?argaz=1' : '') + '">👥 לחלוקה לקבוצות</a></div>';
+      return;
+    }
+    const max = Math.max(...it.map(x => sc[x.key] || 0));
+    box.innerHTML = it.map((x,i) => `<div class="card${max > 0 && (sc[x.key]||0) === max ? ' lead' : ''}" style="--c:${COLORS[i % COLORS.length]}" data-i="${i}">
+      <button class="minus" data-m="${i}" title="להוריד נקודה">−</button>
+      <div class="nm">${esc(x.name)}</div><div class="sc">${sc[x.key] || 0}</div>
+      ${x.members ? '<div class="mem">' + x.members.map(esc).join(' · ') + '</div>' : ''}</div>`).join('');
+  }
+  function add(i, d, el){
+    const x = items()[i]; if (!x) return;
+    const sc = scores();
+    if (d < 0 && !(sc[x.key] > 0)) return;
+    sc[x.key] = (sc[x.key] || 0) + d; save();
+    d > 0 ? snd.up() : snd.down();
+    // לאזור התלמיד: לתלמיד, או לכל אחד מבני הקבוצה
+    (x.members || [x.name]).forEach(n => { const u = lists.user(n); if (u) queue(u, d); });
+    render();
+    const card = $('board').querySelector('[data-i="' + i + '"]');
+    if (card){ const p = document.createElement('div'); p.className = 'plus' + (d < 0 ? ' neg' : ''); p.textContent = d > 0 ? '+1' : '−1'; card.appendChild(p); }
+  }
+  $('board').onclick = e => {
+    const m = e.target.closest('[data-m]'); if (m){ e.stopPropagation(); return add(+m.dataset.m, -1); }
+    const c = e.target.closest('.card'); if (c) add(+c.dataset.i, 1);
+  };
+  $('mode').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; S.mode = b.dataset.v; save(); render(); };
+  $('reset').onclick = () => {
+    const b = $('reset');
+    if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאיפוס'; setTimeout(() => { b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח'; }, 4000); return; }
+    b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח';
+    S[S.mode][lists.name] = {}; save(); render();
+    if (lists.cur.users) K.toast('הלוח אופס. הנקודות שכבר נשמרו באזור התלמיד נשארות שם.');
+  };
+
+  /* ---------- שמירה באזור התלמיד (רק ברשימה שהגיעה משם) ---------- */
+  let pending = store.get(PKEY, {}), timer = 0, busy = false, state = '';
+  function queue(u, d){
+    if (!S.sync) return;
+    pending[u] = (pending[u] || 0) + d; if (!pending[u]) delete pending[u];
+    store.set(PKEY, pending);
+    clearTimeout(timer); timer = setTimeout(flush, 2500);
+    state = 'wait'; renderSync();
+  }
+  async function flush(){
+    if (busy) return;
+    const items = Object.keys(pending).map(u => ({ u, n: pending[u] }));
+    if (!items.length){ state = 'ok'; return renderSync(); }
+    const pw = K.teacherPw();
+    if (!pw){ state = 'pw'; return renderSync(); }
+    busy = true; state = 'wait'; renderSync();
+    try {
+      await K.ezor('nekudot', { pw, items, from: 'לוח נקודות' });
+      items.forEach(x => { pending[x.u] = (pending[x.u] || 0) - x.n; if (!pending[x.u]) delete pending[x.u]; });
+      store.set(PKEY, pending); state = 'ok';
+    } catch (e) {
+      state = /פעולה לא מוכרת/.test(e.message) ? 'old' : /סיסמה/.test(e.message) ? 'pw' : 'err';
+      if (state === 'pw') K.sess.del('otzar_more');
+    }
+    busy = false; renderSync();
+    if (Object.keys(pending).length && state === 'ok') flush();
+  }
+  function renderSync(){
+    const box = $('sync');
+    box.hidden = !lists.cur.users;
+    if (box.hidden) return;
+    const n = Object.keys(pending).length;
+    const msg = {
+      '': 'כל נקודה בלוח נשמרת גם באזור התלמיד, ומוסיפה לתלמיד 10 נקודות שם.',
+      ok: '✓ <b>נשמר באזור התלמיד.</b> כל נקודה בלוח = 10 נקודות שם.',
+      wait: '⏳ שומר באזור התלמיד...',
+      pw: '<b>כדי לשמור באזור התלמיד צריך סיסמת מורה.</b> <button class="btn sm" id="pwBtn">הקלדת סיסמה</button>',
+      old: '<b>הקוד בגיליון עוד לא עודכן,</b> ולכן הנקודות לא נשמרות באזור התלמיד. הן נשמרות כאן עד שהקוד יעודכן.',
+      err: '<b>אין חיבור לאזור התלמיד כרגע.</b> הנקודות נשמרות כאן וישלחו אחר כך. <button class="btn sm" id="retry">לנסות שוב</button>'
+    }[state];
+    box.className = 'sync' + (state === 'old' || state === 'err' || state === 'pw' ? ' bad' : '');
+    box.innerHTML = `<label class="chk"><input type="checkbox" id="syncOn"${S.sync ? ' checked' : ''}> לשמור גם באזור התלמיד</label>` + (S.sync ? msg + (n && state !== 'wait' ? ' (' + n + ' תלמידים ממתינים)' : '') : '');
+    $('syncOn').onchange = e => { S.sync = e.target.checked; save(); renderSync(); };
+    if ($('pwBtn')) $('pwBtn').onclick = async () => { if (await K.askPw('כדי לשמור את הנקודות באזור התלמיד')) flush(); };
+    if ($('retry')) $('retry').onclick = flush;
+  }
+  window.addEventListener('pagehide', () => { if (Object.keys(pending).length) flush(); });
+
+  K.mountLists($('lists'));
+  lists.on(() => { render(); renderSync(); });
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'));
+  render(); renderSync();
+  if (Object.keys(pending).length) flush();
+})();
+</script>
+</body>
+</html>

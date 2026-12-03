@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>חלוקה לקבוצות - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:16px 16px 80px}
+  html.mini .stage{padding:8px}
+  .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+  .num{display:inline-flex;align-items:center;gap:4px}
+  .num b{min-width:44px;text-align:center;font-size:26px;color:var(--brown-d)}
+  .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .g{background:#fff;border:1px solid var(--line);border-top:8px solid var(--c);border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px rgba(52,28,8,.08);
+    animation:in .4s both}
+  @keyframes in{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .g h3{margin:0 0 6px;font-family:"Frank Ruhl Libre",serif;color:var(--c);font-size:24px;display:flex;align-items:center;gap:8px;cursor:pointer}
+  .g h3 small{font:600 14px Assistant,Arial;color:var(--muted);margin-inline-start:auto}
+  .g ol{margin:0;padding-inline-start:22px;font-size:20px;font-weight:600;line-height:1.6}
+  .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:20px}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>👥 חלוקה לקבוצות</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת הרשימה</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="ctrl">
+      <div class="seg" id="by"><button data-v="g">מספר קבוצות</button><button data-v="s">תלמידים בכל קבוצה</button></div>
+      <span class="num"><button class="btn ghost ico" data-d="-1">−</button><b id="n">2</b><button class="btn ghost ico" data-d="1">+</button></span>
+      <button class="btn gold big" id="go">🔀 חלוקה</button>
+      <a class="btn ghost" id="toPoints" href="nekudot.html?kvutzot=1" hidden>⭐ ללוח הנקודות</a>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+  <aside class="k-side" id="panel">
+    <h2 class="k-h">התלמידים</h2>
+    <div id="lists"></div>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, shuffle, snd, lists } = K;
+  const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50','#e84393','#7f8c8d'];
+  const KEY = 'otzar_kvutzot_v1';
+  // לכל רשימה: הקבוצות האחרונות (משמשות גם בלוח הנקודות)
+  const S = Object.assign({ by:'g', n:2, last:{} }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+
+  function render(anim){
+    const G = S.last[lists.name];
+    const box = $('groups');
+    $('toPoints').hidden = !G || !G.length;
+    if (!G || !G.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (lists.names.length ? 'לוחצים על "חלוקה"' : 'קודם מקלידים את שמות התלמידים ברשימה') + '</div>'; return; }
+    box.innerHTML = G.map((g,i) => `<div class="g" style="--c:${COLORS[i % COLORS.length]};animation-delay:${anim ? i*0.12 : 0}s">
+      <h3 data-i="${i}" title="לחיצה לשינוי השם">${esc(g.name)} <small>${g.members.length}</small></h3>
+      <ol>${g.members.map(m => '<li>' + esc(m) + '</li>').join('')}</ol></div>`).join('');
+  }
+  function renderCtrl(){
+    document.querySelectorAll('#by button').forEach(b => b.classList.toggle('on', b.dataset.v === S.by));
+    $('n').textContent = S.n;
+  }
+  function divide(){
+    const names = shuffle(lists.names);
+    if (!names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
+    let k = S.by === 'g' ? S.n : Math.ceil(names.length / S.n);
+    k = Math.max(1, Math.min(k, names.length));
+    const G = Array.from({length:k}, (_,i) => ({ name: 'קבוצה ' + (i+1), members: [] }));
+    const old = S.last[lists.name] || [];
+    G.forEach((g,i) => { if (old[i] && !/^קבוצה \d+$/.test(old[i].name)) g.name = old[i].name; });
+    names.forEach((n,i) => G[i % k].members.push(n));
+    S.last[lists.name] = G; save(); snd.win(); render(true);
+  }
+  $('groups').onclick = async e => {
+    const h = e.target.closest('h3[data-i]'); if (!h) return;
+    const G = S.last[lists.name], g = G[+h.dataset.i];
+    const v = await K.ask('שם הקבוצה', g.name); if (!v) return;
+    g.name = v; save(); render(false);
+  };
+  $('by').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; S.by = b.dataset.v; S.n = S.by === 'g' ? 2 : 4; save(); renderCtrl(); };
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.n = Math.max(S.by === 'g' ? 2 : 1, Math.min(30, S.n + +b.dataset.d)); save(); renderCtrl(); });
+  $('go').onclick = divide;
+  $('toPoints').href = 'nekudot.html' + (K.mini ? '?argaz=1&kvutzot=1' : '?kvutzot=1');
+  K.mountLists($('lists'));
+  lists.on(() => render(false));
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'));
+  document.addEventListener('keydown', e => {
+    if (['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName) || document.querySelector('.shade.on')) return;
+    if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); divide(); }
+  });
+  renderCtrl(); render(false);
+})();
+</script>
+</body>
+</html>

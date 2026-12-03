@@ -2,6 +2,8 @@
 // נטען בסוף דף התוכנה ואינו משנה את התוכנה עצמה.
 (function () {
   const me = document.currentScript;
+  // ארגז הכלים למלמד (גלגל, שעון, נקודות...) בחלון מעל התוכנה
+  if (!window.Argaz) { const a = document.createElement('script'); a.src = '/assets/js/argaz.js'; document.head.appendChild(a); }
   // סטטיסטיקה פרטית בדפי התוכנות (בדף עטיפה של כלי - הדף עצמו כבר טוען אותה)
   if (!document.querySelector('script[src="/assets/js/stats.js"]')) { const s = document.createElement('script'); s.src = '/assets/js/stats.js'; s.async = true; document.head.appendChild(s); }
   const KIND = ['mishna', 'gemara', 'tool'].includes(me && me.dataset.kind) ? me.dataset.kind : 'mishna';
@@ -58,12 +60,14 @@
   // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
   if (IS_TOOL) {
     const bar = document.createElement('div'); bar.id = 'ob-bar';
-    bar.innerHTML = `<button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
+    bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
+      <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
       <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>`;
     document.body.appendChild(bar);
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
       if (b.dataset.a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(((me && me.dataset.title) || document.title) + '\n' + location.href), '_blank', 'noopener');
       else toggleFs();
     });
@@ -162,11 +166,13 @@
   // ---------- הסרגל ----------
   const bar = document.createElement('div'); bar.id = 'ob-bar';
   bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} מוכנים">📚<span class="ob-t">${UNIT} מוכנים</span></button>
+    <button class="ob-b" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
     <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
     <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>`;
   document.body.appendChild(bar);
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
     if (b.dataset.a === 'perakim') openPanel(); else toggleFs();
   });
   const fsLabel = () => { const t = bar.querySelector('.ob-fs'); if (t) t.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };

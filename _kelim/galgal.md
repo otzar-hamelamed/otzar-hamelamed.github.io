@@ -1,6 +1,7 @@
 ---
 title: גלגל ההגרלות
 klei_melamed: true
+seder: 1
 icon: 🎡
 file: /kelim/files/galgal.html
 date: 2026-12-03

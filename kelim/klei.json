@@ -1,0 +1,6 @@
+---
+layout: null
+---
+{% assign klim = site.kelim | where: "klei_melamed", true | sort: "seder", "last" %}[{% for k in klim %}
+  {"title": {{ k.title | jsonify }}, "icon": {{ k.icon | jsonify }}, "file": {{ k.file | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}
+]

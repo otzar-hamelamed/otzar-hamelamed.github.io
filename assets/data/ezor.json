@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{"api": {{ site.data.hagdarot.ezor_talmid | default: "" | strip | jsonify }}}

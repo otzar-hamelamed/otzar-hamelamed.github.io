@@ -15,6 +15,7 @@ var P_RIGHT = 10;      // תשובה נכונה
 var P_STAR = 5;        // כל כוכב
 var P_FIX = 5;         // שאלה שתוקנה בתרגול הטעויות
 var P_TOOL = 30;       // סיום משימה בתוכנה מהאתר
+var P_KITA = 10;       // כל נקודה ב"לוח הנקודות" שבכלים למלמד
 var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן שלב
 
 var HEADERS = {
@@ -23,7 +24,8 @@ var HEADERS = {
   'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)'],
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
-  'הגדרות': ['הגדרה', 'ערך', 'הסבר']
+  'הגדרות': ['הגדרה', 'ערך', 'הסבר'],
+  'נקודות כיתה': ['תאריך', 'שם משתמש', 'שם', 'כיתה', 'נקודות', 'מאיפה']
 };
 
 var T_FULL = 'שאלות', T_FIX = 'תיקון טעויות', T_TOOL = 'תוכנה';
@@ -97,7 +99,7 @@ var ACTIONS = {
   login: function (req) {
     var st = student(req);
     var res = rows('תוצאות').map(resultObj);
-    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res) };
+    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonusMap()) };
   },
 
   // פתיחת משימה: השאלות (בלי התשובות הנכונות) לפי שלבים, או קישור לתוכנה
@@ -142,7 +144,7 @@ var ACTIONS = {
     var ss = SpreadsheetApp.getActive();
     var id = Utilities.getUuid().slice(0, 8);
     var date = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
-    var before = progressOf(st.u, rows('תוצאות').map(resultObj));
+    var before = progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap());
     var totalSec = Math.max(0, Math.round(Number(req.total) || 0));
     var row, details = [], stars = 0, points = 0, correct = 0, of = 0, type;
 
@@ -200,7 +202,7 @@ var ACTIONS = {
     } finally {
       lock.releaseLock();
     }
-    var after = progressOf(st.u, rows('תוצאות').map(resultObj));
+    var after = progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap());
     return {
       ok: true, type: type, correct: correct, of: of, sec: totalSec, stars: stars, details: details,
       stageStars: stageStars || [], gained: after.points - before.points, before: before, progress: after
@@ -223,7 +225,8 @@ var ACTIONS = {
       };
     });
     var results = rows('תוצאות').map(resultObj);
-    studs.forEach(function (s) { s.progress = progressOf(s.u, results); });
+    var bonus = bonusMap();
+    studs.forEach(function (s) { s.progress = progressOf(s.u, results, bonus); });
     // באילו שאלות טעו: לפי הניסיון הראשון (המלא) של כל תלמיד
     var firstIds = {}, seen = {};
     results.forEach(function (r) {
@@ -301,7 +304,7 @@ function starsFor(right, total) {
 }
 
 // לכל משימה סופרים רק את הניסיון הטוב ביותר, כדי שלא יצברו נקודות מפתרון חוזר
-function progressOf(u, results) {
+function progressOf(u, results, bonus) {
   var per = {};
   results.forEach(function (r) {
     if (norm(r.u) !== norm(u)) return;
@@ -320,8 +323,60 @@ function progressOf(u, results) {
     var room = x.best.type === T_FULL ? P_FIX * Math.max(0, x.best.of - x.best.correct) : 0;
     points += x.best.points + Math.min(x.fix, room);
   });
-  return { points: points, stars: stars, done: Object.keys(kods).length };
+  // נקודות מהכיתה (לוח הנקודות). לא יורד מתחת לאפס
+  var kita = Math.max(0, (bonus || {})[norm(u)] || 0);
+  points += kita * P_KITA;
+  return { points: points, stars: stars, done: Object.keys(kods).length, kita: kita };
 }
+
+// סך הנקודות מהכיתה לכל תלמיד
+function bonusMap() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('נקודות כיתה');
+  var m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r) {
+    var u = norm(r[1]), n = Number(r[4]) || 0;
+    if (u && n) m[u] = (m[u] || 0) + n;
+  });
+  return m;
+}
+
+/* ---------- לוח הנקודות שבכלים למלמד ---------- */
+
+// מוסיף (או מוריד) נקודות לתלמידים. רק עם סיסמת מורה.
+ACTIONS.nekudot = function (req) {
+  checkTeacher(req);
+  var studs = {};
+  rows('תלמידים').forEach(function (r) { if (r[0].trim()) studs[norm(r[0])] = { u: r[0].trim(), name: r[2].trim() || r[0].trim(), kita: r[3].trim() }; });
+  var from = String(req.from || 'לוח נקודות').slice(0, 60);
+  var now = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
+  var out = [];
+  (req.items || []).slice(0, 300).forEach(function (x) {
+    var st = studs[norm(x.u)], n = Math.round(Number(x.n) || 0);
+    if (!st || !n) return;
+    out.push([now, st.u, st.name, st.kita, clamp(n, -100, 100), from]);
+  });
+  if (out.length) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var ss = SpreadsheetApp.getActive();
+      var sh = ss.getSheetByName('נקודות כיתה');
+      if (!sh) {
+        sh = ss.insertSheet('נקודות כיתה');
+        sh.getRange(1, 1, 1, 6).setValues([HEADERS['נקודות כיתה']]).setFontWeight('bold').setBackground('#f5e8c4');
+        sh.setFrozenRows(1);
+        try { sh.setRightToLeft(true); } catch (e) {}
+      }
+      var r0 = sh.getLastRow() + 1;
+      sh.getRange(r0, 1, out.length, 4).setNumberFormat('@');
+      sh.getRange(r0, 1, out.length, 6).setValues(out);
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return { ok: true, saved: out.length };
+};
 
 /* ---------- עזרים ---------- */
 

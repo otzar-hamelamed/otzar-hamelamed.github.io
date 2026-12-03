@@ -5,7 +5,7 @@ description: תוכנות ומשחקים שפועלים בדפדפן, עם מס�
 ---
 <h1>תוכנות לכיתה</h1>
 <p class="muted">תוכנות ומשחקים שפועלים ישר מהאתר, בלי התקנה. בכל תוכנה יש כפתור "מסך מלא" ללוח החכם.</p>
-{% assign klim = site.kelim | where: "klei_melamed", true | sort: "title" %}
+{% assign klim = site.kelim | where: "klei_melamed", true | sort: "seder", "last" %}
 {% if klim.size > 0 %}
 <h2 class="section-title">כלים למלמד בכיתה</h2>
 <div class="cards">
