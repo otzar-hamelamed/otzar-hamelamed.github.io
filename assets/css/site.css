@@ -49,6 +49,7 @@ main.wrap{padding-top:28px;padding-bottom:40px;min-height:60vh}
 .btn.ghost{background:transparent;color:var(--brown)}
 .btn.ghost:hover{background:var(--gold-xl)}
 .btn.sm{min-height:38px;padding:4px 12px;font-size:15px}
+.btn:disabled,.btn:disabled:hover{opacity:.5;cursor:not-allowed;filter:grayscale(.4)}
 
 /* דף הבית */
 .hero{text-align:center;padding:34px 22px 30px;background:linear-gradient(180deg,var(--paper),var(--gold-xl));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);position:relative;overflow:hidden}
@@ -306,3 +307,64 @@ td.due-late{background:#fdf0ec;font-weight:700;font-size:14px}
 .ez-chart-tag.best{background:#e3f0df;color:#2f6b2c}
 .ez-chart-tag.weak{background:#fde2b8;color:#8a4a0c}
 @media (max-width:600px){.ez-chart-row{grid-template-columns:minmax(80px,38%) 1fr 52px}}
+/* כניסת מורה: יוצר משימות */
+.ez-build{margin-bottom:14px}
+.ez-build h3{font-size:21px}
+.ez-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.ez-form label,.ez-lbl{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--brown)}
+.ez-lbl{grid-column:1/-1}
+.ez-in{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;font-weight:400;background:#fff;color:var(--ink);width:100%}
+.ez-in:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.ez-in.sm{min-height:34px;width:120px;padding:2px 8px}
+.ez-in.right{border-color:#3d7a3a;background:#f3faf1}
+textarea.ez-in{resize:vertical;line-height:1.5}
+.ez-check{flex-direction:row!important;align-items:center;font-weight:400!important;grid-column:1/-1}
+.ez-check input{width:22px;height:22px}
+.ez-bq{border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px;display:flex;flex-direction:column;gap:6px;background:#fffdf7}
+.ez-bq.bad{border-right-color:#a3341a}
+.ez-bq-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ez-bq-top b{flex:1}
+.ez-bq-top label{display:flex;align-items:center;gap:6px}
+.ez-bq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:6px}
+.ez-gates{background:#e3f0df;border:1px solid #9cc79a;border-radius:var(--r);padding:8px 14px;margin-bottom:8px;font-weight:700}
+.ez-task-btns{display:flex;gap:8px;flex-wrap:wrap}
+/* דף בתוך משימה באזור התלמיד */
+.embed .site-head,.embed .site-foot,.embed .crumbs,.embed .bsd,.embed .chomer-actions{display:none!important}
+.embed main.wrap{padding-top:12px}
+.ez-steps{margin:4px 0;padding-inline-start:22px;font-weight:400;color:var(--ink)}
+.ez-steps li{display:flex;align-items:center;gap:6px;padding:3px 0}
+.ez-steps li span{flex:1}
+.ez-step-add{display:flex;gap:8px;flex-wrap:wrap}
+.ez-step-add select{flex:1;min-width:200px}
+/* יוצר משימות מהיר */
+.ez-quick{display:flex;flex-direction:column;gap:14px}
+.ez-drop{border:2px dashed var(--gold);border-radius:var(--r);padding:12px;background:var(--gold-xl);transition:background .15s}
+.ez-drop.over{background:var(--gold-l);border-style:solid}
+.ez-drop textarea{border-color:transparent;min-height:84px}
+.ez-drop-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.ez-drop-row details{flex:1 1 100%}
+.ez-tips{margin:6px 0 0;padding-inline-start:20px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--brown);text-decoration:underline;cursor:pointer}
+.ez-qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:17px}
+.ez-qhead .due-ok,.ez-qhead .due-late{font-weight:700}
+#b-qs .ez-bq:first-child{margin-top:0}
+.ez-bq-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+.ez-bq.bad .ez-bq-n{background:#a3341a}
+.ez-bq-top .ez-in{flex:1;min-width:0;font-weight:700}
+.ez-anss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:6px}
+.ez-ans{display:flex;align-items:center;gap:6px;min-width:0}
+.ez-ans .ez-in{flex:1;min-width:0;min-height:40px}
+.ez-mark{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;color:#fff;font:800 17px/1 inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
+.ez-ans.ok .ez-mark{background:#3d7a3a;border-color:#3d7a3a;color:#fff}
+.ez-ans.ok .ez-in{border-color:#3d7a3a;background:#f3faf1}
+.ez-x{flex:none;width:32px;height:32px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:8px;font-size:15px}
+.ez-x:hover{background:#f6e3dc;color:#a3341a}
+.ez-bq-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ez-more summary{cursor:pointer;font-weight:700;color:var(--brown);padding:4px 0}
+.ez-more .ez-form{margin-top:8px}
+.ez-savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--paper);border-top:1px solid var(--line);margin:0 -4px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px))}
+.ez-savebar .sum{flex:1;font-weight:700;color:var(--brown)}
+.ez-savebar .ez-err{margin:0}
+.ez-bq{scroll-margin-top:12px}
+@media (max-width:600px){.ez-savebar .sum{display:none}.ez-savebar #b-save{flex:1}.ez-savebar #b-msg{flex:1 1 100%;order:-1}.ez-savebar #b-msg:empty{display:none}}

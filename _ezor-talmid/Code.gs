@@ -19,7 +19,7 @@ var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן של�
 
 var HEADERS = {
   'תלמידים': ['שם משתמש', 'סיסמה', 'שם', 'כיתה'],
-  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)'],
+  'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)', 'מותר ללחוץ "סיימתי" (כן/לא)'],
   'שאלות': ['קוד משימה', 'שאלה', 'תשובה נכונה', 'תשובה שגויה 1', 'תשובה שגויה 2', 'תשובה שגויה 3', 'שלב (לא חובה)'],
   'תוצאות': ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'קוד משימה', 'שם המשימה', 'נכונות', 'מתוך', 'אחוז', 'זמן (שניות)', 'סוג', 'כוכבים', 'נקודות'],
   'תשובות': ['מזהה', 'שם משתמש', 'קוד משימה', 'מספר שאלה', 'שאלה', 'תשובת התלמיד', 'התשובה הנכונה', 'נכון', 'זמן (שניות)'],
@@ -46,7 +46,7 @@ function hachana() {
   });
   // עמודות שנשמרות כטקסט (כדי שסיסמה 0123 לא תהפוך ל-123, ותאריך לא ישתנה)
   ss.getSheetByName('תלמידים').getRange('A:D').setNumberFormat('@');
-  ss.getSheetByName('משימות').getRange('A:H').setNumberFormat('@');
+  ss.getSheetByName('משימות').getRange('A:I').setNumberFormat('@');
   ss.getSheetByName('שאלות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תוצאות').getRange('A:G').setNumberFormat('@');
   ss.getSheetByName('תשובות').getRange('A:G').setNumberFormat('@');
@@ -105,8 +105,12 @@ var ACTIONS = {
     var st = student(req);
     var task = findTask(st, req.kod);
     var base = { ok: true, kod: task.kod, shem: task.shem, hesber: task.hesber };
-    if (task.tool) { base.tool = task.tool; return base; }
     var all = questions(task.kod);
+    // משימה בתוכנה: קודם התוכנה, ואחריה (אם יש) שאלות ביקורת
+    if (task.tool && req.part !== 'questions') {
+      base.tool = task.tool; base.manual = task.manual; base.checkQ = all.length;
+      return base;
+    }
     var only = onlyList(req.only, all.length);
     var qs = all.map(function (q, i) {
       return { i: i, q: q.q, stage: only ? 0 : q.stage, options: q.wrong.length ? shuffle([q.right[0]].concat(q.wrong)) : null };
@@ -142,12 +146,15 @@ var ACTIONS = {
     var totalSec = Math.max(0, Math.round(Number(req.total) || 0));
     var row, details = [], stars = 0, points = 0, correct = 0, of = 0, type;
 
-    if (task.tool) {
+    if (task.tool && req.part !== 'questions') {
+      if (!req.auto && !task.manual && !questions(task.kod).length) throw new Error('במשימה הזאת צריך לסיים את התוכנה עד הסוף');
       type = T_TOOL;
       stars = clamp(Math.round(Number(req.stars) || 0), 0, 3);
       points = P_TOOL + P_STAR * stars;
       correct = 1; of = 1;
-      row = [id, date, st.u, st.name, st.kita, task.kod, task.shem, req.auto ? 'זוהה סיום' : 'סימן שסיים', '', 100, totalSec, type, stars, points];
+      var done = (req.done || []).slice(0, 20).map(function (x) { return String(x).slice(0, 60); }).join(', ');
+      var note = req.auto ? 'זוהה סיום' + (done ? ': ' + done : '') : (task.manual ? 'סימן שסיים' : 'עבר לשאלות');
+      row = [id, date, st.u, st.name, st.kita, task.kod, task.shem, note, '', 100, totalSec, type, stars, points];
     } else {
       var all = questions(task.kod);
       var only = onlyList(req.only, all.length);
@@ -210,8 +217,8 @@ var ACTIONS = {
     var tasks = rows('משימות').filter(function (r) { return r[0].trim(); }).map(function (r) {
       var t = taskObj(r);
       return {
-        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool, nose: t.nose,
-        count: t.tool ? 1 : (counts[norm(t.kod)] || 0),
+        kod: t.kod, shem: t.shem, lemi: t.lemi, active: t.active, ad: t.ad, tool: t.tool, nose: t.nose, manual: t.manual,
+        count: t.tool ? 1 : (counts[norm(t.kod)] || 0), qcount: counts[norm(t.kod)] || 0,
         assigned: studs.filter(function (s) { return isAssigned(t, s); }).map(function (s) { return s.u; })
       };
     });
@@ -239,6 +246,42 @@ var ACTIONS = {
     return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats };
   },
 
+  // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
+  addTask: function (req) {
+    checkTeacher(req);
+    var t = req.task || {}, qs = (req.questions || []).slice(0, 300);
+    var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 500); };
+    var shem = cut(t.shem, 120);
+    if (!shem) throw new Error('חסר שם למשימה');
+    var rawTools = [].concat(t.tool || []).join(' ').split(/[\s,]+/).filter(String);
+    var tools = toolList(rawTools.join(' '));
+    if (rawTools.length !== tools.length) throw new Error('הקישורים צריכים להיות מתוך האתר');
+    var tool = tools.join(' ');
+    var clean = qs.map(function (q) {
+      return { q: cut(q.q), right: cut(q.right, 300), wrong: (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
+    }).filter(function (q) { return q.q && q.right; });
+    if (!tool && !clean.length) throw new Error('אין שאלות במשימה');
+    var ss = SpreadsheetApp.getActive();
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var used = {};
+      rows('משימות').forEach(function (r) { used[norm(r[0])] = 1; });
+      var kod = 'm' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyMMddHHmm'), k = kod, n = 2;
+      while (used[norm(k)]) k = kod + '-' + (n++);
+      kod = k;
+      ss.getSheetByName('משימות').appendRow([kod, shem, cut(t.hesber), cut(t.lemi, 200) || 'כולם', 'כן', isoDate(t.ad), tools.map(function (x) { return 'https://otzar-hamelamed.github.io' + x; }).join(' '), cut(t.nose, 60), t.manual === false ? 'לא' : 'כן']);
+      if (clean.length) {
+        var out = clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage]; });
+        var sh = ss.getSheetByName('שאלות');
+        sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    return { ok: true, kod: kod, count: clean.length };
+  },
+
   // כניסת מורה: פירוט של הגשה אחת
   pirut: function (req) {
     checkTeacher(req);
@@ -262,22 +305,22 @@ function progressOf(u, results) {
   var per = {};
   results.forEach(function (r) {
     if (norm(r.u) !== norm(u)) return;
-    var k = norm(r.kod);
+    var k = norm(r.kod) + (r.type === T_TOOL ? '|t' : '|q');
     var x = per[k] = per[k] || { best: null, fix: 0 };
     if (r.type === T_FIX) { x.fix = Math.max(x.fix, r.points); return; }
     if (!x.best || r.points > x.best.points) x.best = r;
   });
-  var points = 0, stars = 0, done = 0;
+  var points = 0, stars = 0, kods = {};
   Object.keys(per).forEach(function (k) {
     var x = per[k];
     if (!x.best) return;
-    done++;
+    kods[k.split('|')[0]] = 1;
     stars += x.best.stars;
     // תיקון טעויות מוסיף נקודות רק על השאלות שהיו שגויות בניסיון הטוב ביותר
     var room = x.best.type === T_FULL ? P_FIX * Math.max(0, x.best.of - x.best.correct) : 0;
     points += x.best.points + Math.min(x.fix, room);
   });
-  return { points: points, stars: stars, done: done };
+  return { points: points, stars: stars, done: Object.keys(kods).length };
 }
 
 /* ---------- עזרים ---------- */
@@ -357,7 +400,17 @@ function checkTeacher(req) {
   var pw = '';
   rows('הגדרות').forEach(function (r) { if (norm(r[0]) === norm('סיסמת מורה')) pw = String(r[1]).trim(); });
   if (!pw || pw === DEFAULT_PW) throw new Error('קודם צריך לקבוע סיסמת מורה בגיליון, בדף "הגדרות".');
-  if (String(req.pw == null ? '' : req.pw).trim() !== pw) { Utilities.sleep(1000); throw new Error('הסיסמה לא נכונה'); }
+  // נעילה: אחרי 5 ניסיונות שגויים - אין כניסת מורה ל-15 דקות
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('more_fails') || 0);
+  if (fails >= 5) throw new Error('הסיסמה הוקשה לא נכון כמה פעמים. מטעמי אבטחה כניסת המורה נעולה ל-15 דקות.');
+  if (String(req.pw == null ? '' : req.pw).trim() !== pw) {
+    cache.put('more_fails', String(fails + 1), 900);
+    Utilities.sleep(1000);
+    throw new Error('הסיסמה לא נכונה');
+  }
+  if (fails) cache.remove('more_fails');
+  return pw;
 }
 
 // קישור לתוכנה: רק דפים של האתר עצמו
@@ -370,12 +423,18 @@ function toolPath(s) {
   return '';
 }
 
+// כמה קישורים (שלבים) עם רווח או פסיק ביניהם
+function toolList(s) {
+  return String(s || '').split(/[\s,،]+/).map(toolPath).filter(String).slice(0, 10);
+}
+
 function taskObj(r) {
   var act = norm(r[4]);
   return {
     kod: r[0].trim(), shem: r[1].trim() || r[0].trim(), hesber: r[2].trim(), lemi: r[3].trim(),
     active: ['לא', 'no', 'false', '0'].indexOf(act) < 0,
-    ad: isoDate(r[5]), tool: toolPath(r[6]), nose: String(r[7] || '').trim()
+    ad: isoDate(r[5]), tool: toolList(r[6]).join(' '), nose: String(r[7] || '').trim(),
+    manual: ['לא', 'no', 'false', '0'].indexOf(norm(r[8])) < 0
   };
 }
 
@@ -445,6 +504,7 @@ function tasksFor(st, results) {
     x.attempts++;
     if (!x.first) x.first = r.date;
     x.last = { correct: r.correct, of: r.of, sec: r.sec, date: r.date, stars: r.stars, type: r.type };
+    if (r.type === T_TOOL) x.toolDone = true; else x.lastQ = x.last;
     x.stars = Math.max(x.stars, r.stars);
   });
   return rows('משימות').map(taskObj).filter(function (t) {
@@ -453,8 +513,222 @@ function tasksFor(st, results) {
     var x = mine[norm(t.kod)] || {};
     return {
       kod: t.kod, shem: t.shem, hesber: t.hesber, ad: t.ad, tool: !!t.tool,
-      count: t.tool ? 0 : counts[norm(t.kod)], attempts: x.attempts || 0, stars: x.stars || 0,
-      first: x.first || '', last: x.last || null
+      count: counts[norm(t.kod)] || 0, attempts: x.attempts || 0, stars: x.stars || 0,
+      first: x.first || '', last: x.last || null, toolDone: !!x.toolDone, lastQ: x.lastQ || null
     };
   });
 }
+
+
+/* ---------- ניהול האתר מכניסת המורה ----------
+ * הקוד כותב לאתר ב-GitHub בעזרת "מפתח" (token) ששמור רק כאן, בהגדרות הסקריפט:
+ * Project Settings (הגדרות הפרויקט) > Script Properties (מאפייני סקריפט) > GITHUB_TOKEN
+ * המפתח לא נשלח לאתר אף פעם. רק מי שיודע את סיסמת המורה יכול לשנות דרכו.
+ */
+
+var GH_REPO = 'otzar-hamelamed/otzar-hamelamed.github.io';
+var GH_BRANCH = 'main';
+var GH_AUTHOR = { name: 'otzar-hamelamed', email: '268564728+otzar-hamelamed@users.noreply.github.com' };
+// רק התיקיות של התוכן מותרות לשינוי (לא העיצוב והקוד של האתר)
+var GH_ALLOWED = ['_chomarim/', '_kelim/', '_chiddushim/', '_data/', 'odot/', 'media/', 'kelim/files/', 'perakim/', 'kelim/aramit/games/'];
+var GH_MAX = 20 * 1024 * 1024;
+
+function nihulAuth(req) {
+  var pw = checkTeacher(req);
+  if (pw.length < 8) throw new Error('כדי לנהל את האתר צריך סיסמת מורה של 8 תווים לפחות. אפשר להחליף אותה בגיליון, בדף "הגדרות".');
+  if (!PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN')) {
+    throw new Error('ניהול האתר עוד לא חובר: חסר המפתח GITHUB_TOKEN בהגדרות הסקריפט. ראו במדריך.');
+  }
+}
+
+function ghPath(p, write) {
+  p = String(p || '').replace(/^\/+/, '');
+  if (!p || /(^|\/)\.\.?(\/|$)/.test(p) || /[\\\0]/.test(p)) throw new Error('נתיב לא תקין');
+  if (!write && p === '.pages.yml') return p;
+  if (!GH_ALLOWED.some(function (a) { return p.indexOf(a) === 0; })) throw new Error('אי אפשר לשנות את הקובץ הזה מכאן');
+  return p;
+}
+
+function gh(method, path, body) {
+  var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + encodeURI(path) + (method === 'get' ? '?ref=' + GH_BRANCH : '');
+  var opt = {
+    method: method, muteHttpExceptions: true, contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN'),
+      Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'
+    }
+  };
+  if (body) opt.payload = JSON.stringify(body);
+  var res = UrlFetchApp.fetch(url, opt), code = res.getResponseCode();
+  var j = null;
+  try { j = JSON.parse(res.getContentText()); } catch (e) {}
+  if (code === 404 && method === 'get') return null;
+  if (code === 401) throw new Error('GitHub לא מכיר את המפתח (GITHUB_TOKEN). אולי פג תוקפו - צריך ליצור מפתח חדש. ראו במדריך.');
+  if (code === 403) throw new Error('למפתח אין הרשאה לשנות את האתר. צריך לתת לו Contents: Read and write. ראו במדריך.');
+  if (code === 409 || code === 422 && /sha/.test(res.getContentText())) throw new Error('הקובץ השתנה בינתיים (אולי מחלון אחר). חזרו אחורה ופתחו אותו שוב.');
+  if (code >= 300) throw new Error('שגיאה מ-GitHub (' + code + '): ' + (j && j.message || ''));
+  return j;
+}
+
+function ghText(j) {
+  return Utilities.newBlob(Utilities.base64Decode(String(j.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
+}
+
+function ghPut(path, b64, sha, msg) {
+  var body = { message: msg, content: b64, branch: GH_BRANCH, author: GH_AUTHOR, committer: GH_AUTHOR };
+  if (sha) body.sha = sha;
+  return gh('put', path, body);
+}
+
+function ghMsg(req, def) {
+  return 'מכניסת המורה: ' + String(req.title || def || '').replace(/[\r\n]+/g, ' ').slice(0, 80);
+}
+
+ACTIONS.nihulConfig = function (req) {
+  nihulAuth(req);
+  var j = gh('get', '.pages.yml');
+  if (!j) throw new Error('לא נמצא הקובץ .pages.yml באתר');
+  return { ok: true, config: ghText(j), repo: GH_REPO };
+};
+
+// רשימת הקבצים בתיקייה. withHead = גם החלק העליון (הכותרת והתאריך) של כל קובץ
+ACTIONS.nihulList = function (req) {
+  nihulAuth(req);
+  var dir = ghPath(String(req.dir || '').replace(/\/?$/, '/')).replace(/\/$/, '');
+  var list = gh('get', dir) || [];
+  var files = list.filter(function (f) { return f.type === 'file'; }).map(function (f) { return { name: f.name, path: f.path, sha: f.sha, size: f.size }; });
+  if (req.withHead) {
+    var md = files.filter(function (f) { return /\.(md|markdown|html)$/i.test(f.name); }).slice(0, 400);
+    var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+    var reqs = md.map(function (f) {
+      return {
+        url: 'https://api.github.com/repos/' + GH_REPO + '/contents/' + encodeURI(f.path) + '?ref=' + GH_BRANCH,
+        muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' }
+      };
+    });
+    var out = reqs.length ? UrlFetchApp.fetchAll(reqs) : [];
+    md.forEach(function (f, i) {
+      var t = out[i].getResponseCode() === 200 ? out[i].getContentText('UTF-8') : '';
+      var m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(t);
+      f.head = m ? m[1].slice(0, 4000) : '';
+    });
+  }
+  return { ok: true, files: files };
+};
+
+ACTIONS.nihulGet = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path);
+  var j = gh('get', path);
+  if (!j) return { ok: true, exists: false, path: path };
+  return { ok: true, exists: true, path: path, sha: j.sha, text: ghText(j) };
+};
+
+ACTIONS.nihulSave = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path, true);
+  if (!/\.(md|markdown|ya?ml|json)$/i.test(path)) throw new Error('אפשר לשמור כאן רק קבצי תוכן');
+  var text = String(req.text == null ? '' : req.text);
+  if (text.length > 2 * 1024 * 1024) throw new Error('הטקסט ארוך מדי');
+  var j = ghPut(path, Utilities.base64Encode(text, Utilities.Charset.UTF_8), req.sha || null, ghMsg(req, path));
+  return { ok: true, path: path, sha: j.content.sha };
+};
+
+ACTIONS.nihulDelete = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path, true);
+  if (!req.sha) throw new Error('חסר מזהה הקובץ');
+  gh('delete', path, { message: 'מחיקה ' + ghMsg(req, path), sha: req.sha, branch: GH_BRANCH, author: GH_AUTHOR, committer: GH_AUTHOR });
+  return { ok: true };
+};
+
+// העלאת קובץ (תמונה, PDF, שמע, תוכנה...). אם יש כבר קובץ באותו שם - מוסיפים מספר
+ACTIONS.nihulUpload = function (req) {
+  nihulAuth(req);
+  var dir = ghPath(String(req.dir || '').replace(/\/?$/, '/'), true);
+  var b64 = String(req.data || '').replace(/^data:[^,]*,/, '');
+  if (!b64) throw new Error('הקובץ ריק');
+  if (b64.length * 3 / 4 > GH_MAX) throw new Error('הקובץ גדול מ-20MB. מעלים אותו ל-Google Drive ומדביקים קישור.');
+  var name = String(req.name || 'file').toLowerCase();
+  var ext = (/\.[a-z0-9]{1,6}$/.exec(name) || [''])[0];
+  var base = name.slice(0, name.length - ext.length).replace(/[^a-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
+    || 'file-' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd-HHmmss');
+  var path = dir + base + ext;
+  for (var n = 2; gh('get', path); n++) {
+    if (n > 50) throw new Error('יש יותר מדי קבצים באותו שם');
+    path = dir + base + '-' + n + ext;
+  }
+  ghPut(path, b64, null, 'העלאת קובץ ' + path.split('/').pop());
+  return { ok: true, path: path };
+};
+
+// בדיקה ידנית מתוך עורך הסקריפט: בוחרים nihulBdika ולוחצים Run (הפעלה)
+function nihulBdika() {
+  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) { Logger.log('חסר GITHUB_TOKEN בהגדרות הסקריפט'); return; }
+  var j = gh('get', '.pages.yml');
+  Logger.log(j ? 'מחובר ל-GitHub ✓ אפשר לנהל את האתר מכניסת המורה' : 'מחובר, אבל לא נמצא .pages.yml');
+}
+
+/* ---------- סטטיסטיקת כניסות לאתר (GoatCounter) ----------
+ * המפתח של GoatCounter שמור רק כאן: Project Settings > Script Properties > GOATCOUNTER_KEY
+ * הנתונים נשמרים לעשר דקות, כדי לא להעמיס.
+ */
+var GC_SITE = 'otzar-hamelamed';
+
+ACTIONS.statistika = function (req) {
+  checkTeacher(req);
+  var key = PropertiesService.getScriptProperties().getProperty('GOATCOUNTER_KEY');
+  if (!key) throw new Error('הסטטיסטיקה עוד לא חוברה: חסר המפתח GOATCOUNTER_KEY בהגדרות הסקריפט. ראו במדריך.');
+  var days = { today: 1, week: 7, month: 30, year: 365 }[req.range] || 7;
+  var cache = CacheService.getScriptCache(), ck = 'gc_' + days;
+  var hit = cache.get(ck);
+  if (hit && !req.fresh) return JSON.parse(hit);
+
+  var tz = 'Asia/Jerusalem';
+  var now = new Date();
+  var startDay = new Date(now.getTime() - (days - 1) * 864e5);
+  var start = Utilities.formatDate(startDay, tz, 'yyyy-MM-dd');
+  // מחצות (שעון ישראל) של היום הראשון ועד עכשיו, בפורמט RFC3339
+  var startIso = new Date(Utilities.formatDate(startDay, tz, "yyyy-MM-dd'T'00:00:00XXX")).toISOString().replace(/\.\d+Z$/, 'Z');
+  var endIso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+  var q = '?start=' + encodeURIComponent(startIso) + '&end=' + encodeURIComponent(endIso);
+  var base = 'https://' + GC_SITE + '.goatcounter.com/api/v0/stats/';
+  var parts = [
+    ['total', 'total' + q],
+    ['pages', 'hits' + q + '&limit=15'],
+    ['refs', 'toprefs' + q + '&limit=15'],
+    ['places', 'locations' + q + '&limit=15'],
+    ['systems', 'systems' + q + '&limit=8'],
+    ['sizes', 'sizes' + q + '&limit=6']
+  ];
+  var out = { ok: true, range: req.range || 'week', start: start, days: days, at: Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm') };
+  // GoatCounter מרשה עד 4 בקשות בשנייה
+  for (var i = 0; i < parts.length; i += 3) {
+    if (i) Utilities.sleep(1100);
+    var res = UrlFetchApp.fetchAll(parts.slice(i, i + 3).map(function (p) {
+      return { url: base + p[1], muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' } };
+    }));
+    res.forEach(function (r, k) {
+      var code = r.getResponseCode();
+      if (code === 401) throw new Error('GoatCounter לא מכיר את המפתח (GOATCOUNTER_KEY). צריך ליצור מפתח חדש. ראו במדריך.');
+      if (code === 403) throw new Error('למפתח של GoatCounter אין הרשאה לקרוא סטטיסטיקה. צריך לסמן "Read statistics". ראו במדריך.');
+      if (code >= 300) throw new Error('שגיאה מ-GoatCounter (' + code + ')');
+      out[parts[i + k][0]] = JSON.parse(r.getContentText());
+    });
+  }
+  var t = out.total || {};
+  var res2 = {
+    ok: true, range: out.range, start: out.start, days: days, at: out.at,
+    total: t.total || 0,
+    daily: (t.stats || []).map(function (s) { return { day: s.day, n: s.daily || 0, hourly: days === 1 ? s.hourly : undefined }; }),
+    pages: ((out.pages || {}).hits || []).map(function (h) { return { path: h.path, title: h.title, n: h.count, event: !!h.event }; }),
+    refs: ((out.refs || {}).stats || []).map(function (s) { return { name: s.name, n: s.count, scheme: s.ref_scheme }; }),
+    places: ((out.places || {}).stats || []).map(function (s) { return { name: s.name, id: s.id, n: s.count }; }),
+    systems: ((out.systems || {}).stats || []).map(function (s) { return { name: s.name, n: s.count }; }),
+    sizes: ((out.sizes || {}).stats || []).map(function (s) { return { name: s.name, id: s.id, n: s.count }; })
+  };
+  try { cache.put(ck, JSON.stringify(res2), 600); } catch (e) {}
+  return res2;
+};

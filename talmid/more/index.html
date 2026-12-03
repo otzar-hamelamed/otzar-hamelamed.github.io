@@ -11,10 +11,14 @@ description: מעקב אחרי המשימות של התלמידים
 window.EZ_TOOLS = [
   { "title": "היכל המשנה", "url": "/mishna/" },
   { "title": "היכל הגמרא", "url": "/gemara/" }{% for k in site.kelim %},
-  { "title": {{ k.title | jsonify }}, "url": {{ k.url | jsonify }} }{% endfor %}
+  { "title": {{ k.title | jsonify }}, "url": {{ k.url | jsonify }} }{% endfor %}{% for c in site.chomarim %},
+  { "title": {{ c.title | prepend: "📚 " | jsonify }}, "url": {{ c.url | jsonify }}, "sug": {{ c.sug | default: "" | jsonify }} }{% endfor %}
 ];
 </script>
 <script src="/assets/js/ezor.js"></script>
+<link rel="stylesheet" href="/assets/css/nihul.css" id="nihul-css">
+<script src="/assets/js/ezor-nihul.js"></script>
+<script src="/assets/js/ezor-statistika.js"></script>
 <script src="/assets/js/ezor-more.js"></script>
 {% else %}
 <div class="panel empty">אזור התלמיד עוד לא חובר לגיליון.</div>

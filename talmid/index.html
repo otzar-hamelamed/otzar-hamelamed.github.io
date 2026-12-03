@@ -11,6 +11,7 @@ description: כניסת תלמידים למשימות שהמלמד נתן
 <p class="ez-foot"><a href="/talmid/more/">כניסת מורה</a></p>
 <script>
 window.EZ_KELIM = { {% for k in site.kelim %}{{ k.url | jsonify }}: {{ k.file | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %} };
+window.EZ_STEPS = { "/mishna/": "היכל המשנה", "/gemara/": "היכל הגמרא"{% for k in site.kelim %}, {{ k.url | jsonify }}: {{ k.title | jsonify }}{% endfor %}{% for c in site.chomarim %}, {{ c.url | jsonify }}: {{ c.title | jsonify }}{% endfor %} };
 </script>
 <script src="/assets/js/ezor.js"></script>
 <script src="/assets/js/ezor-talmid.js"></script>
