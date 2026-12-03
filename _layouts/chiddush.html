@@ -12,8 +12,10 @@ layout: default
   {% if page.date %}<p class="muted small" style="margin-top:-6px">נוסף: <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%d/%m/%Y" }}</time></p>{% endif %}
   {% if page.mekor %}<p class="mekor">{{ page.mekor }}</p>{% endif %}
   <div class="chiddush-body">{{ content }}</div>
+  {% if page.file %}<div class="viewer"><iframe class="doc" src="{{ page.file }}" loading="lazy" title="{{ page.title | escape }}"></iframe></div>{% endif %}
   <p class="print-only">{{ site.title }} · {{ site.url }}{{ page.url }}</p>
   <div class="chomer-actions">
+    {% if page.file %}<a class="btn gold" href="{{ page.file }}" download>הורדת הספר</a>{% endif %}
     <button class="btn gold" onclick="window.print()">הדפסה</button>
     <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
     <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
