@@ -110,8 +110,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="new" class="${tab === 'new' ? 'on' : ''}">➕ משימה חדשה</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button></div>
-      ${tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="new" class="${tab === 'new' ? 'on' : ''}">➕ משימה חדשה</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button></div>
+      ${tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${remind.length ? `<div class="ez-remind"><b>⏰ עוד לא הגישו:</b>${remind.map(x => `<div>${esc(x.t.shem)} <span class="ez-due ${x.d.cls}">${esc(x.d.left < 0 ? 'באיחור' : x.d.left === 0 ? 'להגשה היום' : x.d.left === 1 ? 'להגשה מחר' : 'עד ' + heb(x.t.ad))}</span>: ${x.missing.map(s => esc(s.name)).join(', ')}</div>`).join('')}</div>` : ''}
       ${!studs.length ? '<div class="panel empty">אין עדיין תלמידים בגיליון.</div>'
         : !tasks.length ? '<div class="panel empty">אין עדיין משימות לתלמידים האלה.</div>'
@@ -129,6 +129,7 @@
     if (tab === 'new') builder(kitot);
     if (tab === 'nihul' && window.EzNihul) window.EzNihul(document.getElementById('ez-nihul'), pw);
     if (tab === 'stats' && window.EzStats) window.EzStats(document.getElementById('ez-stats'), pw);
+    if (tab === 'bakashot' && window.EzBakashot) window.EzBakashot(document.getElementById('ez-bakashot'), pw);
     root.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => {
       focusU = b.dataset.focus; table();
       const el = document.getElementById('ez-focus'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
