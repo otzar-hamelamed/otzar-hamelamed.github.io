@@ -80,7 +80,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   <a class="card" href="/kelim/">
     <span class="ico">🎲</span>
     <h3>עוד תוכנות ומשחקים</h3>
-    <p>מחולל תפזורות, חדרי בריחה לפרשת השבוע, משחק מילים בארמית ועוד.</p>
+    <p>גלגל הגרלות לכיתה, מחולל תפזורות, חדרי בריחה לפרשת השבוע, משחק מילים בארמית ועוד.</p>
     <span class="go">לכל התוכנות ←</span>
   </a>
   <a class="card" href="/perakim/">
@@ -95,7 +95,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 <div class="cards">
   {% assign last = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
   {% for c in last limit:3 %}
-  <a class="card" href="{{ c.url }}"><span class="tag">{{ c.sug | default: "תוכנה" }} · {{ c.nose }}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  <a class="card" href="{{ c.url }}"><span class="tag">{% if c.klei_melamed %}כלי למלמד{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 <p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>

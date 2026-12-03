@@ -1,0 +1,241 @@
+// כלים למלמד - קוד משותף: שמירה, צלילים, חלונות, ורשימות התלמידים (משותפות לכל הכלים).
+window.K = (function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // בתוך חלון הכלים שמעל משחק או מצגת
+  const mini = /[?&]argaz=1/.test(location.search);
+  if (mini) document.documentElement.classList.add('mini');
+
+  /* ---------- שמירה בדפדפן ---------- */
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const sess = {
+    get(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  };
+
+  /* ---------- אקראי ---------- */
+  function rnd() { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* ---------- צלילים ---------- */
+  let ac = null;
+  let soundOn = store.get('otzar_klei_sound', true);
+  function audio() {
+    if (!soundOn) return null;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
+    return ac;
+  }
+  function tone(f, dur, type, vol, delay) {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (delay || 0);
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const snd = {
+    tick() { tone(1100, 0.04, 'triangle', 0.12); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.18, 'square', 0.08, i * 0.12)); },
+    up() { tone(880, 0.12, 'sine', 0.15); tone(1320, 0.2, 'sine', 0.12, 0.08); },
+    down() { tone(440, 0.15, 'sine', 0.12); tone(330, 0.2, 'sine', 0.1, 0.1); },
+    bell() { [0, 0.9, 1.8].forEach(d => { tone(1318, 1.4, 'sine', 0.18, d); tone(2637, 0.8, 'sine', 0.05, d); }); },
+    buzz() { tone(220, 0.5, 'sawtooth', 0.12); tone(330, 0.5, 'square', 0.05); },
+    roll() { for (let i = 0; i < 8; i++) tone(300 + rnd() * 500, 0.03, 'triangle', 0.08, i * 0.07); }
+  };
+  function soundButton(btn) {
+    const show = () => { btn.textContent = soundOn ? '🔊' : '🔇'; btn.title = soundOn ? 'השתקה' : 'הפעלת צלילים'; };
+    btn.onclick = () => { soundOn = !soundOn; store.set('otzar_klei_sound', soundOn); show(); };
+    show();
+  }
+
+  /* ---------- הודעה קצרה ---------- */
+  let toastT;
+  function toast(text) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = text; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
+  }
+
+  /* ---------- חלון ---------- */
+  function dialog(html) {
+    const sh = document.createElement('div'); sh.className = 'shade on';
+    sh.innerHTML = '<div class="dlg" role="dialog" aria-modal="true">' + html + '</div>';
+    document.body.appendChild(sh);
+    const close = () => sh.remove();
+    sh.addEventListener('click', e => { if (e.target === sh) close(); });
+    sh.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    return { el: sh.firstChild, close };
+  }
+  function ask(title, val) {
+    return new Promise(res => {
+      const d = dialog('<h3>' + esc(title) + '</h3><input type="text"><div class="row"><button class="btn gold" data-ok>אישור</button><button class="btn ghost" data-no>ביטול</button></div>');
+      const inp = d.el.querySelector('input'); inp.value = val || ''; setTimeout(() => inp.focus(), 30);
+      const ok = () => { const v = inp.value.trim(); if (!v) return; d.close(); res(v); };
+      d.el.querySelector('[data-ok]').onclick = ok;
+      d.el.querySelector('[data-no]').onclick = () => { d.close(); res(null); };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    });
+  }
+
+  /* ---------- חיבור לאזור התלמיד (לא חובה) ---------- */
+  const PW_KEY = 'otzar_more';  // אותה כניסת מורה כמו באזור התלמיד
+  let apiUrl = null;
+  async function ezorUrl() {
+    if (apiUrl !== null) return apiUrl;
+    try { const j = await (await fetch('/assets/data/ezor.json', { cache: 'no-cache' })).json(); apiUrl = (j.api || '').trim(); } catch (e) { apiUrl = ''; }
+    return apiUrl;
+  }
+  async function ezor(action, data) {
+    const url = await ezorUrl();
+    if (!url) throw new Error('אזור התלמיד עוד לא מחובר לאתר.');
+    let r;
+    try { r = await fetch(url, { method: 'POST', body: JSON.stringify(Object.assign({ action }, data || {})) }); }
+    catch (e) { throw new Error('אין חיבור לאזור התלמיד. בדקו את החיבור לאינטרנט.'); }
+    let j; try { j = await r.json(); } catch (e) { throw new Error('התקבלה תשובה לא צפויה מאזור התלמיד.'); }
+    if (!j.ok) { const er = new Error(j.error || 'שגיאה'); er.code = j.error; throw er; }
+    return j;
+  }
+  const teacherPw = () => sess.get(PW_KEY);
+  // מבקש סיסמת מורה (פעם אחת בכל חלון של הדפדפן)
+  function askPw(why) {
+    return new Promise(res => {
+      const d = dialog('<h3>סיסמת מורה</h3><p class="muted small" style="margin-top:0">' + esc(why) + '</p><input type="password" autocomplete="current-password"><div class="err" hidden></div>' +
+        '<div class="row"><button class="btn gold" data-ok>כניסה</button><button class="btn ghost" data-no>ביטול</button></div>');
+      const inp = d.el.querySelector('input'), err = d.el.querySelector('.err'), okB = d.el.querySelector('[data-ok]');
+      setTimeout(() => inp.focus(), 30);
+      const ok = async () => {
+        const pw = inp.value.trim(); if (!pw) return;
+        okB.disabled = true; err.hidden = true;
+        try { const j = await ezor('teacher', { pw }); sess.set(PW_KEY, pw); d.close(); res(j); }
+        catch (e) { err.textContent = e.message; err.hidden = false; okB.disabled = false; }
+      };
+      okB.onclick = ok; inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+      d.el.querySelector('[data-no]').onclick = () => { d.close(); res(null); };
+    });
+  }
+  // רשימת התלמידים מהגיליון
+  async function ezorStudents(why) {
+    const pw = teacherPw();
+    if (pw) { try { return (await ezor('teacher', { pw })).students; } catch (e) { sess.del(PW_KEY); } }
+    const j = await askPw(why || 'כדי להביא את רשימת התלמידים מאזור התלמיד');
+    return j ? j.students : null;
+  }
+
+  /* ---------- רשימות התלמידים: משותפות לגלגל, לקבוצות וללוח הנקודות ---------- */
+  const RK = 'otzar_reshimot_v1';
+  const R = store.get(RK, null) || { current: 'הכיתה שלי', lists: { 'הכיתה שלי': { names: [] } } };
+  if (!R.lists || !Object.keys(R.lists).length) { R.lists = { 'הכיתה שלי': { names: [] } }; }
+  if (!R.lists[R.current]) R.current = Object.keys(R.lists)[0];
+  const subs = [];
+  const lists = {
+    get name() { return R.current; },
+    get cur() { return R.lists[R.current]; },
+    get names() { return R.lists[R.current].names; },
+    // שם המשתמש באזור התלמיד (רק ברשימה שהגיעה משם)
+    user(name) { const c = R.lists[R.current]; return c.users ? c.users[name] || '' : ''; },
+    all() { return Object.keys(R.lists); },
+    save() { store.set(RK, R); },
+    setNames(a) { R.lists[R.current].names = a; lists.save(); fire(); },
+    on(fn) { subs.push(fn); }
+  };
+  function fire() { subs.forEach(f => f()); }
+  function uniqName(n) { let k = n, i = 2; while (R.lists[k]) k = n + ' ' + i++; return k; }
+
+  function mountLists(el, opts) {
+    opts = opts || {};
+    el.innerHTML = `<div class="r-top"><select aria-label="בחירת רשימה"></select>
+        <button class="btn sm" data-a="new" title="רשימה חדשה">➕</button>
+        <button class="btn ghost sm ico" data-a="ren" title="שינוי שם">✏️</button>
+        <button class="btn ghost sm ico" data-a="del" title="מחיקת הרשימה">🗑</button></div>
+      <div class="r-src" hidden>📥 מאזור התלמיד <button class="btn ghost sm" data-a="sync">🔄 עדכון</button></div>
+      <div class="r-count"></div>
+      ${opts.noText ? '' : '<textarea class="r-names" placeholder="שם אחד בכל שורה" spellcheck="false"></textarea>'}`;
+    const sel = el.querySelector('select'), ta = el.querySelector('textarea'), cnt = el.querySelector('.r-count'), src = el.querySelector('.r-src');
+    function render() {
+      sel.innerHTML = Object.keys(R.lists).map(k => '<option>' + esc(k) + '</option>').join('');
+      sel.value = R.current;
+      el.querySelector('[data-a=del]').disabled = Object.keys(R.lists).length < 2;
+      src.hidden = !lists.cur.users;
+      const n = lists.names.length;
+      cnt.textContent = n ? (n === 1 ? 'שם אחד ברשימה' : n + ' שמות ברשימה') : 'אין עדיין שמות';
+      if (ta && document.activeElement !== ta) ta.value = lists.names.join('\n');
+    }
+    lists.on(render);
+    sel.onchange = () => { R.current = sel.value; lists.save(); fire(); };
+    if (ta) {
+      ta.addEventListener('input', () => { R.lists[R.current].names = ta.value.split('\n').map(s => s.trim()).filter(Boolean); lists.save(); fire(); });
+      ta.addEventListener('blur', render);
+    }
+    el.addEventListener('click', async e => {
+      const a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'new') newList();
+      if (a.dataset.a === 'ren') {
+        const v = await ask('שם חדש לרשימה', R.current); if (!v || v === R.current) return;
+        const k = uniqName(v), L = {};
+        Object.keys(R.lists).forEach(x => L[x === R.current ? k : x] = R.lists[x]);
+        R.lists = L; R.current = k; lists.save(); fire();
+      }
+      if (a.dataset.a === 'del') {
+        if (Object.keys(R.lists).length < 2) return;
+        if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'למחוק?'; setTimeout(() => { a.dataset.sure = ''; a.textContent = '🗑'; }, 4000); return; }
+        delete R.lists[R.current]; R.current = Object.keys(R.lists)[0]; lists.save(); fire();
+      }
+      if (a.dataset.a === 'sync') importKita(lists.cur.kita, R.current);
+    });
+    render();
+  }
+
+  async function newList() {
+    const url = await ezorUrl();
+    const d = dialog(`<h3>רשימה חדשה</h3><input type="text" placeholder="שם הרשימה, למשל: כיתה ד">
+      <div class="row"><button class="btn gold" data-ok>יצירה</button><button class="btn ghost" data-no>ביטול</button></div>
+      ${url ? '<div class="or">או</div><button class="btn" data-imp style="width:100%">📥 להביא כיתה מאזור התלמיד</button>' : ''}`);
+    const inp = d.el.querySelector('input'); setTimeout(() => inp.focus(), 30);
+    const ok = () => { const v = inp.value.trim(); if (!v) return; d.close(); const k = uniqName(v); R.lists[k] = { names: [] }; R.current = k; lists.save(); fire(); };
+    d.el.querySelector('[data-ok]').onclick = ok;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    d.el.querySelector('[data-no]').onclick = d.close;
+    const imp = d.el.querySelector('[data-imp]');
+    if (imp) imp.onclick = () => { d.close(); importKita(); };
+  }
+
+  // ייבוא כיתה מאזור התלמיד. kita=undefined → בוחרים כיתה
+  async function importKita(kita, into) {
+    let studs;
+    try { studs = await ezorStudents(); } catch (e) { toast(e.message); return; }
+    if (!studs) return;
+    const make = (k) => {
+      const s = studs.filter(x => k === '' || x.kita === k);
+      const names = [], users = {};
+      s.forEach(x => { let n = x.name; if (users[n]) n = n + ' (' + x.u + ')'; names.push(n); users[n] = x.u; });
+      const key = into || uniqName(k ? 'כיתה ' + k : 'כל התלמידים');
+      const old = R.lists[key] || {};
+      R.lists[key] = Object.assign(old, { names, users, kita: k });
+      R.current = key; lists.save(); fire();
+      toast(into ? 'הרשימה עודכנה מאזור התלמיד' : 'הרשימה נוספה: ' + key);
+    };
+    if (kita !== undefined) return make(kita);
+    const kitot = [...new Set(studs.map(x => x.kita).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+    const d = dialog('<h3>איזו כיתה להביא?</h3><div class="kitot">' +
+      kitot.map(k => `<button class="btn" data-k="${esc(k)}">כיתה ${esc(k)} (${studs.filter(x => x.kita === k).length})</button>`).join('') +
+      `<button class="btn ghost" data-k="">כל התלמידים (${studs.length})</button></div>`);
+    d.el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; d.close(); make(b.dataset.k); });
+  }
+
+  /* ---------- כפתור הצגה/הסתרה של פאנל הצד ---------- */
+  function sideToggle(btn, side, after) {
+    const key = 'otzar_klei_side_' + location.pathname.split('/').pop();
+    const set = h => { side.classList.toggle('hidden', h); btn.textContent = h ? 'הצגת הרשימה' : 'הסתרת הרשימה'; if (after) after(); };
+    btn.onclick = () => { const h = !side.classList.contains('hidden'); store.set(key, h); set(h); };
+    set(store.get(key, mini));
+  }
+
+  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle };
+})();

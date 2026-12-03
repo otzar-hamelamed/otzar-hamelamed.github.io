@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>זמזם לחידון - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;flex-direction:column;min-height:0;padding:14px 16px 76px;gap:18px;overflow:auto}
+  html.mini main{padding:8px}
+  .ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .status{text-align:center;font:900 clamp(24px,4.5vw,48px)/1.2 "Frank Ruhl Libre",serif;color:var(--brown-d);min-height:1.3em}
+  .status.go{color:#27ae60}
+  .teams{flex:1;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;min-height:180px}
+  @media (max-width:700px){ .teams{grid-template-columns:repeat(2,1fr)} }
+  .t{position:relative;border:0;border-radius:20px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:12px 8px;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .15s,opacity .2s,filter .2s;touch-action:manipulation}
+  .t:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .t .nm{font:800 clamp(18px,2.6vw,30px)/1.2 Assistant,Arial;text-align:center}
+  .t .sc{font:900 clamp(36px,6vw,74px)/1 Assistant,Arial;font-variant-numeric:tabular-nums}
+  .t .key{font-size:15px;opacity:.85;background:rgba(0,0,0,.18);border-radius:8px;padding:0 10px}
+  .t .ren{position:absolute;top:8px;left:8px;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;width:32px;height:32px;padding:0;font-size:16px}
+  .t.win{transform:scale(1.02);z-index:2;box-shadow:0 0 0 6px #fff,0 0 0 12px var(--c),0 10px 30px rgba(0,0,0,.4);animation:pulse .5s 3}
+  .t.dim{opacity:.35;filter:grayscale(.6)}
+  .t.out{opacity:.25;filter:grayscale(1)}
+  @keyframes pulse{50%{filter:brightness(1.25)}}
+  .judge{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🔔 זמזם לחידון</h1>
+  <span class="muted small" style="color:var(--gold-xl)">קבוצות:</span>
+  <div class="seg" id="count"></div>
+  <button class="btn ghost sm ico" id="sound"></button>
+</header>
+<main>
+  <div class="status" id="status"></div>
+  <div class="teams" id="teams"></div>
+  <div class="judge" id="judge" hidden>
+    <button class="btn gold big" id="right">✓ נכון (+1)</button>
+    <button class="btn big" id="wrong">✗ לא נכון</button>
+  </div>
+  <div class="ctrl">
+    <button class="btn big" id="round">↺ שאלה חדשה</button>
+    <button class="btn ghost" id="reset">איפוס הניקוד</button>
+  </div>
+  <p class="muted small" style="text-align:center;margin:0">כל קבוצה לוחצת על המקש שלה במקלדת (1, 2, 3...) או על הכפתור שלה במסך. מקש רווח = שאלה חדשה.</p>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, snd } = K;
+  const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085'];
+  const KEY = 'otzar_zamzam_v1';
+  const S = Object.assign({ n:2, names:[], scores:[] }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  const name = i => S.names[i] || 'קבוצה ' + (i + 1);
+  let winner = -1, out = [];
+
+  $('count').innerHTML = [2,3,4,5,6].map(n => `<button data-n="${n}">${n}</button>`).join('');
+  $('count').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; S.n = +b.dataset.n; save(); round(); };
+
+  function render(){
+    document.querySelectorAll('#count button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.n));
+    const box = $('teams'); box.style.setProperty('--n', S.n);
+    box.innerHTML = Array.from({length:S.n}, (_,i) => `<button class="t${winner === i ? ' win' : winner >= 0 ? ' dim' : ''}${out.includes(i) ? ' out' : ''}" style="--c:${COLORS[i]}" data-i="${i}">
+      <span class="ren" data-r="${i}" title="שינוי שם" role="button">✏️</span>
+      <span class="nm">${esc(name(i))}</span><span class="sc">${S.scores[i] || 0}</span><span class="key">מקש ${i + 1}</span></button>`).join('');
+    const st = $('status');
+    if (winner >= 0){ st.textContent = name(winner) + ' ראשונה!'; st.className = 'status'; }
+    else if (out.length >= S.n){ st.textContent = 'אף קבוצה לא ענתה נכון'; st.className = 'status'; }
+    else { st.textContent = out.length ? 'מי עוד יודע?' : 'מוכנים... מי ראשון?'; st.className = 'status go'; }
+    $('judge').hidden = winner < 0;
+  }
+  function buzz(i){
+    if (i >= S.n || winner >= 0 || out.includes(i)) return;
+    winner = i; snd.buzz(); render();
+  }
+  function round(){ winner = -1; out = []; render(); }
+  $('right').onclick = () => { if (winner < 0) return; S.scores[winner] = (S.scores[winner] || 0) + 1; save(); snd.win(); round(); };
+  $('wrong').onclick = () => { if (winner < 0) return; out.push(winner); winner = -1; snd.down(); render(); };
+  $('round').onclick = round;
+  $('reset').onclick = () => {
+    const b = $('reset');
+    if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאיפוס'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'איפוס הניקוד'; }, 4000); return; }
+    b.dataset.sure = ''; b.textContent = 'איפוס הניקוד'; S.scores = []; save(); round();
+  };
+  $('teams').addEventListener('pointerdown', async e => {
+    const r = e.target.closest('[data-r]');
+    if (r){ e.preventDefault(); const i = +r.dataset.r; const v = await K.ask('שם הקבוצה', name(i)); if (v){ S.names[i] = v; save(); render(); } return; }
+    const t = e.target.closest('.t'); if (t) buzz(+t.dataset.i);
+  });
+  document.addEventListener('keydown', e => {
+    if (document.querySelector('.shade.on') || ['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+    const m = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+    if (m){ e.preventDefault(); buzz(+m[1] - 1); return; }
+    if (e.key === ' '){ e.preventDefault(); round(); }
+    if (e.key === 'Enter' && winner >= 0){ e.preventDefault(); $('right').click(); }
+  });
+  K.soundButton($('sound'));
+  round();
+})();
+</script>
+</body>
+</html>

@@ -133,6 +133,7 @@ content:
         required: true
         options: { media: kelim }
       - { name: icon, label: סמל (אימוג'י), type: string, description: "למשל 🎲 או 🗝️" }
+      - { name: klei_melamed, label: כלי למלמד בכיתה, type: boolean, description: "מסומן = יופיע למעלה, בקבוצה \"כלים למלמד בכיתה\"" }
       - { name: date, component: date }
       - { name: mumlatz, component: mumlatz }
       - { name: body, label: תיאור קצר, type: rich-text }

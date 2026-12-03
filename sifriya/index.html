@@ -5,7 +5,7 @@ description: משחקים, תוכנות, מערכי שיעור, דפי עבוד�
 ---
 <h1>ספריית החומרים</h1>
 <p class="muted">משחקים, תוכנות, מערכי שיעור, דפי עבודה, מצגות, שמע ווידאו. בחרו נושא וכיתה, או חפשו.</p>
-{% assign all = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
+{% assign kelim_lim = site.kelim | where_exp: "i", "i.klei_melamed != true" %}{% assign all = site.chomarim | concat: kelim_lim | sort: "date" | reverse %}
 {% include filters.html sug=true items=all %}
 <div class="cards" id="items">
 {% for c in all %}{% include item-card.html c=c %}{% endfor %}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שלט לכיתה - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;overflow:auto;padding:16px 16px 80px}
+  html.mini main{padding:8px}
+  .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  textarea{width:100%;min-height:110px;font-size:24px;font-weight:700;resize:vertical}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border:1px solid var(--line);background:#fff;color:var(--brown);border-radius:22px;padding:6px 14px;font-weight:600}
+  .chips button:hover{border-color:var(--gold);background:var(--gold-xl)}
+  .themes{display:flex;gap:8px;flex-wrap:wrap}
+  .themes button{width:54px;height:44px;border-radius:10px;border:2px solid var(--line);font:800 18px "Frank Ruhl Libre",serif}
+  .themes button.on{outline:3px solid var(--gold);outline-offset:2px}
+  /* השלט עצמו */
+  .show{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:5vmin;cursor:pointer;text-align:center}
+  .show.on{display:flex}
+  .show div{font-family:"Frank Ruhl Libre",serif;font-weight:900;line-height:1.15;white-space:pre-wrap;word-break:break-word}
+  .show small{position:fixed;bottom:12px;left:0;right:0;font:600 15px Assistant;opacity:.55}
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head"><h1>📢 שלט לכיתה</h1></header>
+<main>
+  <div class="wrap">
+    <h2 class="k-h">מה לכתוב על השלט?</h2>
+    <textarea id="txt" placeholder="כותבים כאן..."></textarea>
+    <div class="row"><button class="btn gold big" id="go">📺 להציג על כל המסך</button></div>
+    <h2 class="k-h">צבעים</h2>
+    <div class="themes" id="themes"></div>
+    <h2 class="k-h">שלטים מוכנים</h2>
+    <div class="chips" id="ready"></div>
+    <h2 class="k-h" id="recentH">שלטים אחרונים שלי</h2>
+    <div class="chips" id="recent"></div>
+  </div>
+</main>
+<div class="show" id="show"><div id="showTxt"></div><small>לחיצה או מקש Esc לסגירה</small></div>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store } = K;
+  const KEY = 'otzar_shelet_v1';
+  const S = Object.assign({ theme:0, recent:[] }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  const THEMES = [['#fffaf0','#341c08'],['#ffffff','#1a1a1a'],['#1a1a1a','#ffe27a'],['#5a3414','#f5e8c4'],['#1f4e79','#ffffff'],['#1e6b3a','#ffffff'],['#fff3b0','#7a1f12']];
+  const READY = ['שקט בבקשה 🤫','פותחים את הספרים 📖','עובדים בשקט ✍️','עבודה בזוגות 👥','מסדרים את הכיתה 🧹','מתכוננים לתפילה','יפה מאוד! ⭐','עוד 5 דקות ⏳'];
+
+  $('themes').innerHTML = THEMES.map((t,i) => `<button data-t="${i}" style="background:${t[0]};color:${t[1]}" title="צבע ${i+1}">א</button>`).join('');
+  $('themes').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.theme = +b.dataset.t; save(); renderThemes(); };
+  function renderThemes(){ document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', +b.dataset.t === S.theme)); }
+  const chip = t => `<button data-v="${esc(t)}">${esc(t)}</button>`;
+  $('ready').innerHTML = READY.map(chip).join('');
+  function renderRecent(){ $('recent').innerHTML = S.recent.map(chip).join(''); $('recentH').hidden = !S.recent.length; }
+  document.querySelectorAll('.chips').forEach(c => c.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('txt').value = b.dataset.v; show(); });
+
+  // מגדיל את הטקסט עד שהוא ממלא את המסך
+  function fit(){
+    const el = $('showTxt'), box = $('show');
+    const W = box.clientWidth * 0.9, H = box.clientHeight * 0.85;
+    let lo = 10, hi = 600;
+    while (hi - lo > 2){ const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; (el.scrollWidth <= W && el.scrollHeight <= H) ? lo = m : hi = m; }
+    el.style.fontSize = lo + 'px';
+  }
+  function show(){
+    const t = $('txt').value.trim(); if (!t) return $('txt').focus();
+    if (!READY.includes(t)){ S.recent = [t].concat(S.recent.filter(x => x !== t)).slice(0, 8); save(); renderRecent(); }
+    const th = THEMES[S.theme] || THEMES[0];
+    const box = $('show'); box.style.background = th[0]; box.style.color = th[1];
+    $('showTxt').textContent = t; box.classList.add('on'); fit();
+  }
+  const hide = () => $('show').classList.remove('on');
+  $('go').onclick = show; $('show').onclick = hide;
+  window.addEventListener('resize', () => { if ($('show').classList.contains('on')) fit(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  renderThemes(); renderRecent();
+})();
+</script>
+</body>
+</html>

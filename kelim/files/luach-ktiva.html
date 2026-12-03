@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>לוח לכתיבה - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  body{background:#fff;background-image:none}
+  #paper{position:fixed;inset:0;background-color:#fff}
+  .bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
+    background:rgba(255,250,240,.96);border:1px solid var(--line);border-radius:14px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.15);transition:opacity .4s;max-width:calc(100vw - 24px)}
+  .bar.off{opacity:0;pointer-events:none}
+  .bar input[type=range]{width:120px;accent-color:var(--brown)}
+  .bar .lbl{font-size:14px;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<div id="paper"></div>
+<div class="bar" id="bar">
+  <div class="seg" id="kind">
+    <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double">שורות כפולות</button><button data-k="grid">משבצות</button>
+  </div>
+  <span class="lbl">גודל</span><input type="range" id="size" min="24" max="160" step="2">
+  <span class="lbl">כהות</span><input type="range" id="dark" min="10" max="100" step="5">
+</div>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, store } = K;
+  const KEY = 'otzar_luach_ktiva_v1';
+  const S = Object.assign({ kind:'lines', size:70, dark:45 }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  const p = $('paper');
+
+  function draw(){
+    const s = S.size, a = S.dark / 100;
+    const blue = `rgba(41,128,185,${a})`, red = `rgba(192,57,43,${Math.min(1, a + .15)})`, grey = `rgba(52,73,94,${a * .8})`;
+    const w = Math.max(1, Math.round(s / 40));
+    p.style.backgroundImage = ''; p.style.backgroundSize = ''; p.style.backgroundPosition = '';
+    if (S.kind === 'lines'){
+      // שורות של מחברת, עם קו שוליים מימין
+      p.style.backgroundImage = `linear-gradient(to left, transparent ${s * 1.4}px, ${red} ${s * 1.4}px, ${red} ${s * 1.4 + w + 1}px, transparent ${s * 1.4 + w + 1}px),
+        repeating-linear-gradient(to bottom, transparent 0, transparent ${s - w}px, ${blue} ${s - w}px, ${blue} ${s}px)`;
+    }
+    if (S.kind === 'double'){
+      // זוגות של שורות (כמו במחברת לכיתה א)
+      const g = s * 0.55, gap = s * 0.7, per = g + gap;
+      p.style.backgroundImage = `repeating-linear-gradient(to bottom, transparent 0, transparent ${gap}px, ${blue} ${gap}px, ${blue} ${gap + w}px,
+        transparent ${gap + w}px, transparent ${per - w}px, ${blue} ${per - w}px, ${blue} ${per}px)`;
+    }
+    if (S.kind === 'grid'){
+      const g = s * 0.6;
+      p.style.backgroundImage = `linear-gradient(to right, ${grey} ${w}px, transparent ${w}px), linear-gradient(to bottom, ${grey} ${w}px, transparent ${w}px)`;
+      p.style.backgroundSize = `${g}px ${g}px`;
+    }
+    document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === S.kind));
+    $('size').value = S.size; $('dark').value = S.dark;
+    $('size').disabled = $('dark').disabled = S.kind === 'white';
+  }
+  $('kind').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.dataset.k; save(); draw(); };
+  $('size').oninput = e => { S.size = +e.target.value; save(); draw(); };
+  $('dark').oninput = e => { S.dark = +e.target.value; save(); draw(); };
+
+  // הסרגל נעלם אחרי כמה שניות, וחוזר כשמזיזים את העכבר או נוגעים במסך
+  let t;
+  function wake(){ $('bar').classList.remove('off'); clearTimeout(t); t = setTimeout(() => { if (!$('bar').matches(':hover')) $('bar').classList.add('off'); }, 3500); }
+  ['mousemove','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, wake, { passive:true }));
+  draw(); wake();
+})();
+</script>
+</body>
+</html>

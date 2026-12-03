@@ -128,6 +128,9 @@ a.card:hover{transform:translateY(-3px)}
 .viewer iframe.doc{display:block;width:100%;aspect-ratio:16/10;min-height:320px;border:0;background:#fff}
 .viewer video,.viewer img{display:block;width:100%;max-height:75vh;background:#000}
 .viewer audio{display:block;width:100%;background:var(--gold-xl)}
+.viewer:fullscreen{display:flex;align-items:center;justify-content:center;border:0;border-radius:0;margin:0}
+.viewer:fullscreen iframe.doc{width:100%;height:100%;aspect-ratio:auto}
+.viewer:fullscreen video,.viewer:fullscreen img{max-height:100%;height:100%;object-fit:contain}
 .viewer:has(audio){background:var(--gold-xl);padding:12px}
 @media print{.viewer{display:none!important}}
 /* חידושי תורה */

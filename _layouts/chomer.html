@@ -65,8 +65,9 @@ try { if (sessionStorage.getItem('otzar_more')) document.getElementById('ez-make
   }
   if (html) { v.innerHTML = html; v.hidden = false; if (v.querySelector('iframe,video')) document.getElementById('fs-btn').hidden = false; }
   window.viewerFs = function(){
-    const el = v.querySelector('iframe,video') || v;
-    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+    // מסך מלא על המסגרת כולה, כדי שכפתור "🧰 כלים" יופיע גם מעל המצגת
+    (v.requestFullscreen || v.webkitRequestFullscreen || function(){}).call(v);
   };
 })();
 </script>
+<script src="/assets/js/argaz.js" data-float="1"></script>
