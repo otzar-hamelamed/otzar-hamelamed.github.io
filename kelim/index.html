@@ -5,7 +5,15 @@ description: תוכנות ומשחקים שפועלים בדפדפן, עם מס�
 ---
 <h1>תוכנות לכיתה</h1>
 <p class="muted">תוכנות ומשחקים שפועלים ישר מהאתר, בלי התקנה. בכל תוכנה יש כפתור "מסך מלא" ללוח החכם.</p>
-{% assign tools = site.kelim | sort: "date" | reverse %}
+{% assign klim = site.kelim | where: "klei_melamed", true | sort: "title" %}
+{% if klim.size > 0 %}
+<h2 class="section-title">כלים למלמד בכיתה</h2>
+<div class="cards">
+  {% for c in klim %}<a class="card" href="{{ c.url }}"><span class="ico">{{ c.icon }}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 22 }}</p><span class="go">הפעלה ←</span></a>{% endfor %}
+</div>
+<h2 class="section-title">תוכנות ומשחקי לימוד</h2>
+{% endif %}
+{% assign tools = site.kelim | where_exp: "i", "i.klei_melamed != true" | sort: "date" | reverse %}
 {% include filters.html items=tools %}
 <div class="cards" id="items">
   <a class="card item" href="/mishna/" data-nose="משנה" data-kitot="||" data-sug="תוכנה"><span class="tag">📜 תוכנה · משנה</span><h3>היכל המשנה</h3><p>חזרה על משניות בדרך של משחק, עם פרקים מוכנים.</p><span class="go">הפעלה ←</span></a>
