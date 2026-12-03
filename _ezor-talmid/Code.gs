@@ -670,3 +670,65 @@ function nihulBdika() {
   var j = gh('get', '.pages.yml');
   Logger.log(j ? 'מחובר ל-GitHub ✓ אפשר לנהל את האתר מכניסת המורה' : 'מחובר, אבל לא נמצא .pages.yml');
 }
+
+/* ---------- סטטיסטיקת כניסות לאתר (GoatCounter) ----------
+ * המפתח של GoatCounter שמור רק כאן: Project Settings > Script Properties > GOATCOUNTER_KEY
+ * הנתונים נשמרים לעשר דקות, כדי לא להעמיס.
+ */
+var GC_SITE = 'otzar-hamelamed';
+
+ACTIONS.statistika = function (req) {
+  checkTeacher(req);
+  var key = PropertiesService.getScriptProperties().getProperty('GOATCOUNTER_KEY');
+  if (!key) throw new Error('הסטטיסטיקה עוד לא חוברה: חסר המפתח GOATCOUNTER_KEY בהגדרות הסקריפט. ראו במדריך.');
+  var days = { today: 1, week: 7, month: 30, year: 365 }[req.range] || 7;
+  var cache = CacheService.getScriptCache(), ck = 'gc_' + days;
+  var hit = cache.get(ck);
+  if (hit && !req.fresh) return JSON.parse(hit);
+
+  var tz = 'Asia/Jerusalem';
+  var now = new Date();
+  var startDay = new Date(now.getTime() - (days - 1) * 864e5);
+  var start = Utilities.formatDate(startDay, tz, 'yyyy-MM-dd');
+  // מחצות (שעון ישראל) של היום הראשון ועד עכשיו, בפורמט RFC3339
+  var startIso = new Date(Utilities.formatDate(startDay, tz, "yyyy-MM-dd'T'00:00:00XXX")).toISOString().replace(/\.\d+Z$/, 'Z');
+  var endIso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+  var q = '?start=' + encodeURIComponent(startIso) + '&end=' + encodeURIComponent(endIso);
+  var base = 'https://' + GC_SITE + '.goatcounter.com/api/v0/stats/';
+  var parts = [
+    ['total', 'total' + q],
+    ['pages', 'hits' + q + '&limit=15'],
+    ['refs', 'toprefs' + q + '&limit=15'],
+    ['places', 'locations' + q + '&limit=15'],
+    ['systems', 'systems' + q + '&limit=8'],
+    ['sizes', 'sizes' + q + '&limit=6']
+  ];
+  var out = { ok: true, range: req.range || 'week', start: start, days: days, at: Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm') };
+  // GoatCounter מרשה עד 4 בקשות בשנייה
+  for (var i = 0; i < parts.length; i += 3) {
+    if (i) Utilities.sleep(1100);
+    var res = UrlFetchApp.fetchAll(parts.slice(i, i + 3).map(function (p) {
+      return { url: base + p[1], muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' } };
+    }));
+    res.forEach(function (r, k) {
+      var code = r.getResponseCode();
+      if (code === 401) throw new Error('GoatCounter לא מכיר את המפתח (GOATCOUNTER_KEY). צריך ליצור מפתח חדש. ראו במדריך.');
+      if (code === 403) throw new Error('למפתח של GoatCounter אין הרשאה לקרוא סטטיסטיקה. צריך לסמן "Read statistics". ראו במדריך.');
+      if (code >= 300) throw new Error('שגיאה מ-GoatCounter (' + code + ')');
+      out[parts[i + k][0]] = JSON.parse(r.getContentText());
+    });
+  }
+  var t = out.total || {};
+  var res2 = {
+    ok: true, range: out.range, start: out.start, days: days, at: out.at,
+    total: t.total || 0,
+    daily: (t.stats || []).map(function (s) { return { day: s.day, n: s.daily || 0, hourly: days === 1 ? s.hourly : undefined }; }),
+    pages: ((out.pages || {}).hits || []).map(function (h) { return { path: h.path, title: h.title, n: h.count, event: !!h.event }; }),
+    refs: ((out.refs || {}).stats || []).map(function (s) { return { name: s.name, n: s.count, scheme: s.ref_scheme }; }),
+    places: ((out.places || {}).stats || []).map(function (s) { return { name: s.name, id: s.id, n: s.count }; }),
+    systems: ((out.systems || {}).stats || []).map(function (s) { return { name: s.name, n: s.count }; }),
+    sizes: ((out.sizes || {}).stats || []).map(function (s) { return { name: s.name, id: s.id, n: s.count }; })
+  };
+  try { cache.put(ck, JSON.stringify(res2), 600); } catch (e) {}
+  return res2;
+};
