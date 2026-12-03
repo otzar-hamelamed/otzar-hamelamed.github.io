@@ -732,3 +732,74 @@ ACTIONS.statistika = function (req) {
   try { cache.put(ck, JSON.stringify(res2), 600); } catch (e) {}
   return res2;
 };
+
+/* ---------- הודעות מתיבת הבקשות (Google Forms) ----------
+ * מחברים את הטופס לגיליון הזה: בטופס > תשובות > קישור ל-Sheets > בחירת גיליון קיים.
+ * נוצר דף "תגובות לטופס 1", והקוד קורא אותו משם. מה שסומן "טופל" נשמר בהגדרות הסקריפט.
+ */
+function bakashotSheet() {
+  return SpreadsheetApp.getActive().getSheets().filter(function (sh) {
+    return /^(form responses|תגובות לטופס|תשובות לטופס)/i.test(sh.getName().trim());
+  })[0] || null;
+}
+
+// הבקשות שסומנו "טופל" נשמרות בדף נפרד בגיליון
+function bakashotDoneSheet() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName('בקשות שטופלו');
+  if (!sh) {
+    sh = ss.insertSheet('בקשות שטופלו');
+    sh.getRange(1, 1, 1, 2).setValues([['מזהה הבקשה (זמן השליחה)', 'סומן ב']]).setFontWeight('bold');
+    sh.getRange('A:A').setNumberFormat('@');
+    try { sh.setRightToLeft(true); } catch (e) {}
+  }
+  return sh;
+}
+
+function bakashotDone() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('בקשות שטופלו');
+  var done = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) { if (r[0]) done[r[0]] = 1; });
+  return done;
+}
+
+ACTIONS.bakashot = function (req) {
+  checkTeacher(req);
+  var sh = bakashotSheet();
+  if (!sh) throw new Error('תיבת הבקשות עוד לא מחוברת לגיליון הזה. ראו במדריך איך מחברים את הטופס.');
+  var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  var range = sh.getDataRange(), vals = range.getValues(), shown = range.getDisplayValues();
+  var head = shown.shift() || [];
+  vals.shift();
+  var done = bakashotDone();
+  var items = [];
+  shown.forEach(function (r, i) {
+    var t = vals[i][0], isD = Object.prototype.toString.call(t) === '[object Date]' && !isNaN(t);
+    var key = isD ? Utilities.formatDate(t, tz, "yyyy-MM-dd'T'HH:mm:ss") : String(r[0]);
+    var fields = [];
+    for (var k = 1; k < head.length; k++) {
+      var a = String(r[k] || '').trim();
+      if (a) fields.push({ q: String(head[k] || '').trim(), a: a.slice(0, 5000) });
+    }
+    if (!fields.length) return;
+    items.push({ key: key, time: isD ? Utilities.formatDate(t, tz, 'yyyy-MM-dd HH:mm') : String(r[0]), fields: fields, done: !!done[key] });
+  });
+  items.reverse();
+  return { ok: true, items: items.slice(0, 500), total: items.length };
+};
+
+ACTIONS.bakashaTupal = function (req) {
+  checkTeacher(req);
+  var key = String(req.key || '').slice(0, 40);
+  if (!key) throw new Error('חסר מזהה');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = bakashotDoneSheet();
+    var keys = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().map(function (r) { return r[0]; }) : [];
+    var at = keys.indexOf(key);
+    if (req.done && at < 0) sh.appendRow([key, today()]);
+    if (!req.done && at >= 0) sh.deleteRow(at + 2);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+};
