@@ -25,12 +25,14 @@ layout: default
     {% if page.file %}<a class="btn ghost" href="{{ page.file }}" download>הורדת קובץ</a>{% endif %}
     <button class="btn ghost" id="fs-btn" onclick="viewerFs()" hidden>מסך מלא</button>
     <button class="btn ghost" onclick="window.print()">הדפסה</button>
+    {% if site.data.hagdarot.ezor_talmid %}<a class="btn ghost" id="ez-make" href="/talmid/more/?step={{ page.url | url_encode }}" hidden>➕ משימה לתלמידים</a>{% endif %}
     <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
     <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
   </div>
 </article>
 <p class="no-print"><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
 <script>
+try { if (sessionStorage.getItem('otzar_more')) document.getElementById('ez-make').hidden = false; } catch (e) {}
 (function(){
   const file = {{ page.file | jsonify }}, link = {{ page.link | jsonify }};
   const v = document.getElementById('viewer');
