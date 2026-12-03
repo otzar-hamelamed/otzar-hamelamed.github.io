@@ -55,24 +55,25 @@ window.Dmut = (function () {
     <radialGradient id="dmSkin" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="#fde4cf"/><stop offset=".7" stop-color="#f4c9a6"/><stop offset="1" stop-color="#e2ab85"/></radialGradient>
     <linearGradient id="dmHood" x1="0" x2="1"><stop offset="0" stop-color="#3f86ea"/><stop offset=".55" stop-color="#2a68c9"/><stop offset="1" stop-color="#1d4f9e"/></linearGradient>
     <linearGradient id="dmSleeve" x1="0" x2="1"><stop offset="0" stop-color="#3a7fe0"/><stop offset="1" stop-color="#1f55a8"/></linearGradient>
-    <linearGradient id="dmPants" x1="0" x2="1"><stop offset="0" stop-color="#323b5e"/><stop offset="1" stop-color="#171c33"/></linearGradient>
+    <linearGradient id="dmPants" x1="0" x2="1"><stop offset="0" stop-color="#34343a"/><stop offset=".5" stop-color="#1c1c21"/><stop offset="1" stop-color="#0c0c0f"/></linearGradient>
+    <linearGradient id="dmShoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset="1" stop-color="#0a0a0c"/></linearGradient>
     <linearGradient id="dmKip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343f"/><stop offset="1" stop-color="#0b0b10"/></linearGradient>
     <linearGradient id="dmHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HAIR_L}"/><stop offset="1" stop-color="${HAIR}"/></linearGradient>
   </defs>
   <ellipse cx="80" cy="253" rx="42" ry="7" fill="rgba(30,20,10,.2)"/>
   <g class="dm-body">
-    <!-- מכנסי ספורט עם פס לבן -->
+    <!-- מכנסיים שחורים -->
     <rect x="57" y="158" width="21" height="82" rx="9" fill="url(#dmPants)"/>
     <rect x="82" y="158" width="21" height="82" rx="9" fill="url(#dmPants)"/>
-    <path d="M59.5 166 V234 M100.5 166 V234" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
-    <!-- נעלי ספורט -->
+    <path d="M77 166 V236 M83 166 V236" stroke="rgba(255,255,255,.07)" stroke-width="1.5"/>
+    <!-- נעליים שחורות -->
     <g>
-      <path d="M46 246 q0 -12 13 -12 h14 q8 0 8 9 v4 q0 4 -4 4 h-27 q-4 0 -4 -5z" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/>
-      <path d="M46 247 h35" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"/>
-      <path d="M54 240 q8 -4 16 1" stroke="#f08a24" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M114 246 q0 -12 -13 -12 h-14 q-8 0 -8 9 v4 q0 4 4 4 h27 q4 0 4 -5z" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/>
-      <path d="M114 247 h-35" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"/>
-      <path d="M106 240 q-8 -4 -16 1" stroke="#f08a24" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M45 246 q0 -11 12 -12 h15 q9 0 9 9 v4 q0 5 -5 5 h-27 q-4 0 -4 -6z" fill="url(#dmShoe)"/>
+      <path d="M45 248 q0 3 4 3 h27 q5 0 5 -4" fill="none" stroke="#000" stroke-width="2.6"/>
+      <path d="M52 238 q5 -3 11 -2" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M115 246 q0 -11 -12 -12 h-15 q-9 0 -9 9 v4 q0 5 5 5 h27 q4 0 4 -6z" fill="url(#dmShoe)"/>
+      <path d="M115 248 q0 3 -4 3 h-27 q-5 0 -5 -4" fill="none" stroke="#000" stroke-width="2.6"/>
+      <path d="M108 238 q-5 -3 -11 -2" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none" stroke-linecap="round"/>
     </g>
     <!-- ציציות -->
     <g fill="none" stroke-linecap="round">
@@ -113,14 +114,15 @@ window.Dmut = (function () {
       <ellipse cx="55.5" cy="64" rx="5.2" ry="8" fill="#ecba95"/><path d="M56 60 q-3 4 0 8" stroke="#d49a74" stroke-width="1.6" fill="none"/>
       <ellipse cx="104.5" cy="64" rx="5.2" ry="8" fill="#ecba95"/><path d="M104 60 q3 4 0 8" stroke="#d49a74" stroke-width="1.6" fill="none"/>
       <path d="M56 58 Q55 88 80 92 Q105 88 104 58 Q104 32 80 31 Q56 32 56 58Z" fill="url(#dmSkin)"/>
-      <path d="M57 60 Q55 33 80 29.5 Q105 33 103 60 Q101 47 93 43 Q80 39 67 43 Q59 47 57 60Z" fill="url(#dmHair)"/>
-      <path d="M66 41 q6 -3 12 -2 M84 39 q6 0 11 3" stroke="${HAIR_L}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      <!-- פאות מסולסלות -->
+      <path d="M56 58 Q54 31 80 28.5 Q106 31 104 58 Q102.5 48.5 95.5 45.5 Q80 42 64.5 45.5 Q57.5 48.5 56 58Z" fill="url(#dmHair)"/>
+      <!-- פאות: יוצאות מהשער ומסתלסלות עד אמצע האוזן -->
+      <g transform="matrix(1 0 0 .85 0 6.45)">
+      <path d="M62.5 43 Q56 44.5 55 48 Q53.6 51 54.4 53 Q55.8 55 54.2 57.6 Q53 60 54.8 62.2 Q55.8 63.6 54.8 65.6 Q54.6 67.6 56.4 68.6 Q58.2 67.8 57.8 66 Q57.4 64 59.6 62.4 Q61 60.6 59 58.8 Q57.8 57.2 60.2 55.4 Q61.6 53.6 60 51.6 Q59.4 49.6 61.8 47.4 Z" fill="url(#dmHair)"/>
+      <path d="M 97.5 43 Q 104 44.5 105 48 Q 106.4 51 105.6 53 Q 104.2 55 105.8 57.6 Q 107 60 105.2 62.2 Q 104.2 63.6 105.2 65.6 Q 105.4 67.6 103.6 68.6 Q 101.8 67.8 102.2 66 Q 102.6 64 100.4 62.4 Q 99 60.6 101 58.8 Q 102.2 57.2 99.8 55.4 Q 98.4 53.6 100 51.6 Q 100.6 49.6 98.2 47.4 Z" fill="url(#dmHair)"/>
       <g fill="none" stroke-linecap="round">
-        <path d="M58.5 56 c-6 4 -3 9 1 9 c4 0 4 6 -1 7.5 c-5 2 -4 8 1 8 c4 0 4 6 -1 7.5 c-4 2 -3 7 1 8" stroke="${HAIR}" stroke-width="4.6"/>
-        <path d="M58.5 56 c-6 4 -3 9 1 9 c4 0 4 6 -1 7.5 c-5 2 -4 8 1 8 c4 0 4 6 -1 7.5" stroke="${HAIR_L}" stroke-width="1.4"/>
-        <path d="M101.5 56 c6 4 3 9 -1 9 c-4 0 -4 6 1 7.5 c5 2 4 8 -1 8 c-4 0 -4 6 1 7.5 c4 2 3 7 -1 8" stroke="${HAIR}" stroke-width="4.6"/>
-        <path d="M101.5 56 c6 4 3 9 -1 9 c-4 0 -4 6 1 7.5 c5 2 4 8 -1 8 c-4 0 -4 6 1 7.5" stroke="${HAIR_L}" stroke-width="1.4"/>
+        <path d="M55.2 52.6 l4.6 -1.8 M54.6 57.6 l4.6 -1.8 M55 62.4 l4.2 -1.6 M55.4 66.2 l2.4 -0.9 M104.8 52.6 l-4.6 -1.8 M105.4 57.6 l-4.6 -1.8 M105 62.4 l-4.2 -1.6 M104.6 66.2 l-2.4 -0.9" stroke="${HAIR}" stroke-width="1.1"/>
+        <path d="M56.6 49.6 q-1.2 2 -0.6 3.6 M56 54.8 q-1.4 1.6 -0.6 3.6 M56.2 59.8 q-1 1.6 -0.4 3.4 M103.4 49.6 q1.2 2 0.6 3.6 M104 54.8 q1.4 1.6 0.6 3.6 M103.8 59.8 q1 1.6 0.4 3.4" stroke="#8a5a36" stroke-width=".9"/>
+      </g>
       </g>
       <!-- כיפה שחורה -->
       <path d="M60 40 Q61 20 80 18.5 Q99 20 100 40 Q80 33.5 60 40Z" fill="url(#dmKip)"/>
