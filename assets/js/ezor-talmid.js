@@ -58,6 +58,7 @@
       try {
         const cred = { u: f.u.value.trim(), p: f.p.value.trim() };
         data = await api('login', cred);
+        E.setRank(data.rank);
         me = cred; store.set(KEY, me);
         list();
       } catch (err) { loginForm(err.message); }
@@ -68,7 +69,7 @@
 
   async function load() {
     loading('טוען את המשימות...');
-    try { data = await api('login', me); list(); }
+    try { data = await api('login', me); E.setRank(data.rank); list(); }
     catch (err) { if (/סיסמה/.test(err.message)) logout(); else showError(err.message, load); }
   }
 
@@ -80,7 +81,7 @@
 
   /* ---------- כרטיס התקדמות ---------- */
   function progressCard(pr) {
-    const lv = level(pr.points);
+    const lv = level(pr.points), got = E.badgesOf(pr);
     return `
       <div class="panel ez-prog">
         <div class="ez-lv-icon">${lv.icon}</div>
@@ -94,9 +95,12 @@
           <div class="ez-progress big"><span id="ez-lvbar" style="width:${lv.pct}%"></span></div>
           <div class="small muted">${lv.next ? `עוד ${lv.next.min - pr.points} נקודות לדרגת ${esc(lv.next.name)} ${lv.next.icon}` : 'הגעת לדרגה הגבוהה ביותר!'}</div>
         </div>
-        <button class="btn ghost sm" id="ez-ladder-btn">כל הדרגות</button>
+        <button class="btn ghost sm" id="ez-ladder-btn">כל הדרגות${E.BADGES.length ? ' וההצטיינויות' : ''}</button>
+        ${got.length ? `<div class="ez-badges">${got.map(b => `<span class="ez-badge" title="${esc(b.name)}">${esc(b.icon)} ${esc(b.name)}</span>`).join('')}</div>` : ''}
         <div id="ez-ladder" class="ez-ladder" hidden>${LEVELS.map(([min, name, icon], k) =>
-          `<div class="${k <= lv.i ? 'on' : ''}${k === lv.i ? ' cur' : ''}"><span>${k <= lv.i ? icon : '🔒'}</span><b>${esc(name)}</b><small>${min} נק'</small></div>`).join('')}</div>
+          `<div class="${k <= lv.i ? 'on' : ''}${k === lv.i ? ' cur' : ''}"><span>${k <= lv.i ? esc(icon) : '🔒'}</span><b>${esc(name)}</b><small>${min} נק'</small></div>`).join('')}
+          ${E.BADGES.length ? `<h3 class="ez-ladder-h">הצטיינויות</h3>${E.BADGES.map(b => { const have = E.badgeHave(b, pr), on = have >= b.n;
+            return `<div class="${on ? 'on' : ''}"><span>${on ? esc(b.icon) : '🔒'}</span><b>${esc(b.name)}</b><small>${esc(b.kind)}: ${Math.min(have, b.n)} מתוך ${b.n}</small></div>`; }).join('')}` : ''}</div>
       </div>`;
   }
 
@@ -116,11 +120,14 @@
           ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
           <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' + (t.count ? ` + ${t.count} שאלות ביקורת` : '') : t.count + ' שאלות'}</span>
           ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
+          ${t.max ? `<div class="ez-pts">${!t.attempts ? `אפשר להרוויח עד <b>${t.max}</b> נקודות`
+            : t.got >= t.max ? `<b>${t.got}</b> מתוך ${t.max} נקודות · קיבלת את כל הנקודות ✓`
+            : `<b>${t.got}</b> מתוך ${t.max} נקודות · <span class="ez-more-pts">אפשר להרוויח עוד ${t.max - t.got}</span>`}</div>` : ''}
           ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : (t.last.of ? `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>` : '✍️ נשלח למלמד')} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
         </div>
         <span class="ez-task-btns">
           ${t.tool && t.count && t.toolDone && !t.lastQ ? `<button class="btn gold" data-kod="${esc(t.kod)}" data-part="questions">לשאלות הביקורת ←</button>` : ''}
-          <button class="btn ${t.attempts ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${t.attempts ? (t.tool ? 'לשחק שוב' : 'לפתור שוב') : 'התחלה ←'}</button>
+          <button class="btn ${t.attempts && !(t.max && t.got < t.max) ? 'ghost' : 'gold'}" data-kod="${esc(t.kod)}">${!t.attempts ? 'התחלה ←' : t.max && t.got < t.max ? 'לנסות שוב מההתחלה ולשפר' : t.tool ? 'לשחק שוב' : 'לפתור שוב'}</button>
         </span>
       </div>`;
     };
@@ -133,7 +140,10 @@
       ${urgent.length ? `<div class="ez-remind" role="status">⏰ תזכורת: ${urgent.length === 1 ? 'יש משימה אחת' : `יש ${urgent.length} משימות`} שצריך להגיש ${urgent.some(t => due(t.ad, data.today).left < 0) ? '(חלק באיחור!)' : 'בקרוב'}: ${urgent.map(t => esc(t.shem)).join(', ')}</div>` : ''}
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
-      ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}`);
+      ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}
+      ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמלמד</h2><div class="ez-files">${data.files.map(f =>
+        `<button class="ez-file" data-file="${esc(f.id)}"><span class="ez-ficon">${fileIcon(f.mime, f.name)}</span><span>${esc(f.name)}</span></button>`).join('')}</div>` : ''}
+      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למלמד</button></p>`);
     const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
     const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
     D.say(hello + ' ' + (urgent.length ? 'יש משימה שצריך להגיש בקרוב. בוא נתחיל בה!'
@@ -142,6 +152,36 @@
     document.getElementById('ez-out').onclick = logout;
     document.getElementById('ez-ladder-btn').onclick = () => { const l = document.getElementById('ez-ladder'); l.hidden = !l.hidden; };
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
+    root.querySelectorAll('[data-file]').forEach(b => b.onclick = () => openFile(data.files.find(f => f.id === b.dataset.file)));
+    document.getElementById('ez-send-btn').onclick = () => window.EzSend && window.EzSend(root, me, list);
+  }
+
+  /* ---------- קבצים מהמלמד ---------- */
+  function fileIcon(mime, name) {
+    const n = String(name || '').toLowerCase(), m = String(mime || '');
+    return /pdf/.test(m) || /\.pdf$/.test(n) ? '📕' : /presentation|powerpoint/.test(m) || /\.pptx?$/.test(n) ? '📊'
+      : /^image\//.test(m) ? '🖼️' : /^audio\//.test(m) ? '🎧' : /^video\//.test(m) ? '🎬' : /word|document/.test(m) ? '📄' : '📁';
+  }
+  async function openFile(f) {
+    if (!f) return;
+    loading('פותח את הקובץ...');
+    let r;
+    try { r = await api('fileGet', Object.assign({ id: f.id }, me)); }
+    catch (err) { return showError(err.message, () => openFile(f)); }
+    const bin = atob(r.data), buf = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
+    const url = URL.createObjectURL(new Blob([buf], { type: r.mime }));
+    const m = r.mime, show = /pdf/.test(m) ? `<iframe class="ez-fview" src="${url}" title="${esc(r.name)}"></iframe>`
+      : /^image\//.test(m) ? `<img class="ez-fimg" src="${url}" alt="${esc(r.name)}">`
+      : /^audio\//.test(m) ? `<audio controls src="${url}"></audio>`
+      : /^video\//.test(m) ? `<video controls class="ez-fview" src="${url}"></video>`
+      : '<p class="muted">את הקובץ הזה פותחים אחרי ההורדה.</p>';
+    view(`
+      <div class="ez-bar"><b>${fileIcon(m, r.name)} ${esc(r.name)}</b>
+        <span class="ez-actions" style="margin:0"><a class="btn ghost sm" href="${url}" download="${esc(r.name)}">הורדה</a> <button class="btn ghost sm" id="ez-back">חזרה</button></span></div>
+      <div class="panel ez-fpanel">${show}</div>`);
+    D.hide();
+    document.getElementById('ez-back').onclick = () => { URL.revokeObjectURL(url); list(); };
   }
 
   /* ---------- פתיחת משימה ---------- */
@@ -364,7 +404,7 @@
         ${waiting ? `<p class="ez-wait">✍️ ${waiting === 1 ? 'תשובה אחת נשלחה' : waiting + ' תשובות נשלחו'} למלמד לבדיקה</p>` : ''}
         <p class="muted">זמן: ${time(r.sec)}${multi ? ` · ${r.stars} כוכבים מתוך ${run.stages.length * 3}` : ''}</p>
         ${perfect ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
-        <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : run.fix || r.gained === 0 && r.correct < r.of ? 'הנקודות נשמרות לפי הפעם הכי טובה' : ''}</div>
+        <div class="ez-plus">${run.fix ? 'זה היה תרגול, בלי נקודות' : r.gained > 0 ? `+${r.gained} נקודות` : r.correct < r.of ? 'נספרת הפעם הכי טובה שלך. כדי להרוויח עוד, פותרים שוב מההתחלה' : ''}</div>
         <div class="ez-mini-lv">
           <span>${after.icon} ${esc(after.name)}</span>
           <div class="ez-progress big"><span id="ez-lvbar" style="width:${before.i === after.i ? before.pct : 0}%"></span></div>
@@ -372,7 +412,7 @@
         </div>
       </div>
       <p class="ez-actions">
-        ${wrong.length ? `<button class="btn gold" id="ez-fix">לתרגל רק את מה שטעיתי (${wrong.length})</button>` : ''}
+        ${wrong.length ? `<button class="btn gold" id="ez-fix">לתרגל את מה שטעיתי (${wrong.length}, בלי נקודות)</button>` : ''}
         <button class="btn" id="ez-back">חזרה למשימות</button>
         <button class="btn ghost" id="ez-redo">לפתור הכל שוב</button>
       </p>
@@ -410,8 +450,14 @@
       const bar = document.getElementById('ez-lvbar');
       if (bar) bar.style.width = after.pct + '%';
     }, 400);
+    const had = E.badgesOf(r.before).map(b => b.name), fresh = E.badgesOf(r.progress).filter(b => !had.includes(b.name));
     if (after.i > before.i) setTimeout(() => { E.levelUp(after); K.fanfare(); D.say('מזל טוב! עלית לדרגת ' + after.name + '!', 'cheer', 6000); }, 1300);
     else if (perfect || r.gained >= 30) E.confetti(perfect ? 80 : 40);
+    // הצטיינות חדשה: אחרי חלון הדרגה (אם היה)
+    fresh.forEach((b, k) => setTimeout(function show() {
+      if (document.querySelector('.ez-modal')) return setTimeout(show, 700);
+      E.badgeUp(b); K.fanfare(); D.say('הצטיינות חדשה: ' + b.name + '!', 'cheer', 5000);
+    }, 2200 + k * 400));
   }
 
   /* ---------- משימה בתוכנה מהאתר ---------- */

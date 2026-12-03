@@ -63,6 +63,27 @@ window.Ezor = (function () {
     [0, 'מתחיל', '🌱'], [50, 'מתמיד', '📖'], [150, 'שקדן', '✏️'], [300, 'חרוץ', '⭐'],
     [500, 'למדן', '📚'], [800, 'בקיא', '🏅'], [1200, 'מצטיין', '🎖️'], [1700, 'אלוף', '🏆'], [2500, 'כתר תורה', '👑']
   ];
+  // הצטיינויות: המורה קובע (מהגיליון). כל אחת: שם, סמל, על מה, כמה
+  const BADGES = [];
+  const BADGE_VAL = { 'נקודות': 'points', 'כוכבים': 'stars', 'משימות': 'done', 'משימות בלי טעויות': 'perfect', 'נקודות כיתה': 'kita' };
+  // הדרגות וההצטיינויות שהמורה קבע (מחליף את ברירת המחדל במקום, כדי שכל הקבצים יראו אותן)
+  function setRank(rank) {
+    if (!rank) return;
+    if (rank.levels && rank.levels.length) LEVELS.splice(0, LEVELS.length, ...rank.levels);
+    BADGES.splice(0, BADGES.length, ...(rank.badges || []));
+  }
+  const badgeHave = (b, pr) => Number((pr || {})[BADGE_VAL[b.kind]] || 0);
+  const badgesOf = pr => BADGES.filter(b => badgeHave(b, pr) >= b.n);
+  function badgeUp(b) {
+    confetti(90);
+    const o = document.createElement('div');
+    o.className = 'ez-modal';
+    o.innerHTML = `<div class="ez-modal-box ez-levelup"><div class="ez-lv-icon">${esc(b.icon)}</div><h2>הצטיינות חדשה!</h2><p>קיבלת את ההצטיינות <b>${esc(b.name)}</b></p><button class="btn gold">יופי!</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector('button').onclick = () => o.remove();
+    o.querySelector('button').focus();
+  }
+
   function level(points) {
     let i = 0;
     while (i + 1 < LEVELS.length && points >= LEVELS[i + 1][0]) i++;
@@ -137,5 +158,5 @@ window.Ezor = (function () {
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
 
-  return { root, API, esc, api, time, date, heb, due, LEVELS, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store };
+  return { root, API, esc, api, time, date, heb, due, LEVELS, BADGES, setRank, badgesOf, badgeHave, badgeUp, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store };
 })();

@@ -97,7 +97,7 @@ content:
         type: select
         required: true
         options:
-          values: [משחק, מערך שיעור, דף עבודה, מצגת, שמע, וידאו, אחר]
+          values: [חידון, חדר בריחה, משחק, מערך שיעור, דף עבודה, מצגת, שמע, וידאו, אחר]
       - name: file
         label: קובץ (עד 20MB)
         type: file
@@ -132,6 +132,12 @@ content:
         type: file
         required: true
         options: { media: kelim }
+      - name: sug
+        label: סוג
+        type: select
+        description: "לפי הסוג התוכנה מקבלת סמל וצבע. ריק = לבד (חדר בריחה, כלי לכיתה או תוכנה)"
+        options:
+          values: [חידון, חדר בריחה, משחק, תוכנה]
       - { name: icon, label: סמל (אימוג'י), type: string, description: "למשל 🎲 או 🗝️" }
       - { name: klei_melamed, label: כלי למלמד בכיתה, type: boolean, description: "מסומן = יופיע למעלה, בקבוצה \"כלים למלמד בכיתה\"" }
       - { name: date, component: date }

@@ -1,8 +1,8 @@
-{% assign c = include.c %}{% assign sug = c.sug | default: "תוכנה" %}
-<a class="card item" href="{{ c.url }}" data-nose="{{ c.nose }}" data-kitot="|{{ c.kitot | join: '|' }}|" data-sug="{{ sug }}" data-parasha="|{{ c.parasha | join: '|' }}|" data-moed="|{{ c.moed | join: '|' }}|"
+{% include sug.html c=include.c %}{% assign c = include.c %}
+<a class="card item sug" style="--sc:{{ sug_color }}" href="{{ c.url }}" data-nose="{{ c.nose }}" data-kitot="|{{ c.kitot | join: '|' }}|" data-sug="{{ sug }}" data-parasha="|{{ c.parasha | join: '|' }}|" data-moed="|{{ c.moed | join: '|' }}|"
    data-text="{{ c.title | escape }} {{ c.content | strip_html | strip_newlines | escape }}">
-  <span class="tag">{% if c.icon %}{{ c.icon }} {% endif %}{{ sug }} · {{ c.nose }}</span>
+  <span class="tag">{{ sug_icon }} {{ sug }} · {{ c.nose }}</span>{% if c.icon %}<span class="ico">{{ c.icon }}</span>{% endif %}
   <h3>{{ c.title }}</h3>
   <p>{{ c.content | strip_html | truncatewords: 22 }}</p>
-  <span class="go">{% if c.kitot.size > 0 %}כיתה {{ c.kitot | join: "', " }}' · {% endif %}{% if sug == "תוכנה" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span>
+  <span class="go">{% if c.kitot.size > 0 %}כיתה {{ c.kitot | join: "', " }}' · {% endif %}{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span>
 </a>

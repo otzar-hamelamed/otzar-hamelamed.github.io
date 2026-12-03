@@ -531,3 +531,77 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .btn.ez-no-on{background:#a3341a;border-color:#a3341a;color:#fff}
 .ez-d.wait .ez-mark{font-size:19px}
 .ez-pair,.ez-ordrow{grid-column:1/-1}
+/* נקודות במשימה, הצטיינויות, קבצים מהמלמד */
+.ez-pts{font-size:15px;margin-top:4px}.ez-pts b{color:#c77700}
+.ez-more-pts{color:#2f80d1;font-weight:700}
+.ez-badges{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.ez-badge{background:#fff7d6;border:1px solid #f0c94a;border-radius:16px;padding:2px 10px;font-size:14px;font-weight:700}
+.ez-ladder-h{grid-column:1/-1;margin:10px 0 2px;font-size:17px}
+.ez-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ez-file{display:flex;align-items:center;gap:10px;min-height:56px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;text-align:start}
+.ez-file:hover{border-color:var(--gold)}
+.ez-ficon{font-size:24px}
+.ez-fpanel{padding:8px}
+.ez-fview{display:block;width:100%;height:75vh;border:0;border-radius:10px;background:#fff}
+.ez-fimg{display:block;max-width:100%;margin:0 auto;border-radius:10px}
+.ez-fpanel audio{width:100%}
+.ez-send{display:grid;gap:12px;max-width:640px;margin:0 auto}
+.ez-send label{display:grid;gap:4px;font-weight:600}
+.ez-send input:not([type=file]),.ez-send textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;background:#fff;color:var(--ink)}
+.ez-send p{margin:0}
+.ez-ok{color:#2f6b2c;font-weight:700}
+/* כניסת מורה: תלמידים, דרגות, קבצים, דוח */
+.st-top,.st-gh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.st-top h2,.st-gh h3{margin:0}
+.st-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;align-items:end;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.st-form label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.st-form .ez-actions,.st-wide{grid-column:1/-1;margin:0}
+.st-group{margin-top:16px}
+.st-table td,.st-table th{text-align:start}
+.st-btns{white-space:nowrap}.st-btns .btn{margin:2px}
+.st-edit .ez-in{min-height:36px;width:100%}
+.rk-rows{display:grid;gap:6px}
+.rk-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rk-row .ez-in{min-height:40px}
+.rk-row>.ez-in:not(.rk-icon){flex:1;min-width:140px}
+.rk-icon{width:56px;text-align:center;font-size:20px}
+.rk-n{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.rk-n .ez-in{width:90px}
+.fl-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.fl-add #fl-link{flex:1;min-width:200px;min-height:36px}
+.fl-card{border:1px solid var(--line);border-right:5px solid #b9b0a0;border-radius:12px;padding:10px 14px;margin:10px 0;background:#fff;display:grid;gap:6px}
+.fl-card.on{border-right-color:#3d7a3a;background:#f6fbf4}
+.fl-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fl-top b{flex:1;min-width:150px}
+.fl-icon{font-size:24px}
+.btn.fl-vis{background:#3d7a3a;border-color:#3d7a3a;color:#fff}
+.fl-who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fl-users{flex:1;min-width:180px;min-height:36px}
+.fl-card .linkbtn{justify-self:start}
+.sf-box{border-right:5px solid #2f80d1}
+.sf-code{margin:8px 0;background:var(--paper);border-radius:10px;padding:8px 12px}
+.sf-code input{flex:1;min-width:200px;min-height:36px}
+.sf-item{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:2px}
+.sf-item.done{opacity:.6}
+.rp-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.rp-nav select{min-height:36px;width:auto}
+.rp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.rp-tiles div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:grid}
+.rp-tiles b{font-size:26px;color:var(--brown)}
+.rp-tiles span{font-size:14px;color:var(--muted)}
+.rp-table td{text-align:center}
+#ez-print{display:none}
+.st-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.st-card{border:1px dashed #888;padding:12px 14px;display:grid;gap:2px;font-size:15px;break-inside:avoid}
+.st-card b{font-size:18px}
+@media print{
+  body.ez-printing>*:not(#ez-print){display:none!important}
+  body.ez-printing #ez-print{display:block;direction:rtl;color:#000}
+  body.ez-printing .ez-sky{display:none}
+  .rp-print .ez-table{width:100%;border-collapse:collapse}
+  .rp-print .ez-table th,.rp-print .ez-table td{border:1px solid #999;padding:4px 6px}
+}
+/* סמל וצבע לכל סוג חומר */
+.card.sug{border-top-color:var(--sc)}
+.card.sug .tag{background:color-mix(in srgb,var(--sc) 14%,#fff);color:color-mix(in srgb,var(--sc) 75%,#000)}
+.card.sug .tag+.ico{margin-top:2px}
