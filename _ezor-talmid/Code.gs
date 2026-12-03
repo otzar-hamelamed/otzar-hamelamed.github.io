@@ -400,7 +400,17 @@ function checkTeacher(req) {
   var pw = '';
   rows('הגדרות').forEach(function (r) { if (norm(r[0]) === norm('סיסמת מורה')) pw = String(r[1]).trim(); });
   if (!pw || pw === DEFAULT_PW) throw new Error('קודם צריך לקבוע סיסמת מורה בגיליון, בדף "הגדרות".');
-  if (String(req.pw == null ? '' : req.pw).trim() !== pw) { Utilities.sleep(1000); throw new Error('הסיסמה לא נכונה'); }
+  // נעילה: אחרי 5 ניסיונות שגויים - אין כניסת מורה ל-15 דקות
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('more_fails') || 0);
+  if (fails >= 5) throw new Error('הסיסמה הוקשה לא נכון כמה פעמים. מטעמי אבטחה כניסת המורה נעולה ל-15 דקות.');
+  if (String(req.pw == null ? '' : req.pw).trim() !== pw) {
+    cache.put('more_fails', String(fails + 1), 900);
+    Utilities.sleep(1000);
+    throw new Error('הסיסמה לא נכונה');
+  }
+  if (fails) cache.remove('more_fails');
+  return pw;
 }
 
 // קישור לתוכנה: רק דפים של האתר עצמו
@@ -507,4 +517,156 @@ function tasksFor(st, results) {
       first: x.first || '', last: x.last || null, toolDone: !!x.toolDone, lastQ: x.lastQ || null
     };
   });
+}
+
+
+/* ---------- ניהול האתר מכניסת המורה ----------
+ * הקוד כותב לאתר ב-GitHub בעזרת "מפתח" (token) ששמור רק כאן, בהגדרות הסקריפט:
+ * Project Settings (הגדרות הפרויקט) > Script Properties (מאפייני סקריפט) > GITHUB_TOKEN
+ * המפתח לא נשלח לאתר אף פעם. רק מי שיודע את סיסמת המורה יכול לשנות דרכו.
+ */
+
+var GH_REPO = 'otzar-hamelamed/otzar-hamelamed.github.io';
+var GH_BRANCH = 'main';
+var GH_AUTHOR = { name: 'otzar-hamelamed', email: '268564728+otzar-hamelamed@users.noreply.github.com' };
+// רק התיקיות של התוכן מותרות לשינוי (לא העיצוב והקוד של האתר)
+var GH_ALLOWED = ['_chomarim/', '_kelim/', '_chiddushim/', '_data/', 'odot/', 'media/', 'kelim/files/', 'perakim/', 'kelim/aramit/games/'];
+var GH_MAX = 20 * 1024 * 1024;
+
+function nihulAuth(req) {
+  var pw = checkTeacher(req);
+  if (pw.length < 8) throw new Error('כדי לנהל את האתר צריך סיסמת מורה של 8 תווים לפחות. אפשר להחליף אותה בגיליון, בדף "הגדרות".');
+  if (!PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN')) {
+    throw new Error('ניהול האתר עוד לא חובר: חסר המפתח GITHUB_TOKEN בהגדרות הסקריפט. ראו במדריך.');
+  }
+}
+
+function ghPath(p, write) {
+  p = String(p || '').replace(/^\/+/, '');
+  if (!p || /(^|\/)\.\.?(\/|$)/.test(p) || /[\\\0]/.test(p)) throw new Error('נתיב לא תקין');
+  if (!write && p === '.pages.yml') return p;
+  if (!GH_ALLOWED.some(function (a) { return p.indexOf(a) === 0; })) throw new Error('אי אפשר לשנות את הקובץ הזה מכאן');
+  return p;
+}
+
+function gh(method, path, body) {
+  var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + encodeURI(path) + (method === 'get' ? '?ref=' + GH_BRANCH : '');
+  var opt = {
+    method: method, muteHttpExceptions: true, contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN'),
+      Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'
+    }
+  };
+  if (body) opt.payload = JSON.stringify(body);
+  var res = UrlFetchApp.fetch(url, opt), code = res.getResponseCode();
+  var j = null;
+  try { j = JSON.parse(res.getContentText()); } catch (e) {}
+  if (code === 404 && method === 'get') return null;
+  if (code === 401) throw new Error('GitHub לא מכיר את המפתח (GITHUB_TOKEN). אולי פג תוקפו - צריך ליצור מפתח חדש. ראו במדריך.');
+  if (code === 403) throw new Error('למפתח אין הרשאה לשנות את האתר. צריך לתת לו Contents: Read and write. ראו במדריך.');
+  if (code === 409 || code === 422 && /sha/.test(res.getContentText())) throw new Error('הקובץ השתנה בינתיים (אולי מחלון אחר). חזרו אחורה ופתחו אותו שוב.');
+  if (code >= 300) throw new Error('שגיאה מ-GitHub (' + code + '): ' + (j && j.message || ''));
+  return j;
+}
+
+function ghText(j) {
+  return Utilities.newBlob(Utilities.base64Decode(String(j.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
+}
+
+function ghPut(path, b64, sha, msg) {
+  var body = { message: msg, content: b64, branch: GH_BRANCH, author: GH_AUTHOR, committer: GH_AUTHOR };
+  if (sha) body.sha = sha;
+  return gh('put', path, body);
+}
+
+function ghMsg(req, def) {
+  return 'מכניסת המורה: ' + String(req.title || def || '').replace(/[\r\n]+/g, ' ').slice(0, 80);
+}
+
+ACTIONS.nihulConfig = function (req) {
+  nihulAuth(req);
+  var j = gh('get', '.pages.yml');
+  if (!j) throw new Error('לא נמצא הקובץ .pages.yml באתר');
+  return { ok: true, config: ghText(j), repo: GH_REPO };
+};
+
+// רשימת הקבצים בתיקייה. withHead = גם החלק העליון (הכותרת והתאריך) של כל קובץ
+ACTIONS.nihulList = function (req) {
+  nihulAuth(req);
+  var dir = ghPath(String(req.dir || '').replace(/\/?$/, '/')).replace(/\/$/, '');
+  var list = gh('get', dir) || [];
+  var files = list.filter(function (f) { return f.type === 'file'; }).map(function (f) { return { name: f.name, path: f.path, sha: f.sha, size: f.size }; });
+  if (req.withHead) {
+    var md = files.filter(function (f) { return /\.(md|markdown|html)$/i.test(f.name); }).slice(0, 400);
+    var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+    var reqs = md.map(function (f) {
+      return {
+        url: 'https://api.github.com/repos/' + GH_REPO + '/contents/' + encodeURI(f.path) + '?ref=' + GH_BRANCH,
+        muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' }
+      };
+    });
+    var out = reqs.length ? UrlFetchApp.fetchAll(reqs) : [];
+    md.forEach(function (f, i) {
+      var t = out[i].getResponseCode() === 200 ? out[i].getContentText('UTF-8') : '';
+      var m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(t);
+      f.head = m ? m[1].slice(0, 4000) : '';
+    });
+  }
+  return { ok: true, files: files };
+};
+
+ACTIONS.nihulGet = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path);
+  var j = gh('get', path);
+  if (!j) return { ok: true, exists: false, path: path };
+  return { ok: true, exists: true, path: path, sha: j.sha, text: ghText(j) };
+};
+
+ACTIONS.nihulSave = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path, true);
+  if (!/\.(md|markdown|ya?ml|json)$/i.test(path)) throw new Error('אפשר לשמור כאן רק קבצי תוכן');
+  var text = String(req.text == null ? '' : req.text);
+  if (text.length > 2 * 1024 * 1024) throw new Error('הטקסט ארוך מדי');
+  var j = ghPut(path, Utilities.base64Encode(text, Utilities.Charset.UTF_8), req.sha || null, ghMsg(req, path));
+  return { ok: true, path: path, sha: j.content.sha };
+};
+
+ACTIONS.nihulDelete = function (req) {
+  nihulAuth(req);
+  var path = ghPath(req.path, true);
+  if (!req.sha) throw new Error('חסר מזהה הקובץ');
+  gh('delete', path, { message: 'מחיקה ' + ghMsg(req, path), sha: req.sha, branch: GH_BRANCH, author: GH_AUTHOR, committer: GH_AUTHOR });
+  return { ok: true };
+};
+
+// העלאת קובץ (תמונה, PDF, שמע, תוכנה...). אם יש כבר קובץ באותו שם - מוסיפים מספר
+ACTIONS.nihulUpload = function (req) {
+  nihulAuth(req);
+  var dir = ghPath(String(req.dir || '').replace(/\/?$/, '/'), true);
+  var b64 = String(req.data || '').replace(/^data:[^,]*,/, '');
+  if (!b64) throw new Error('הקובץ ריק');
+  if (b64.length * 3 / 4 > GH_MAX) throw new Error('הקובץ גדול מ-20MB. מעלים אותו ל-Google Drive ומדביקים קישור.');
+  var name = String(req.name || 'file').toLowerCase();
+  var ext = (/\.[a-z0-9]{1,6}$/.exec(name) || [''])[0];
+  var base = name.slice(0, name.length - ext.length).replace(/[^a-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
+    || 'file-' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd-HHmmss');
+  var path = dir + base + ext;
+  for (var n = 2; gh('get', path); n++) {
+    if (n > 50) throw new Error('יש יותר מדי קבצים באותו שם');
+    path = dir + base + '-' + n + ext;
+  }
+  ghPut(path, b64, null, 'העלאת קובץ ' + path.split('/').pop());
+  return { ok: true, path: path };
+};
+
+// בדיקה ידנית מתוך עורך הסקריפט: בוחרים nihulBdika ולוחצים Run (הפעלה)
+function nihulBdika() {
+  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) { Logger.log('חסר GITHUB_TOKEN בהגדרות הסקריפט'); return; }
+  var j = gh('get', '.pages.yml');
+  Logger.log(j ? 'מחובר ל-GitHub ✓ אפשר לנהל את האתר מכניסת המורה' : 'מחובר, אבל לא נמצא .pages.yml');
 }
