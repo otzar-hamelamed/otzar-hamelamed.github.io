@@ -5,8 +5,8 @@ window.EzBakashot = (function () {
 
   // קישורים ומיילים בתוך התשובה נהיים לחיצים
   function linkify(t) {
-    return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
-      .replace(/(^|[\s(])([\w.+-]+@[\w-]+\.[\w.-]+)/g, '$1<a href="mailto:$2">$2</a>')
+    return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" dir="ltr">$1</a>')
+      .replace(/(^|[\s(])([\w.+-]+@[\w-]+\.[\w.-]+)/g, '$1<a href="mailto:$2" dir="ltr">$2</a>')
       .replace(/\n/g, '<br>');
   }
 
