@@ -49,6 +49,7 @@
   const full = a => a.filter(r => r.type !== 'תיקון טעויות');
 
   function table() {
+    if (PRE) { tab = 'new'; B = null; }
     const kitot = [...new Set(D.students.map(s => s.kita).filter(Boolean))].sort();
     if (kita && !kitot.includes(kita)) kita = '';
     const studs = D.students.filter(s => !kita || s.kita === kita);
@@ -256,6 +257,10 @@
 
   /* ---------- יוצר משימות ---------- */
   let B = null;   // המשימה שבבנייה
+  // הגעה מכפתור "משימה לתלמידים" בדף של חומר בספרייה
+  let PRE = new URLSearchParams(location.search).get('step') || '';
+  if (!/^\/[\w\-\/%.]*$/.test(PRE)) PRE = '';
+  const LET = 'אבגד';
   const AI_PROMPT = `להלן דף עבודה. סדר אותו כשאלות ותשובות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי:
 
 שלב: שם השלב (לא חובה, רק אם יש כמה חלקים)
@@ -273,159 +278,413 @@
 הדף:
 `;
 
-  // הופך טקסט מודבק לרשימת שאלות. מבין: הפורמט שלמעלה, שאלות ממוספרות עם אפשרויות (הנכונה מסומנת ב-*), או טבלה מהגיליון/אקסל
+  // טקסט → שאלות. כל שאלה: { q, ans: [תשובות לפי הסדר], ok: מספר התשובה הנכונה (או -1), stage }
+  // מבין: שאלות ממוספרות עם תשובות א-ד (נכונה מסומנת ב-*), ש:/✓:/✗:, "תשובה:", וטבלה מהגיליון/אקסל
   function parseQuestions(text) {
     const out = [];
     let stage = '', q = null;
-    const push = () => { if (q && q.q) out.push(q); q = null; };
-    const newQ = t => { push(); q = { q: t.trim(), right: '', wrong: [], stage }; };
-    const opt = t => {
+    const push = () => { if (q && q.q) { if (q.ans.length === 1) q.ok = 0; out.push(q); } q = null; };
+    const newQ = (t, weak) => { push(); q = { q: t.replace(/\s*\*+\s*$/, '').trim(), ans: [], ok: -1, stage }; if (weak) q.weak = 1; };
+    const opt = (t, isOk) => {
       if (!q) return;
-      let v = t.trim(), ok = false;
-      if (/^\*|\*$|\(נכון\)|✓|✔/.test(v)) { ok = true; v = v.replace(/^\*+|\*+$|\(נכון\)|[✓✔]/g, '').trim(); }
-      if (!v) return;
-      if (ok && !q.right) q.right = v; else if (q.wrong.length < 3) q.wrong.push(v);
+      let v = t.trim();
+      if (/^\*|\*$|\(נכונה?\)|[✓✔]/.test(v)) { isOk = true; v = v.replace(/^\*+|\*+$|\(נכונה?\)|[✓✔]/g, '').trim(); }
+      if (!v || q.ans.length >= 4) return;
+      if (isOk && q.ok < 0) q.ok = q.ans.length;
+      q.ans.push(v);
     };
-    const lines = String(text || '').replace(/\r/g, '').split('\n');
-    if (lines.some(l => l.includes('\t'))) {
+    const lines = String(text || '').replace(/\r/g, '').replace(/ /g, ' ').split('\n')
+      .map(l => l.replace(/^(\s*(?:\d+|[א-ד]|[a-dA-D])\s*[.)])\t+/, '$1 '));
+    if (lines.filter(l => l.includes('\t')).length >= 1 && lines.filter(l => l.trim()).every(l => l.includes('\t'))) {
       lines.forEach(l => {
         const c = l.split('\t').map(x => x.trim());
         if (!c[0] || !c[1] || /^שאלה$/.test(c[0])) return;
-        out.push({ q: c[0], right: c[1], wrong: c.slice(2, 5).filter(Boolean), stage: c[5] || '' });
+        out.push({ q: c[0], ans: c.slice(1, 5).filter(Boolean), ok: 0, stage: c[5] || '' });
       });
       return out;
     }
     lines.forEach(raw => {
-      const l = raw.trim();
+      const l = raw.replace(/\t/g, ' ').trim();
       if (!l) return;
       let m;
       if ((m = /^(?:שלב|חלק)\s*[:：-]\s*(.+)$/.exec(l)) || (m = /^#+\s*(.+)$/.exec(l))) { push(); stage = m[1].trim(); return; }
       if ((m = /^(?:ש|שאלה)\s*[:：]\s*(.+)$/.exec(l))) return newQ(m[1]);
-      if ((m = /^(?:✓|✔|נכון|תשובה|תשובה נכונה)\s*[:：]\s*(.+)$/.exec(l))) { if (q) q.right = m[1].trim(); return; }
-      if ((m = /^(?:✗|✘|x|X|לא נכון|שגוי|שגויה)\s*[:：]\s*(.+)$/.exec(l))) { if (q && q.wrong.length < 3) q.wrong.push(m[1].trim()); return; }
+      if ((m = /^(?:✓|✔|נכון|נכונה|תשובה|תשובה נכונה)\s*[:：]\s*(.+)$/.exec(l))) return opt(m[1], true);
+      if ((m = /^(?:✗|✘|x|X|לא נכון|שגוי|שגויה)\s*[:：]\s*(.+)$/.exec(l))) return opt(m[1], false);
       if ((m = /^\d+\s*[.)]\s*(.+)$/.exec(l))) return newQ(m[1]);
-      if ((m = /^(?:[א-ד]|[a-dA-D])\s*[.)]\s*(.+)$/.exec(l)) || (m = /^[-•*·]\s*(.+)$/.exec(l))) {
-        if (/^\*/.test(l)) return opt('*' + m[1]);
-        return opt(m[1]);
-      }
-      if (/[?？]$/.test(l)) return newQ(l);
-      if (q && !q.right && !q.wrong.length) q.q += ' ' + l;   // המשך של השאלה
-      else newQ(l);
+      if ((m = /^\*?\s*(?:[א-ד]|[a-dA-D])\s*[.)]\s*(.+)$/.exec(l)) || (m = /^[-•*·]\s*(.+)$/.exec(l))) return opt((/^\*/.test(l) ? '*' : '') + m[1]);
+      if (/[?？]\s*\*?$/.test(l)) return newQ(l);
+      if (q && /[?？]$/.test(q.q)) return opt(l);          // אחרי שאלה שלמה: תשובה
+      if (q && !q.weak && !q.ans.length) q.q += ' ' + l;    // המשך של השאלה
+      else newQ(l, true);
     });
     push();
-    // שאלה עם אפשרויות בלי סימון: הראשונה היא הנכונה? לא מנחשים - משאירים ריק כדי שהמורה יסמן
-    return out;
+    // שורות כמו כותרת הדף או "ענו על השאלות" אינן שאלות. הראשונה משמשת כשם המשימה
+    let res = out;
+    if (out.some(x => !x.weak)) {
+      res = out.filter(x => !x.weak || x.ans.length);
+      const t = out.find(x => x.weak && !x.ans.length);
+      if (t && out.indexOf(t) === 0) res.title = t.q;
+    }
+    res.forEach(x => delete x.weak);
+    return res;
   }
 
+  // תשובה שכולה מודגשת, מסומנת בצבע או בקו תחתון = התשובה הנכונה
+  const OPT_RE = /^\*?\s*(?:[א-ד]|[a-dA-D])\s*[.)]/;
+  function markedShare(nodes, isMark) {
+    let all = 0, on = 0;
+    nodes.forEach(([t, m]) => { const n = t.replace(/\s+/g, '').length; all += n; if (m) on += n; });
+    return all && on / all >= 0.9;
+  }
+
+  // הדבקה מוורד או מגוגל דוקס: רשימות ממוספרות וטבלאות הופכות לשורות
+  function htmlLines(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const isMark = e => {
+      const tag = e.tagName, st = (e.getAttribute('style') || '').toLowerCase();
+      if ((tag === 'B' || tag === 'STRONG') && !/font-weight:\s*(normal|[1-4]00)/.test(st)) return true;
+      if (tag === 'U' || tag === 'MARK') return true;
+      return /font-weight:\s*(bold|[6-9]00)/.test(st) || /text-decoration[^;]*underline/.test(st) ||
+        /background(-color)?:\s*(?!transparent|#fff\b|#ffffff|white|rgb\(255,\s*255,\s*255\)|initial|inherit|none)[#a-z]/.test(st);
+    };
+    const textOf = (el, skip) => {
+      const parts = [];
+      const w = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        let p = n.parentElement, inSkip = false, m = false;
+        for (; p && p !== el.parentElement; p = p.parentElement) { if (skip && (p.tagName === 'OL' || p.tagName === 'UL') && p !== el) inSkip = true; if (isMark(p)) m = true; }
+        if (!inSkip) parts.push([n.nodeValue, m]);
+      }
+      return { text: parts.map(x => x[0]).join('').replace(/\s+/g, ' ').trim(), marked: markedShare(parts) };
+    };
+    const lines = [];
+    const add = (pre, el, skip, isOpt) => {
+      const r = textOf(el, skip);
+      if (!r.text) return;
+      const line = pre + r.text;
+      lines.push(line + ((isOpt || OPT_RE.test(line)) && r.marked ? ' *' : ''));
+    };
+    const walk = (el, depth) => {
+      for (const c of el.children) {
+        const tag = c.tagName;
+        if (tag === 'OL' || tag === 'UL') {
+          let n = 0;
+          for (const li of c.children) {
+            if (li.tagName !== 'LI') continue;
+            n++;
+            const pre = depth === 0 ? (tag === 'OL' ? n + '. ' : '') : (n <= 4 ? LET[n - 1] + '. ' : '- ');
+            add(pre, li, true, depth > 0);
+            walk({ children: [...li.querySelectorAll('ol,ul')].filter(x => x.parentElement.closest('li') === li) }, depth + 1);
+          }
+        } else if (tag === 'TR') {
+          const cells = [...c.children].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+          if (cells.some(Boolean)) lines.push(cells.join('\t'));
+        } else if (/^(P|H[1-6]|DIV|LI|BLOCKQUOTE)$/.test(tag) && !c.querySelector('p,div,ol,ul,h1,h2,h3,h4,table')) {
+          add('', c, false, false);
+        } else if (!/^(STYLE|SCRIPT|META|TITLE)$/.test(tag)) walk(c, depth);
+      }
+    };
+    walk(doc.body, 0);
+    return lines.join('\n');
+  }
+
+  // קריאת קובץ Word ‏(docx) ישר בדפדפן, בלי שרת
+  async function docxText(file) {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+    let e = buf.length - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('zip');
+    const files = {};
+    let p = dv.getUint32(e + 16, true);
+    for (let i = dv.getUint16(e + 10, true); i > 0; i--) {
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      files[new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nlen))] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nlen + xlen + clen;
+    }
+    const read = async name => {
+      const f = files[name];
+      if (!f) return '';
+      const s = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = buf.subarray(s, s + f.size);
+      const raw = f.method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      return new TextDecoder().decode(raw);
+    };
+    const xml = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
+    const W = (el, n) => [...el.getElementsByTagName('w:' + n)];
+    const val = el => el && el.getAttribute('w:val');
+    // סוג המספור של כל רשימה: ספרות, אותיות או תבליטים
+    const num = xml(await read('word/numbering.xml')), fmts = {}, absOf = {};
+    W(num, 'abstractNum').forEach(a => { fmts[a.getAttribute('w:abstractNumId')] = Object.fromEntries(W(a, 'lvl').map(l => [l.getAttribute('w:ilvl'), val(W(l, 'numFmt')[0]) || 'decimal'])); });
+    W(num, 'num').forEach(n => { absOf[n.getAttribute('w:numId')] = val(W(n, 'abstractNumId')[0]); });
+    // מספור שמגיע מסגנון הפסקה (למשל "רשימה ממוספרת")
+    const styNum = {};
+    W(xml(await read('word/styles.xml')), 'style').forEach(st => { const np = W(st, 'numPr')[0]; if (np) styNum[st.getAttribute('w:styleId')] = np; });
+    const doc = xml(await read('word/document.xml'));
+    const body = W(doc, 'body')[0];
+    if (!body) throw new Error('docx');
+    const count = {}, lines = [];
+    const runMarked = r => {
+      const pr = W(r, 'rPr')[0];
+      if (!pr) return false;
+      const b = W(pr, 'b')[0], u = W(pr, 'u')[0], h = W(pr, 'highlight')[0], sh = W(pr, 'shd')[0];
+      return (b && !/^(0|false)$/.test(val(b) || '')) || (u && val(u) && val(u) !== 'none') || (h && val(h) !== 'none') ||
+        (sh && sh.getAttribute('w:fill') && !/^(auto|FFFFFF)$/i.test(sh.getAttribute('w:fill')));
+    };
+    const para = pEl => {
+      const parts = W(pEl, 'r').map(r => [W(r, 't').map(t => t.textContent).join('') + (W(r, 'tab').length ? ' ' : ''), runMarked(r)]);
+      const text = parts.map(x => x[0]).join('').replace(/\s+/g, ' ').trim();
+      if (!text) return '';
+      let pre = '', isOpt = false;
+      const np = W(pEl, 'numPr')[0], sp = styNum[val(W(pEl, 'pStyle')[0])];
+      if (np || sp) {
+        const pick = n => (np && W(np, n)[0]) || (sp && W(sp, n)[0]);
+        const id = val(pick('numId')), lv = +(val(pick('ilvl')) || 0);
+        if (id && id !== '0') {
+          const c = count[id] = count[id] || [];
+          c[lv] = (c[lv] || 0) + 1; c.length = lv + 1;
+          const f = (fmts[absOf[id]] || {})[lv] || (lv ? 'hebrew1' : 'decimal');
+          if (f === 'bullet') { pre = '- '; isOpt = true; }
+          else if (/letter|hebrew|alpha/i.test(f)) { pre = (LET[c[lv] - 1] || '-') + '. '; isOpt = true; }
+          else pre = c[lv] + '. ';
+        }
+      }
+      const line = pre + text;
+      return line + ((isOpt || OPT_RE.test(line)) && markedShare(parts) ? ' *' : '');
+    };
+    for (const el of body.children) {
+      if (el.tagName === 'w:p') { const l = para(el); if (l) lines.push(l); }
+      else if (el.tagName === 'w:tbl') W(el, 'tr').forEach(tr => {
+        const cells = W(tr, 'tc').map(tc => W(tc, 'p').map(pp => para(pp)).filter(Boolean).join(' '));
+        if (cells.some(Boolean)) lines.push(cells.join('\t'));
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function isoToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
   function builder(kitot) {
-    if (!B) B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [], paste: '' };
+    if (!B) {
+      B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [] };
+      if (PRE) { B.steps = [decodeURIComponent(PRE)]; PRE = ''; history.replaceState(null, '', location.pathname); }
+    }
+    const tools = window.EZ_TOOLS || [];
     const titleOf = u => (tools.find(t => t.url === u) || { title: u }).title;
     const topics = [...new Set(D.tasks.map(t => t.nose).filter(Boolean))];
-    const tools = window.EZ_TOOLS || [];
     const box = document.getElementById('ez-builder');
-    const qCard = (q, i) => `
-      <div class="ez-bq${q.q && q.right ? '' : ' bad'}" data-i="${i}">
-        <div class="ez-bq-top"><b>שאלה ${i + 1}</b>
-          <label class="small">שלב <input data-f="stage" value="${esc(q.stage)}" placeholder="לא חובה" class="ez-in sm"></label>
-          <button class="btn ghost sm" data-del="${i}" aria-label="מחיקת שאלה">✕</button></div>
-        <input data-f="q" value="${esc(q.q)}" placeholder="השאלה" class="ez-in">
-        <div class="ez-bq-ans">
-          <input data-f="right" value="${esc(q.right)}" placeholder="✓ התשובה הנכונה" class="ez-in right">
-          ${[0, 1, 2].map(k => `<input data-f="w${k}" value="${esc(q.wrong[k] || '')}" placeholder="✗ תשובה שגויה (לא חובה)" class="ez-in">`).join('')}
+    const warnOf = q => {
+      const multi = q.ans.length > 1;
+      return !q.q ? 'חסרה שאלה' : multi && (q.ok < 0 || !q.ans[q.ok]) ? 'לחצו על העיגול ליד התשובה הנכונה' : !multi && !q.ans[0] ? 'כתבו את התשובה הנכונה' : '';
+    };
+    const qCard = (q, i) => {
+      const multi = q.ans.length > 1, warn = warnOf(q);
+      const rows = multi
+        ? q.ans.map((a, k) => `<div class="ez-ans${k === q.ok ? ' ok' : ''}">
+            <button type="button" class="ez-mark" data-ok="${k}" aria-pressed="${k === q.ok}" aria-label="זו התשובה הנכונה" title="זו התשובה הנכונה">${k === q.ok ? '✓' : ''}</button>
+            <input data-a="${k}" class="ez-in" value="${esc(a)}" placeholder="תשובה">
+            <button type="button" class="ez-x" data-rma="${k}" aria-label="מחיקת התשובה">✕</button></div>`).join('')
+        : `<div class="ez-ans ok"><span class="ez-mark">✓</span><input data-a="0" class="ez-in" value="${esc(q.ans[0] || '')}" placeholder="התשובה הנכונה"></div>`;
+      return `
+      <div class="ez-bq${warn ? ' bad' : ''}" data-i="${i}">
+        <div class="ez-bq-top"><span class="ez-bq-n">${i + 1}</span><input data-f="q" class="ez-in" value="${esc(q.q)}" placeholder="השאלה">
+          <button type="button" class="ez-x" data-del="${i}" aria-label="מחיקת השאלה">✕</button></div>
+        <div class="ez-anss">${rows}</div>
+        <div class="ez-bq-foot">
+          ${warn ? `<small class="due-late">${warn}</small>` : `<small class="muted">${multi ? 'התלמיד בוחר מתוך ' + q.ans.length + ' תשובות' : 'התלמיד כותב את התשובה בעצמו'}${q.stage ? ' · שלב: ' + esc(q.stage) : ''}</small>`}
+          ${q.ans.length < 4 ? `<button type="button" class="btn ghost sm" data-adda="${i}">+ ${multi ? 'עוד תשובה' : 'תשובות לבחירה'}</button>` : ''}
         </div>
-        ${q.q && !q.right ? '<small class="due-late">חסרה תשובה נכונה</small>' : ''}
       </div>`;
+    };
+    const nBad = B.qs.filter(warnOf).length;
+    const moreOpen = B.hesber || B.ad || B.nose || B.lemiText;
     box.innerHTML = `
-      <section class="panel ez-build">
-        <h3>1. פרטי המשימה</h3>
+      <section class="panel ez-build ez-quick">
         <div class="ez-form">
           <label>שם המשימה<input id="b-shem" class="ez-in" value="${esc(B.shem)}" placeholder="למשל: חזרה על פרק א'"></label>
-          <label>הסבר לתלמיד (לא חובה)<input id="b-hesber" class="ez-in" value="${esc(B.hesber)}"></label>
-          <div class="ez-lbl">למי?
+          <div class="ez-lbl" style="grid-column:auto">למי?
             <div class="chips">${kitot.map(k => `<button type="button" data-kita="${esc(k)}" class="${B.lemi.includes(k) ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}
               <button type="button" data-kita="כולם" class="${B.lemi.includes('כולם') || !B.lemi.length && !B.lemiText ? 'on' : ''}">כולם</button></div>
-            <input id="b-lemitext" class="ez-in" value="${esc(B.lemiText)}" placeholder="או שמות משתמש של תלמידים, עם פסיק ביניהם">
           </div>
-          <label>תאריך הגשה (לא חובה)<input id="b-ad" type="date" class="ez-in" value="${esc(B.ad)}"></label>
-          <label>נושא (לא חובה)<input id="b-nose" class="ez-in" list="b-nosim" value="${esc(B.nose)}" placeholder="למשל: משנה"><datalist id="b-nosim">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></label>
-          <div class="ez-lbl">שלבים לפני השאלות: מצגות, חומרים ותוכנות מהאתר (לא חובה)
-            ${B.steps.length ? `<ol class="ez-steps">${B.steps.map((u, k) => `<li><span>${esc(titleOf(u))}</span>
-              <button type="button" class="btn ghost sm" data-up="${k}" ${k ? '' : 'disabled'} aria-label="למעלה">↑</button>
-              <button type="button" class="btn ghost sm" data-rm="${k}" aria-label="הסרה">✕</button></li>`).join('')}</ol>` : ''}
-            <span class="ez-step-add"><select id="b-tool" class="ez-in"><option value="">בחרו מצגת, חומר או תוכנה...</option>
-              <optgroup label="תוכנות">${tools.filter(t => !/^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}</option>`).join('')}</optgroup>
-              <optgroup label="ספריית החומרים">${tools.filter(t => /^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}${t.sug ? ' (' + esc(t.sug) + ')' : ''}</option>`).join('')}</optgroup>
-            </select><button type="button" class="btn ghost" id="b-step-add">+ הוספת שלב</button></span>
-          </div>
-          ${B.steps.length ? `<label class="ez-check"><input type="checkbox" id="b-manual" ${B.manual ? 'checked' : ''}> מותר לתלמיד ללחוץ "סיימתי" בתוכנות (בלי זה, רק סיום שהאתר זיהה. בצפייה במצגת תמיד לוחצים "צפיתי")</label>` : ''}
         </div>
-      </section>
-      <section class="panel ez-build">
-        <h3>2. השאלות${B.steps.length ? ' (שאלות ביקורת אחרי השלבים, לא חובה)' : ''}</h3>
-        <p class="muted small">מדביקים כאן דף עבודה או רשימת שאלות, ולוחצים "סידור השאלות". הסימן * ליד תשובה = התשובה הנכונה. אפשר גם להדביק טבלה מהגיליון: שאלה, תשובה נכונה, ושגויות.</p>
-        <textarea id="b-paste" class="ez-in" rows="7" placeholder="1. כמה זה 3 + 4?&#10;א. 6&#10;ב. 7 *&#10;ג. 8">${esc(B.paste)}</textarea>
-        <p class="ez-actions"><button class="btn gold" id="b-parse">סידור השאלות ←</button>
-          <button class="btn ghost" id="b-ai">העתקת הנחיה לבינה מלאכותית</button></p>
-        <details class="small muted"><summary>איך משתמשים בבינה מלאכותית?</summary>
-          לוחצים "העתקת הנחיה", פותחים תוכנת בינה מלאכותית, מדביקים את ההנחיה ומתחתיה את דף העבודה. מעתיקים את מה שהיא כותבת, מדביקים בתיבה למעלה, ולוחצים "סידור השאלות". תמיד עוברים על השאלות לפני השמירה.</details>
+
+        <div class="ez-drop" id="b-drop">
+          <textarea id="b-paste" class="ez-in" rows="3" placeholder="📋 הדביקו כאן את דף העבודה (Ctrl+V), או גררו לכאן קובץ Word"></textarea>
+          <div class="ez-drop-row">
+            <label class="btn ghost sm" tabindex="0">📄 בחירת קובץ Word<input type="file" id="b-file" accept=".docx,.txt" hidden></label>
+            <button class="btn gold sm" id="b-parse" hidden>סידור הטקסט ←</button>
+            <details class="small muted"><summary>טיפים</summary>
+              <ul class="ez-tips">
+                <li>כל שאלה בשורה משלה, והתשובות לבחירה מתחתיה (א. ב. ג.).</li>
+                <li>תשובה עם כוכבית * , או תשובה מודגשת או צבועה בוורד, נבחרת לבד כתשובה הנכונה. אחרת לוחצים על העיגול לידה.</li>
+                <li>אפשר להדביק גם טבלה מהגיליון: שאלה, תשובה נכונה, ושגויות.</li>
+                <li>דף מבולגן? <button type="button" class="linkbtn" id="b-ai">העתקת הנחיה לבינה מלאכותית</button>: מדביקים אותה שם עם הדף, ואת התשובה מדביקים כאן.</li>
+              </ul></details>
+          </div>
+        </div>
+
+        ${B.qs.length ? `<div class="ez-qhead"><b>${B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות'}</b>${nBad ? `<span class="due-late">${nBad === 1 ? 'שאלה אחת צריכה' : nBad + ' שאלות צריכות'} תיקון</span>` : '<span class="due-ok">✓ הכל מוכן</span>'}</div>` : ''}
         <div id="b-qs">${B.qs.map(qCard).join('')}</div>
-        <p class="ez-actions"><button class="btn ghost sm" id="b-add">+ שאלה</button></p>
-      </section>
-      <section class="panel ez-build">
-        <h3>3. שמירה</h3>
-        <p>${B.steps.length ? (B.steps.length === 1 ? 'שלב אחד' : B.steps.length + ' שלבים') + ' + ' : ''}${B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות'}. אחרי השמירה המשימה מופיעה מיד אצל התלמידים.</p>
-        <div id="b-msg"></div>
-        <p class="ez-actions"><button class="btn gold" id="b-save">שמירת המשימה ✓</button> <button class="btn ghost" id="b-clear">ניקוי</button></p>
+        <p class="ez-actions" style="margin:0"><button class="btn ghost sm" id="b-add">+ שאלה</button></p>
+
+        <div class="ez-lbl">לפני השאלות: מצגת או תוכנה מהאתר (לא חובה)
+          ${B.steps.length ? `<ol class="ez-steps">${B.steps.map((u, k) => `<li><span>${esc(titleOf(u))}</span>
+            <button type="button" class="btn ghost sm" data-up="${k}" ${k ? '' : 'disabled'} aria-label="למעלה">↑</button>
+            <button type="button" class="btn ghost sm" data-rm="${k}" aria-label="הסרה">✕</button></li>`).join('')}</ol>` : ''}
+          <select id="b-tool" class="ez-in"><option value="">${B.steps.length ? '+ עוד שלב...' : 'בחרו מצגת, חומר או תוכנה...'}</option>
+            <optgroup label="תוכנות">${tools.filter(t => !/^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}</option>`).join('')}</optgroup>
+            <optgroup label="ספריית החומרים">${tools.filter(t => /^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}${t.sug ? ' (' + esc(t.sug) + ')' : ''}</option>`).join('')}</optgroup>
+          </select>
+        </div>
+
+        <details class="ez-more"${moreOpen ? ' open' : ''}><summary>עוד אפשרויות: הסבר לתלמיד, תאריך הגשה, נושא</summary>
+          <div class="ez-form">
+            <label>הסבר לתלמיד<input id="b-hesber" class="ez-in" value="${esc(B.hesber)}"></label>
+            <label>תאריך הגשה<input id="b-ad" type="date" class="ez-in" value="${esc(B.ad)}"></label>
+            <label>נושא<input id="b-nose" class="ez-in" list="b-nosim" value="${esc(B.nose)}" placeholder="למשל: משנה"><datalist id="b-nosim">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></label>
+            <label>תלמידים מסוימים<input id="b-lemitext" class="ez-in" value="${esc(B.lemiText)}" placeholder="שמות משתמש, עם פסיק ביניהם"></label>
+            ${B.steps.length ? `<label class="ez-check"><input type="checkbox" id="b-manual" ${B.manual ? 'checked' : ''}> מותר לתלמיד ללחוץ "סיימתי" בתוכנות (בלי זה, רק סיום שהאתר זיהה)</label>` : ''}
+          </div>
+        </details>
+
+        <div class="ez-savebar">
+          <span class="sum">${[B.steps.length ? (B.steps.length === 1 ? 'שלב אחד' : B.steps.length + ' שלבים') : '', B.qs.length ? (B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות') : ''].filter(Boolean).join(' + ') || 'עדיין אין שאלות'}</span>
+          <span id="b-msg"></span>
+          <button class="btn ghost sm" id="b-clear">ניקוי</button>
+          <button class="btn gold" id="b-save">שמירה ושליחה לתלמידים ✓</button>
+        </div>
       </section>`;
     const $b = id => document.getElementById(id);
     const sync = () => {
       B.shem = $b('b-shem').value; B.hesber = $b('b-hesber').value; B.lemiText = $b('b-lemitext').value;
-      B.ad = $b('b-ad').value; B.nose = $b('b-nose').value; B.paste = $b('b-paste').value;
+      B.ad = $b('b-ad').value; B.nose = $b('b-nose').value;
       if ($b('b-manual')) B.manual = $b('b-manual').checked;
       box.querySelectorAll('.ez-bq').forEach(el => {
-        const q = B.qs[+el.dataset.i], f = n => el.querySelector(`[data-f="${n}"]`).value.trim();
-        q.q = f('q'); q.right = f('right'); q.stage = f('stage'); q.wrong = [f('w0'), f('w1'), f('w2')].filter(Boolean);
+        const q = B.qs[+el.dataset.i];
+        q.q = el.querySelector('[data-f="q"]').value.trim();
+        el.querySelectorAll('[data-a]').forEach(inp => { q.ans[+inp.dataset.a] = inp.value.trim(); });
       });
     };
-    box.querySelectorAll('[data-kita]').forEach(b => b.onclick = () => {
+    const redraw = () => { const y = window.scrollY; builder(kitot); window.scrollTo(0, y); };
+    const act = fn => () => { sync(); fn(); redraw(); };
+    const addParsed = got => {
       sync();
+      if (got.title && !B.shem.trim() && got.title.length <= 60) B.shem = got.title;
+      B.qs = B.qs.filter(q => q.q || q.ans.some(Boolean));
+      const first = B.qs.length;
+      B.qs = B.qs.concat(got);
+      const need = got.filter(warnOf).length;
+      redraw();
+      const c = box.querySelector(`.ez-bq[data-i="${first}"]`);
+      if (c) c.scrollIntoView({ behavior: E.calm ? 'auto' : 'smooth', block: 'start' });
+      siteToast(`נוספו ${got.length === 1 ? 'שאלה אחת' : got.length + ' שאלות'}` + (need ? `. ב-${need} צריך לסמן את התשובה הנכונה` : ''));
+    };
+    const score = qs => qs.length * 10 + qs.filter(q => q.ok >= 0).length;
+    const fromText = (t, quiet) => {
+      const got = parseQuestions(t);
+      if (got.length) addParsed(got);
+      else if (!quiet) siteToast('לא מצאתי שאלות. ודאו שכל שאלה ותשובה בשורה משלה.');
+      return got.length;
+    };
+
+    box.querySelectorAll('[data-kita]').forEach(b => b.onclick = act(() => {
       const k = b.dataset.kita;
       if (k === 'כולם') B.lemi = ['כולם'];
       else { B.lemi = B.lemi.filter(x => x !== 'כולם'); B.lemi = B.lemi.includes(k) ? B.lemi.filter(x => x !== k) : B.lemi.concat(k); }
-      builder(kitot);
+    }));
+
+    // הדבקה, גרירה וקובץ
+    const paste = $b('b-paste'), drop = $b('b-drop');
+    paste.addEventListener('paste', e => {
+      const cd = e.clipboardData;
+      if (!cd) return;
+      const html = cd.getData('text/html'), text = cd.getData('text/plain');
+      let got = [];
+      try { if (html) got = parseQuestions(htmlLines(html)); } catch (err) { got = []; }
+      const got2 = parseQuestions(text);
+      if (score(got2) > score(got)) got = got2;
+      if (got.length) { e.preventDefault(); addParsed(got); }
+      else setTimeout(() => { $b('b-parse').hidden = !paste.value.trim(); }, 0);
     });
-    $b('b-step-add').onclick = () => { sync(); const v = $b('b-tool').value; if (v) { B.steps.push(v); builder(kitot); } };
-    box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { sync(); const k = +b.dataset.up; [B.steps[k - 1], B.steps[k]] = [B.steps[k], B.steps[k - 1]]; builder(kitot); });
-    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { sync(); B.steps.splice(+b.dataset.rm, 1); builder(kitot); });
-    $b('b-parse').onclick = () => {
-      sync();
-      const got = parseQuestions(B.paste);
-      if (!got.length) { $b('b-msg').innerHTML = ''; siteToast('לא מצאתי שאלות בטקסט'); return; }
-      B.qs = B.qs.filter(q => q.q).concat(got); B.paste = '';
-      builder(kitot);
-      siteToast(`נוספו ${got.length} שאלות`);
+    paste.addEventListener('input', () => { $b('b-parse').hidden = !paste.value.trim(); });
+    $b('b-parse').onclick = () => fromText(paste.value);
+    const readFile = async f => {
+      if (!f) return;
+      const name = f.name.replace(/\.[^.]+$/, '');
+      try {
+        let t;
+        if (/\.docx$/i.test(f.name)) t = await docxText(f);
+        else if (/\.txt$/i.test(f.name) || /^text\//.test(f.type)) t = await f.text();
+        else return siteToast('אפשר קובץ Word ‏(docx). קובץ אחר: פותחים אותו, מסמנים הכל (Ctrl+A), מעתיקים ומדביקים כאן.');
+        sync();
+        if (!fromText(t)) redraw();
+        if (!B.shem.trim()) { B.shem = name; $b('b-shem').value = name; }
+      } catch (err) {
+        siteToast('לא הצלחתי לקרוא את הקובץ. פתחו אותו, סמנו הכל (Ctrl+A), העתיקו והדביקו כאן.');
+      }
     };
+    $b('b-file').onchange = e => readFile(e.target.files[0]);
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
     $b('b-ai').onclick = () => copyText(AI_PROMPT);
-    $b('b-add').onclick = () => { sync(); B.qs.push({ q: '', right: '', wrong: [], stage: '' }); builder(kitot); };
-    box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { sync(); B.qs.splice(+b.dataset.del, 1); builder(kitot); });
+
+    // עריכת שאלות
+    box.querySelectorAll('.ez-bq').forEach(el => {
+      const i = +el.dataset.i, q = B.qs[i];
+      el.querySelectorAll('[data-ok]').forEach(b => b.onclick = act(() => { q.ok = +b.dataset.ok; }));
+      el.querySelectorAll('[data-rma]').forEach(b => b.onclick = act(() => {
+        const k = +b.dataset.rma;
+        q.ans.splice(k, 1);
+        q.ok = q.ans.length === 1 ? 0 : q.ok === k ? -1 : q.ok > k ? q.ok - 1 : q.ok;
+      }));
+      const add = el.querySelector('[data-adda]');
+      if (add) add.onclick = () => {
+        sync();
+        if (q.ans.length <= 1) { q.ans = [q.ans[0] || '', '']; q.ok = 0; } else q.ans.push('');
+        redraw();
+        const inp = box.querySelector(`.ez-bq[data-i="${i}"] [data-a="${q.ans.length - 1}"]`);
+        if (inp) inp.focus();
+      };
+      el.querySelector('[data-del]').onclick = act(() => { B.qs.splice(i, 1); });
+      el.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => { sync(); const bad = !!warnOf(q); el.classList.toggle('bad', bad); }));
+    });
+    $b('b-add').onclick = () => { sync(); B.qs.push({ q: '', ans: [], ok: -1, stage: '' }); redraw(); const l = box.querySelector('.ez-bq:last-child [data-f="q"]'); if (l) l.focus(); };
+
+    // שלבים
+    $b('b-tool').onchange = act(() => { const v = $b('b-tool').value; if (v) B.steps.push(v); });
+    box.querySelectorAll('[data-up]').forEach(b => b.onclick = act(() => { const k = +b.dataset.up; [B.steps[k - 1], B.steps[k]] = [B.steps[k], B.steps[k - 1]]; }));
+    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = act(() => { B.steps.splice(+b.dataset.rm, 1); }));
+
     $b('b-clear').onclick = async () => { if (await E.confirmBox('לנקות את כל המשימה?', 'כן, לנקות', 'ביטול')) { B = null; builder(kitot); } };
     $b('b-save').onclick = async () => {
       sync();
-      const qs = B.qs.filter(q => q.q || q.right);
-      const msg = t => { $b('b-msg').innerHTML = '<p class="ez-err">' + esc(t) + '</p>'; };
-      if (!B.shem.trim()) return msg('חסר שם למשימה');
-      if (!B.steps.length && !qs.length) return msg('אין שאלות או שלבים במשימה');
-      if (qs.some(q => !q.q || !q.right)) return msg('יש שאלה בלי תשובה נכונה (מסומנת באדום)');
+      const msg = t => { $b('b-msg').innerHTML = '<span class="ez-err">' + esc(t) + '</span>'; };
+      const list = B.qs.filter(q => q.q || q.ans.some(Boolean));
+      if (!B.steps.length && !list.length) return msg('אין עדיין שאלות או שלבים');
+      const bad = list.findIndex(warnOf);
+      if (bad >= 0) {
+        msg('שאלה ' + (B.qs.indexOf(list[bad]) + 1) + ': ' + warnOf(list[bad]));
+        const c = box.querySelector(`.ez-bq[data-i="${B.qs.indexOf(list[bad])}"]`);
+        if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      const questions = list.map(q => {
+        const ans = q.ans.filter((a, k) => a || k === q.ok), ok = q.ans.length > 1 ? q.ans.slice(0, q.ok).filter(Boolean).length : 0;
+        return { q: q.q, right: ans[ok], wrong: ans.filter((a, k) => k !== ok && a !== ans[ok]).slice(0, 3), stage: q.stage };
+      });
+      const shem = B.shem.trim() || 'משימה ' + heb(isoToday());
       const lemi = B.lemi.filter(x => x !== 'כולם').concat(B.lemiText.split(/[,،]/).map(x => x.trim()).filter(Boolean)).join(', ') || 'כולם';
       const btn = $b('b-save'); btn.disabled = true; btn.textContent = 'שומר...';
       try {
-        const r = await api('addTask', { pw, task: { shem: B.shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual }, questions: qs });
+        const r = await api('addTask', { pw, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual }, questions });
         B = null;
         E.confetti(50);
-        siteToast('המשימה נשמרה! ' + (r.count ? r.count + ' שאלות' : ''));
+        siteToast('המשימה "' + shem + '" נשלחה לתלמידים' + (r.count ? ' (' + r.count + ' שאלות)' : ''));
         tab = 'table';
         load();
-      } catch (err) { btn.disabled = false; btn.textContent = 'שמירת המשימה ✓'; msg(err.message); }
+      } catch (err) { btn.disabled = false; btn.textContent = 'שמירה ושליחה לתלמידים ✓'; msg(err.message); }
     };
   }
 
