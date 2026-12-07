@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+<title>חנוכה יום ב – המרד והמלחמות</title>
+<style>
+:root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0;--ok:#2f7a3a;--bad:#a8322a;--fs:24px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--dark);font-family:Assistant,Arial,sans-serif}
+body.big{--fs:30px}
+header{background:var(--brown);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+header h2{margin:0;font-size:22px;flex:1}
+header button{background:transparent;color:#fff;border:2px solid var(--lgold);border-radius:10px;font:inherit;font-size:18px;min-height:44px;padding:4px 12px;cursor:pointer}
+header button.on{background:var(--gold)}
+#bar{height:8px;background:#e8dcc0}#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+main{max-width:880px;margin:0 auto;padding:18px 16px 60px}
+.screen{display:block}.screen[hidden]{display:none}
+.card{background:#fffaf0;border:2px solid var(--lgold);border-radius:18px;padding:22px 22px;box-shadow:0 3px 0 #e0cfa3;margin-bottom:18px}
+h1{font-family:'Frank Ruhl Libre',serif;color:var(--brown);font-size:36px;margin:6px 0 12px;text-align:center}
+h3{font-family:'Frank Ruhl Libre',serif;color:var(--brown);font-size:calc(var(--fs) + 6px);margin:0 0 12px}
+p,li{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.9;margin:0 0 12px}
+.ui{font-family:Assistant,sans-serif;font-size:22px}
+.btn{display:inline-block;background:var(--brown);color:#fff;border:0;border-radius:14px;font:800 24px Assistant,sans-serif;min-height:56px;padding:8px 26px;cursor:pointer;margin:6px}
+.btn.gold{background:var(--gold);color:var(--dark)}
+.btn:disabled{opacity:.45;cursor:default}
+.center{text-align:center}
+.say{background:var(--lgold);color:var(--dark);border:0;border-radius:12px;font:700 20px Assistant;min-height:48px;padding:4px 14px;cursor:pointer;margin-bottom:10px}
+.q{font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 2px);font-weight:700;margin-bottom:14px}
+.opts{display:grid;gap:12px}
+.opt{background:#fff;border:3px solid var(--lgold);border-radius:14px;font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);text-align:right;min-height:60px;padding:8px 16px;cursor:pointer;color:var(--dark)}
+.opt.ok{border-color:var(--ok);background:#e3f3e2}
+.opt.bad{border-color:var(--bad);background:#f8e1df;opacity:.7}
+.fb{font:700 24px Assistant;min-height:34px;margin-top:10px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.riddle{font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 2px);background:var(--cream);border-right:6px solid var(--gold);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+.tag{display:inline-block;background:var(--lgold);border-radius:20px;padding:2px 14px;font:700 18px Assistant;margin-bottom:10px}
+#stars{font-size:54px;text-align:center;margin:10px 0}
+#winScreen{text-align:center}
+#winScreen button{background:var(--brown);color:#fff;border:0;border-radius:14px;font:800 24px Assistant;min-height:56px;padding:8px 26px;cursor:pointer}
+.slideico{font-size:84px;text-align:center;line-height:1.1;margin:4px 0 6px}
+#readCard{min-height:60vh;border-width:4px}
+#readCard h3{text-align:center;font-size:calc(var(--fs) + 14px)}
+.done-list{margin:0 0 12px;padding-right:28px}.done-list li{font-size:20px;line-height:1.5;color:var(--ok)}
+.bonus{border-color:var(--gold);background:#fff6dc}
+@media (max-width:500px){h1{font-size:28px}.card{padding:16px 14px}:root{--fs:22px}body.big{--fs:26px}}
+</style>
+</head>
+<body>
+<header>
+  <h2>🕎 חנוכה – יום ב</h2>
+  <button id="bigBtn" title="אותיות גדולות ופחות תשובות">🔍 קריאה קלה</button>
+  <button id="muteBtn">🔊</button>
+</header>
+<div id="bar"><i></i></div>
+<main>
+
+<div class="screen" id="startScreen">
+  <div class="card center">
+    <h1>מִי לַה' – אֵלַי!</h1>
+    <p>הַיּוֹם נִרְאֶה בְּמַצֶּגֶת אֵיךְ קָמוּ מַתִּתְיָהוּ וּבָנָיו,<br>וְאֵיךְ מְעַטִּים נִצְּחוּ רַבִּים – כִּי בָּטְחוּ בַּה'.</p>
+    <p class="ui">צוֹפִים בְּכָל שֶׁקֶף ← עוֹנִים עַל שְׁאֵלָה ← וּבַסּוֹף מִשְׂחָק "מַסַּע הַמַּכַּבִּים"</p>
+    <p class="ui">💡 קָשֶׁה לִקְרֹא? לְחַצוּ לְמַעְלָה עַל "קְרִיאָה קַלָּה".</p>
+    <button class="btn" id="goBtn">מַתְחִילִים</button>
+  </div>
+</div>
+
+<div class="screen" id="readScreen" hidden>
+  <div class="card" id="readCard"></div>
+  <div class="card" id="qCard" hidden></div>
+</div>
+
+<div class="screen" id="gameScreen" hidden>
+  <div class="card" id="gameCard"></div>
+</div>
+
+<div class="screen" id="bonusScreen" hidden>
+  <div class="card bonus">
+    <span class="tag">⭐ מְשִׂימַת בּוֹנוּס – לְמִי שֶׁרוֹצֶה</span>
+    <h3>אֵיפֹה מַעֲמִידִים אֶת הַחֲנֻכִּיָּה?</h3>
+    <p>בַּפֶּתַח שֶׁל הַבַּיִת יֵשׁ מְזוּזָה. בְּאֵיזֶה צַד שֶׁל הַפֶּתַח צָרִיךְ לְהַעֲמִיד אֶת נֵר חֲנֻכָּה: בַּצַּד שֶׁל הַמְּזוּזָה, אוֹ בַּצַּד הַשֵּׁנִי? וְלָמָּה?</p>
+    <p>📖 חַפְּשׂוּ בַּסֵּפֶר "קִצּוּר שֻׁלְחָן עָרוּךְ", סִימָן קל"ט, סְעִיף ז.</p>
+    <p>חִשְׁבוּ: מָה זֶה אוֹמֵר, שֶׁכְּשֶׁנִּכְנָסִים הַבַּיְתָה, מִצְווֹת מַקִּיפוֹת אוֹתָנוּ מִשְּׁנֵי הַצְּדָדִים?</p>
+    <div class="center"><button class="btn" id="bonusDone">לְסִיּוּם ←</button></div>
+  </div>
+</div>
+
+<div class="screen" id="winScreen" hidden>
+  <h1>🎉 כל הכבוד!</h1>
+  <div id="stars"></div>
+  <button id="againBtn">משחקים שוב ↺</button>
+</div>
+
+</main>
+<script>
+/* ---------- התוכן ---------- */
+const SECTIONS = [
+{i:"🏔️",t:"בָּעִיר מוֹדִיעִין",p:[
+"הָרְדִיפוֹת הָלְכוּ וְגָבְרוּ. יִרְאֵי ה' הֵבִינוּ: אִם לֹא נַעֲשֶׂה מַשֶּׁהוּ, הַתּוֹרָה עֲלוּלָה לְהִשְׁתַּכַּח מִיִּשְׂרָאֵל.",
+"בָּעִיר מוֹדִיעִין גָּר מַתִּתְיָהוּ, בְּנוֹ שֶׁל יוֹחָנָן כֹּהֵן גָּדוֹל, מִמִּשְׁפַּחַת חַשְׁמוֹנַאי. הָיוּ לוֹ חֲמִשָּׁה בָּנִים: שִׁמְעוֹן, יוֹחָנָן, יוֹנָתָן, יְהוּדָה וְאֶלְעָזָר."
+],q:[
+{q:"כַּמָּה בָּנִים הָיוּ לְמַתִּתְיָהוּ?",a:"חֲמִשָּׁה",w:["שִׁבְעָה","שְׁלֹשָׁה"]}
+]},
+{i:"⚖️",t:"\"אֲנִי – אֶת מִצְוַת מַלְכִּי אֲנִי עוֹשֶׂה!\"",p:[
+"פּוֹלִיפּוּס, פְּקִיד הַמֶּלֶךְ, בָּא לְמוֹדִיעִין עִם חַיָּלִים, הֶעֱמִיד שָׁם פֶּסֶל, וְצִוָּה עַל כֻּלָּם לְהַקְרִיב לוֹ קָרְבָּן. הוּא אָמַר לְמַתִּתְיָהוּ: \"אַתָּה אִישׁ נִכְבָּד. עֲשֵׂה אֶת מִצְוַת הַמֶּלֶךְ אַנְטִיּוֹכוּס, וְתִחְיֶה\".",
+"מַתִּתְיָהוּ עָנָה בְּקוֹל גֵּאֶה: \"אֲנִי – אֶת מִצְוַת מַלְכִּי אֲנִי עוֹשֶׂה. וְאַתֶּם – עֲשׂוּ אֶת מִצְוַת מַלְכְּכֶם!\"",
+"אָז קָם יְהוּדִי מִתְיַוֵּן, וְהִקְרִיב חֲזִיר עַל הַמִּזְבֵּחַ שֶׁל הַפֶּסֶל. מַתִּתְיָהוּ קִנֵּא אֶת קִנְאַת ה', וְהִכָּה אוֹתוֹ. גַּם אֶת שַׂר הַצָּבָא הַיְּוָנִי הִכָּה, וּשְׁאָר הַחַיָּלִים בָּרְחוּ."
+],q:[
+{q:"לְאֵיזֶה מֶלֶךְ הִתְכַּוֵּן מַתִּתְיָהוּ כְּשֶׁאָמַר \"אֶת מִצְוַת מַלְכִּי אֲנִי עוֹשֶׂה\"?",a:"לַה', מֶלֶךְ הָעוֹלָם",w:["לְאַנְטִיּוֹכוּס","לְפּוֹלִיפּוּס"]}
+]},
+{i:"🚩",t:"\"מִי לַה' – אֵלַי!\"",p:[
+"מַתִּתְיָהוּ תָּקַע בַּשּׁוֹפָר וְהִכְרִיז: \"מִי לַה' – אֵלַי!\" יְהוּדָה בְּנוֹ עָבַר מִמָּקוֹם לְמָקוֹם, חִפֵּשׂ בַּמְּעָרוֹת, וְאָסַף אֲנָשִׁים צַדִּיקִים שֶׁחָרְדוּ לִדְבַר ה'.",
+"עַל הַדֶּגֶל שֶׁלָּהֶם כָּתְבוּ: מכב\"י – רָאשֵׁי תֵּבוֹת שֶׁל \"מִי כָמֹכָה בָּאֵלִים ה'\". הֵם עָבְרוּ מֵעִיר לְעִיר, שָׁבְרוּ אֶת הַבָּמוֹת שֶׁל הָאֱלִילִים, וּמָלוּ אֶת יַלְדֵי יִשְׂרָאֵל."
+],q:[
+{q:"מָה פֵּרוּשׁ הַמִּלָּה מכב\"י שֶׁעַל הַדֶּגֶל?",a:"מִי כָמֹכָה בָּאֵלִים ה'",w:["מַתִּתְיָהוּ כֹּהֵן בֶּן יוֹחָנָן","מִלְחֶמֶת כֹּהֲנִים בִּירוּשָׁלַיִם"]}
+]},
+{i:"🫒",t:"צַוָּאַת מַתִּתְיָהוּ",p:[
+"לִפְנֵי מוֹתוֹ אָסַף מַתִּתְיָהוּ אֶת בָּנָיו וְאָמַר: \"הֵם – בּוֹטְחִים בְּכֹחָם, שֶׁיִּגָּמֵר וְיַחֲלֹף. וְאַתֶּם – תִּבְטְחוּ בְּכֹחַ ה', שֶׁלֹּא יִגָּמֵר לְעוֹלָם, וְיָכוֹל לְהוֹשִׁיעַ גַּם מְעַטִּים!\"",
+"אֶת שִׁמְעוֹן מִנָּה לְיוֹעֵץ, כִּי הָיְתָה לוֹ חָכְמָה וָדַעַת. אֶת יְהוּדָה, שֶׁלִּבּוֹ כְּלֵב הָאַרְיֵה, מִנָּה לְשַׂר הַצָּבָא. הוּא שָׁפַךְ עַל רֹאשׁוֹ פַּךְ שֶׁמֶן, וּמָשַׁח אוֹתוֹ לִ\"מְשׁוּחַ מִלְחָמָה\"."
+],q:[
+{q:"אֵיךְ מִנָּה מַתִּתְיָהוּ אֶת יְהוּדָה לְשַׂר הַצָּבָא?",a:"שָׁפַךְ עַל רֹאשׁוֹ פַּךְ שֶׁמֶן",w:["נָתַן לוֹ חֶרֶב שֶׁל זָהָב","הִלְבִּישׁ אוֹתוֹ בִּגְדֵי מַלְכוּת"]},
+{q:"בְּמָה אָמַר מַתִּתְיָהוּ שֶׁבּוֹטְחִים הַיְּוָנִים?",a:"בְּכֹחָם, שֶׁיִּגָּמֵר",w:["בַּה'","בַּשּׁוֹפָר"]}
+]},
+{i:"🌾",t:"\"לֹא בְחַיִל וְלֹא בְכֹחַ\"",p:[
+"אַפּוֹלוֹנְיוֹס, הַמְּפַקֵּד שֶׁל הַשּׁוֹמְרוֹן, עָלָה עִם צָבָא גָּדוֹל אֶל הָרֵי יְהוּדָה. מוּלוֹ יָצְאוּ יְהוּדָה וּלְוֹחֲמָיו: אִכָּרִים בְּלִי נֶשֶׁק, עִם גַּרְזִנִּים וְקִלְשׁוֹנִים.",
+"\"לֹא בְחַיִל וְלֹא בְכֹחַ, כִּי אִם בְּרוּחִי – אָמַר ה' צְבָאוֹת\" (זְכַרְיָה ד). ה' נָתַן בִּיהוּדָה רוּחַ גְּבוּרָה, וְהוּא נִצַּח. אַחֲרֵי הַקְּרָב לָקְחוּ הַיְּהוּדִים חֲרָבוֹת מִן הָאוֹיֵב."
+],q:[
+{q:"בְּמָה הָיוּ מְצֻיָּדִים לוֹחֲמֵי יְהוּדָה בַּקְּרָב הָרִאשׁוֹן?",a:"גַּרְזִנִּים וְקִלְשׁוֹנִים",w:["חֲרָבוֹת וּסוּסִים","מָגִנִּים וְחִצִּים"]}
+]},
+{i:"📣",t:"\"לַה' הַתְּשׁוּעָה!\"",p:[
+"אַחֲרָיו בָּא סֵרוֹן עִם צָבָא עֲנָקִי, עַד בֵּית חוֹרוֹן. אַנְשֵׁי יְהוּדָה אָמְרוּ: \"אֵיךְ נוּכַל לְהִלָּחֵם בְּהָמוֹן גָּדוֹל כָּזֶה, וַאֲנַחְנוּ מְעַטִּים?\"",
+"יְהוּדָה עָנָה: \"קִרְאוּ אֶל ה' וְתִוָּשְׁעוּ!\" הוּא בָּא מִן הַצַּד בְּהַפְתָּעָה, וְקָרָא בְּקוֹל גָּדוֹל: \"לַה' הַתְּשׁוּעָה!\" פִּתְאוֹם נָפְלָה בֶּהָלָה בְּמַחֲנֵה הָאוֹיֵב, וְכֻלָּם בָּרְחוּ."
+],q:[
+{q:"אֵיפֹה הִגִּיעַ צְבָא סֵרוֹן?",a:"עַד בֵּית חוֹרוֹן",w:["עַד מוֹדִיעִין","עַד בֵּית צוּר"]}
+]},
+{i:"⛓️",t:"\"אֵלֶּה בָרֶכֶב וְאֵלֶּה בַסּוּסִים\"",p:[
+"לִיזְיַאשׁ, שֶׁמִּלֵּא אֶת מְקוֹם הַמֶּלֶךְ, אָסַף אַרְבָּעִים אֶלֶף רַגְלִים וְשִׁבְעַת אֲלָפִים פָּרָשִׁים. הַשָּׂרִים שֶׁלּוֹ הָיוּ גּוֹרְגְּיַאשׁ, תַּלְמַי וְנִיקָנוֹר.",
+"גּוֹיִים רַבִּים הִצְטָרְפוּ לַצָּבָא. הֵם הָיוּ בְּטוּחִים שֶׁהַיְּוָנִים יְנַצְּחוּ, וְהֵבִיאוּ כֶּסֶף וְשַׁלְשְׁלָאוֹת בַּרְזֶל, כְּדֵי לִקְנוֹת יְהוּדִים שְׁבוּיִים וְלִמְכֹּר אוֹתָם לַעֲבָדִים."
+],q:[
+{q:"לָמָּה הֵבִיאוּ הַגּוֹיִים שַׁלְשְׁלָאוֹת בַּרְזֶל?",a:"כְּדֵי לִקְנוֹת שְׁבוּיִים יְהוּדִים",w:["כְּדֵי לִבְנוֹת גֶּשֶׁר","כְּדֵי לִסְגֹּר אֶת שַׁעֲרֵי יְרוּשָׁלַיִם"]}
+]},
+{i:"🙏",t:"תְּפִלָּה בַּמִּצְפָּה",p:[
+"יְרוּשָׁלַיִם הָיְתָה סְגוּרָה, וְלָכֵן הִתְאַסְּפוּ יְהוּדָה וַאֲנָשָׁיו בַּמִּצְפָּה, הַמָּקוֹם שֶׁבּוֹ שָׁפַט שְׁמוּאֵל הַנָּבִיא. מִשָּׁם רָאוּ אֶת בֵּית הַמִּקְדָּשׁ, צָמוּ, וּבָכוּ לִפְנֵי ה'.",
+"אַחַר כָּךְ הִכְרִיז יְהוּדָה, כְּמוֹ שֶׁכָּתוּב בַּתּוֹרָה: \"מִי הָאִישׁ הַיָּרֵא וְרַךְ הַלֵּבָב – יֵלֵךְ וְיָשֹׁב לְבֵיתוֹ\". רַבִּים חָזְרוּ הַבַּיְתָה, וְנִשְׁאֲרוּ רַק שִׁבְעַת אֲלָפִים אִישׁ, כֻּלָּם אַמִּיצִים וּבוֹטְחִים בַּה'."
+],q:[
+{q:"לָמָּה הִתְפַּלְּלוּ בַּמִּצְפָּה וְלֹא בִּירוּשָׁלַיִם?",a:"כִּי יְרוּשָׁלַיִם הָיְתָה סְגוּרָה",w:["כִּי הַמִּצְפָּה הָיָה גָּדוֹל יוֹתֵר","כִּי שָׁם גָּרוּ הַמַּכַּבִּים"]}
+]},
+{i:"🔥",t:"קְרָב כָּפוּל",p:[
+"הָאוֹיֵב שָׁמַע שֶׁהַיְּהוּדִים צָמִים וּמִתְפַּלְּלִים בַּמִּצְפָּה. גּוֹרְגְּיַאשׁ יָצָא עִם אַלְפַּיִם לוֹחֲמִים וְאֶלֶף פָּרָשִׁים, לְהַפְתִּיעַ אוֹתָם שָׁם.",
+"אֲבָל יְהוּדָה כְּבָר יָרַד בְּשֶׁקֶט אֶל הַמַּחֲנֶה שֶׁל הָאוֹיֵב בְּעֵמֶק אֶמָּאוּס, וְשָׂרַף אוֹתוֹ. כְּשֶׁגּוֹרְגְּיַאשׁ חָזַר וְרָאָה אֶת הַמַּחֲנֶה בּוֹעֵר – נָפְלָה רוּחוֹ, וְהוּא בָּרַח.",
+"\"עֻצוּ עֵצָה וְתֻפָר, דַּבְּרוּ דָבָר וְלֹא יָקוּם, כִּי עִמָּנוּ אֵל\" (יְשַׁעְיָה ח)."
+],q:[
+{q:"מָה רָאָה גּוֹרְגְּיַאשׁ כְּשֶׁחָזַר?",a:"אֶת הַמַּחֲנֶה שֶׁלּוֹ בּוֹעֵר",w:["אֶת יְהוּדָה מִתְפַּלֵּל","אֶת יְרוּשָׁלַיִם פְּתוּחָה"]}
+]},
+{i:"🏹",t:"בְּבֵית צוּר",p:[
+"לִיזְיַאשׁ עַצְמוֹ יָצָא עִם שִׁשִּׁים אֶלֶף חַיָּלִים, לְיַד בֵּית צוּר. הַיְּהוּדִים הִסְתַּכְּלוּ לְכִוּוּן מִזְרָח – אוּלַי יָבוֹאוּ הַפַּרְסִים לַעֲזֹר?",
+"הַכֹּהֲנִים אָמְרוּ לָהֶם: \"בָּרוּךְ הַגֶּבֶר אֲשֶׁר יִבְטַח בַּה'!\" וְהֵם עָנוּ: \"אֵלֶּה בָרֶכֶב וְאֵלֶּה בַסּוּסִים, וַאֲנַחְנוּ בְּשֵׁם ה' אֱלֹהֵינוּ נַזְכִּיר\".",
+"רַבּוֹתֵינוּ מְסַפְּרִים (מֵעַם לוֹעֵז) שֶׁהַחִצִּים שֶׁיָּרוּ הַיְּוָנִים הִתְהַפְּכוּ וְחָזְרוּ אֲלֵיהֶם. וְלִיזְיַאשׁ בָּרַח לְאַרְצוֹ בְּבוּשָׁה."
+],q:[
+{q:"לְאָן הִסְתַּכְּלוּ הַיְּהוּדִים כְּשֶׁחִפְּשׂוּ עֶזְרָה?",a:"לְמִזְרָח, אוּלַי יָבוֹאוּ הַפַּרְסִים",w:["לְמַעֲרָב, אוּלַי יָבוֹאוּ הָרוֹמָאִים","לַדָּרוֹם, אוּלַי יָבוֹאוּ הַמִּצְרִים"]},
+{q:"מָה עָנוּ הַיְּהוּדִים לַכֹּהֲנִים?",a:"וַאֲנַחְנוּ בְּשֵׁם ה' אֱלֹהֵינוּ נַזְכִּיר",w:["נְחַכֶּה לַפַּרְסִים","נִבְרַח אֶל הֶהָרִים"]}
+]},
+{i:"✨",t:"\"מָסַרְתָּ גִבּוֹרִים בְּיַד חַלָּשִׁים\"",p:[
+"עַכְשָׁו נִפְתְּחָה הַדֶּרֶךְ לִירוּשָׁלַיִם! בְּחֶרְדַּת קֹדֶשׁ נִכְנְסוּ יְהוּדָה וַאֲנָשָׁיו אֶל עִיר הַקֹּדֶשׁ.",
+"זֶה מָה שֶׁאָנוּ אוֹמְרִים בְּ\"עַל הַנִּסִּים\": \"מָסַרְתָּ גִּבּוֹרִים בְּיַד חַלָּשִׁים, וְרַבִּים בְּיַד מְעַטִּים... וְזֵדִים בְּיַד עוֹסְקֵי תוֹרָתֶךָ\".",
+"הַמַּכַּבִּים לֹא נִצְּחוּ בְּכֹחָם. ה' נִלְחַם לָהֶם, כִּי הֵם בָּטְחוּ בּוֹ. מָחָר: מָה מָצְאוּ בְּבֵית הַמִּקְדָּשׁ?"
+],q:[]}
+];
+const RIDDLES = [
+"מַתִּתְיָהוּ אוֹמֵר: \"אֶת מִצְוַת מַלְכִּי אֲנִי עוֹשֶׂה\"",
+"יְהוּדָה נִמְשַׁח לִ\"מְשׁוּחַ מִלְחָמָה\"",
+"הַנִּצָּחוֹן עַל אַפּוֹלוֹנְיוֹס",
+"\"לַה' הַתְּשׁוּעָה!\" בְּבֵית חוֹרוֹן",
+"תְּפִלָּה וָצוֹם בַּמִּצְפָּה",
+"הַמַּחֲנֶה בְּאֶמָּאוּס נִשְׂרָף",
+"לִיזְיַאשׁ בּוֹרֵחַ מִבֵּית צוּר"
+];
+const MATCH = {title:"מִסְפָּרִים מִן הַסִּפּוּר",items:[
+{q:"5",a:"הַבָּנִים שֶׁל מַתִּתְיָהוּ"},
+{q:"1,000",a:"הַפָּרָשִׁים שֶׁיָּצְאוּ עִם גּוֹרְגְּיַאשׁ לַמִּצְפָּה"},
+{q:"60,000",a:"הַחַיָּלִים שֶׁל לִיזְיַאשׁ בְּבֵית צוּר"},
+{q:"40,000",a:"הָרַגְלִים שֶׁאָסַף לִיזְיַאשׁ בַּפַּעַם הָרִאשׁוֹנָה"}
+]};
+
+/* ---------- כלים ---------- */
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let muted=localStorage.getItem('ch2mute')==='1', big=localStorage.getItem('ch2big')==='1';
+const AC=window.AudioContext||window.webkitAudioContext; let ac;
+function tone(f,d,t=0){if(muted)return;try{ac=ac||new AC();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.18,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>{tone(660,.15);tone(880,.2,.12)}, bad=()=>tone(220,.3);
+function setUI(){$('#muteBtn').textContent=muted?'🔇':'🔊';document.body.classList.toggle('big',big);$('#bigBtn').classList.toggle('on',big)}
+$('#muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('ch2mute',muted?'1':'0');setUI()};
+$('#bigBtn').onclick=()=>{big=!big;localStorage.setItem('ch2big',big?'1':'0');setUI()};
+setUI();
+/* הקראה בקול – רק אם יש בדפדפן קול עברי */
+let heVoice=null;
+function findVoice(){const v=(speechSynthesis.getVoices()||[]).filter(v=>/^he|^iw/i.test(v.lang));heVoice=v[0]||null;document.querySelectorAll('.say').forEach(b=>b.hidden=!heVoice)}
+if('speechSynthesis' in window){findVoice();speechSynthesis.onvoiceschanged=findVoice}
+function speak(txt){if(!heVoice)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,''));u.voice=heVoice;u.lang=heVoice.lang;u.rate=.85;speechSynthesis.speak(u)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0)}
+const TOTAL=SECTIONS.reduce((n,s)=>n+s.q.length,0)+RIDDLES.length+MATCH.items.length;
+let done=0,firstTry=0;
+function progress(){$('#bar i').style.width=(100*done/TOTAL)+'%'}
+
+/* שאלה עם תשובות. ב"קריאה קלה" – רק שתי תשובות */
+function ask(box,qText,right,wrongs,next){
+  const opts=shuffle([right].concat(big?wrongs.slice(0,1):wrongs));
+  box.innerHTML='<div class="q"></div><div class="opts"></div><div class="fb"></div>';
+  box.querySelector('.q').textContent=qText;
+  let tries=0;
+  opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{if(b.disabled)return;tries++;
+      if(o===right){b.classList.add('ok');good();box.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+        if(tries===1)firstTry++;done++;progress();
+        const fb=box.querySelector('.fb');fb.className='fb ok';fb.textContent='✔ נָכוֹן!';
+        setTimeout(next,900)}
+      else{b.classList.add('bad');b.disabled=true;bad();const fb=box.querySelector('.fb');fb.className='fb bad';fb.textContent='נַסּוּ שׁוּב';}
+    };box.querySelector('.opts').appendChild(b)});
+}
+
+/* ---------- קריאה ---------- */
+let si=0,qi=0;
+function readSection(){
+  const s=SECTIONS[si];const c=$('#readCard');
+  c.innerHTML='<span class="tag">שֶׁקֶף '+(si+1)+' מִתּוֹךְ '+SECTIONS.length+'</span><div class="slideico">'+(s.i||'')+'</div><h3></h3><button class="say">🔈 הַקְרָאָה</button><div class="txt"></div><div class="center"><button class="btn" id="readDone"></button></div>';
+  c.querySelector('h3').textContent=s.t;
+  s.p.forEach(t=>{const p=document.createElement('p');p.textContent=t;c.querySelector('.txt').appendChild(p)});
+  c.querySelector('.say').onclick=()=>speak(s.t+'. '+s.p.join(' '));
+  c.querySelector('.say').hidden=!heVoice;
+  $('#readDone').textContent=s.q.length?'קָרָאתִי – לַשְּׁאֵלָה ←':(si<SECTIONS.length-1?'הַלְאָה ←':'לַמִּשְׂחָק ←');
+  $('#qCard').hidden=true;
+  $('#readDone').onclick=()=>{$('#readDone').disabled=true;qi=0;s.q.length?nextQ():nextSection()};
+  show('readScreen');
+}
+function nextQ(){
+  const s=SECTIONS[si];if(qi>=s.q.length)return nextSection();
+  const q=s.q[qi++];const box=$('#qCard');box.hidden=false;
+  ask(box,q.q,q.a,q.w,nextQ);box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function nextSection(){speechSynthesis&&speechSynthesis.cancel&&speechSynthesis.cancel();si++;si<SECTIONS.length?readSection():startGame()}
+
+
+/* ---------- משחק: מסע המכבים – סדר האירועים ---------- */
+let oTries=0;
+function startGame(){show('gameScreen');orderDraw()}
+function orderDraw(){
+  const c=$('#gameCard');
+  c.innerHTML='<span class="tag">🗺️ מַסַּע הַמַּכַּבִּים – שָׁלָב א</span><div class="riddle">לַחֲצוּ עַל הָאֵרוּעִים לְפִי הַסֵּדֶר: מָה קָרָה רִאשׁוֹן? מָה אַחֲרָיו?</div><ol class="done-list"></ol><div class="who"></div><div class="fb"></div>';
+  let pool=RIDDLES.map((t,i)=>i);
+  if(big){pool=[0,2,4,6]} /* קריאה קלה – רק 4 אירועים */
+  const need=pool.slice();let k=0;oTries=0;
+  shuffle(pool).forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=RIDDLES[i];
+    b.onclick=()=>{if(b.disabled)return;
+      const fb=c.querySelector('.fb');
+      if(i===need[k]){good();if(!oTries)firstTry++;oTries=0;k++;done++;progress();
+        const li=document.createElement('li');li.textContent=RIDDLES[i];c.querySelector('.done-list').appendChild(li);b.remove();
+        fb.className='fb ok';fb.textContent='✔ נָכוֹן!';
+        if(k===need.length){const skip=RIDDLES.length-need.length;done+=skip;firstTry+=skip;progress();setTimeout(matchStart,900)}}
+      else{oTries++;b.classList.add('bad');bad();setTimeout(()=>b.classList.remove('bad'),600);fb.className='fb bad';fb.textContent='לֹא עַכְשָׁו... מָה קָרָה קֹדֶם?';}};
+    c.querySelector('.who').appendChild(b)});
+}
+/* שלב ב: מספרים מן הסיפור */
+let mi=0,mOrder=[];
+function matchStart(){mi=0;mOrder=shuffle(MATCH.items);matchQ()}
+function matchQ(){
+  if(mi>=mOrder.length){show('bonusScreen');return}
+  const it=mOrder[mi++];const c=$('#gameCard');
+  c.innerHTML='<span class="tag">🔢 שָׁלָב ב: '+MATCH.title+'</span><div class="box"></div>';
+  ask(c.querySelector('.box'),'מָה הַמִּסְפָּר '+it.q+'?',it.a,MATCH.items.filter(x=>x!==it).map(x=>x.a),matchQ);
+}
+/* ---------- סיום ---------- */
+function finish(){
+  const r=firstTry/TOTAL;
+  $('#stars').textContent=r>=.85?'⭐⭐⭐':r>=.6?'⭐⭐☆':'⭐☆☆';
+  show('winScreen');tone(523,.15);tone(659,.15,.15);tone(784,.3,.3);
+}
+$('#bonusDone').onclick=finish;
+$('#goBtn').onclick=()=>{si=0;done=0;firstTry=0;progress();readSection()};
+$('#againBtn').onclick=()=>{$('#winScreen').hidden=true;si=0;done=0;firstTry=0;progress();show('startScreen')};
+</script>
+</body>
+</html>
