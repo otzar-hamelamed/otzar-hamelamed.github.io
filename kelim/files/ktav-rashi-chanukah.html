@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&family=Frank+Ruhl+Libre:wght@500;700&family=Noto+Rashi+Hebrew:wght@400;700&display=swap">
+<title>כתב רש"י – מאותיות למשפטים</title>
+<style>
+:root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0;--ok:#2f7a3a;--bad:#a8322a;--fs:24px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--dark);font-family:Assistant,Arial,sans-serif}
+body.big{--fs:30px}
+header{background:var(--brown);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+header h2{margin:0;font-size:22px;flex:1}
+header button{background:transparent;color:#fff;border:2px solid var(--lgold);border-radius:10px;font:inherit;font-size:18px;min-height:44px;padding:4px 12px;cursor:pointer}
+header button.on{background:var(--gold)}
+#bar{height:8px;background:#e8dcc0}#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+main{max-width:880px;margin:0 auto;padding:18px 16px 60px}
+.screen[hidden]{display:none}
+.card{background:#fffaf0;border:2px solid var(--lgold);border-radius:18px;padding:22px;box-shadow:0 3px 0 #e0cfa3;margin-bottom:18px}
+h1{font-family:'Frank Ruhl Libre',serif;color:var(--brown);font-size:36px;margin:6px 0 12px;text-align:center}
+p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.8;margin:0 0 12px}
+.ui{font-family:Assistant,sans-serif;font-size:22px}
+.btn{display:inline-block;background:var(--brown);color:#fff;border:0;border-radius:14px;font:800 24px Assistant,sans-serif;min-height:56px;padding:8px 26px;cursor:pointer;margin:6px}
+.center{text-align:center}
+.tag{display:inline-block;background:var(--lgold);border-radius:20px;padding:2px 14px;font:700 18px Assistant;margin-bottom:10px}
+.rashi{font-family:'Noto Rashi Hebrew',serif;color:var(--brown);text-align:center;background:var(--cream);border:3px dashed var(--gold);border-radius:14px;padding:14px;margin:6px 0 16px;line-height:1.9}
+.rashi.l{font-size:120px;line-height:1.2}
+.rashi.w{font-size:64px}
+.rashi.s{font-size:calc(var(--fs) + 14px)}
+.q{font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 2px);font-weight:700;margin-bottom:12px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.opts.wide{grid-template-columns:1fr}
+.opt{background:#fff;border:3px solid var(--lgold);border-radius:14px;font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);min-height:60px;padding:8px 16px;cursor:pointer;color:var(--dark)}
+.opts:not(.wide) .opt{font-size:calc(var(--fs) + 16px)}
+.opt.ok{border-color:var(--ok);background:#e3f3e2}
+.opt.bad{border-color:var(--bad);background:#f8e1df;opacity:.7}
+.fb{font:700 24px Assistant;min-height:34px;margin-top:10px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.src{font:600 18px Assistant;color:var(--gold);text-align:center;margin-top:-8px;margin-bottom:12px}
+.say{background:#eef5e8;border-right:6px solid var(--ok);border-radius:10px;padding:10px 14px;font:700 21px Assistant;margin-bottom:14px}
+#help{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+#help div{background:#fff;border:2px solid var(--lgold);border-radius:10px;text-align:center;padding:4px}
+#help b{display:block;font-family:'Noto Rashi Hebrew';font-size:38px;color:var(--brown);font-weight:400}
+#help span{font-family:'Frank Ruhl Libre';font-size:24px}
+#stars{font-size:54px;text-align:center;margin:10px 0}
+#winScreen{text-align:center}
+#winScreen button{background:var(--brown);color:#fff;border:0;border-radius:14px;font:800 24px Assistant;min-height:56px;padding:8px 26px;cursor:pointer}
+@media (max-width:500px){.rashi.l{font-size:96px}.rashi.w{font-size:48px}:root{--fs:22px}body.big{--fs:26px}}
+
+/* עיצוב משלו לכתב רש"י: קלף */
+body{min-height:100vh}
+html{background:#e9dcc0}
+body{background:repeating-linear-gradient(0deg,#00000008 0 2px,transparent 2px 6px),radial-gradient(circle at 50% 0,#f7ecd2,#e3d1aa 70%,#d6c08f) fixed}
+header{background:#6b1f2a;border-bottom:3px solid var(--gold)}
+.card{background:#fffbf1;border-color:#c9a86a;box-shadow:0 4px 0 #b8975a55,0 8px 20px #6b1f2a22}
+.tag{background:#f0d9b0}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:12px 0}
+.tile{background:#fff;border:3px solid #c9a86a;border-radius:14px;min-height:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;padding:6px}
+.tile .r{font-family:'Noto Rashi Hebrew',serif;font-size:72px;line-height:1.1;color:#6b1f2a}
+.tile .s{font-family:'Frank Ruhl Libre',serif;font-size:38px;color:var(--dark);visibility:hidden}
+.tile .s.q{visibility:visible;font:700 20px Assistant;color:#a08050}
+.tile.open{border-color:var(--ok);background:#f1f8ec}
+.tile.open .s{visibility:visible}
+.lnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <h2>✒️ כתב רש"י</h2>
+  <button id="helpBtn">📋 לוח אותיות</button>
+  <button id="bigBtn">🔍 קריאה קלה</button>
+  <button id="muteBtn">🔊</button>
+</header>
+<div id="bar"><i></i></div>
+<main>
+<div class="card" id="helpCard" hidden><span class="tag">לוּחַ אוֹתִיּוֹת: כְּתַב רַשִׁ"י ← כְּתָב רָגִיל</span><div id="help"></div></div>
+
+<div class="screen" id="startScreen">
+  <div class="card center">
+    <h1>כְּתַב רַשִׁ"י: מֵאוֹתִיּוֹת לְמִשְׁפָּטִים</h1>
+    <p>אֶת פֵּרוּשׁ רַשִׁ"י וְהַמְּפָרְשִׁים מַדְפִּיסִים בִּכְתָב מְיֻחָד.<br>הַיּוֹם נִלְמַד לִקְרֹא אוֹתוֹ, צַעַד אַחַר צַעַד.</p>
+    <p class="ui">לוֹמְדִים אֶת הָאוֹתִיּוֹת ← שָׁלָב 1: אוֹתִיּוֹת ← שָׁלָב 2: מִלִּים ← שָׁלָב 3: מִשְׁפָּטִים מֻכָּרִים ← שָׁלָב 4: מִשְׁפָּטִים מִן הַמְּפָרְשִׁים</p>
+    <p class="ui">💡 נִתְקַעְתֶּם? לְחַצוּ לְמַעְלָה עַל "לוּחַ אוֹתִיּוֹת".</p>
+    <button class="btn" id="goBtn">מַתְחִילִים</button>
+  </div>
+</div>
+
+
+<div class="screen" id="learnScreen" hidden><div class="card" id="learnCard"></div></div>
+<div class="screen" id="playScreen" hidden><div class="card" id="playCard"></div></div>
+
+<div class="screen" id="winScreen" hidden>
+  <h1>🎉 כל הכבוד!</h1>
+  <div id="stars"></div>
+  <button id="againBtn">משחקים שוב ↺</button>
+</div>
+</main>
+<script>
+/* ---------- התוכן ---------- */
+const LETTERS="אבגדהוזחטיכךלמםנןסעפףצץקרשת".split("");
+/* אותיות שקל להתבלבל בהן – מופיעות תמיד */
+const HARD="אגטסשםךעצץ".split("");
+const LOOKALIKE={"א":"חע","ב":"כנ","ג":"נז","ד":"רו","ה":"חת","ו":"ןז","ז":"גו","ח":"הת","ט":"מס","י":"וז","כ":"בפ","ך":"רד","ל":"כק","מ":"טס","ם":"סט","נ":"גב","ן":"וז","ס":"םט","ע":"אצ","פ":"כב","ף":"ךן","צ":"עש","ץ":"ףן","ק":"לה","ר":"דך","ש":"צע","ת":"הח"};
+const WORDS=[
+{w:"חֲנֻכָּה",x:["חֲנֻיּוֹת","חֻקָּה"]},
+{w:"שֶׁמֶן",x:["שֶׁמֶשׁ","שָׁנִים"]},
+{w:"נֵרוֹת",x:["נְהָרוֹת","גֵּרִים"]},
+{w:"מַכַּבִּים",x:["מְכַבְּדִים","מַלְכִּים"]},
+{w:"תּוֹרָה",x:["תְּמוּרָה","אוֹרָה"]},
+{w:"שַׁבָּת",x:["שָׁבַר","צְבָא"]},
+{w:"מִקְדָּשׁ",x:["מְקַדֵּשׁ","מִגְדָּל"]},
+{w:"יְהוּדָה",x:["יְהוּדִים","הוֹדָיָה"]},
+{w:"מַתִּתְיָהוּ",x:["מַתְּנוֹתָיו","מַתָּנָה"]},
+{w:"פַּךְ",x:["כַּף","פֶּה"]}
+];
+const FAMILIAR=[
+"מוֹדֶה אֲנִי לְפָנֶיךָ מֶלֶךְ חַי וְקַיָּם",
+"בָּרוּךְ אַתָּה ה' אֱלֹקֵינוּ מֶלֶךְ הָעוֹלָם",
+"הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם",
+"מִי כָמֹכָה בָּאֵלִים ה'",
+"טוֹב ה' לַכֹּל וְרַחֲמָיו עַל כָּל מַעֲשָׂיו"
+];
+const PERUSH=[
+{t:"לֹא הָיָה צָרִיךְ לְהַתְחִיל אֶת הַתּוֹרָה אֶלָּא מֵ\"הַחֹדֶשׁ הַזֶּה לָכֶם\", שֶׁהִיא מִצְוָה רִאשׁוֹנָה שֶׁנִּצְטַוּוּ בָּהּ יִשְׂרָאֵל",
+ src:"רַשִׁ\"י, בְּרֵאשִׁית א, א",
+ q:"מִמָּה, אוֹמֵר רַשִׁ\"י, הָיְתָה הַתּוֹרָה יְכוֹלָה לְהַתְחִיל?",a:"מִן הַמִּצְוָה הָרִאשׁוֹנָה – \"הַחֹדֶשׁ הַזֶּה לָכֶם\"",w:["מִסִּפּוּר נֹחַ וְהַתֵּבָה","מֵעֲשֶׂרֶת הַדִּבְּרוֹת"]},
+{t:"לַכֹּל – לָרָעִים וְלַטּוֹבִים",
+ src:"מְצוּדַת דָּוִד, תְּהִלִּים קמה, ט – \"טוֹב ה' לַכֹּל\"",
+ q:"לְפִי הַפֵּרוּשׁ, לְמִי ה' טוֹב?",a:"לְכֻלָּם – גַּם לָרָעִים וְגַם לַטּוֹבִים",w:["רַק לַטּוֹבִים","רַק לְמִי שֶׁמִּתְפַּלֵּל"]},
+{t:"וְזוֹקֵף – עִנְיַן הֲרָמָה",
+ src:"מְצוּדַת צִיּוֹן, תְּהִלִּים קמה, יד – \"וְזוֹקֵף לְכָל הַכְּפוּפִים\"",
+ q:"מָה פֵּרוּשׁ הַמִּלָּה \"זוֹקֵף\"?",a:"מֵרִים",w:["מַפִּיל","סוֹפֵר"]},
+{t:"יְשַׂבֵּרוּ – עִנְיַן תִּקְוָה",
+ src:"מְצוּדַת צִיּוֹן, תְּהִלִּים קמה, טו – \"עֵינֵי כֹל אֵלֶיךָ יְשַׂבֵּרוּ\"",
+ q:"מָה פֵּרוּשׁ הַמִּלָּה \"יְשַׂבֵּרוּ\"?",a:"מְקַוִּים",w:["שׁוֹבְרִים","בּוֹכִים"]},
+{t:"בֶּאֱמֶת – בַּלֵּב, שֶׁיִּהְיֶה פִּיו וְלִבּוֹ שָׁוִים",
+ src:"מְצוּדַת דָּוִד, תְּהִלִּים קמה, יח – \"לְכֹל אֲשֶׁר יִקְרָאֻהוּ בֶאֱמֶת\"",
+ q:"מָה זֶה לִקְרֹא לַה' \"בֶּאֱמֶת\"?",a:"שֶׁהַפֶּה וְהַלֵּב אוֹמְרִים אוֹתוֹ דָּבָר",w:["לְהִתְפַּלֵּל בְּקוֹל רָם","לְהִתְפַּלֵּל מַהֵר"]}
+];
+
+/* ---------- כלים ---------- */
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let muted=localStorage.getItem('rashimute')==='1', big=localStorage.getItem('rashibig')==='1';
+const AC=window.AudioContext||window.webkitAudioContext; let ac;
+function tone(f,d,t=0){if(muted)return;try{ac=ac||new AC();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.18,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>{tone(660,.15);tone(880,.2,.12)}, bad=()=>tone(220,.3);
+function setUI(){$('#muteBtn').textContent=muted?'🔇':'🔊';document.body.classList.toggle('big',big);$('#bigBtn').classList.toggle('on',big)}
+$('#muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('rashimute',muted?'1':'0');setUI()};
+$('#bigBtn').onclick=()=>{big=!big;localStorage.setItem('rashibig',big?'1':'0');setUI()};
+$('#helpBtn').onclick=()=>{$('#helpCard').hidden=!$('#helpCard').hidden;$('#helpBtn').classList.toggle('on',!$('#helpCard').hidden)};
+LETTERS.forEach(l=>{const d=document.createElement('div');d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=l;d.querySelector('span').textContent=l;$('#help').appendChild(d)});
+setUI();
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0)}
+
+/* ---------- בניית הסבבים ---------- */
+let rounds=[],ri=0,firstTry=0;
+function build(){
+  const lets=shuffle(HARD).slice(0,6).concat(shuffle(LETTERS.filter(l=>!HARD.includes(l))).slice(0,6));
+  rounds=[];
+  shuffle(lets).forEach(l=>rounds.push({stage:1,show:l,cls:'l',q:'אֵיזוֹ אוֹת זוֹ?',a:l,w:LOOKALIKE[l].split("")}));
+  shuffle(WORDS).slice(0,8).forEach(o=>rounds.push({stage:2,show:o.w,cls:'w',q:'אֵיזוֹ מִלָּה כְּתוּבָה כָּאן?',a:o.w,w:o.x}));
+  shuffle(FAMILIAR).slice(0,4).forEach(t=>rounds.push({stage:3,show:t,cls:'s',say:'📢 קִרְאוּ אֶת הַמִּשְׁפָּט בְּקוֹל, וְאָז בַּחֲרוּ:',q:'אֵיזֶה מִשְׁפָּט כָּתוּב כָּאן?',a:t,w:shuffle(FAMILIAR.filter(x=>x!==t)).slice(0,2),wide:1}));
+  shuffle(PERUSH).slice(0,4).forEach(o=>rounds.push({stage:4,show:o.t,src:o.src,cls:'s',say:'📢 קִרְאוּ בְּקוֹל, וְהַסְבִּירוּ לְחָבֵר בְּמִלִּים שֶׁלָּכֶם. אַחַר כָּךְ עֲנוּ:',q:o.q,a:o.a,w:o.w,wide:1}));
+}
+const STAGES={1:"שָׁלָב 1: אוֹתִיּוֹת",2:"שָׁלָב 2: מִלִּים",3:"שָׁלָב 3: מִשְׁפָּטִים מֻכָּרִים",4:"שָׁלָב 4: מִן הַמְּפָרְשִׁים"};
+function round(){
+  $('#bar i').style.width=(100*ri/rounds.length)+'%';
+  if(ri>=rounds.length)return finish();
+  const R=rounds[ri];const c=$('#playCard');
+  const n=rounds.filter(r=>r.stage===R.stage),k=n.indexOf(R)+1;
+  c.innerHTML='<span class="tag"></span><div class="rashi '+R.cls+'"></div>'+(R.src?'<div class="src"></div>':'')+(R.say?'<div class="say"></div>':'')+'<div class="q"></div><div class="opts'+(R.wide?' wide':'')+'"></div><div class="fb"></div>';
+  c.querySelector('.tag').textContent=STAGES[R.stage]+' – '+k+' / '+n.length;
+  c.querySelector('.rashi').textContent=R.show;
+  if(R.src)c.querySelector('.src').textContent='('+R.src+')';
+  if(R.say)c.querySelector('.say').textContent=R.say;
+  c.querySelector('.q').textContent=R.q;
+  let tries=0;
+  shuffle([R.a].concat(big?R.w.slice(0,1):R.w)).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{if(b.disabled)return;tries++;const fb=c.querySelector('.fb');
+      if(o===R.a){b.classList.add('ok');good();c.querySelectorAll('.opt').forEach(x=>x.disabled=true);if(tries===1)firstTry++;fb.className='fb ok';fb.textContent='✔ נָכוֹן!';ri++;setTimeout(round,R.stage>2?1300:800)}
+      else{b.classList.add('bad');b.disabled=true;bad();fb.className='fb bad';fb.textContent='נַסּוּ שׁוּב – אֶפְשָׁר לְהֵעָזֵר בְּלוּחַ הָאוֹתִיּוֹת';}};
+    c.querySelector('.opts').appendChild(b)});
+  show('playScreen');
+}
+function finish(){
+  const r=firstTry/rounds.length;
+  $('#stars').textContent=r>=.85?'⭐⭐⭐':r>=.6?'⭐⭐☆':'⭐☆☆';
+  show('winScreen');tone(523,.15);tone(659,.15,.15);tone(784,.3,.3);
+}
+
+/* ---------- לימוד האותיות לפני השאלות ---------- */
+const GROUPS=[["א","ב","ג","ד","ה","ו"],["ז","ח","ט","י","כ","ל"],["מ","נ","ס","ע","פ","צ"],["ק","ר","ש","ת"],["ך","ם","ן","ף","ץ"]];
+const GNAMES=["א – ו","ז – ל","מ – צ","ק – ת","אוֹתִיּוֹת סוֹפִיּוֹת"];
+let gi=0;
+function learn(){
+  const g=GROUPS[gi],c=$('#learnCard');
+  c.innerHTML='<span class="tag"></span><h1 style="font-size:30px">לוֹמְדִים אֶת הָאוֹתִיּוֹת</h1><p class="ui">לְמַעְלָה – הָאוֹת בִּכְתַב רַשִׁ"י. נַחֲשׁוּ אֵיזוֹ אוֹת זוֹ, וְאָז לַחֲצוּ עָלֶיהָ כְּדֵי לִבְדֹּק.</p><div class="lgrid"></div><div class="lnav"><button class="btn" id="lPrev">→ הַקּוֹדֶמֶת</button><span class="ui" id="lLeft"></span><button class="btn gold" id="lNext"></button></div>';
+  c.querySelector('.tag').textContent='קְבוּצָה '+(gi+1)+' מִתּוֹךְ '+GROUPS.length+': '+GNAMES[gi];
+  let opened=0;
+  const upd=()=>{const left=g.length-opened;c.querySelector('#lLeft').textContent=left?'נִשְׁאֲרוּ עוֹד '+left+' אוֹתִיּוֹת':'✔ כָּל הַכָּבוֹד!';c.querySelector('#lNext').disabled=left>0;c.querySelector('#lNext').style.opacity=left?.45:1};
+  g.forEach(l=>{const t=document.createElement('button');t.className='tile';t.innerHTML='<span class="r"></span><span class="s q">?</span>';t.querySelector('.r').textContent=l;
+    t.onclick=()=>{if(t.classList.contains('open'))return;t.classList.add('open');const sp=t.querySelector('.s');sp.classList.remove('q');sp.textContent=l;opened++;tone(700,.1);upd()};
+    c.querySelector('.lgrid').appendChild(t)});
+  c.querySelector('#lPrev').style.visibility=gi?'visible':'hidden';
+  c.querySelector('#lPrev').onclick=()=>{gi--;learn()};
+  c.querySelector('#lNext').textContent=gi<GROUPS.length-1?'הַקְּבוּצָה הַבָּאָה ←':'עַכְשָׁו – לַשְּׁאֵלוֹת! ←';
+  c.querySelector('#lNext').onclick=()=>{if(opened<g.length)return;if(gi<GROUPS.length-1){gi++;learn()}else{build();ri=0;firstTry=0;round()}};
+  upd();show('learnScreen');
+}
+$('#goBtn').onclick=()=>{gi=0;learn()};
+$('#againBtn').onclick=()=>{$('#winScreen').hidden=true;show('startScreen')};
+</script>
+</body>
+</html>

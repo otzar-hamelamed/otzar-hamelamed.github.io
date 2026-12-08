@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מסע האותיות – לומדים כתב רש״י</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Rashi+Hebrew:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e1a30;--ink2:#1b2d50;--parch:#f4e4bc;--parch2:#e6cf99;--gold:#e9b44c;--text:#2b1b0c;--ok:#2f9e5b;--bad:#c9483b;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,var(--ink2),var(--ink) 70%);
+  font-family:"Arial Hebrew","Noto Sans Hebrew",Arial,"Segoe UI",sans-serif;color:var(--parch);-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rashi{font-family:"Noto Rashi Hebrew",serif;font-weight:600}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.side{display:flex;flex-direction:column;gap:8px;min-width:120px}
+.chip{background:rgba(14,26,48,.75);border:1.5px solid rgba(233,180,76,.45);border-radius:12px;padding:6px 12px;font-size:clamp(14px,1.7vw,20px);white-space:nowrap}
+.chip b{color:var(--gold);font-size:1.2em}
+.chip.turn{border-color:var(--gold);box-shadow:0 0 14px rgba(233,180,76,.55)}
+#promptBox{flex:1;max-width:640px;text-align:center;background:var(--parch);color:var(--text);border-radius:18px;padding:8px 18px 10px;
+  border:3px solid var(--gold);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#promptLabel{font-size:clamp(15px,2vw,24px);font-weight:bold}
+#promptBig{font-size:clamp(54px,11vh,110px);line-height:1.15;font-weight:bold;min-height:1.15em}
+#feedback{font-size:clamp(15px,2vw,22px);min-height:1.4em;font-weight:bold}
+#feedback.ok{color:var(--ok)} #feedback.bad{color:var(--bad)}
+button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:8px 14px;background:var(--gold);color:var(--text);font-weight:bold;font-size:clamp(14px,1.6vw,19px)}
+button:hover{filter:brightness(1.08)} button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:rgba(14,26,48,.75);color:var(--parch);border:1.5px solid rgba(233,180,76,.45)}
+#progress{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;direction:rtl}
+#progress i{width:14px;height:14px;border-radius:50%;background:rgba(244,228,188,.2);border:1.5px solid rgba(244,228,188,.4)}
+#progress i.ok{background:var(--ok);border-color:var(--ok)} #progress i.half{background:var(--gold);border-color:var(--gold)} #progress i.bad{background:var(--bad);border-color:var(--bad)} #progress i.now{border-color:#fff;transform:scale(1.25)}
+.overlay{position:fixed;inset:0;background:rgba(8,14,28,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+.overlay[hidden]{display:none}
+.card{background:var(--parch);color:var(--text);border-radius:22px;border:4px solid var(--gold);padding:22px 26px;max-width:760px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);margin:auto}
+.card h1{margin:0 0 4px;font-size:clamp(28px,5vw,48px)} .card h2{margin:0 0 10px;font-size:clamp(22px,3.4vw,34px)}
+.card p{margin:6px 0 14px;font-size:clamp(15px,2vw,20px)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.mode{background:#fff8e3;border:2.5px solid var(--parch2);border-radius:16px;padding:14px 10px;color:var(--text);font-weight:normal}
+.mode:hover{border-color:var(--gold);transform:translateY(-2px)}
+.mode .ex{font-size:44px;line-height:1.2;display:block} .mode strong{display:block;font-size:1.15em;margin:4px 0}
+.mode small{font-size:.85em;opacity:.8}
+.seg{display:inline-flex;border:2px solid var(--gold);border-radius:12px;overflow:hidden;margin:4px 0 6px}
+.seg button{border-radius:0;background:transparent} .seg button.on{background:var(--gold)}
+#chartGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin:12px 0;direction:rtl}
+#chartGrid div{background:#fff8e3;border:2px solid var(--parch2);border-radius:12px;padding:4px 0 6px}
+#chartGrid span{display:block;font-size:22px;font-weight:bold;opacity:.7} #chartGrid em{display:block;font-style:normal;font-size:44px;line-height:1.1}
+.scores{display:flex;gap:14px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.scores div{background:#fff8e3;border:2.5px solid var(--parch2);border-radius:16px;padding:10px 22px;font-size:20px}
+.scores div.win{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,180,76,.4)} .scores b{display:block;font-size:44px}
+@media (max-width:640px){.side{min-width:0}.chip{padding:4px 8px}#promptBox{padding:6px 8px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div class="side" id="scoreSide"></div>
+  <div id="promptBox" aria-live="polite">
+    <div id="promptLabel"></div>
+    <div id="promptBig"></div>
+    <div id="feedback"></div>
+  </div>
+  <div class="side" style="align-items:flex-end">
+    <button class="ghost" id="btnChart">לוח האותיות</button>
+    <button class="ghost" id="btnFull">מסך מלא</button>
+    <button class="ghost" id="btnMenu">תפריט</button>
+  </div>
+</div>
+<div id="progress"></div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <h1>מסע האותיות</h1>
+    <p>לומדים לקרוא כתב רש״י. בחרו משחק ולחצו על הקובייה הנכונה.</p>
+    <div>
+      <div class="seg" id="teamSeg"><button data-t="1" class="on">שחקן אחד / כל הכיתה</button><button data-t="2">שתי קבוצות</button></div>
+    </div>
+    <div class="modes">
+      <button class="mode" data-mode="find"><span class="ex">א ← <span class="rashi">א</span></span><strong>מצאו את האות</strong><small>רואים אות רגילה ומחפשים אותה בכתב רש״י</small></button>
+      <button class="mode" data-mode="read"><span class="ex"><span class="rashi">ש</span> ← ?</span><strong>איזו אות זו?</strong><small>רואים אות בכתב רש״י ובוחרים את האות הרגילה</small></button>
+      <button class="mode" data-mode="words"><span class="ex rashi">שלום</span><strong>קוראים מילים</strong><small>רואים מילה בכתב רש״י ובוחרים את המילה הנכונה</small></button>
+    </div>
+    <button class="ghost" id="btnChart2" style="background:#fff8e3;color:var(--text)">לוח האותיות – ללמוד לפני שמשחקים</button>
+  </div>
+</div>
+
+<div class="overlay" id="chart" hidden>
+  <div class="card">
+    <h2>לוח האותיות</h2>
+    <p>למעלה – האות הרגילה. למטה – אותה אות בכתב רש״י.</p>
+    <div id="chartGrid"></div>
+    <button id="btnChartClose">סגירה</button>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <div class="scores" id="endScores"></div>
+    <p id="endNote"></p>
+    <button id="btnAgain">שחקו שוב</button>
+    <button class="ghost" id="btnEndMenu" style="background:#fff8e3;color:var(--text)">תפריט</button>
+  </div>
+</div>
+
+<div class="overlay" id="err" hidden><div class="card"><h2>המשחק לא נטען</h2><p>לא הצלחנו לטעון את מנוע התלת־ממד. בדקו את החיבור לאינטרנט ורעננו את הדף.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){ $('menu').hidden=true; $('err').hidden=false; return; }
+
+const LETTERS='אבגדהוזחטיכלמנסעפצקרשת'.split('');
+const FINALS='ךםןףץ'.split('');
+const ALL='אבגדהוזחטיכךלמםנןסעפףצץקרשת'.split('');
+const LOOK={'ס':'ם','ם':'ס','ב':'כ','כ':'ב','ד':'ר','ר':'ד','ג':'נ','נ':'ג','ו':'ז','ז':'ו','ה':'ח','ח':'ה','ן':'ו','ך':'ר'};
+const WORDS=['שלום','תורה','משה','ספר','מלך','אור','שמים','ארץ','לחם','מים','יום','בית','חכם','תלמיד','כיתה','אמת','חסד','ברכה','שבת','אהרן','דרך','עץ','כסף','גשם','רוח','לילה','שמש','ירח','ילד','שולחן'];
+const BLOCK_FONT='"Arial Hebrew","Noto Sans Hebrew",Arial,sans-serif';
+const TEAM_NAMES=['קבוצה א׳','קבוצה ב׳'];
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ---------- three setup ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,1,0.1,100);
+camera.position.set(0,0,10);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+const sun=new THREE.DirectionalLight(0xfff1d0,0.5); sun.position.set(3,6,8); scene.add(sun);
+const rim=new THREE.PointLight(0xe9b44c,0.3,40); rim.position.set(-6,-3,6); scene.add(rim);
+
+// stars
+(function(){
+  const n=350,p=new Float32Array(n*3);
+  for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*60;p[i*3+1]=(Math.random()-.5)*36;p[i*3+2]=-8-Math.random()*25;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xf4e4bc,size:0.09,transparent:true,opacity:.7}));
+  m.name='stars';scene.add(m);
+})();
+
+const texCache={};
+function makeTexture(text,rashi,wide){
+  const key=text+'|'+rashi+'|'+wide; if(texCache[key])return texCache[key];
+  const W=wide?768:512,H=wide?400:512,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');
+  x.fillStyle='#f4e4bc';x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.75);g.addColorStop(0,'rgba(255,250,230,.9)');g.addColorStop(1,'rgba(214,184,120,.55)');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='#b8862b';x.lineWidth=14;x.strokeRect(16,16,W-32,H-32);
+  x.strokeStyle='rgba(184,134,43,.5)';x.lineWidth=3;x.strokeRect(34,34,W-68,H-68);
+  let size=wide?230:330;const fam=rashi?'600 SIZEpx "Noto Rashi Hebrew"':'bold SIZEpx '+BLOCK_FONT;
+  x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#2b1b0c';
+  let m;
+  for(;;){x.font=fam.replace('SIZE',size);m=x.measureText(text);
+    const w=m.width,h=(m.actualBoundingBoxAscent||size*.7)+(m.actualBoundingBoxDescent||0);
+    if((w<=W-110&&h<=H-100)||size<60)break;size-=10;}
+  const asc=m.actualBoundingBoxAscent||size*.7,desc=m.actualBoundingBoxDescent||0;
+  x.fillText(text,W/2,H/2+(asc-desc)/2);
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  return texCache[key]=t;
+}
+
+let cubes=[],particles=[];
+function clearCubes(){cubes.forEach(c=>{scene.remove(c.mesh);c.mesh.geometry.dispose();c.mats.forEach(m=>m.dispose());});cubes=[];}
+
+function addCube(text,rashi,wide,isTarget){
+  const tex=makeTexture(text,rashi,wide);
+  const side=new THREE.MeshStandardMaterial({color:0xdcc186,roughness:.8,transparent:true});
+  const face=new THREE.MeshStandardMaterial({map:tex,roughness:.7,transparent:true});
+  const mats=[side,side,side,side,face,face];
+  const geo=new THREE.BoxGeometry(wide?1.92:1,1,wide?0.5:1);
+  const mesh=new THREE.Mesh(geo,mats);
+  const c={mesh,mats:[side,face],text,isTarget,wide,state:'in',t:0,phase:Math.random()*6.28,base:new THREE.Vector3(),size:1,hover:0};
+  mesh.userData.cube=c;scene.add(mesh);cubes.push(c);return c;
+}
+
+function layout(){
+  const w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const vh=2*Math.tan(camera.fov*Math.PI/360)*camera.position.z, vw=vh*camera.aspect;
+  const n=cubes.length;if(!n)return;
+  const wide=cubes[0].wide, ar=wide?1.92:1, portrait=camera.aspect<0.95;
+  let cols= wide ? (portrait?1:2) : (portrait?2:(n<=4?4:n/2));
+  const rows=Math.ceil(n/cols);
+  const hudPx=$('promptBox').getBoundingClientRect().bottom||h*.28;
+  const top=vh/2-(hudPx/h)*vh-0.25, bottom=-vh/2+0.55;
+  const availH=top-bottom, availW=vw*0.92;
+  const cw=availW/cols, ch=availH/rows;
+  const s=Math.min(cw*0.66/ar, ch*0.66, 2.3);
+  cubes.forEach((c,i)=>{
+    const r=Math.floor(i/cols), col=i%cols;
+    c.size=s;
+    c.base.set((col-(cols-1)/2)*cw*Math.min(1,(s*ar*1.55)/cw), top-ch*(r+.5), 0);
+  });
+}
+window.addEventListener('resize',layout);
+
+function burst(pos,color){
+  const n=46,p=new Float32Array(n*3),v=[];
+  for(let i=0;i<n;i++){p[i*3]=pos.x;p[i*3+1]=pos.y;p[i*3+2]=pos.z+.6;
+    const a=Math.random()*6.28,sp=2+Math.random()*4;v.push([Math.cos(a)*sp,Math.sin(a)*sp+1.5,(Math.random()-.3)*3]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color,size:.2,transparent:true}));
+  scene.add(m);particles.push({m,v,life:1});
+}
+
+/* ---------- sound ---------- */
+let actx=null;
+function tone(freqs,dur,type){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type||'sine';o.frequency.value=f;
+      const t0=actx.currentTime+i*dur*.8;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.18,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+      o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+dur+.05);});
+  }catch(e){}
+}
+
+/* ---------- game state ---------- */
+const G={mode:'find',teams:1,scores:[0,0],turn:0,round:0,total:12,tries:0,locked:true,deck:[],results:[],target:null,timer:null};
+
+function renderScores(){
+  const el=$('scoreSide');el.innerHTML='';
+  for(let i=0;i<G.teams;i++){
+    const d=document.createElement('div');d.className='chip'+(G.teams===2&&i===G.turn?' turn':'');
+    d.innerHTML=(G.teams===2?TEAM_NAMES[i]:'ניקוד')+': <b>'+G.scores[i]+'</b>';el.appendChild(d);
+  }
+}
+function renderProgress(){
+  const el=$('progress');el.innerHTML='';
+  for(let i=0;i<G.total;i++){const d=document.createElement('i');if(G.results[i])d.className=G.results[i];else if(i===G.round)d.className='now';el.appendChild(d);}
+}
+
+function start(mode){
+  G.mode=mode;G.scores=[0,0];G.turn=0;G.round=0;G.results=[];
+  if(mode==='words'){G.total=10;G.deck=shuffle(WORDS).slice(0,10);}
+  else{G.total=12;G.deck=shuffle(LETTERS).slice(0,8).concat(shuffle(FINALS).slice(0,4));}
+  $('menu').hidden=true;$('end').hidden=true;$('hud').hidden=false;
+  nextRound();
+}
+
+function nextRound(){
+  clearTimeout(G.timer);clearCubes();
+  if(G.round>=G.total){return finish();}
+  G.tries=0;G.locked=false;
+  const target=G.deck[G.round];G.target=target;
+  let options, wide=false, cubeRashi;
+  if(G.mode==='words'){
+    wide=true;cubeRashi=false;
+    let pool=WORDS.filter(w=>w!==target);
+    const same=shuffle(pool.filter(w=>w.length===target.length)), other=shuffle(pool.filter(w=>w.length!==target.length));
+    options=same.concat(other).slice(0,3);
+  }else{
+    cubeRashi=(G.mode==='find');
+    const n=G.round<4?4:(G.round<8?6:8);
+    const pool=(G.round<8?LETTERS:ALL).filter(l=>l!==target);
+    options=[];
+    if(LOOK[target]&&pool.includes(LOOK[target]))options.push(LOOK[target]);
+    shuffle(pool).forEach(l=>{if(options.length<n-1&&!options.includes(l))options.push(l);});
+  }
+  shuffle(options.concat([target])).forEach(o=>addCube(o,cubeRashi,wide,o===target));
+  const big=$('promptBig');
+  if(G.mode==='find'){ $('promptLabel').textContent='מצאו את האות הזו בכתב רש״י:'; big.className=''; }
+  else if(G.mode==='read'){ $('promptLabel').textContent='איזו אות זו?'; big.className='rashi'; }
+  else { $('promptLabel').textContent='קראו את המילה ובחרו אותה:'; big.className='rashi'; }
+  big.textContent=target;
+  setFeedback(G.teams===2?('התור של '+TEAM_NAMES[G.turn]):'','');
+  renderScores();renderProgress();layout();
+}
+
+function setFeedback(t,cls){const f=$('feedback');f.textContent=t;f.className=cls||'';}
+
+function showPair(){
+  // teach: show the regular form next to the Rashi form
+  const big=$('promptBig');big.className='';
+  big.innerHTML='';
+  const a=document.createElement('span');a.textContent=G.target;
+  const eq=document.createElement('span');eq.textContent=' = ';eq.style.opacity=.5;
+  const b=document.createElement('span');b.className='rashi';b.textContent=G.target;
+  big.append(a,eq,b);
+}
+
+function pick(c){
+  if(G.locked||c.state!=='idle')return;
+  if(c.isTarget){
+    G.locked=true;c.state='correct';c.t=0;
+    const pts=G.tries===0?10:5;G.scores[G.turn]+=pts;G.results[G.round]=G.tries===0?'ok':'half';
+    burst(c.mesh.position,0xe9b44c);tone([523,659,784],.16);
+    setFeedback(G.tries===0?'כל הכבוד! ‎+10':'יפה! ‎+5','ok');
+    cubes.forEach(o=>{if(o!==c&&o.state==='idle'){o.state='out';o.t=0;}});
+    showPair();endRound();
+  }else{
+    G.tries++;c.state='wrong';c.t=0;tone([196,160],.18,'triangle');
+    if(G.tries>=2){
+      G.locked=true;G.results[G.round]='bad';
+      const t=cubes.find(o=>o.isTarget);t.state='reveal';t.t=0;
+      cubes.forEach(o=>{if(o!==t&&o.state==='idle'){o.state='out';o.t=0;}});
+      setFeedback('זו התשובה הנכונה – הביטו היטב','bad');
+      showPair();endRound(2600);
+    }else setFeedback('לא בדיוק… נסו שוב','bad');
+  }
+  renderScores();
+}
+function endRound(delay){
+  G.timer=setTimeout(()=>{G.round++;if(G.teams===2)G.turn=1-G.turn;nextRound();},delay||1900);
+}
+
+function finish(){
+  $('hud').hidden=true;$('progress').innerHTML='';
+  const max=G.total*10, sc=$('endScores');sc.innerHTML='';
+  if(G.teams===2){
+    const [a,b]=G.scores;
+    $('endTitle').textContent=a===b?'תיקו! שתי הקבוצות מצוינות':('המנצחת: '+TEAM_NAMES[a>b?0:1]);
+    G.scores.forEach((s,i)=>{const d=document.createElement('div');if(a!==b&&s===Math.max(a,b))d.className='win';d.innerHTML=TEAM_NAMES[i]+'<b>'+s+'</b>';sc.appendChild(d);});
+    $('endNote').textContent='רוצים סיבוב נוסף?';
+  }else{
+    const s=G.scores[0],r=s/max;
+    $('endTitle').textContent=r>=.9?'מצוין! קוראים כתב רש״י כמו גדולים':(r>=.6?'יפה מאוד!':'התחלה טובה – ממשיכים להתאמן');
+    const d=document.createElement('div');d.className='win';d.innerHTML='ניקוד<b>'+s+' / '+max+'</b>';sc.appendChild(d);
+    $('endNote').textContent=r>=.9?'נסו עכשיו משחק אחר מהתפריט.':'אפשר להציץ בלוח האותיות ולנסות שוב.';
+  }
+  $('end').hidden=false;tone([523,659,784,1047],.2);
+}
+
+/* ---------- input ---------- */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+function hit(e){
+  const r=canvas.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr,camera);
+  const h=ray.intersectObjects(cubes.map(c=>c.mesh));
+  return h.length?h[0].object.userData.cube:null;
+}
+canvas.addEventListener('pointerdown',e=>{const c=hit(e);if(c)pick(c);});
+canvas.addEventListener('pointermove',e=>{
+  const c=hit(e);cubes.forEach(o=>o.hoverOn=(o===c&&o.state==='idle'&&!G.locked));
+  canvas.style.cursor=(c&&c.state==='idle'&&!G.locked)?'pointer':'default';
+});
+
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));
+document.querySelectorAll('#teamSeg button').forEach(b=>b.addEventListener('click',()=>{
+  G.teams=+b.dataset.t;document.querySelectorAll('#teamSeg button').forEach(x=>x.classList.toggle('on',x===b));}));
+function openMenu(){clearTimeout(G.timer);G.locked=true;clearCubes();$('hud').hidden=true;$('end').hidden=true;$('progress').innerHTML='';$('menu').hidden=false;}
+$('btnMenu').onclick=openMenu;$('btnEndMenu').onclick=openMenu;
+$('btnAgain').onclick=()=>start(G.mode);
+$('btnChart').onclick=$('btnChart2').onclick=()=>{$('chart').hidden=false;};
+$('btnChartClose').onclick=()=>{$('chart').hidden=true;};
+$('btnFull').onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const p=d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}}catch(e){}};
+(function(){const g=$('chartGrid');ALL.forEach(l=>{const d=document.createElement('div');d.innerHTML='<span>'+l+'</span><em class="rashi">'+l+'</em>';g.appendChild(d);});})();
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();
+const GREEN=new THREE.Color(0x1f8a48),RED=new THREE.Color(0xb02a1e),BLACK=new THREE.Color(0);
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05),T=clock.elapsedTime;
+  const stars=scene.getObjectByName('stars');if(stars)stars.rotation.z=T*.01;
+  cubes.forEach(c=>{
+    c.t+=dt;const m=c.mesh;let s=c.size,x=c.base.x,y=c.base.y+Math.sin(T*1.3+c.phase)*.08,z=0;
+    let ry=Math.sin(T*.7+c.phase)*.3,rx=Math.sin(T*.5+c.phase*2)*.12,op=1,em=BLACK;
+    c.hover+=((c.hoverOn?1:0)-c.hover)*Math.min(1,dt*10);
+    s*=1+c.hover*.1;z+=c.hover*.4;
+    if(c.state==='in'){const k=Math.min(1,c.t/.45);s*=1-Math.pow(1-k,3);ry+=(1-k)*3;if(k>=1){c.state='idle';}}
+    else if(c.state==='correct'||c.state==='reveal'){const k=Math.min(1,c.t/.9);ry=(1-Math.pow(1-k,3))*Math.PI*2;rx=0;s*=1+.25*Math.sin(Math.min(1,c.t/.5)*Math.PI/2);z=1.2*Math.min(1,c.t/.4);em=c.state==='correct'?GREEN:new THREE.Color(0x8a6a10);}
+    else if(c.state==='wrong'){x+=Math.sin(c.t*40)*.12*Math.max(0,1-c.t/.4);em=RED;if(c.t>.4){op=Math.max(0,1-(c.t-.4)/.35);s*=op;y-=(1-op)*.8;if(op<=0)c.state='gone';}}
+    else if(c.state==='out'){op=Math.max(0,1-c.t/.4);s*=.6+.4*op;if(op<=0)c.state='gone';}
+    else if(c.state==='gone'){op=0;}
+    m.visible=op>0;m.position.set(x,y,z);m.rotation.set(rx,ry,0);m.scale.setScalar(Math.max(s,.0001));
+    c.mats.forEach(mt=>{mt.opacity=op;mt.emissive.copy(em);mt.emissiveIntensity=.45;});
+  });
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.life-=dt;const a=p.m.geometry.attributes.position;
+    for(let j=0;j<p.v.length;j++){p.v[j][1]-=6*dt;a.array[j*3]+=p.v[j][0]*dt;a.array[j*3+1]+=p.v[j][1]*dt;a.array[j*3+2]+=p.v[j][2]*dt;}
+    a.needsUpdate=true;p.m.material.opacity=Math.max(0,p.life);
+    if(p.life<=0){scene.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();particles.splice(i,1);}
+  }
+  renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+layout();
+const ready=(document.fonts&&document.fonts.load)?document.fonts.load('600 100px "Noto Rashi Hebrew"','אבגשלום').catch(()=>{}):Promise.resolve();
+ready.then(()=>{requestAnimationFrame(frame);});
+window.__G=G;window.__cubes=()=>cubes;window.__pick=pick;
+})();
+</script>
+</body>
+</html>
