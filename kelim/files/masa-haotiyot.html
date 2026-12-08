@@ -50,6 +50,9 @@ button.ghost{background:rgba(14,26,48,.75);color:var(--parch);border:1.5px solid
 .scores{display:flex;gap:14px;justify-content:center;margin:12px 0;flex-wrap:wrap}
 .scores div{background:#fff8e3;border:2.5px solid var(--parch2);border-radius:16px;padding:10px 22px;font-size:20px}
 .scores div.win{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,180,76,.4)} .scores b{display:block;font-size:44px}
+#end .card{display:flex;flex-direction:column;align-items:center;gap:6px}
+#winScreen{display:contents} #winScreen[hidden]{display:none}
+#winScreen h1{order:0;margin:0} #stars{order:1;font-size:40px;letter-spacing:4px} #endTitle{order:2} #endScores{order:3} #endNote{order:4} #againBtn{order:5} #btnEndMenu{order:6}
 @media (max-width:640px){.side{min-width:0}.chip{padding:4px 8px}#promptBox{padding:6px 8px}}
 </style>
 </head>
@@ -101,7 +104,11 @@ button.ghost{background:rgba(14,26,48,.75);color:var(--parch);border:1.5px solid
     <h2 id="endTitle"></h2>
     <div class="scores" id="endScores"></div>
     <p id="endNote"></p>
-    <button id="btnAgain">שחקו שוב</button>
+    <div class="screen" id="winScreen" hidden>
+      <h1>🎉 כל הכבוד!</h1>
+      <div id="stars"></div>
+      <button id="againBtn">משחקים שוב ↺</button>
+    </div>
     <button class="ghost" id="btnEndMenu" style="background:#fff8e3;color:var(--text)">תפריט</button>
   </div>
 </div>
@@ -241,7 +248,7 @@ function start(mode){
   G.mode=mode;G.scores=[0,0];G.turn=0;G.round=0;G.results=[];
   if(mode==='words'){G.total=10;G.deck=shuffle(WORDS).slice(0,10);}
   else{G.total=12;G.deck=shuffle(LETTERS).slice(0,8).concat(shuffle(FINALS).slice(0,4));}
-  $('menu').hidden=true;$('end').hidden=true;$('hud').hidden=false;
+  $('menu').hidden=true;$('end').hidden=true;$('winScreen').hidden=true;$('hud').hidden=false;
   nextRound();
 }
 
@@ -325,7 +332,8 @@ function finish(){
     const d=document.createElement('div');d.className='win';d.innerHTML='ניקוד<b>'+s+' / '+max+'</b>';sc.appendChild(d);
     $('endNote').textContent=r>=.9?'נסו עכשיו משחק אחר מהתפריט.':'אפשר להציץ בלוח האותיות ולנסות שוב.';
   }
-  $('end').hidden=false;tone([523,659,784,1047],.2);
+  const best=Math.max(...G.scores.slice(0,G.teams))/max;$('stars').textContent=best>=.9?'⭐⭐⭐':(best>=.6?'⭐⭐☆':'⭐☆☆');
+  $('winScreen').hidden=false;$('end').hidden=false;tone([523,659,784,1047],.2);
 }
 
 /* ---------- input ---------- */
@@ -346,9 +354,9 @@ canvas.addEventListener('pointermove',e=>{
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));
 document.querySelectorAll('#teamSeg button').forEach(b=>b.addEventListener('click',()=>{
   G.teams=+b.dataset.t;document.querySelectorAll('#teamSeg button').forEach(x=>x.classList.toggle('on',x===b));}));
-function openMenu(){clearTimeout(G.timer);G.locked=true;clearCubes();$('hud').hidden=true;$('end').hidden=true;$('progress').innerHTML='';$('menu').hidden=false;}
+function openMenu(){clearTimeout(G.timer);G.locked=true;clearCubes();$('hud').hidden=true;$('end').hidden=true;$('winScreen').hidden=true;$('progress').innerHTML='';$('menu').hidden=false;}
 $('btnMenu').onclick=openMenu;$('btnEndMenu').onclick=openMenu;
-$('btnAgain').onclick=()=>start(G.mode);
+$('againBtn').onclick=()=>start(G.mode);
 $('btnChart').onclick=$('btnChart2').onclick=()=>{$('chart').hidden=false;};
 $('btnChartClose').onclick=()=>{$('chart').hidden=true;};
 $('btnFull').onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const p=d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}}catch(e){}};
