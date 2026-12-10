@@ -62,11 +62,14 @@ header{background:#14213a;border-bottom:3px solid var(--gold)}
 #glossTip{position:fixed;z-index:50;background:#14213a;color:#fff;font:700 22px Assistant;padding:10px 16px;border-radius:12px;max-width:min(420px,90vw);box-shadow:0 6px 18px #0008;display:none;line-height:1.4}
 #glossTip b{color:var(--lgold);display:block;font-family:'Frank Ruhl Libre';font-size:24px}
 .glhelp{font:700 18px Assistant;color:#2c4a6e;margin-bottom:8px}
+
+header h2{display:flex;align-items:center;gap:8px}
+header .logo svg{display:block;width:48px;height:37px;filter:drop-shadow(0 0 5px #ffb34088)}
 </style>
 </head>
 <body>
 <header>
-  <h2>🕎 חנוכה – יום ב</h2>
+  <h2><span class="logo"><svg viewBox="0 -8 100 80" aria-hidden="true"><g stroke="#f3c969" stroke-width="3.2" stroke-linecap="round"><line x1="50.0" y1="64" x2="50.0" y2="10"/><line x1="50.0" y1="26.6" x2="44.0" y2="22"/><line x1="50.0" y1="26.6" x2="56.0" y2="22"/><line x1="50.0" y1="35.9" x2="32.0" y2="22"/><line x1="50.0" y1="35.9" x2="68.0" y2="22"/><line x1="50.0" y1="45.1" x2="20.0" y2="22"/><line x1="50.0" y1="45.1" x2="80.0" y2="22"/><line x1="50.0" y1="54.4" x2="8.0" y2="22"/><line x1="50.0" y1="54.4" x2="92.0" y2="22"/></g><rect x="36.0" y="63" width="28" height="5" rx="2.5" fill="#f3c969"/><g fill="#f3c969"><rect x="40.5" y="17" width="7" height="5" rx="1.5"/><rect x="52.5" y="17" width="7" height="5" rx="1.5"/><rect x="28.5" y="17" width="7" height="5" rx="1.5"/><rect x="64.5" y="17" width="7" height="5" rx="1.5"/><rect x="16.5" y="17" width="7" height="5" rx="1.5"/><rect x="76.5" y="17" width="7" height="5" rx="1.5"/><rect x="4.5" y="17" width="7" height="5" rx="1.5"/><rect x="88.5" y="17" width="7" height="5" rx="1.5"/><rect x="46.5" y="5" width="7" height="5" rx="1.5"/></g><g fill="#ffb340"><ellipse cx="44.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="56.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="32.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="68.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="20.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="80.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="8.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="92.0" cy="12" rx="2.6" ry="4.6"/><ellipse cx="50.0" cy="0" rx="2.6" ry="4.6"/></g></svg></span> חנוכה – יום ב</h2>
   <button id="bigBtn" title="אותיות גדולות ופחות תשובות">🔍 קריאה קלה</button>
   <button id="muteBtn">🔊</button>
 </header>
@@ -98,7 +101,7 @@ header{background:#14213a;border-bottom:3px solid var(--gold)}
     <h3>אֵיפֹה מַעֲמִידִים אֶת הַחֲנֻכִּיָּה?</h3>
     <p>בַּפֶּתַח שֶׁל הַבַּיִת יֵשׁ מְזוּזָה. בְּאֵיזֶה צַד שֶׁל הַפֶּתַח מַעֲמִידִים אֶת נֵר חֲנֻכָּה: בַּצַּד שֶׁל הַמְּזוּזָה, אוֹ בַּצַּד הַשֵּׁנִי? וְלָמָּה?</p>
     <p><b>🔍 אֵיפֹה מְחַפְּשִׂים?</b><br>סֵפֶר "קִצּוּר שֻׁלְחָן עָרוּךְ" ← סִימָן קל"ט (הִלְכוֹת חֲנֻכָּה) ← סְעִיף ז'.</p>
-    <p><b>✍️ אֵיפֹה כּוֹתְבִים?</b><br>בְּאֵזוֹר הַתַּלְמִיד, בַּמְּשִׂימָה שֶׁל הַיּוֹם, בַּשְּׁאֵלָה הָאַחֲרוֹנָה: "בּוֹנוּס". כִּתְבוּ אֶת הַתְּשׁוּבָה וְאֶת הַסִּבָּה.</p>
+    <p><b>📝 אֵיפֹה כּוֹתְבִים?</b><br>בְּאֵזוֹר הַתַּלְמִיד, בַּמְּשִׂימָה שֶׁל הַיּוֹם, בַּשְּׁאֵלָה הָאַחֲרוֹנָה: "בּוֹנוּס". כִּתְבוּ אֶת הַתְּשׁוּבָה וְאֶת הַסִּבָּה.</p>
     <div class="center"><button class="btn" id="bonusDone">לְסִיּוּם ←</button></div>
   </div>
 </div>
@@ -286,7 +289,7 @@ function readSection(){
   const s=SECTIONS[si];const c=$('#readCard');
   c.innerHTML='<span class="tag">שֶׁקֶף '+(si+1)+' מִתּוֹךְ '+SECTIONS.length+'</span><div class="slideico">'+(s.i||'')+'</div><h3></h3><button class="say">🔈 הַקְרָאָה</button><div class="txt"></div><div class="center"><button class="btn" id="readDone"></button></div>';
   c.querySelector('h3').textContent=s.t;
-  c.dataset.bg=si%4;c.querySelector('.txt').insertAdjacentHTML('beforebegin','<div class="glhelp">👆 מִלָּה קָשָׁה? לַחֲצוּ עַל מִלָּה עִם קַו – וְיוֹפִיעַ הֶסְבֵּר.</div>');s.p.forEach(t=>{const p=document.createElement('p');p.innerHTML=glossify(t);c.querySelector('.txt').appendChild(p)});
+  c.dataset.bg=si%4;c.querySelector('.txt').insertAdjacentHTML('beforebegin','<div class="glhelp">💡 מִלָּה קָשָׁה? לַחֲצוּ עַל מִלָּה עִם קַו – וְיוֹפִיעַ הֶסְבֵּר.</div>');s.p.forEach(t=>{const p=document.createElement('p');p.innerHTML=glossify(t);c.querySelector('.txt').appendChild(p)});
   c.querySelector('.say').onclick=()=>speak(s.t+'. '+s.p.join(' '));
   c.querySelector('.say').hidden=!heVoice;
   $('#readDone').textContent=s.q.length?'קָרָאתִי – לַשְּׁאֵלָה ←':(si<SECTIONS.length-1?'הַלְאָה ←':'לַמִּשְׂחָק ←');
