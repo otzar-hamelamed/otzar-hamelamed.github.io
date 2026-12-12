@@ -1,0 +1,553 @@
+// יוצר חדרי בריחה: המלמד מדביק חומר, ומקבל חדר בריחה (אחד או כמה חדרים) שאפשר לנסות, לשמור, לשתף ולשמור באתר.
+// הנגן הוא bricha.html, והעולמות המצוירים ב-bricha-olamot.js
+(function () {
+  'use strict';
+  const LET = 'אבגד';
+
+  /* ---------- קריאת החומר (כמו בבונה המשימות באזור התלמיד: assets/js/ezor-more.js) ---------- */
+  // מבין: שאלות ממוספרות עם תשובות א-ד (נכונה מסומנת ב-*), ש:/✓:/✗:, "תשובה:", וטבלה מהגיליון/אקסל
+  function parseQuestions(text) {
+    const out = [];
+    let stage = '', q = null;
+    const push = () => { if (q && q.q) { if (q.ans.length === 1) q.ok = 0; delete q.done; out.push(q); } q = null; };
+    const newQ = (t, weak, type) => {
+      push();
+      q = { q: t.replace(/\s*\*+\s*$/, '').trim(), ans: [], ok: -1, stage };
+      if (weak) q.weak = 1;
+      if (!type && /\(\s*פתוחה\s*\)\s*$/.test(q.q)) { type = 'open'; q.q = q.q.replace(/\s*\(\s*פתוחה\s*\)\s*$/, ''); }
+      if (type) setType(q, type);
+    };
+    const opt = (t, isOk) => {
+      if (!q) return;
+      let v = t.trim();
+      if (/^\*|\*$|\(נכונה?\)|[✓✔]/.test(v)) { isOk = true; v = v.replace(/^\*+|\*+$|\(נכונה?\)|[✓✔]/g, '').trim(); }
+      if (q.type === 'open') { if (v && !q.model) q.model = v; return; }
+      if (q.type === 'order') { if (v && q.items.length < 12) q.items.push(v); return; }
+      if (!v || q.ans.length >= 4) return;
+      if (isOk && q.ok < 0) q.ok = q.ans.length;
+      q.ans.push(v);
+    };
+    const lines = String(text || '').replace(/\r/g, '').replace(/ /g, ' ').split('\n')
+      .map(l => l.replace(/^(\s*(?:\d+|[א-ד]|[a-dA-D])\s*[.)])\t+/, '$1 '));
+    if (lines.filter(l => l.includes('\t')).length >= 1 && lines.filter(l => l.trim()).every(l => l.includes('\t'))) {
+      lines.forEach(l => {
+        const c = l.split('\t').map(x => x.trim());
+        if (!c[0] || /^שאלה$/.test(c[0])) return;
+        const type = typeOf(c[6]);
+        if (!c[1] && type !== 'open') return;
+        const x = { q: c[0], ans: type ? [] : c.slice(1, 5).filter(Boolean), ok: 0, stage: c[5] || '' };
+        if (type) { setType(x, type); if (type === 'open') x.model = c[1] || ''; else if (type === 'match') x.pairs = pairsIn(c[1]); else x.items = c[1].split(/\s*\|\s*/).filter(Boolean); }
+        out.push(x);
+      });
+      return out;
+    }
+    const PAIR = /^(?:[-•*·]\s*|\d+\s*[.)]\s*|[א-ת]\s*[.)]\s*)?(.+?)\s*=\s*(.+)$/;
+    lines.forEach(raw => {
+      const l = raw.replace(/\t/g, ' ').trim();
+      if (!l) { if (q && (q.type === 'order' && q.items.length || q.type === 'match' && q.pairs.length)) q.done = 1; return; }
+      let m;
+      if ((m = /^(?:שלב|חלק)\s*[:：-]\s*(.+)$/.exec(l)) || (m = /^#+\s*(.+)$/.exec(l))) { push(); stage = m[1].trim(); return; }
+      if ((m = /^(?:שאלה פתוחה|פתוחה)\s*[:：-]\s*(.+)$/.exec(l))) return newQ(m[1], false, 'open');
+      if ((m = /^(?:התאמה|התאם|התאימו)\s*[:：-]\s*(.*)$/.exec(l))) return newQ(m[1] || 'התאימו בין שני הטורים', false, 'match');
+      if ((m = /^(?:סדר|סידור|סדרו)\s*[:：-]\s*(.*)$/.exec(l))) return newQ(m[1] || 'סדרו לפי הסדר הנכון', false, 'order');
+      // בתוך תרגיל התאמה או סידור (עד שורה ריקה)
+      if (q && !q.done && q.type === 'match') {
+        if ((m = PAIR.exec(l))) { if (q.pairs.length < 12) q.pairs.push([m[1].trim(), m[2].trim()]); return; }
+        if (q.pairs.length) q.done = 1;
+      }
+      if (q && !q.done && q.type === 'order' && !/^(?:ש|שאלה)\s*[:：]/.test(l)) {
+        const v = l.replace(/^(?:[-•*·]\s*|\d+\s*[.)]\s*|[א-ת]\s*[.)]\s*)/, '').trim();
+        if (v && q.items.length < 12) q.items.push(v);
+        return;
+      }
+      // שאלה בלי תשובות, ואחריה "מילה = פירוש": תרגיל התאמה
+      if (q && !q.type && !q.ans.length && !/[?？]\s*$/.test(l) && (m = PAIR.exec(l)) && !/[?？]/.test(m[2])) {
+        setType(q, 'match'); delete q.weak; q.pairs.push([m[1].trim(), m[2].trim()]); return;
+      }
+      if ((m = /^(?:ש|שאלה)\s*[:：]\s*(.+)$/.exec(l))) return newQ(m[1]);
+      if ((m = /^(?:✓|✔|נכון|נכונה|תשובה|תשובה נכונה)\s*[:：]\s*(.+)$/.exec(l))) return opt(m[1], true);
+      if ((m = /^(?:✗|✘|x|X|לא נכון|שגוי|שגויה)\s*[:：]\s*(.+)$/.exec(l))) return opt(m[1], false);
+      if ((m = /^\d+\s*[.)]\s*(.+)$/.exec(l))) return newQ(m[1]);
+      if ((m = /^\*?\s*(?:[א-ד]|[a-dA-D])\s*[.)]\s*(.+)$/.exec(l)) || (m = /^[-•*·]\s*(.+)$/.exec(l))) return opt((/^\*/.test(l) ? '*' : '') + m[1]);
+      if (/[?？]\s*\*?$/.test(l)) return newQ(l);
+      if (q && q.type === 'open') { if (!q.model) q.q += ' ' + l; else newQ(l, true); return; }
+      if (q && q.type) return newQ(l, true);
+      if (q && /[?？]$/.test(q.q)) return opt(l);          // אחרי שאלה שלמה: תשובה
+      if (q && !q.weak && !q.ans.length) q.q += ' ' + l;    // המשך של השאלה
+      else newQ(l, true);
+    });
+    push();
+    // שורות כמו כותרת הדף או "ענו על השאלות" אינן שאלות. הראשונה משמשת כשם המשימה
+    let res = out;
+    if (out.some(x => !x.weak)) {
+      res = out.filter(x => !x.weak || x.ans.length || x.type);
+      const t = out.find(x => x.weak && !x.ans.length && !x.type);
+      if (t && out.indexOf(t) === 0) res.title = t.q;
+    }
+    res.forEach(x => delete x.weak);
+    return res;
+  }
+
+  // סוגי שאלות: '' = בחירה או כתיבה קצרה, open = פתוחה (המורה בודק), match = התאמה, order = סידור
+  function typeOf(s) {
+    s = String(s || '').trim();
+    return /^פתוח|^open$/i.test(s) ? 'open' : /^התאמ|^match$/i.test(s) ? 'match' : /^סדר|^order$/i.test(s) ? 'order' : '';
+  }
+  function setType(q, type) {
+    q.type = type;
+    if (type === 'match' && !q.pairs) q.pairs = [];
+    if (type === 'order' && !q.items) q.items = [];
+    if (type === 'open' && q.model == null) q.model = '';
+  }
+  const pairsIn = s => String(s || '').split(/\s*\|\s*/).map(x => { const k = x.indexOf('='); return k > 0 ? [x.slice(0, k).trim(), x.slice(k + 1).trim()] : null; }).filter(Boolean);
+
+  // תשובה שכולה מודגשת, מסומנת בצבע או בקו תחתון = התשובה הנכונה
+  const OPT_RE = /^\*?\s*(?:[א-ד]|[a-dA-D])\s*[.)]/;
+  function markedShare(nodes, isMark) {
+    let all = 0, on = 0;
+    nodes.forEach(([t, m]) => { const n = t.replace(/\s+/g, '').length; all += n; if (m) on += n; });
+    return all && on / all >= 0.9;
+  }
+
+  // הדבקה מוורד או מגוגל דוקס: רשימות ממוספרות וטבלאות הופכות לשורות
+  function htmlLines(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const isMark = e => {
+      const tag = e.tagName, st = (e.getAttribute('style') || '').toLowerCase();
+      if ((tag === 'B' || tag === 'STRONG') && !/font-weight:\s*(normal|[1-4]00)/.test(st)) return true;
+      if (tag === 'U' || tag === 'MARK') return true;
+      return /font-weight:\s*(bold|[6-9]00)/.test(st) || /text-decoration[^;]*underline/.test(st) ||
+        /background(-color)?:\s*(?!transparent|#fff\b|#ffffff|white|rgb\(255,\s*255,\s*255\)|initial|inherit|none)[#a-z]/.test(st);
+    };
+    const textOf = (el, skip) => {
+      const parts = [];
+      const w = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        let p = n.parentElement, inSkip = false, m = false;
+        for (; p && p !== el.parentElement; p = p.parentElement) { if (skip && (p.tagName === 'OL' || p.tagName === 'UL') && p !== el) inSkip = true; if (isMark(p)) m = true; }
+        if (!inSkip) parts.push([n.nodeValue, m]);
+      }
+      return { text: parts.map(x => x[0]).join('').replace(/\s+/g, ' ').trim(), marked: markedShare(parts) };
+    };
+    const lines = [];
+    const add = (pre, el, skip, isOpt) => {
+      const r = textOf(el, skip);
+      if (!r.text) return;
+      const line = pre + r.text;
+      lines.push(line + ((isOpt || OPT_RE.test(line)) && r.marked ? ' *' : ''));
+    };
+    const walk = (el, depth) => {
+      for (const c of el.children) {
+        const tag = c.tagName;
+        if (tag === 'OL' || tag === 'UL') {
+          let n = 0;
+          for (const li of c.children) {
+            if (li.tagName !== 'LI') continue;
+            n++;
+            const pre = depth === 0 ? (tag === 'OL' ? n + '. ' : '') : (n <= 4 ? LET[n - 1] + '. ' : '- ');
+            add(pre, li, true, depth > 0);
+            walk({ children: [...li.querySelectorAll('ol,ul')].filter(x => x.parentElement.closest('li') === li) }, depth + 1);
+          }
+        } else if (tag === 'TR') {
+          const cells = [...c.children].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+          if (cells.some(Boolean)) lines.push(cells.join('\t'));
+        } else if (/^(P|H[1-6]|DIV|LI|BLOCKQUOTE)$/.test(tag) && !c.querySelector('p,div,ol,ul,h1,h2,h3,h4,table')) {
+          add('', c, false, false);
+        } else if (!/^(STYLE|SCRIPT|META|TITLE)$/.test(tag)) walk(c, depth);
+      }
+    };
+    walk(doc.body, 0);
+    return lines.join('\n');
+  }
+
+  /* ---------- כללי ---------- */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const meta = n => { const m = document.querySelector(`meta[name="${n}"]`); const v = m ? m.content.trim() : ''; return /^https:\/\//.test(v) ? v : ''; };
+  const API = meta('otzar-api'), TOFES = meta('otzar-tofes');
+  const NOSIM = ['אנגלית', 'בדיקת קריאה וכתיבה', 'גמרא', 'הלכה', 'חגים', 'חומש', 'חסידות', 'כישורי חיים', 'מבצעים', 'מדעים', 'מולדת', 'מחר', 'מלאכות שבת', 'משנה', 'סוף שנה', 'עברית', 'עיצוב כיתה אהבת ישראל', 'פרשת שבוע', 'פתיחת שנה', 'תפילה'];
+  const KITOT = 'אבגדהוזח'.split('');
+  const LS = 'otzar_bricha_v1', DRAFT = 'otzar_bricha_draft', MAXP = 6, MAXR = 6;
+  const W = Olamot.list;
+  const ICON = { mc: '🔘', short: '✏️', match: '🔗', order: '🔢' };
+  const TYPE = { mc: 'בחירה', short: 'תשובה קצרה', match: 'התאמה', order: 'סידור' };
+
+  const AI_PROMPT = `אני מלמד ובונה חדר בריחה לתלמידים שלי. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי.
+
+שלב: שם החדר
+(כל "שלב" הוא חדר נפרד בחדר הבריחה. עד 6 חידות בכל חדר. אם החומר קצר, אפשר חדר אחד בלי "שלב".)
+
+חידה עם תשובות לבחירה:
+ש: השאלה
+✓: התשובה הנכונה
+✗: תשובה שגויה
+✗: תשובה שגויה
+✗: תשובה שגויה
+
+חידה שהתלמיד כותב בה תשובה קצרה (מילה או שתיים):
+ש: השאלה
+✓: התשובה
+(אם יש כמה ניסוחים נכונים, מפרידים בקו נטוי: ✓: שבעה / 7)
+
+חידת התאמה:
+התאמה: ההוראה
+מילה = פירוש
+מילה = פירוש
+מילה = פירוש
+
+חידת סידור:
+סדר: ההוראה
+השורה הראשונה
+השורה השנייה
+השורה השלישית
+(כותבים בסדר הנכון. אצל התלמיד השורות יתערבבו.)
+
+כללים:
+- השתמש רק במה שכתוב בחומר שלי. אל תוסיף מידע, מקורות או ציטוטים משלך.
+- שאלות קצרות וברורות, שמתאימות לגיל התלמידים.
+- גוון בין סוגי החידות.
+- בלי שאלות פתוחות: לכל חידה צריכה להיות תשובה אחת שאפשר לבדוק.
+- שורה ריקה בין חידה לחידה.
+
+החומר שלי:
+`;
+  const EXAMPLE = document.querySelector('.help pre').textContent;
+
+  let S = blank(), P = [], skipped = [];
+
+  function blank() {
+    return { id: 'r' + Date.now(), title: '', nose: '', kitot: [], story: '', minutes: 0, music: false, text: '', rooms: [{ name: '', world: W[0].id, text: '' }], assign: [], site: null };
+  }
+
+  function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms || 3000); }
+  function say(id, html, cls) { const e = $(id); e.className = 'msg' + (cls ? ' ' + cls : ''); e.innerHTML = html; }
+
+  async function copy(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} a.remove(); return ok;
+    }
+  }
+
+  /* ---------- מהחומר לחידות ---------- */
+  function conv(q) {
+    const s = String(q.q || '').trim();
+    if (q.type === 'open') return { why: 'שאלה פתוחה: אין דרך לבדוק אותה בחדר' };
+    if (q.type === 'match') { const pairs = (q.pairs || []).filter(x => x[0] && x[1]).slice(0, 8); return pairs.length >= 2 ? { p: { t: 'match', q: s, pairs } } : { why: 'בהתאמה צריך לפחות 2 זוגות' }; }
+    if (q.type === 'order') { const items = (q.items || []).filter(Boolean).slice(0, 10); return items.length >= 2 ? { p: { t: 'order', q: s, items } } : { why: 'בסידור צריך לפחות 2 שורות' }; }
+    const ans = (q.ans || []).map(a => String(a).trim());
+    if (!s) return { why: 'אין שאלה' };
+    if (!ans.length) return { why: 'אין תשובה. כתבו את התשובה בשורה "✓:"' };
+    if (ans.length === 1) return { p: { t: 'short', q: s, ans } };
+    if (q.ok < 0) return { why: 'לא סומנה התשובה הנכונה (כוכבית * או ✓:)' };
+    return { p: { t: 'mc', q: s, ans, ok: q.ok } };
+  }
+
+  function reparse(auto) {
+    P = []; skipped = [];
+    parseQuestions(S.text).forEach(q => { const c = conv(q); if (c.p) P.push({ p: c.p, stage: q.stage || '' }); else skipped.push({ q: q.q, why: c.why }); });
+    if (auto || S.assign.length !== P.length) autoRooms();
+  }
+
+  function newRoom(k, name) { return { name: name || '', world: W[k % W.length].id, text: '' }; }
+
+  // "שלב:" בחומר = חדר. בלי שלבים: מחלקים את החידות שווה בשווה
+  function autoRooms() {
+    const stages = [];
+    P.forEach(x => { if (x.stage && !stages.includes(x.stage)) stages.push(x.stage); });
+    if (stages.length) {
+      const old = S.rooms;
+      S.rooms = stages.slice(0, MAXR).map((st, k) => Object.assign(newRoom(k), old[k] ? { world: old[k].world, text: old[k].text } : {}, { name: st }));
+      S.assign = P.map(x => Math.min(Math.max(0, stages.indexOf(x.stage)), S.rooms.length - 1));
+    } else spread(Math.max(S.rooms.length, Math.ceil(P.length / MAXP)));
+  }
+  function spread(n) {
+    n = Math.max(1, Math.min(MAXR, n));
+    while (S.rooms.length < n) S.rooms.push(newRoom(S.rooms.length));
+    S.rooms.length = n;
+    const per = Math.ceil(P.length / n) || 1;
+    S.assign = P.map((x, i) => Math.min(n - 1, Math.floor(i / per)));
+  }
+
+  // הנתונים שהנגן (bricha.html) מקבל
+  function data() {
+    return {
+      v: 1, title: S.title.trim() || 'חדר בריחה', nose: S.nose, kitot: S.kitot, story: S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: !!S.music,
+      rooms: S.rooms.map((r, k) => ({ name: r.name.trim() || Olamot.byId(r.world).name, world: r.world, text: r.text.trim(), puzzles: P.filter((x, i) => S.assign[i] === k).slice(0, MAXP).map(x => x.p) })).filter(r => r.puzzles.length)
+    };
+  }
+
+  // מהנתונים חזרה לטקסט (כשפותחים קובץ או קישור)
+  function serialize(d) {
+    const multi = d.rooms.length > 1, out = [];
+    d.rooms.forEach((r, k) => {
+      if (multi) out.push('שלב: ' + (r.name || 'חדר ' + (k + 1)));
+      (r.puzzles || []).forEach(p => {
+        if (p.t === 'mc') out.push('ש: ' + p.q, ...p.ans.map((a, j) => (j === p.ok ? '✓: ' : '✗: ') + a));
+        else if (p.t === 'short') out.push('ש: ' + p.q, '✓: ' + p.ans[0]);
+        else if (p.t === 'match') out.push('התאמה: ' + (p.q || ''), ...p.pairs.map(x => x[0] + ' = ' + x[1]));
+        else if (p.t === 'order') out.push('סדר: ' + (p.q || ''), ...p.items);
+        out.push('');
+      });
+    });
+    return out.join('\n').trim();
+  }
+
+  function loadData(d, extra) {
+    if (!d || !Array.isArray(d.rooms)) throw new Error('זה לא קובץ של חדר בריחה');
+    S = blank();
+    Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: !!d.music });
+    const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && r.puzzles.length).slice(0, MAXR);
+    S.text = serialize({ rooms });
+    S.rooms = rooms.length ? rooms.map((r, k) => ({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || '') })) : [newRoom(0)];
+    rooms.forEach((r, k) => r.puzzles.forEach(() => S.assign.push(k)));
+    Object.assign(S, extra || {});
+    reparse(false);
+    fill(); render(); draft();
+  }
+
+  /* ---------- טופס ---------- */
+  function fill() {
+    $('f-title').value = S.title; $('f-nose').value = S.nose; $('f-story').value = S.story;
+    $('f-min').value = S.minutes || 0; $('f-music').checked = !!S.music; $('material').value = S.text;
+    kitot();
+  }
+  function kitot() {
+    $('f-kitot').innerHTML = KITOT.map(k => `<button type="button" class="chip${S.kitot.includes(k) ? ' on' : ''}" data-k="${k}">${k}'</button>`).join('');
+  }
+
+  const thumbs = {};
+  const thumb = w => thumbs[w.id] || (thumbs[w.id] = w.bg() + Olamot.door(w.door, w.doorAt[0], w.doorAt[1]));
+
+  function render() {
+    $('roomsN').textContent = S.rooms.length;
+    $('roomsMinus').disabled = S.rooms.length <= 1; $('roomsPlus').disabled = S.rooms.length >= MAXR;
+    const n = P.length;
+    say('parseMsg', S.text.trim() ? (n ? `✓ נמצאו ${n} חידות` + (skipped.length ? `, ו-${skipped.length} שלא ייכנסו (פירוט למטה)` : '') : 'לא נמצאו חידות. בדקו את הפורמט בהסבר למעלה.') : '', n ? 'ok' : 'bad');
+    const warns = skipped.map(x => `<li>"${esc(String(x.q).slice(0, 60))}": ${esc(x.why)}</li>`);
+    S.rooms.forEach((r, k) => {
+      const c = S.assign.filter(a => a === k).length;
+      if (c > MAXP) warns.push(`<li>בחדר ${k + 1} יש ${c} חידות. רק 6 נכנסות לחדר: העבירו חידות לחדר אחר או הוסיפו חדר.</li>`);
+      if (!c && n) warns.push(`<li>חדר ${k + 1} ריק, ולכן לא יופיע.</li>`);
+    });
+    $('warn').innerHTML = warns.length ? `<div class="warn"><b>⚠️ שימו לב:</b><ul>${warns.join('')}</ul></div>` : '';
+    $('rooms').innerHTML = S.rooms.map((r, k) => {
+      const w = Olamot.byId(r.world), mine = [];
+      P.forEach((x, i) => { if (S.assign[i] === k) mine.push(i); });
+      return `<div class="room" data-k="${k}">
+        <div class="room-top"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${thumb(w)}</svg>
+          <div class="f"><h3>חדר ${k + 1} <span class="cnt${mine.length > MAXP ? ' full' : ''}">· ${mine.length} חידות${mine.length > MAXP ? ' (יותר מ-6)' : ''}</span></h3>
+            <div><input type="text" data-f="name" value="${esc(r.name)}" placeholder="שם החדר (${esc(w.name)})" maxlength="50" aria-label="שם החדר">
+            <select data-f="world" aria-label="איך החדר נראה">${W.map(o => `<option value="${o.id}"${o.id === r.world ? ' selected' : ''}>${o.icon} ${esc(o.name)}</option>`).join('')}</select></div>
+            <input type="text" data-f="text" value="${esc(r.text)}" placeholder="משפט שמופיע כשנכנסים לחדר (לא חובה)" maxlength="200" aria-label="משפט כניסה">
+          </div></div>
+        ${mine.length ? mine.map(i => pzRow(i, k)).join('') : `<div class="empty">${n ? 'אין חידות בחדר הזה. אפשר להעביר לכאן חידה מחדר אחר.' : 'החידות יופיעו כאן אחרי שתדביקו חומר.'}</div>`}
+      </div>`;
+    }).join('');
+  }
+  function pzRow(i, k) {
+    const p = P[i].p;
+    const a = p.t === 'mc' ? '✓ ' + p.ans[p.ok] + ' · ' + (p.ans.length - 1) + ' שגויות' : p.t === 'short' ? '✓ ' + p.ans[0] : p.t === 'match' ? p.pairs.length + ' זוגות' : p.items.length + ' שורות';
+    const moveTo = S.rooms.length > 1 ? `<select data-i="${i}" aria-label="להעביר לחדר">${S.rooms.map((r, j) => `<option value="${j}"${j === k ? ' selected' : ''}>חדר ${j + 1}</option>`).join('')}</select>` : '';
+    return `<div class="pz"><span class="ic" title="${TYPE[p.t]}">${ICON[p.t]}</span><div><div class="q">${esc(p.q || TYPE[p.t])}</div><div class="a">${TYPE[p.t]} · ${esc(a)}</div></div>${moveTo}</div>`;
+  }
+
+  /* ---------- שמירה במחשב ---------- */
+  const lsGet = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || def; } catch (e) { return def; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let draftT = 0;
+  function draft() { clearTimeout(draftT); draftT = setTimeout(() => lsSet(DRAFT, S), 400); }
+  function mine() {
+    const list = lsGet(LS, []);
+    $('mine').innerHTML = list.length ? list.map(x => `<div class="it"><b>🗝️ ${esc(x.S.title || 'חדר בלי שם')}</b><small>${esc(x.d || '')}${x.S.site ? ' · באתר' : ''}</small>
+      <button class="btn small ghost" data-open="${esc(x.S.id)}">✏️ עריכה</button><button class="btn small ghost" data-del="${esc(x.S.id)}" aria-label="מחיקה">🗑️</button></div>`).join('')
+      : '<div class="empty">עוד אין חדרים שמורים במחשב הזה.</div>';
+  }
+  function saveLocal(silent) {
+    const list = lsGet(LS, []).filter(x => x.S.id !== S.id);
+    const now = new Date();
+    list.unshift({ S, d: now.toLocaleDateString('he-IL') + ' ' + now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) });
+    const ok = lsSet(LS, list.slice(0, 60));
+    mine();
+    if (!silent) say('saveMsg', ok ? '✓ נשמר במחשב הזה. החדר מופיע למעלה, ב"החדרים שלי".' : 'לא הצלחתי לשמור בדפדפן. אפשר להוריד את קובץ החדר.', ok ? 'ok' : 'bad');
+  }
+
+  /* ---------- קישור דחוס ---------- */
+  async function pack(d) {
+    const bytes = new TextEncoder().encode(JSON.stringify(d));
+    let out = bytes;
+    if (window.CompressionStream) {
+      try { out = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { out = bytes; }
+    }
+    let s = '';
+    for (let i = 0; i < out.length; i += 0x8000) s += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function unpack(h) {
+    const b = h.replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0));
+    if (bytes[0] === 123) return JSON.parse(new TextDecoder().decode(bytes));
+    const txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    return JSON.parse(txt);
+  }
+  const playerBase = () => new URL('bricha.html', location.href).href.replace(/[?#].*$/, '');
+  async function shareLink() { return playerBase() + '#d=' + await pack(data()); }
+
+  async function openLink(u) {
+    u = String(u || '').trim();
+    let m = /[#&]d=([A-Za-z0-9_\-]+)/.exec(u);
+    if (m) { loadData(await unpack(m[1])); return; }
+    m = /[?&]room=(\/[\w\-\/.]+\.json)/.exec(u);
+    if (m) { const r = await fetch(m[1], { cache: 'no-cache' }); if (!r.ok) throw new Error('החדר לא נמצא'); const slug = (/\/bricha\/([\w\-]+)\.json$/.exec(m[1]) || [])[1]; loadData(await r.json(), slug ? { site: { slug } } : null); return; }
+    throw new Error('זה לא קישור לחדר בריחה');
+  }
+
+  function ready() {
+    const d = data();
+    if (!d.rooms.length) { toast('עוד אין חידות. מדביקים חומר בשלב 2.'); return null; }
+    return d;
+  }
+
+  /* ---------- שמירה באתר (בעל האתר, דרך "ניהול האתר" באזור התלמיד) ---------- */
+  async function api(action, body) {
+    let res;
+    try { res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, body)) }); }
+    catch (e) { throw new Error('אין חיבור לשרת של אזור התלמיד. אם יש סינון באינטרנט, ייתכן שצריך לבקש אישור לאתר script.google.com'); }
+    let j; try { j = await res.json(); } catch (e) { throw new Error('התקבלה תשובה לא צפויה מהשרת'); }
+    if (!j.ok) throw new Error(j.error || 'שגיאה');
+    return j;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const stamp = (d = new Date()) => `${today(d)}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const noLiquid = s => String(s || '').replace(/[{}%]/g, '');
+  function getPw() {
+    const v = $('pw').value.trim(); if (v) return v;
+    try { return JSON.parse(sessionStorage.getItem('otzar_more') || 'null') || ''; } catch (e) { return ''; }
+  }
+  function mdText(d, slug, old) {
+    const date = (/^date:\s*(\d{4}-\d{2}-\d{2})/m.exec(old || '') || [])[1] || today();
+    const body = noLiquid(d.story).replace(/\s+/g, ' ').trim() || 'חדר בריחה שנבנה ביוצר חדרי הבריחה.';
+    return ['---', 'title: ' + JSON.stringify(noLiquid(d.title)), 'nose: ' + JSON.stringify(d.nose), 'kitot: ' + JSON.stringify(d.kitot), 'icon: 🗝️', 'sug: חדר בריחה',
+      `file: /kelim/files/bricha.html?room=/kelim/files/bricha/${slug}.json`, 'date: ' + date, '---', body, ''].join('\n');
+  }
+  async function siteSave() {
+    const d = ready(); if (!d) return;
+    if (!d.nose) { say('siteMsg', 'בחרו נושא בשלב 1, כדי שהחדר יופיע במקום הנכון באתר.', 'bad'); return; }
+    if (!API) { say('siteMsg', 'אזור התלמיד לא מחובר לאתר, ולכן אי אפשר לשמור מכאן.', 'bad'); return; }
+    const pw = getPw();
+    if (!pw) { $('pw-box').style.display = 'block'; $('pw').focus(); say('siteMsg', 'כתבו את סיסמת המורה ולחצו שוב "שמירה באתר".'); return; }
+    const slug = (S.site && /^[\w\-]+$/.test(S.site.slug || '') && S.site.slug) || stamp();
+    const jp = `kelim/files/bricha/${slug}.json`, mp = `_kelim/bricha-${slug}.md`;
+    $('siteBtn').disabled = true; say('siteMsg', 'שומר באתר...');
+    try {
+      const [g1, g2] = [await api('nihulGet', { pw, path: jp }), await api('nihulGet', { pw, path: mp })];
+      await api('nihulSave', { pw, path: jp, sha: g1.sha || '', text: JSON.stringify(d, null, 1), title: 'חדר בריחה: ' + d.title });
+      await api('nihulSave', { pw, path: mp, sha: g2.sha || '', text: mdText(d, slug, g2.text), title: 'חדר בריחה: ' + d.title });
+      S.site = { slug }; saveLocal(true); draft();
+      try { sessionStorage.setItem('otzar_more', JSON.stringify(pw)); } catch (e) {}
+      const link = `/kelim/bricha-${slug}/`;
+      say('siteMsg', `✓ נשמר באתר. בעוד דקה או שתיים הוא יופיע ב"תוכנות לכיתה": <a href="${link}" target="_blank" rel="noopener">${link}</a><br>כדי לתת אותו כמשימה: כניסת מורה ← "➕ משימה חדשה" ← מדביקים את הקישור הזה.`, 'ok');
+    } catch (e) {
+      $('pw-box').style.display = 'block';
+      say('siteMsg', esc(e.message), 'bad');
+    } finally { $('siteBtn').disabled = false; }
+  }
+
+  /* ---------- אירועים ---------- */
+  $('f-nose').innerHTML = '<option value="">בחרו נושא</option>' + NOSIM.map(n => `<option>${esc(n)}</option>`).join('');
+  $('f-title').oninput = e => { S.title = e.target.value; draft(); };
+  $('f-nose').onchange = e => { S.nose = e.target.value; draft(); };
+  $('f-story').oninput = e => { S.story = e.target.value; draft(); };
+  $('f-min').oninput = e => { S.minutes = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0)); draft(); };
+  $('f-music').onchange = e => { S.music = e.target.checked; draft(); };
+  $('f-kitot').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; S.kitot = S.kitot.includes(k) ? S.kitot.filter(x => x !== k) : KITOT.filter(x => x === k || S.kitot.includes(x)); kitot(); draft(); };
+
+  let parseT = 0;
+  $('material').addEventListener('input', () => { clearTimeout(parseT); parseT = setTimeout(() => { S.text = $('material').value; reparse(false); render(); draft(); }, 350); });
+  // הדבקה מוורד או מגוגל דוקס: תשובה מודגשת = נכונה (מסומנת בכוכבית)
+  $('material').addEventListener('paste', e => {
+    const cd = e.clipboardData; if (!cd) return;
+    const html = cd.getData('text/html'), text = cd.getData('text/plain');
+    if (!html) return;
+    let lines = '';
+    try { lines = htmlLines(html); } catch (x) { return; }
+    const a = parseQuestions(lines).filter(q => conv(q).p).length, b = parseQuestions(text).filter(q => conv(q).p).length;
+    if (a > b) {
+      e.preventDefault();
+      const t = e.target, v = t.value;
+      t.value = v.slice(0, t.selectionStart) + lines + v.slice(t.selectionEnd);
+      t.dispatchEvent(new Event('input'));
+    }
+  });
+  $('exBtn').onclick = () => { $('material').value = EXAMPLE; S.text = EXAMPLE; reparse(true); render(); draft(); };
+  $('aiBtn').onclick = async () => { toast(await copy(AI_PROMPT) ? '✓ ההנחיה הועתקה. מדביקים אותה בצ\'אט, ומיד אחריה את החומר שלכם.' : 'ההעתקה לא הצליחה'); };
+
+  $('roomsMinus').onclick = () => { spread(S.rooms.length - 1); render(); draft(); };
+  $('roomsPlus').onclick = () => { spread(S.rooms.length + 1); render(); draft(); };
+  $('rooms').addEventListener('input', e => {
+    const f = e.target.dataset.f, k = +((e.target.closest('.room') || {}).dataset || {}).k;
+    if (f === 'name' || f === 'text') { S.rooms[k][f] = e.target.value; draft(); }
+  });
+  $('rooms').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.f === 'world') { S.rooms[+t.closest('.room').dataset.k].world = t.value; render(); draft(); }
+    else if (t.dataset.i != null) { S.assign[+t.dataset.i] = +t.value; render(); draft(); }
+  });
+
+  $('prevBtn').onclick = () => {
+    const d = ready(); if (!d) return;
+    if (!lsSet('otzar_bricha_preview', d)) { toast('לא הצלחתי לפתוח תצוגה'); return; }
+    $('prevFrame').src = 'bricha.html?preview=1&t=' + Date.now();
+    $('prev').classList.add('on');
+  };
+  $('prevClose').onclick = () => { $('prev').classList.remove('on'); $('prevFrame').src = 'about:blank'; };
+  $('saveBtn').onclick = () => { if (ready()) saveLocal(); };
+  $('shareBtn').onclick = async () => {
+    if (!ready()) return;
+    const u = await shareLink();
+    const ok = await copy(u);
+    say('saveMsg', ok ? '✓ הקישור הועתק. אפשר להדביק אותו לתלמידים, או במשימה. החדר כולו נמצא בתוך הקישור, אז הוא עובד גם בלי שמירה באתר.' : 'זה הקישור: ' + esc(u), ok ? 'ok' : '');
+  };
+  $('dlBtn').onclick = () => {
+    const d = ready(); if (!d) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }));
+    a.download = (d.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'חדר בריחה') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    say('saveMsg', '✓ הקובץ ירד. אפשר לפתוח אותו כאן אחר כך ב"פתיחת קובץ חדר".', 'ok');
+  };
+  $('sendBtn').onclick = async () => {
+    if (!ready()) return;
+    const u = await shareLink();
+    const ok = await copy(u);
+    if (TOFES && ok) { say('saveMsg', '✓ הקישור לחדר הועתק. בטופס שנפתח, הדביקו אותו וכתבו "חדר בריחה לאישור".', 'ok'); window.open(TOFES, '_blank', 'noopener'); }
+    else say('saveMsg', 'העתיקו את הקישור הזה ושלחו לבעל האתר: ' + esc(u));
+  };
+  $('siteBtn').onclick = siteSave;
+  $('pw').onkeydown = e => { if (e.key === 'Enter') siteSave(); };
+
+  $('newBtn').onclick = () => { if (S.text.trim() && !confirm('להתחיל חדר חדש? מה שלא נשמר ב"שמירה במחשב הזה" יימחק מהטופס.')) return; S = blank(); reparse(true); fill(); render(); draft(); window.scrollTo(0, $('f-title').offsetTop - 80); };
+  $('fileBtn').onclick = () => $('fileIn').click();
+  $('fileIn').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { loadData(JSON.parse(await f.text())); toast('✓ החדר נפתח'); } catch (x) { toast('לא הצלחתי לפתוח את הקובץ: ' + x.message, 5000); }
+  };
+  $('linkBtn').onclick = async () => { try { await openLink($('linkIn').value); $('linkIn').value = ''; toast('✓ החדר נפתח'); } catch (x) { toast(x.message, 5000); } };
+  $('mine').onclick = e => {
+    const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+    const list = lsGet(LS, []);
+    if (o) { const x = list.find(x => x.S.id === o.dataset.open); if (x) { S = Object.assign(blank(), x.S); reparse(false); fill(); render(); draft(); toast('✓ החדר נפתח לעריכה'); } }
+    if (d) { const x = list.find(x => x.S.id === d.dataset.del); if (x && confirm(`למחוק את "${x.S.title || 'חדר בלי שם'}" מהמחשב הזה?`)) { lsSet(LS, list.filter(y => y !== x)); mine(); } }
+  };
+
+  /* ---------- התחלה ---------- */
+  mine();
+  const start = location.hash.length > 3 ? openLink(location.hash) : Promise.reject();
+  start.catch(() => {
+    const dr = lsGet(DRAFT, null);
+    if (dr && dr.rooms) S = Object.assign(blank(), dr);
+    reparse(false); fill(); render();
+  });
+})();
