@@ -98,6 +98,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .red-it.sel{border-color:#4fc3ff;box-shadow:0 0 0 3px #4fc3ff55}
 .red-row{display:flex;gap:4px;margin-top:4px}
 .red-row select{flex:1;font-size:15px;padding:3px 6px}
+.red-where{margin-top:4px;font-size:15px!important;padding:5px 8px!important}
 @media (max-width:800px),(orientation:portrait){.red-b{grid-template-columns:1fr;grid-template-rows:auto 1fr}#redSvg{height:auto;aspect-ratio:16/9}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
 @media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
@@ -135,6 +136,9 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
       <div><label for="f-music">🎵 מוזיקת רקע <small>(התלמיד יכול לכבות)</small></label><select id="f-music">
         <option value="">בלי מוזיקה</option><option value="shaket">🎵 שקטה</option><option value="mistori">🌙 מסתורית</option><option value="sameach">🎉 שמחה</option><option value="metach">⏳ מתח</option></select></div>
     </div>
+    <label>רמת קושי</label>
+    <div class="chips" id="f-mode"><button type="button" class="chip" data-m="hunt">🔎 חיפוש: מגלים לפי רמזים על מה ללחוץ</button><button type="button" class="chip" data-m="easy">🔢 קל: החפצים מסומנים במספרים</button></div>
+    <small>במצב חיפוש יש בחדר גם חפצים לקישוט, ורק אחד מהם מסתיר את החידה הבאה. כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
     <small>בתלת־מימד התלמיד מסתובב בחדר וגורר כדי להסתכל מסביב. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
@@ -156,7 +160,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
         <li>שורה ריקה בין חידה לחידה.</li>
         <li>אפשר גם כמו בבונה המשימות: שאלות ממוספרות, תשובות א. ב. ג. ד., וכוכבית * ליד התשובה הנכונה.</li>
         <li>שאלה פתוחה לא נכנסת לחדר, כי אין דרך לבדוק אותה אוטומטית.</li>
-        <li><b>חדר שלם בטקסט אחד</b> (זה מה שהבינה המלאכותית מחזירה): בראש הטקסט "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "סיום:". אחרי כל "חדר:" אפשר "עולם:", "כניסה:" ו-"חפץ אחרי חפץ: כן". לפני חידה אפשר "חפץ:" (למשל חפץ: מגילה). הכול מתמלא לבד בטופס.</li>
+        <li><b>חדר שלם בטקסט אחד</b> (זה מה שהבינה המלאכותית מחזירה): בראש הטקסט "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "קושי:", "סיום:". אחרי כל "חדר:" אפשר "עולם:", "כניסה:" ו-"חפץ אחרי חפץ: כן". לפני חידה אפשר "חפץ:" (למשל חפץ: מגילה) ו-"רמז למקום:". הכול מתמלא לבד בטופס.</li>
       </ul>
       <b>דוגמה:</b>
 <pre>שלב: החדר הראשון

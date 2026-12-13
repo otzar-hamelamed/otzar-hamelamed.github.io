@@ -212,5 +212,22 @@ window.Olamot = (function () {
     return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${(O[kind] || O.teiva)()}</g>`;
   }
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, kindsFor: id => ORDER[id] || KINDS };
+  // רמזים מוכנים במצב חיפוש: מתארים את החפץ בלי לכתוב את שמו
+  const RIDDLES = {
+    kad: 'חפשו כלי חרס גדול, שפעם שאבו בו מים מהבאר.',
+    sal: 'חפשו משהו קלוע, שנושאים בו פירות מהשדה.',
+    teiva: 'חפשו תיבה גדולה עם חגורות זהב, שאפשר להסתיר בה אוצר.',
+    ner: 'חפשו את מה שמאיר כשחושך, והלהבה שלו קטנה.',
+    megila: 'חפשו קלף שמגולגל על שני מקלות.',
+    mapa: 'חפשו את מה שמראה את הדרך, ויש עליו איקס אדום.',
+    sefer: 'חפשו כמה כרכים שמונחים אחד על השני.',
+    luach: 'חפשו שני לוחות כבדים, עשויים אבן.',
+    kufsa: 'חפשו קופסת ברזל, שתלוי עליה מנעול.',
+    shaon: 'חפשו את מה שמודד את הזמן בעזרת חול.',
+    pach: 'חפשו כלי קטן, שיש עליו חותם עגול.'
+  };
+  // מקומות נוספים לחפצי קישוט במצב חיפוש (בדו־מימד)
+  const EXTRA = [[140, 800], [640, 820], [960, 820], [1460, 800], [560, 420], [1040, 420], [150, 560], [1450, 560]];
+
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, RIDDLES, EXTRA, kindsFor: id => ORDER[id] || KINDS };
 })();

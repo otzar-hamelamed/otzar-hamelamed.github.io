@@ -52,6 +52,14 @@ header h2{color:#fff;margin:0;font-size:20px;flex:1;text-shadow:0 2px 6px #000;w
 #nav{display:flex;gap:6px}
 #nav button{background:#2a1608e6;color:#fff;border:2px solid var(--lgold);border-radius:12px;font:800 18px Assistant;min-height:50px;padding:4px 14px;cursor:pointer}
 #nav button[hidden]{display:none}
+#clue{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:5;width:min(720px,94vw);background:#fffaf0f2;border:3px solid var(--lgold);border-radius:16px;padding:8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0008}
+#clue[hidden]{display:none}
+#clueTxt{flex:1;font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) - 2px);font-weight:700;line-height:1.45}
+#clueTxt b{color:var(--brown)}
+#clueTxt .more{display:block;color:var(--ok);font-family:Assistant;font-weight:800;font-size:19px}
+#clueBtn{background:#e9f1e2;color:var(--ok);border:2px solid var(--ok);border-radius:12px;font:800 16px Assistant;min-height:44px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+#clueBtn[disabled]{opacity:.6;cursor:default}
+#clue.pop{animation:pop .6s}
 #list{position:fixed;left:8px;right:8px;bottom:84px;z-index:5;display:none;flex-wrap:wrap;gap:6px;justify-content:center}
 #list button{background:#fffaf0f0;border:3px solid var(--lgold);border-radius:12px;font:800 17px Assistant;min-height:46px;padding:4px 10px;color:var(--dark);cursor:pointer}
 #list button.done{border-color:var(--ok);background:#e3f3e2}
@@ -119,6 +127,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   <button class="hb" id="muteBtn" title="צלילים">🔊</button>
   <button class="hb" id="fullBtn" title="מסך מלא">⛶</button>
 </header>
+<div id="clue" hidden><div id="clueTxt"></div><button id="clueBtn" disabled>💡 רמז נוסף</button></div>
 <div id="list"></div>
 <div id="bar" hidden>
   <div id="inv"><b>🔐 הקוד של הדלת:</b><div id="code"></div></div>
@@ -149,7 +158,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   const norm = s => String(s || '').replace(/[֑-ׇ]/g, '').replace(/["'״׳`.,;:!?()\[\]\-–—־]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const answersOf = s => String(s || '').split(/\s*\/\s*/).map(norm).filter(Boolean);
 
-  let D = null, R = [], cur = 0, t0 = 0, timerId = 0, mistakes = 0, hints = 0, late = false, won = false;
+  let D = null, R = [], cur = 0, t0 = 0, timerId = 0, mistakes = 0, hints = 0, searches = 0, late = false, won = false;
+  const HINT_AT = 60, GLOW_AT = 120;   // שניות של חיפוש עד רמז נוסף, ועד שהחפץ מאיר והחץ מופיע
 
   /* ---------- צלילים ומוזיקה ---------- */
   let ac = null, soundOn = true, musicOn = false, musicTimer = 0;
@@ -236,7 +246,19 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         pos: num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i]
       }));
       const door = Array.isArray(r.door) && num(r.door[0]) && num(r.door[1]) ? pos(r.door[0], r.door[1]) : w.doorAt;
-      return { name: r.name || w.name, text: r.text || '', w, door, seq: !!r.seq, puzzles, digits: puzzles.map(() => Math.floor(Math.random() * 10)), solved: puzzles.map(() => false), open: false };
+      // מצב חיפוש: עוד חפצים בחדר רק לקישוט, כדי שיהיה צריך לגלות לפי הרמז על מה ללחוץ
+      const hunt = d.mode === 'hunt', decoys = [];
+      if (hunt) {
+        const used = puzzles.map(p => p.kind), taken = puzzles.map(p => p.pos);
+        const far = pt => taken.every(t => Math.hypot(t[0] - pt[0], t[1] - pt[1]) > 170) && Math.hypot(door[0] - pt[0], door[1] - pt[1]) > 240;
+        const spots = shuffle(Olamot.EXTRA.concat(w.slots));
+        shuffle(Olamot.KINDS.filter(k => !used.includes(k))).slice(0, 4).forEach(kind => {
+          const pt = spots.find(far); if (!pt) return;
+          taken.push(pt); decoys.push({ kind, pos: pt });
+        });
+      }
+      const all = puzzles.map((p, i) => i).concat(decoys.map((x, k) => puzzles.length + k));
+      return { name: r.name || w.name, text: r.text || '', w, door, hunt, seq: !hunt && !!r.seq, puzzles, decoys, order: shuffle(all), lvl: 0, helpT: 0, more: false, digits: puzzles.map(() => Math.floor(Math.random() * 10)), solved: puzzles.map(() => false), open: false };
     });
   }
 
@@ -248,36 +270,77 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     let s = w.bg();
     s += `<g class="door" id="door" tabindex="0" role="button" aria-label="הדלת">${Olamot.door(w.door, dA[0], dA[1])}${r.open ? '' : `<text x="${dA[0]}" y="${dA[1] - 250}" text-anchor="middle" font-size="40" font-family="Assistant" font-weight="800" fill="#ffe7a0" stroke="#341c08" stroke-width="6" paint-order="stroke">🔒 ${r.puzzles.length} ספרות</text>`}</g>`;
     if (r.open) s += `<text x="${dA[0]}" y="${dA[1] - 250}" text-anchor="middle" font-size="44" font-family="Assistant" font-weight="800" fill="#bff5bf" stroke="#1d3d1d" stroke-width="6" paint-order="stroke">🔓 הדלת פתוחה</text>`;
-    r.puzzles.forEach((p, i) => {
+    const glow = glowOf(r);
+    r.puzzles.concat(r.decoys).forEach((p, i) => {
       if (hidden(i)) return;
       const [x, y] = p.pos;
-      const sc = y < 520 ? .85 : 1;
-      s += `<g class="obj${r.solved[i] ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')} ${i + 1}">${Olamot.object(p.kind, x, y, sc)}
-        <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="${r.solved[i] ? '#2f7a3a' : '#b8892f'}" stroke="#fff" stroke-width="4"/>
-        <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${r.solved[i] ? '✓' : i + 1}</text>
-        ${r.solved[i] ? '' : `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="4" opacity=".7"/>`}</g>`;
+      const sc = y < 520 ? .85 : 1, done = r.solved[i], tag = !r.hunt || done, ring = r.hunt ? glow === i : !done;
+      s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc)}
+        ${tag ? `<circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="${done ? '#2f7a3a' : '#b8892f'}" stroke="#fff" stroke-width="4"/>
+        <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${done ? '✓' : i + 1}</text>` : ''}
+        ${ring ? `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="${r.hunt ? 7 : 4}" opacity=".7"/>` : ''}</g>`;
     });
-    if (V3) Bricha3D.show(r, { hidden });
+    if (V3) { Bricha3D.show(r, { hidden }); Bricha3D.help(helpState(r)); }
     else $('scene').innerHTML = s;
     r.reveal = -1;
     $('scene').querySelectorAll('.obj').forEach(g => { g.onclick = () => openPuzzle(+g.dataset.i); g.onkeydown = e => { if (e.key === 'Enter') openPuzzle(+g.dataset.i); }; });
     const door = $('door'); door.onclick = openDoor; door.onkeydown = e => { if (e.key === 'Enter') openDoor(); };
     // רשימת החפצים (בטלפון)
-    $('list').innerHTML = r.puzzles.map((p, i) => hidden(i) ? '' : `<button data-i="${i}" class="${r.solved[i] ? 'done' : ''}">${r.solved[i] ? '✓' : i + 1}. ${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')}</button>`).join('') + `<button class="door" id="listDoor">🚪 הדלת</button>`;
+    const things = r.puzzles.concat(r.decoys), ids = r.hunt ? r.order : r.puzzles.map((p, i) => i);
+    $('list').innerHTML = ids.map(i => hidden(i) ? '' : `<button data-i="${i}" class="${r.solved[i] ? 'done' : ''}">${r.solved[i] ? '✓ ' : r.hunt ? '' : i + 1 + '. '}${esc(Olamot.KIND_NAMES[things[i].kind] || 'חפץ')}</button>`).join('') + `<button class="door" id="listDoor">🚪 הדלת</button>`;
     $('list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (V3) { Bricha3D.focus(+b.dataset.i); setTimeout(() => openPuzzle(+b.dataset.i), 350); } else openPuzzle(+b.dataset.i); });
     $('listDoor').onclick = openDoor;
     $('roomLbl').textContent = R.length > 1 ? `${r.name} · חדר ${cur + 1} מתוך ${R.length}` : r.name;
     $('code').innerHTML = r.puzzles.map((p, i) => `<i class="${r.solved[i] ? 'f' : ''}"><span>${r.solved[i] ? r.digits[i] : ''}</span><small>${i + 1}</small></i>`).join('');
     $('prevBtn').hidden = cur === 0;
     $('nextBtn').hidden = !(r.open && cur < R.length - 1);
+    clue();
+  }
+
+  /* ---------- מצב חיפוש: רמז לחפץ הבא, ועזרה רק אחרי זמן ---------- */
+  const target = r => r.solved.indexOf(false);
+  const riddle = p => p.where || Olamot.RIDDLES[p.kind] || 'חפשו בחדר.';
+  const glowOf = r => r.hunt && r.lvl >= 2 ? target(r) : -1;
+  // החץ הזהוב (בתלת־מימד) מופיע רק אחרי חיפוש: דקה במצב הרגיל, שתי דקות במצב חיפוש
+  const helpState = r => ({ arrow: r.hunt ? r.lvl >= 2 : r.lvl >= 1, glow: glowOf(r), hunt: r.hunt });
+  function clue() {
+    const r = R[cur], box = $('clue');
+    if (!r || !r.hunt || won) { box.hidden = true; return; }
+    const t = target(r);
+    box.hidden = false;
+    if (t < 0) { $('clueTxt').innerHTML = r.open ? '🔓 הדלת פתוחה! לוחצים עליה וממשיכים.' : '🚪 יש לכם את כל הספרות! עכשיו מחפשים את הדלת ומקלידים את הקוד.'; $('clueBtn').hidden = true; return; }
+    const p = r.puzzles[t];
+    $('clueTxt').innerHTML = `📜 <b>הרמז:</b> ${esc(riddle(p))}${r.more ? `<span class="more">💡 זה ה${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')}!</span>` : ''}`;
+    $('clueBtn').hidden = r.more;
+    clueBtnState();
+  }
+  function clueBtnState() {
+    const r = R[cur]; if (!r || !r.hunt) return;
+    const wait = Math.ceil(HINT_AT - (performance.now() - r.helpT) / 1000);
+    $('clueBtn').disabled = wait > 0;
+    $('clueBtn').textContent = wait > 0 ? `💡 רמז נוסף בעוד ${fmt(wait)}` : '💡 רמז נוסף';
+  }
+  function resetHelp(r) { r.helpT = performance.now(); r.lvl = 0; r.more = false; }
+  function helpTick() {
+    const r = R[cur]; if (!r || won || !t0) return;
+    const since = (performance.now() - r.helpT) / 1000;
+    const lvl = since >= GLOW_AT ? 2 : since >= HINT_AT ? 1 : 0;
+    if (lvl !== r.lvl) { r.lvl = lvl; if (V3) Bricha3D.help(helpState(r)); else if (r.hunt && lvl === 2) draw(); }
+    clueBtnState();
+  }
+  function wrongSpot() {
+    searches++; sBad();
+    msg('🔍 חיפשתם כאן, אבל לא מצאתם כלום. קראו שוב את הרמז.', 2600);
+    const c = $('clue'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
   }
 
   /* ---------- חידה ---------- */
   function closeQ() { $('qOv').hidden = true; }
   function openPuzzle(i) {
     const r = R[cur], p = r.puzzles[i];
+    if (!p || (r.hunt && !r.solved[i] && i !== target(r))) { wrongSpot(); return; }
     if (r.solved[i]) { msg(`את החידה הזאת כבר פתרתם. הספרה: ${r.digits[i]}`); return; }
-    const where = `🔍 ב${Olamot.KIND_NAMES[p.kind] || 'חפץ'} (מספר ${i + 1}) מצאתם פתק:`;
+    const where = r.hunt ? `🔍 מצאתם! ב${Olamot.KIND_NAMES[p.kind] || 'חפץ'} היה פתק:` : `🔍 ב${Olamot.KIND_NAMES[p.kind] || 'חפץ'} (מספר ${i + 1}) מצאתם פתק:`;
     const c = $('qCard');
     let wrong = 0, usedHint = 0;
     const hintBtn = `<button class="btn soft" id="hBtn">💡 רמז</button>`;
@@ -331,12 +394,13 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
 
   function solved(i) {
-    const r = R[cur]; r.solved[i] = true; sOk();
+    const r = R[cur]; r.solved[i] = true; sOk(); resetHelp(r);
     const left = r.solved.filter(x => !x).length;
     if (r.seq && left) r.reveal = r.solved.indexOf(false);
+    const nx = r.hunt && left ? `<div class="how"><div>📜 <b>הרמז לחפץ הבא:</b> ${esc(riddle(r.puzzles[target(r)]))}</div></div>` : '';
     $('qCard').innerHTML = `<div class="reward"><div class="big">🎉</div><h1>נכון!</h1>
       <p>מצאתם ספרה סודית של הדלת:</p><div class="dg">${r.digits[i]}</div><p style="font:700 19px Assistant">היא נכנסה למקום מספר ${i + 1} בקוד, למטה.</p>
-      <p>${left ? (r.seq ? `✨ התגלה חפץ חדש בחדר! חפשו אותו. נשארו עוד ${left} חידות.` : `נשארו עוד ${left} חידות בחדר.`) : 'פתרתם את כל החידות בחדר! עכשיו לוחצים על הדלת ומקלידים את הקוד.'}</p>
+      ${nx || `<p>${left ? (r.seq ? `✨ התגלה חפץ חדש בחדר! חפשו אותו. נשארו עוד ${left} חידות.` : `נשארו עוד ${left} חידות בחדר.`) : 'פתרתם את כל החידות בחדר! עכשיו לוחצים על הדלת ומקלידים את הקוד.'}</p>`}
       <button class="btn gold" id="okBtn">ממשיכים ←</button></div>`;
     $('okBtn').onclick = closeQ;
     draw();
@@ -374,13 +438,14 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     $('qOv').hidden = false;
   }
   function go(k) {
-    cur = k; draw();
+    cur = k; resetHelp(R[cur]); draw();
     const r = R[cur];
     if (!r.seen) { r.seen = true; const t = [r.text, r.seq ? 'בחדר הזה החפצים מתגלים אחד אחרי השני: כל חידה שפותרים מגלה את החפץ הבא.' : ''].filter(Boolean).join('\n'); if (t) msg(t, 6000); }
   }
 
   /* ---------- זמן וסיום ---------- */
   function tick() {
+    helpTick();
     const s = (performance.now() - t0) / 1000, lim = (D.minutes || 0) * 60;
     if (lim) {
       const left = lim - s; $('timer').textContent = fmt(Math.abs(left)); $('timer').classList.toggle('late', left < 0);
@@ -389,12 +454,13 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
   function win() {
     if (won) return; won = true; clearInterval(timerId); sWin();
-    const total = R.reduce((a, r) => a + r.puzzles.length, 0), pen = mistakes + hints * .5;
+    $('clue').hidden = true;
+    const total = R.reduce((a, r) => a + r.puzzles.length, 0), pen = mistakes + hints * .5 + searches * .25;
     let n = pen <= total * .34 ? 3 : pen <= total ? 2 : 1;
     if (late && n > 1) n--;
     $('stars').textContent = '⭐'.repeat(n) + '☆'.repeat(3 - n);
     $('winEnd').textContent = D.end || '';
-    $('winSum').textContent = `⏱️ ${fmt((performance.now() - t0) / 1000)}   ✏️ טעויות: ${mistakes}   💡 רמזים: ${hints}`;
+    $('winSum').textContent = `⏱️ ${fmt((performance.now() - t0) / 1000)}   ✏️ טעויות: ${mistakes}   💡 רמזים: ${hints}${D.mode === 'hunt' ? `   🔍 חיפושים: ${searches}` : ''}`;
     $('winScreen').hidden = false;
   }
 
@@ -409,6 +475,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   $('muteBtn').onclick = () => { soundOn = !soundOn; $('muteBtn').textContent = soundOn ? '🔊' : '🔇'; };
   $('musicBtn').onclick = () => setMusic(!musicOn);
   $('viewBtn').onclick = () => set3D(!V3);
+  $('clueBtn').onclick = () => { const r = R[cur]; if (!r || r.more) return; r.more = true; hints++; clue(); };
   $('fullBtn').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
   $('prevBtn').onclick = () => go(cur - 1);
   $('nextBtn').onclick = () => go(cur + 1);
@@ -423,11 +490,12 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     $('startCard').innerHTML = `<h1>🗝️ ${esc(d.title || 'חדר בריחה')}</h1>
       <p>${esc(d.story || R[0].w.story)}</p>
       <div class="how">
-        ${d.view === '3d' ? '<div>🔄 גוררים את המסך כדי להסתובב ולהסתכל מסביב. החץ הזהוב מראה לאן לפנות.</div>' : ''}
-        <div>🔍 לוחצים על חפץ בחדר, ופותרים את החידה שמסתתרת בו.</div>
+        ${d.view === '3d' ? '<div>🔄 גוררים את המסך כדי להסתובב ולהסתכל מסביב.</div>' : ''}
+        ${d.mode === 'hunt' ? `<div>🔎 בחדר יש הרבה חפצים, אבל החידה מסתתרת רק באחד מהם. קראו את הרמז למעלה וגלו באיזה.</div>
+        <div>🔗 כל חידה שפותרים נותנת רמז לחפץ הבא. אי אפשר לדלג.</div>` : '<div>🔍 לוחצים על חפץ בחדר, ופותרים את החידה שמסתתרת בו.</div>'}
         <div>🔢 כל חידה נותנת ספרה סודית לקוד של הדלת.</div>
         <div>🚪 כשיש את כל הספרות, לוחצים על הדלת ומקלידים את הקוד.</div>
-        <div>💡 נתקעתם? בכל חידה יש כפתור רמז.</div>
+        <div>💡 ${d.mode === 'hunt' ? 'אחרי דקה של חיפוש אפשר לבקש רמז נוסף. בכל חידה יש גם כפתור רמז.' : 'נתקעתם? בכל חידה יש כפתור רמז.'}</div>
       </div>
       <p class="center" style="font:700 19px Assistant">${R.length > 1 ? `${R.length} חדרים, ` : ''}${total} חידות${d.minutes ? `, ${d.minutes} דקות` : ''}</p>
       <div class="center"><button class="btn gold" id="goBtn">מתחילים ←</button></div>`;

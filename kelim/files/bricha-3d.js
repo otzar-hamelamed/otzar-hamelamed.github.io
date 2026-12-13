@@ -8,7 +8,7 @@ window.Bricha3D = (function () {
   let T = null, renderer = null, scene = null, camera = null, canvas = null, H = {};
   let room = null, on = false, raf = 0, last = 0, clock = 0;
   let yaw = 0, pitch = -.1, fov = 70, tYaw = 0, tPitch = -.1, tFov = 70, BASE = 70;
-  let items = [], door = null, flames = [], anims = [], arrowEl = null, st = {};
+  let items = [], door = null, flames = [], anims = [], arrowEl = null, st = {}, hs = { arrow: false, glow: -1, hunt: false }, nP = 0;
 
   /* ---------- טעינה ---------- */
   function supported() {
@@ -431,7 +431,8 @@ window.Bricha3D = (function () {
     door = buildDoor(spec.door || 'wood', dg); door.az = da;
     const dh = mesh(new T.BoxGeometry(1.9, 2.9, .6), B({ visible: false }), dg, 0, 1.45, .2); dh.userData.door = true; door.hit = dh;
     // החפצים
-    r.puzzles.forEach((p, i) => {
+    nP = r.puzzles.length;
+    r.puzzles.concat(r.decoys || []).forEach((p, i) => {
       const a = azOf(p.pos[0]), d = distOf(p.pos[1]);
       const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
       const inner = add(new T.Group(), g);
@@ -445,7 +446,7 @@ window.Bricha3D = (function () {
       const tag = sprite(tagTex(String(i + 1)), .42, .42, g); tag.position.y = top + .35;
       const box = new T.Box3().setFromObject(inner).expandByScalar(.15), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
       const hit = mesh(new T.BoxGeometry(sz.x, sz.y + .3, sz.z), B({ visible: false }), null, c.x, c.y + .15, c.z); hit.userData.i = i;
-      items.push({ i, g, inner, ring, tag, hit, az: a, top, shown: true, solved: false, pop: 1 });
+      items.push({ i, g, inner, ring, tag, hit, az: a, top, shown: true, solved: false, pop: 1, real: i < nP });
     });
     // אבק באוויר
     const n = 260, pa = new Float32Array(n * 3);
@@ -461,14 +462,23 @@ window.Bricha3D = (function () {
     if (room !== r) { room = r; build(r); }
     const next = r.solved.indexOf(false);
     items.forEach(it => {
-      const vis = !st.hidden(it.i), solved = r.solved[it.i];
+      const vis = !st.hidden(it.i), solved = !!r.solved[it.i];
       if (vis && !it.shown) { it.pop = 0; anims.push({ t: 0, it }); }
       it.shown = vis; it.g.visible = vis;
       if (solved !== it.solved) { it.solved = solved; it.tag.material.map = tagTex(solved ? 'ok' : String(it.i + 1)); it.tag.material.needsUpdate = true; it.ring.material.color.set(solved ? 0x6fd46f : 0xffd35a); }
     });
     setDoor(r.open, r.puzzles.length);
     st.next = next;
+    help(hs);
     resize();
+  }
+  // עזרה: חץ זהב (רק אחרי זמן של חיפוש) והארה של החפץ הבא. במצב חיפוש אין מספרים ואין טבעות
+  function help(h) {
+    hs = Object.assign({ arrow: false, glow: -1, hunt: false }, h || {});
+    items.forEach(it => {
+      it.tag.visible = !hs.hunt || it.solved;
+      it.ring.visible = hs.hunt ? it.i === hs.glow : true;
+    });
   }
 
   /* ---------- שליטה ---------- */
@@ -525,7 +535,7 @@ window.Bricha3D = (function () {
   // לאן כדאי להסתכל: החפץ הבא שלא נפתר, ואם כולם נפתרו - הדלת
   function target() {
     if (!room) return null;
-    const it = items.find(x => x.shown && !x.solved);
+    const it = items.find(x => x.real && x.shown && !x.solved);
     return it ? -it.az : door ? -door.az : null;
   }
   function resize() {
@@ -555,7 +565,7 @@ window.Bricha3D = (function () {
     doorStep(dt);
     // חץ זהב אל החפץ הבא כשהוא מחוץ למסך
     const t = target();
-    if (t != null && arrowEl && !document.querySelector('.ov:not([hidden])')) {
+    if (t != null && arrowEl && hs.arrow && !document.querySelector('.ov:not([hidden])')) {
       const diff = wrap(t - yaw), half = Math.atan(Math.tan(fov * Math.PI / 360) * camera.aspect);
       const out = Math.abs(diff) > half * .85;
       arrowEl.hidden = !out;
@@ -581,5 +591,5 @@ window.Bricha3D = (function () {
     if (on && !raf) { last = 0; resize(); raf = requestAnimationFrame(frame); }
   }
   function focus(i) { lookItem(i); }
-  return { supported, load, init, active, show, focus, get ready() { return !!renderer; } };
+  return { supported, load, init, active, show, help, focus, get ready() { return !!renderer; } };
 })();
