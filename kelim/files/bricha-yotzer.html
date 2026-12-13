@@ -1,0 +1,222 @@
+---
+layout: null
+permalink: /kelim/files/bricha-yotzer.html
+---
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="otzar-api" content="{{ site.data.hagdarot.ezor_talmid | default: '' | strip }}">
+<meta name="otzar-tofes" content="{{ site.data.hagdarot.tofes_bakashot | default: '' | strip }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap">
+<title>יוצר חדרי בריחה</title>
+<style>
+:root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0;--ok:#2f7a3a;--bad:#a8322a}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#f6efe0,#efe2c6) fixed;color:var(--dark);font:18px/1.55 Assistant,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px 14px 80px}
+h1{font-family:'Frank Ruhl Libre',serif;color:var(--brown);font-size:34px;margin:6px 0 2px}
+h2{font-family:'Frank Ruhl Libre',serif;color:var(--brown);font-size:25px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--brown);color:#fff;border-radius:50%;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font:800 19px Assistant;flex:none}
+.sub{color:#6b5641;margin:0 0 12px}
+.panel{background:#fffaf0;border:2px solid var(--lgold);border-radius:18px;padding:16px 18px;margin:14px 0;box-shadow:0 4px 16px #5a341418}
+label{display:block;font-weight:800;margin:8px 0 4px}
+label small{font-weight:400;color:#6b5641}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;font:18px Assistant;padding:9px 12px;border:2px solid var(--lgold);border-radius:12px;background:#fff;color:var(--dark)}
+textarea{font-family:'Frank Ruhl Libre',serif;line-height:1.6;resize:vertical}
+#material{min-height:220px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--lgold);background:#fff;border-radius:20px;min-width:44px;min-height:40px;padding:2px 12px;font:800 18px Assistant;cursor:pointer;color:var(--dark)}
+.chip.on{background:var(--brown);border-color:var(--brown);color:#fff}
+.check{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:10px;cursor:pointer}
+.check input{width:22px;height:22px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--brown);color:#fff;border:0;border-radius:12px;font:800 18px Assistant;min-height:46px;padding:6px 16px;cursor:pointer;margin:4px 0 4px 6px;text-decoration:none}
+.btn.gold{background:var(--gold);color:var(--dark)}
+.btn.ghost{background:#fff;color:var(--brown);border:2px solid var(--lgold)}
+.btn.small{min-height:36px;font-size:16px;padding:3px 10px}
+.btn[disabled]{opacity:.5;cursor:default}
+details.help{background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:8px 14px;margin:10px 0}
+details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
+.help pre{background:var(--cream);border-radius:10px;padding:10px 12px;font:17px/1.6 'Frank Ruhl Libre',serif;white-space:pre-wrap;margin:6px 0}
+.help li{margin:3px 0}
+.msg{font-weight:800;margin:8px 0;min-height:1.4em}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.msg a{color:var(--brown)}
+.rooms{display:grid;gap:12px}
+.room{border:2px solid var(--lgold);border-radius:16px;background:#fff;overflow:hidden}
+.room-top{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px;background:#fbf3e1;align-items:start}
+.room-top svg{width:150px;height:84px;border-radius:10px;display:block;background:#1a0d05}
+.room-top .f{display:grid;gap:6px}
+.room-top .f>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.room h3{margin:0;font:800 19px Assistant;color:var(--brown)}
+.room h3 .cnt{font-weight:700;color:#6b5641;font-size:16px}
+.room h3 .cnt.full{color:var(--bad)}
+.pz{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #eadcbc}
+.pz .ic{font-size:22px}
+.pz .q{font-family:'Frank Ruhl Libre',serif;font-weight:700}
+.pz .a{font-size:15px;color:#6b5641}
+.pz select{width:auto;font-size:15px;padding:4px 6px}
+.empty{color:#8a6a3a;padding:10px;text-align:center}
+.warn{background:#fff3e6;border:2px solid #e3a35a;border-radius:12px;padding:8px 12px;margin:8px 0}
+.warn li{margin:2px 0}
+.count{display:flex;align-items:center;gap:8px;font-weight:800;margin:6px 0 12px}
+.count button{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:#fff;font:800 22px Assistant;cursor:pointer;color:var(--brown)}
+.mine{display:grid;gap:6px}
+.mine .it{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 10px}
+.mine .it b{flex:1;min-width:140px}
+.mine .it small{color:#6b5641}
+.actions{display:flex;flex-wrap:wrap;align-items:center}
+#pw-box{display:none;margin:8px 0}
+#prev{position:fixed;inset:0;z-index:50;background:#000c;display:none;flex-direction:column}
+#prev.on{display:flex}
+#prev .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-weight:800}
+#prev iframe{flex:1;border:0;width:100%;background:#000}
+.room-top .f>.room-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{background:#efe4ff;color:#5b3fb3;border-radius:20px;padding:2px 10px;font-weight:800;font-size:15px}
+.pz{grid-template-columns:auto auto 1fr auto}
+.ud{display:flex;flex-direction:column;gap:2px}
+.ud button,.red-row button{border:2px solid var(--lgold);background:#fff;border-radius:8px;min-width:34px;min-height:26px;cursor:pointer;color:var(--brown);font-size:13px}
+.ud button[disabled],.red-row button[disabled]{opacity:.3;cursor:default}
+#red{position:fixed;inset:0;z-index:55;background:#1a0d05;display:none;flex-direction:column}
+#red.on{display:flex}
+#red .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-size:19px}
+.red-b{flex:1;display:grid;grid-template-columns:1fr 310px;min-height:0}
+#redSvg{width:100%;height:100%;touch-action:none;display:block}
+#redSvg .ed-obj,#redSvg .ed-door{cursor:grab}
+#redSvg .ed-obj:hover>g,#redSvg .ed-door:hover{filter:drop-shadow(0 0 12px #ffd35a)}
+#redSide{background:var(--cream);overflow:auto;padding:12px}
+#redSide .tip{background:#fff;border:2px dashed var(--gold);border-radius:12px;padding:6px 10px;font-weight:700;margin:10px 0}
+.red-list{display:grid;gap:6px;margin-bottom:8px}
+.red-it{background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 8px;cursor:pointer;font-size:16px}
+.red-it.sel{border-color:#4fc3ff;box-shadow:0 0 0 3px #4fc3ff55}
+.red-row{display:flex;gap:4px;margin-top:4px}
+.red-row select{flex:1;font-size:15px;padding:3px 6px}
+@media (max-width:800px),(orientation:portrait){.red-b{grid-template-columns:1fr;grid-template-rows:auto 1fr}#redSvg{height:auto;aspect-ratio:16/9}}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
+@media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛠️ יוצר חדרי בריחה</h1>
+  <p class="sub">מדביקים את החומר שלכם, והוא הופך לחדר בריחה עם חפצים, חידות ודלת עם קוד. אפשר כמה חדרים ברצף, עם מעבר מחדר לחדר.</p>
+
+  <section class="panel" id="mine-panel">
+    <h2>📂 החדרים שלי</h2>
+    <div class="mine" id="mine"></div>
+    <div class="actions">
+      <button class="btn gold" id="newBtn">➕ חדר חדש</button>
+      <button class="btn ghost" id="fileBtn">📂 פתיחת קובץ חדר</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+    <label for="linkIn">קיבלתם קישור לחדר? הדביקו אותו כאן כדי לפתוח ולערוך:</label>
+    <div style="display:flex;gap:6px"><input type="text" id="linkIn" dir="ltr" placeholder="https://..."><button class="btn ghost" id="linkBtn">פתיחה</button></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">1</span> פרטי החדר</h2>
+    <div class="row">
+      <div><label for="f-title">שם החדר</label><input type="text" id="f-title" maxlength="80" placeholder="למשל: חדר בריחה על הפרק"></div>
+      <div><label for="f-nose">נושא</label><select id="f-nose"></select></div>
+    </div>
+    <label>כיתות <small>(אפשר כמה)</small></label>
+    <div class="chips" id="f-kitot"></div>
+    <label for="f-story">סיפור הפתיחה <small>(לא חובה. מופיע לתלמידים לפני שמתחילים)</small></label>
+    <textarea id="f-story" rows="3" maxlength="600" placeholder="למשל: נכנסתם לחדר נעול. כדי לצאת צריך לפתור את כל החידות..."></textarea>
+    <div class="row">
+      <div><label for="f-min">זמן לחדר, בדקות <small>(0 = בלי הגבלה)</small></label><input type="number" id="f-min" min="0" max="120" value="0"></div>
+      <div><label class="check"><input type="checkbox" id="f-music"> 🎵 מוזיקת רקע שקטה מההתחלה</label><small>התלמיד יכול תמיד להפעיל או לכבות.</small></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">2</span> החומר: השאלות והתשובות</h2>
+    <p class="sub">כל שאלה הופכת לחידה שמסתתרת בחפץ בחדר. מדביקים כאן דף עבודה, או כותבים בפורמט שבהסבר.</p>
+    <details class="help">
+      <summary>❓ איך כותבים? (לחצו להסבר ולדוגמה)</summary>
+      <ul>
+        <li><b>שאלה עם תשובות לבחירה:</b> "ש:" לפני השאלה, "✓:" לפני התשובה הנכונה, ו-"✗:" לפני תשובה שגויה (עד 3).</li>
+        <li><b>שאלה שכותבים בה תשובה קצרה:</b> רק "✓:" אחד. אם יש כמה תשובות נכונות, מפרידים בקו נטוי: ✓: שבעה / 7</li>
+        <li><b>התאמה:</b> "התאמה:" ואחריה שורות בצורה מילה = פירוש.</li>
+        <li><b>סידור:</b> "סדר:" ואחריה השורות בסדר הנכון. אצל התלמיד הן יתערבבו.</li>
+        <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. עד 6 חידות בכל חדר.</li>
+        <li>שורה ריקה בין חידה לחידה.</li>
+        <li>אפשר גם כמו בבונה המשימות: שאלות ממוספרות, תשובות א. ב. ג. ד., וכוכבית * ליד התשובה הנכונה.</li>
+        <li>שאלה פתוחה לא נכנסת לחדר, כי אין דרך לבדוק אותה אוטומטית.</li>
+      </ul>
+      <b>דוגמה:</b>
+<pre>שלב: החדר הראשון
+ש: כמה ימים יש בשבוע?
+✓: שבעה
+✗: שישה
+✗: חמישה
+
+ש: איזה יום בא אחרי יום ראשון?
+✓: שני / יום שני
+
+התאמה: התאימו בין המספר למילה
+1 = אחד
+2 = שתיים
+3 = שלוש
+
+שלב: החדר השני
+סדר: סדרו את ימי השבוע
+ראשון
+שני
+שלישי</pre>
+      <button class="btn small ghost" id="exBtn">להכניס את הדוגמה לתיבה</button>
+    </details>
+    <div class="actions">
+      <button class="btn ghost" id="aiBtn">🤖 העתקת הנחיה לבינה מלאכותית</button>
+      <small>מעתיקים, מדביקים בצ'אט של בינה מלאכותית יחד עם החומר שלכם, ואת מה שחוזר מדביקים כאן.</small>
+    </div>
+    <label for="material">החומר</label>
+    <textarea id="material" placeholder="📋 הדביקו כאן (Ctrl+V)"></textarea>
+    <div class="msg" id="parseMsg"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">3</span> החדרים</h2>
+    <p class="sub">לכל חדר בוחרים עולם (איך החדר נראה). אפשר להעביר חידה מחדר לחדר.</p>
+    <div class="count">מספר החדרים: <button id="roomsMinus" aria-label="פחות חדרים">−</button><span id="roomsN">1</span><button id="roomsPlus" aria-label="עוד חדר">+</button></div>
+    <div id="warn"></div>
+    <div class="rooms" id="rooms"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">4</span> בדיקה, שמירה ושיתוף</h2>
+    <div class="actions">
+      <button class="btn gold" id="prevBtn">👁️ לנסות את החדר</button>
+      <button class="btn" id="saveBtn">💾 שמירה במחשב הזה</button>
+      <button class="btn ghost" id="shareBtn">🔗 העתקת קישור לתלמידים</button>
+      <button class="btn ghost" id="dlBtn">⬇️ הורדת קובץ החדר</button>
+    </div>
+    <div class="msg" id="saveMsg"></div>
+    <details class="help">
+      <summary>📤 רוצים שהחדר יופיע באתר לכל המלמדים?</summary>
+      <p>שולחים את החדר לבדיקה. אחרי שיאושר, הוא יופיע באתר בתוכנות לכיתה.</p>
+      <button class="btn ghost" id="sendBtn">📤 שליחה לאישור</button>
+    </details>
+    <details class="help" id="siteBox">
+      <summary>🌐 שמירה באתר (לבעל האתר)</summary>
+      <p>שומר את החדר ב"תוכנות לכיתה" באתר. אחר כך אפשר לתת אותו כמשימה באזור התלמיד.</p>
+      <div id="pw-box"><label for="pw">סיסמת מורה</label><input type="password" id="pw" autocomplete="current-password"></div>
+      <button class="btn" id="siteBtn">🌐 שמירה באתר</button>
+      <div class="msg" id="siteMsg"></div>
+    </details>
+  </section>
+</div>
+
+<div id="prev"><div class="t"><span>👁️ כך התלמידים יראו את החדר</span><button class="btn small gold" id="prevClose">✕ סגירה</button></div><iframe id="prevFrame" title="תצוגה מקדימה" allow="fullscreen; autoplay"></iframe></div>
+<div id="red"><div class="t"><b id="redT"></b><button class="btn small gold" id="redDone">✓ סיום</button></div>
+  <div class="red-b"><svg id="redSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="החדר"><g id="redBg"></g><g id="redObjs"></g></svg><aside id="redSide"></aside></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="bricha-olamot.js"></script>
+<script src="bricha-yotzer.js"></script>
+</body>
+</html>
