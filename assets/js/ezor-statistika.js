@@ -96,9 +96,9 @@ window.EzStats = (function () {
       </div>`).join('')}</div>`;
   }
 
-  function ranked(title, list, name, empty, link) {
+  function ranked(title, list, name, empty, link, note) {
     const max = Math.max(1, ...list.map(x => x.n));
-    return `<div class="panel st-card"><h3>${title}</h3>${list.length ? `<ol class="st-rank">${list.map(x => {
+    return `<div class="panel st-card"><h3>${title}</h3>${note ? `<p class="muted small st-note">${note}</p>` : ''}${list.length ? `<ol class="st-rank">${list.map(x => {
       const nm = esc(name(x));
       return `<li><span class="st-name">${link && link(x) ? `<a href="${esc(link(x))}" target="_blank" rel="noopener">${nm}</a>` : nm}</span><b>${num(x.n)}</b>
         <span class="st-track"><span style="width:${Math.max(2, Math.round(100 * x.n / max))}%"></span></span></li>`;
@@ -122,7 +122,8 @@ window.EzStats = (function () {
         ${ranked('📄 הדפים הכי פופולריים', pages, page, 'אין עדיין נתונים.', p => p.path)}
         ${ranked('🔗 מאיפה הגיעו', refs, r => r.name, 'אין עדיין נתונים.')}
         ${ranked('🌍 מאיזה מקום', D.places, place, 'אין עדיין נתונים.')}
-        ${ranked('📱 באיזה מכשיר', D.sizes, x => SIZES[x.name] || x.name, 'אין עדיין נתונים.')}
+        ${ranked('📱 באיזה מכשיר', D.sizes, x => SIZES[x.name] || x.name, 'אין עדיין נתונים.', null,
+          'כמה מהמבקרים נכנסו מטלפון, מטאבלט או ממחשב. זה נקבע לפי רוחב המסך שלהם. לוח חכם נספר בדרך כלל כ"מחשב" או כ"מסך מחשב גדול".')}
         ${ranked('💻 מערכת הפעלה', D.systems, x => /unknown/i.test(x.name) ? 'לא ידוע' : x.name, 'אין עדיין נתונים.')}
       </div>
       <p class="muted small">הנתונים מ-GoatCounter, ומתעדכנים כל 10 דקות (עודכן ב-${esc(D.at.slice(11))}). הוא סופר כניסות באופן כללי ולא מזהה אנשים. כניסות מגלשנים שחוסמים ספירה לא נספרות, ולכן המספר האמיתי יכול להיות קצת גבוה יותר.</p>`;

@@ -917,7 +917,7 @@ ACTIONS.statistika = function (req) {
 
 /* ---------- הודעות מתיבת הבקשות (Google Forms) ----------
  * מחברים את הטופס לגיליון הזה: בטופס > תשובות > קישור ל-Sheets > בחירת גיליון קיים.
- * נוצר דף "תגובות לטופס 1", והקוד קורא אותו משם. מה שסומן "טופל" נשמר בהגדרות הסקריפט.
+ * נוצר דף "תגובות לטופס 1", והקוד קורא אותו משם. מה שסומן "טופל" נשמר בדף "בקשות שטופלו".
  */
 function bakashotSheet() {
   return SpreadsheetApp.getActive().getSheets().filter(function (sh) {
@@ -938,10 +938,21 @@ function bakashotDoneSheet() {
   return sh;
 }
 
+// המזהים של הבקשות שטופלו. גוגל לפעמים הופך את המזהה לתאריך, ואז התצוגה שלו משתנה
+// והבקשה "חוזרת" לחדשות. לכן קוראים את הערך עצמו, ותאריך מחזירים לאותה צורה של המזהה.
+function bakashotDoneKeys(sh) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) {
+    var v = r[0];
+    if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) return Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss");
+    return String(v == null ? '' : v).trim();
+  });
+}
+
 function bakashotDone() {
-  var sh = SpreadsheetApp.getActive().getSheetByName('בקשות שטופלו');
   var done = {};
-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) { if (r[0]) done[r[0]] = 1; });
+  bakashotDoneKeys(SpreadsheetApp.getActive().getSheetByName('בקשות שטופלו')).forEach(function (k) { if (k) done[k] = 1; });
   return done;
 }
 
@@ -978,10 +989,16 @@ ACTIONS.bakashaTupal = function (req) {
   lock.waitLock(10000);
   try {
     var sh = bakashotDoneSheet();
-    var keys = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().map(function (r) { return r[0]; }) : [];
-    var at = keys.indexOf(key);
-    if (req.done && at < 0) sh.appendRow([key, today()]);
-    if (!req.done && at >= 0) sh.deleteRow(at + 2);
+    var keys = bakashotDoneKeys(sh);
+    if (req.done && keys.indexOf(key) < 0) {
+      // שומרים כטקסט, כדי שגוגל לא יהפוך את המזהה לתאריך
+      var row = sh.getLastRow() + 1;
+      sh.getRange(row, 1, 1, 2).setNumberFormat('@').setValues([[key, today()]]);
+    }
+    if (!req.done) {
+      // מוחקים מלמטה למעלה את כל השורות של הבקשה הזאת
+      for (var i = keys.length - 1; i >= 0; i--) if (keys[i] === key) sh.deleteRow(i + 2);
+    }
   } finally { lock.releaseLock(); }
   return { ok: true };
 };

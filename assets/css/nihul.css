@@ -68,6 +68,7 @@
 .st-tile b{font-family:"Frank Ruhl Libre",serif;font-size:38px;line-height:1.1;color:var(--brown-d)}
 .st-card{margin-bottom:12px;padding:16px 18px}
 .st-card h3{font-size:20px;margin-bottom:10px}
+.st-card .st-note{margin:-6px 0 10px;line-height:1.45}
 .st-bars{display:flex;align-items:stretch;gap:2px;height:190px;direction:ltr;padding-top:8px}
 .st-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;outline:none;cursor:default}
 .st-bar{display:block;width:100%;max-width:34px;min-height:1px;background:var(--brown-l);border-radius:4px 4px 0 0;transition:background .15s}
