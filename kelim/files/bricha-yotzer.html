@@ -75,6 +75,27 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 #prev.on{display:flex}
 #prev .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-weight:800}
 #prev iframe{flex:1;border:0;width:100%;background:#000}
+.room-top .f>.room-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{background:#efe4ff;color:#5b3fb3;border-radius:20px;padding:2px 10px;font-weight:800;font-size:15px}
+.pz{grid-template-columns:auto auto 1fr auto}
+.ud{display:flex;flex-direction:column;gap:2px}
+.ud button,.red-row button{border:2px solid var(--lgold);background:#fff;border-radius:8px;min-width:34px;min-height:26px;cursor:pointer;color:var(--brown);font-size:13px}
+.ud button[disabled],.red-row button[disabled]{opacity:.3;cursor:default}
+#red{position:fixed;inset:0;z-index:55;background:#1a0d05;display:none;flex-direction:column}
+#red.on{display:flex}
+#red .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-size:19px}
+.red-b{flex:1;display:grid;grid-template-columns:1fr 310px;min-height:0}
+#redSvg{width:100%;height:100%;touch-action:none;display:block}
+#redSvg .ed-obj,#redSvg .ed-door{cursor:grab}
+#redSvg .ed-obj:hover>g,#redSvg .ed-door:hover{filter:drop-shadow(0 0 12px #ffd35a)}
+#redSide{background:var(--cream);overflow:auto;padding:12px}
+#redSide .tip{background:#fff;border:2px dashed var(--gold);border-radius:12px;padding:6px 10px;font-weight:700;margin:10px 0}
+.red-list{display:grid;gap:6px;margin-bottom:8px}
+.red-it{background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 8px;cursor:pointer;font-size:16px}
+.red-it.sel{border-color:#4fc3ff;box-shadow:0 0 0 3px #4fc3ff55}
+.red-row{display:flex;gap:4px;margin-top:4px}
+.red-row select{flex:1;font-size:15px;padding:3px 6px}
+@media (max-width:800px),(orientation:portrait){.red-b{grid-template-columns:1fr;grid-template-rows:auto 1fr}#redSvg{height:auto;aspect-ratio:16/9}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
 @media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
 </style>
@@ -191,6 +212,8 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 </div>
 
 <div id="prev"><div class="t"><span>👁️ כך התלמידים יראו את החדר</span><button class="btn small gold" id="prevClose">✕ סגירה</button></div><iframe id="prevFrame" title="תצוגה מקדימה" allow="fullscreen; autoplay"></iframe></div>
+<div id="red"><div class="t"><b id="redT"></b><button class="btn small gold" id="redDone">✓ סיום</button></div>
+  <div class="red-b"><svg id="redSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="החדר"><g id="redBg"></g><g id="redObjs"></g></svg><aside id="redSide"></aside></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="bricha-olamot.js"></script>
