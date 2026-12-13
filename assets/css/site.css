@@ -388,7 +388,7 @@ button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
 .dm[hidden]{display:none!important}
 .dm.dm-away{opacity:0;transform:translateY(40px)}
 .dm-me{position:relative;pointer-events:none}
-.dm-btn{pointer-events:auto;background:none;border:0;padding:0;cursor:pointer;width:118px;-webkit-tap-highlight-color:transparent}
+.dm-btn{pointer-events:auto;background:none;border:0;padding:0;cursor:pointer;width:165px;-webkit-tap-highlight-color:transparent}
 .dm-sound{pointer-events:auto;position:absolute;top:-6px;left:-4px;z-index:1;width:34px;height:34px;border-radius:50%;border:2px solid #f0a92e;background:#fff;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(43,26,14,.18)}
 .dm-btn:focus-visible{outline:3px solid var(--gold);border-radius:12px}
 .dm-svg{display:block;width:100%;height:auto;overflow:visible}
@@ -417,11 +417,19 @@ button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
 @keyframes dm-bob{50%{transform:translateY(-3px)}}
 @keyframes dm-jump{0%,100%{transform:translateY(0) scaleY(1)}15%{transform:translateY(0) scaleY(.94)}45%{transform:translateY(-18px) scaleY(1.03)}75%{transform:translateY(0) scaleY(.97)}}
 @keyframes dm-wave{from{transform:rotate(-125deg)}to{transform:rotate(-165deg)}}
-.dm-bubble{pointer-events:auto;position:relative;max-width:min(260px,62vw);margin-bottom:150px;background:#fff;border:2px solid #f0a92e;border-radius:18px;padding:10px 14px;font-weight:700;font-size:17px;line-height:1.35;color:var(--ink);box-shadow:0 6px 18px rgba(43,26,14,.18)}
+.dm-bubble{pointer-events:auto;position:relative;max-width:min(300px,62vw);margin-bottom:210px;background:#fff;border:3px solid #f0a92e;border-radius:20px;padding:12px 16px;font-weight:700;font-size:19px;line-height:1.35;color:var(--ink);box-shadow:0 6px 18px rgba(43,26,14,.18)}
 .dm-bubble::after{content:"";position:absolute;left:-17px;bottom:16px;border:8px solid transparent;border-right-color:#f0a92e}
 .dm-bubble.on{animation:dm-pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes dm-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@media (max-width:600px){.dm-btn{width:76px}.dm-sound{width:28px;height:28px;font-size:13px}.dm-bubble{margin-bottom:96px;font-size:15px;padding:8px 12px}.ez-kid{padding-bottom:120px}}
+.dm-name{display:block;text-align:center;margin-top:-6px;font:800 17px/1.2 "Frank Ruhl Libre",serif;color:#fff;background:linear-gradient(135deg,#2f80d1,#1d4f9e);border-radius:12px;padding:2px 10px;box-shadow:0 2px 6px rgba(29,79,158,.35);pointer-events:none}
+.dm-ask{pointer-events:auto;position:absolute;top:34px;left:-4px;z-index:1;width:38px;height:38px;border-radius:50%;border:2px solid #2f80d1;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(43,26,14,.18)}
+.dm-ask-h{display:block;margin-bottom:6px;color:#1d4f9e}
+.dm-qs{display:grid;gap:6px;max-height:min(46vh,340px);overflow:auto}
+.dm-qs button,.dm-more{font:inherit;font-size:16px;font-weight:700;text-align:right;background:#eef6ff;border:2px solid #9cc9f0;border-radius:12px;padding:6px 10px;cursor:pointer;color:#1d4f9e}
+.dm-qs button:hover,.dm-more:hover{background:#dcecff}
+.dm-q-asked{color:#1d4f9e;font-size:15px;margin-bottom:4px}
+.dm-more{display:block;margin-top:8px}
+@media (max-width:600px){.dm-btn{width:90px}.dm-sound{width:28px;height:28px;font-size:13px}.dm-ask{width:32px;height:32px;font-size:15px;top:26px}.dm-name{font-size:14px}.dm-bubble{margin-bottom:130px;font-size:16px;padding:8px 12px}.ez-kid{padding-bottom:160px}}
 @media (prefers-reduced-motion:reduce){.dm *,.dm{animation:none!important;transition:none!important}}
 
 /* צבעים */
@@ -459,7 +467,7 @@ button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
 .ez-kid .ez-plus{color:#e07b12}
 .ez-kid .ez-login{border-top:6px solid var(--k2);background:linear-gradient(180deg,#fff,#fff6e6)}
 .ez-kid .ez-remind{background:#fff0e0;border-color:#f0a92e}
-@media (min-width:601px) and (max-width:1339px){.ez-kid{padding-left:118px}}
+@media (min-width:601px) and (max-width:1439px){.ez-kid{padding-left:165px}}
 .dm-bubble{cursor:pointer}
 /* רקע צבעוני לאזור התלמיד */
 body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38%,#ffe4d2 68%,#dff5e6 100%) fixed}
@@ -627,3 +635,83 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .girsa time{color:var(--muted);font-size:15px}
 .girsa ul{margin:0;padding-inline-start:22px}
 .girsa li{margin:4px 0}
+
+/* ===== שלב 2: ברוכים הבאים, הודעה מהרב, יעד כיתתי, תעודה ופתקי כניסה ===== */
+.ez-welcome{text-align:center;padding:26px 18px 30px;background:linear-gradient(180deg,#fff 0%,#fff3d9 60%,#e6f3ff 100%);border:3px solid #f3c66b;border-top:8px solid #f0a92e}
+.ez-welcome h2{font-size:clamp(28px,6vw,44px);line-height:1.2;margin:6px 0 10px;color:#c2611a;text-shadow:0 2px 0 #fff}
+.ez-wel-stars{color:#f0a92e;font-size:26px;letter-spacing:10px;animation:dm-pop 1s ease-out}
+.ez-wel-dm{width:min(210px,52vw);margin:0 auto}
+.ez-wel-dm .dm-svg{width:100%;height:auto;overflow:visible}
+.ez-wel-dm .dm-arm-r{animation:dm-wave .45s ease-in-out infinite alternate!important}
+.ez-wel-dm .dm-m-smile{display:none}.ez-wel-dm .dm-m-open{display:inline}
+.ez-wel-hi{font-size:21px;margin:8px 0 2px}
+.ez-wel-go{font-size:22px;padding:12px 40px;margin-top:12px;animation:ez-pulse 1.6s ease-in-out infinite}
+@keyframes ez-pulse{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.ez-wel-go,.ez-wel-stars{animation:none}}
+.ez-prog-btns{display:flex;flex-wrap:wrap;gap:6px}
+.ez-msgs{display:grid;gap:10px;margin:14px 0}
+.ez-msg{background:linear-gradient(135deg,#fffdf4,#fff3d2);border:2px solid #e0b860;border-right:7px solid #b8892f;border-radius:14px;padding:12px 16px;box-shadow:0 3px 10px rgba(184,137,47,.15)}
+.ez-msg.new{border-color:#f08a24;border-right-color:#f08a24;animation:dm-pop .5s cubic-bezier(.3,1.6,.5,1)}
+.ez-msg-h{display:flex;align-items:center;gap:8px;font-weight:800;color:#5a3414;font-size:18px;margin-bottom:4px}
+.ez-msg-h small{margin-inline-start:auto;font-weight:400;color:var(--muted);font-size:14px}
+.ez-msg-new{background:#f08a24;color:#fff;border-radius:10px;padding:0 8px;font-size:13px}
+.ez-msg-text{font-size:19px;line-height:1.5}
+.ez-goal{background:linear-gradient(135deg,#eafaf0,#e3f1ff);border:2px solid #8fd3a8;border-radius:16px;padding:12px 16px;margin:12px 0;display:grid;gap:8px}
+.ez-goal.done{background:linear-gradient(135deg,#fff4d6,#ffe1f0);border-color:#f0a92e}
+.ez-goal-h{display:flex;align-items:center;gap:12px;font-size:17px}
+.ez-goal-icon{font-size:34px}
+.ez-goal .ez-progress span{background:linear-gradient(90deg,#6fcf97,#2f80d1)!important}
+/* תעודת הצטיינות */
+.ez-cert{width:100%;min-height:180mm;padding:8mm;box-sizing:border-box;break-after:page;page-break-after:always;display:flex}
+.ez-cert:last-child{break-after:auto;page-break-after:auto}
+.ez-cert-in{flex:1;position:relative;border:6px double #b8892f;outline:2px solid #b8892f;outline-offset:-16px;border-radius:14px;padding:16mm 14mm 12mm;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:"Frank Ruhl Libre",serif;color:#2b1a0e;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fffdf5}
+.ez-cert-bsd{position:absolute;top:8mm;right:12mm;font-size:13pt}
+.ez-cert-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15pt;color:#5a3414}
+.ez-cert-brand .logo-mark{width:30px;height:30px;font-size:20px;border-radius:8px}
+.ez-cert-title{font-size:40pt;font-weight:900;color:#8a5a14;letter-spacing:2px;margin-top:4mm}
+.ez-cert-to{font-size:16pt}
+.ez-cert-name{font-size:32pt;font-weight:900;border-bottom:2px solid #b8892f;padding:0 20px}
+.ez-cert-kita{font-size:14pt}
+.ez-cert-for{font-size:16pt;margin-top:3mm}
+.ez-cert-lv{font-size:28pt;font-weight:900;color:#1d4f9e}
+.ez-cert-bless{font-size:15pt;margin-top:2mm}
+.ez-cert-foot{display:flex;justify-content:space-between;width:80%;margin-top:auto;padding-top:8mm;font-size:13pt}
+.ez-cert-sign{border-top:1px solid #2b1a0e;padding:2px 40px 0}
+.ez-cert-dm{position:absolute;left:12mm;bottom:10mm;width:30mm}
+.ez-cert-dm .dm-svg{width:100%;height:auto}
+@media print{@page{margin:8mm}}
+/* פתק כניסה */
+.st-cards.st-notes{grid-template-columns:repeat(2,1fr)}
+.st-note{border:2px dashed #888;padding:10px 12px;display:grid;grid-template-columns:1fr 70px;gap:4px 10px;font-size:14px;break-inside:avoid;page-break-inside:avoid;align-items:start}
+.st-note-main{display:grid;gap:3px}
+.st-note b.nm{font-size:18px}
+.st-note .cred{border:1px solid #bbb;border-radius:6px;padding:4px 8px;display:grid;gap:2px;font-size:15px}
+.st-note .bless{font-size:13px;line-height:1.35}
+.st-note .warn{font-weight:700;font-size:13px;border-top:1px solid #ccc;padding-top:3px;grid-column:1/-1}
+.st-note .dm-mini .dm-svg{width:70px;height:auto}
+.st-bless-in{width:100%}
+.ez-tlist .ez-trow,.ez-kmsg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding:10px 0}
+.ez-trow-main,.ez-kmsg-text{flex:1;min-width:220px}
+.ez-trow-btns{display:flex;flex-wrap:wrap;gap:6px}
+.ez-trow.off,.ez-kmsg.off,.ez-goal.off{opacity:.6}
+.ez-kmsg{display:grid;grid-template-columns:1fr auto}
+.ez-kmsg-text{font-size:17px}
+.ez-kmsg .small{grid-column:1}
+.ez-kmsg .ez-trow-btns{grid-row:1/3;grid-column:2}
+.ez-kita-p h3{margin:16px 0 0}
+.ez-editing{background:#fff4dc;border:2px solid #f0a92e;border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.ez-certbtn{background:none;border:0;cursor:pointer;font-size:14px;padding:0 2px}
+@media print{.ez-certbtn{display:none}}
+
+/* הדרכה של שלוימי */
+.ez-tour-block{position:fixed;inset:0;z-index:1000}
+.ez-tour-hole{position:fixed;z-index:1001;pointer-events:none;border-radius:14px;box-shadow:0 0 0 4px #f0a92e,0 0 0 9999px rgba(30,20,10,.55);transition:all .35s ease}
+.ez-tour-hole.none{left:50%!important;top:40%!important;width:0!important;height:0!important;box-shadow:0 0 0 9999px rgba(30,20,10,.55)}
+.ez-tour-card{position:fixed;z-index:1002;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));background:#fff;border:3px solid #f0a92e;border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;grid-template-columns:70px 1fr;gap:4px 12px;align-items:start}
+.ez-tour-card.top{top:16px}.ez-tour-card.bottom{bottom:16px}
+.ez-tour-card .dm-svg{width:70px;height:auto;grid-row:1/4}
+.ez-tour-card h3{margin:0;color:#c2611a;font-size:19px}
+.ez-tour-card p{margin:0;font-size:18px;line-height:1.5}
+.ez-tour-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.ez-tour-nav .n{margin-inline-start:auto;color:var(--muted);font-size:14px}
+@media (max-width:600px){.ez-tour-card{grid-template-columns:52px 1fr}.ez-tour-card .dm-svg{width:52px}.ez-tour-card p{font-size:16px}}

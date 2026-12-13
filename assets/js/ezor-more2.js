@@ -9,16 +9,11 @@
   const free = b => { b.disabled = false; if (b.dataset.t) b.textContent = b.dataset.t; };
   const sortHe = (a, b) => String(a).localeCompare(String(b), 'he');
 
-  // הדפסה של חלק אחד מהדף
-  function printHtml(html) {
-    let box = document.getElementById('ez-print');
-    if (!box) { box = document.createElement('div'); box.id = 'ez-print'; document.body.appendChild(box); }
-    box.innerHTML = html;
-    document.body.classList.add('ez-printing');
-    const done = () => { document.body.classList.remove('ez-printing'); box.innerHTML = ''; window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    setTimeout(() => { window.print(); setTimeout(done, 1500); }, 50);
-  }
+  const printHtml = E.printHtml;
+  // הברכה בפתק הכניסה: המלמד יכול לשנות, ונשמרת בדפדפן שלו
+  const BLESS_KEY = 'ezor_note_bless';
+  const DEF_BLESS = 'ברוך הבא לכיתה הווירטואלית שלנו!\nשתזכה ללמוד בשמחה, להצליח ולעלות מדרגה לדרגה.\nשלוימי ואני מחכים לך. בהצלחה!';
+  function noteBless() { try { const v = localStorage.getItem(BLESS_KEY); return v == null ? DEF_BLESS : v; } catch (e) { return DEF_BLESS; } }
 
   /* ---------- 👥 תלמידים וכיתות ---------- */
   window.EzStudents = function (el, pw, changed) {
@@ -53,8 +48,9 @@
               <p class="small muted st-wide">כל תלמיד יקבל שם משתמש של מספר (101, 102...) וסיסמה של 4 ספרות. אפשר לשנות אחר כך.</p>
               <p class="ez-actions"><button class="btn gold">הוספת כולם</button><button type="button" class="btn ghost" data-open="">ביטול</button></p></form>` : ''}
           ${open === 'print' ? `<div class="st-form"><label>פתקים לכיתה<select id="st-pk" class="ez-in"><option value="">כל הכיתות</option>${cls.map(k => `<option>${esc(k)}</option>`).join('')}</select></label>
+              <label class="st-wide">ברכה לתלמיד (אפשר לשנות)<textarea id="st-bless" rows="3" class="ez-in st-bless-in">${esc(noteBless())}</textarea></label>
               <p class="ez-actions"><button class="btn gold" id="st-print">🖨️ הדפסה</button><button type="button" class="btn ghost" data-open="">ביטול</button></p>
-              <p class="small muted st-wide">בכל פתק: שם, כיתה, שם משתמש, סיסמה וכתובת אזור התלמיד. גוזרים ומחלקים.</p></div>` : ''}
+              <p class="small muted st-wide">בכל פתק: שם, כיתה, שם משתמש, סיסמה, הברכה, ציור של שלוימי, וכתובת אזור התלמיד. גוזרים ומחלקים.</p></div>` : ''}
           <div id="st-msg"></div>
           ${!L.length ? '<p class="muted">אין עדיין תלמידים.</p>' : groups.map(k => {
             const list = L.filter(s => s.kita === k).sort((a, b) => sortHe(a.name, b.name));
@@ -105,9 +101,16 @@
       const pr = el.querySelector('#st-print');
       if (pr) pr.onclick = () => {
         const k = el.querySelector('#st-pk').value, list = L.filter(s => !k || s.kita === k).sort((a, b) => sortHe(a.kita, b.kita) || sortHe(a.name, b.name));
-        printHtml(`<div class="st-cards">${list.map(s => `<div class="st-card"><b>${esc(s.name)}</b>${s.kita ? `<small>כיתה ${esc(s.kita)}</small>` : ''}
-          <div>שם משתמש: <span dir="ltr">${esc(s.u)}</span></div><div>סיסמה: <span dir="ltr">${esc(s.p)}</span></div>
-          <small dir="ltr">otzar-hamelamed.github.io/talmid</small></div>`).join('')}</div>`);
+        const bless = el.querySelector('#st-bless').value.trim();
+        try { localStorage.setItem(BLESS_KEY, bless); } catch (e) {}
+        const dm = () => (window.Dmut && window.Dmut.svgCopy && window.Dmut.svgCopy()) || '';
+        printHtml(`<div class="st-cards st-notes">${list.map(s => `<div class="st-note">
+          <div class="st-note-main"><b class="nm">${esc(s.name)}</b>${s.kita ? `<small>כיתה ${esc(s.kita)}</small>` : ''}
+            <div class="cred"><div>שם משתמש: <b dir="ltr">${esc(s.u)}</b></div><div>סיסמה: <b dir="ltr">${esc(s.p)}</b></div></div>
+            ${bless ? `<div class="bless">${esc(bless).replace(/\n/g, '<br>')}</div>` : ''}
+            <small>נכנסים ב: <span dir="ltr">otzar-hamelamed.github.io/talmid</span></small></div>
+          <div class="dm-mini">${dm()}<small>שלוימי</small></div>
+          <div class="warn">🔒 שמור טוב על הפתק, ואל תעביר אותו לאף אחד!</div></div>`).join('')}</div>`);
       };
       el.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
         const tr = b.closest('tr'), g = n => tr.querySelector(`[data-e="${n}"]`).value;

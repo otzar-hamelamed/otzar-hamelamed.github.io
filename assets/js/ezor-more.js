@@ -110,7 +110,7 @@
       }).join('');
       const lv = level(s.progress.points);
       return `<tr><th class="ez-name">${esc(s.name)}<small>${esc(s.kita)}</small></th>
-        <td class="ez-lvcell" title="${esc(lv.name)}">${lv.icon} ${esc(lv.name)}<small>${s.progress.points} נק' · ${s.progress.stars}★</small></td>
+        <td class="ez-lvcell" title="${esc(lv.name)}">${lv.icon} ${esc(lv.name)}${lv.i > 0 ? ` <button class="ez-certbtn" data-cert="${esc(s.u)}" title="הדפסת תעודת הצטיינות" aria-label="הדפסת תעודת הצטיינות ל${esc(s.name)}">🖨️</button>` : ''}<small>${s.progress.points} נק' · ${s.progress.stars}★</small></td>
         ${cells}<td class="ez-sum">${done} מתוך ${mine}</td></tr>`;
     }).join('');
 
@@ -120,8 +120,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="new" class="${tab === 'new' ? 'on' : ''}">➕ משימה חדשה</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button></div>
-      ${/^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button></div>
+      ${/^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${shownP.length ? `<div class="ez-pend"><b>✍️ תשובות לבדיקה (${pend.length})</b>
         <p class="muted small">תשובות לשאלות פתוחות. מה שתסמן נכון מוסיף לתלמיד נקודות.</p>
         ${shownP.map((p, k) => `<div class="ez-pitem">
@@ -161,7 +161,9 @@
       } catch (err) { item.querySelectorAll('button').forEach(x => x.disabled = false); siteToast(err.message); }
     });
     if (tab === 'new') builder(kitot);
-    if (tab === 'nihul' && window.EzNihul) window.EzNihul(document.getElementById('ez-nihul'), pw);
+    if (tab === 'tasks') tasksList(kitot);
+    if (tab === 'kita' && window.EzKita) window.EzKita(document.getElementById('ez-kita'), pw, kitot, D);
+    root.querySelectorAll('[data-cert]').forEach(b => b.onclick = () => { const s = D.students.find(x => same(x.u, b.dataset.cert)); E.cert(s.name, level(s.progress.points), s.kita); });    if (tab === 'nihul' && window.EzNihul) window.EzNihul(document.getElementById('ez-nihul'), pw);
     if (tab === 'stats' && window.EzStats) window.EzStats(document.getElementById('ez-stats'), pw);
     if (tab === 'bakashot' && window.EzBakashot) window.EzBakashot(document.getElementById('ez-bakashot'), pw);
     root.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => {
@@ -616,6 +618,7 @@
     const moreOpen = B.hesber || B.ad || B.nose || B.lemiText;
     box.innerHTML = `
       <section class="panel ez-build ez-quick">
+        ${B.edit ? `<div class="ez-editing">✏️ עורכים את המשימה <b>${esc(B.origShem)}</b>. <span class="muted small">אחרי השמירה התלמידים יראו את המשימה המעודכנת. ההגשות שכבר נשלחו נשארות כמו שהן.</span></div>` : ''}
         <div class="ez-form">
           <label>שם המשימה<input id="b-shem" class="ez-in" value="${esc(B.shem)}" placeholder="למשל: חזרה על פרק א'"></label>
           <div class="ez-lbl" style="grid-column:auto">למי?
@@ -670,8 +673,8 @@
         <div class="ez-savebar">
           <span class="sum">${[B.steps.length ? (B.steps.length === 1 ? 'שלב אחד' : B.steps.length + ' שלבים') : '', B.qs.length ? (B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות') : ''].filter(Boolean).join(' + ') || 'עדיין אין שאלות'}</span>
           <span id="b-msg"></span>
-          <button class="btn ghost sm" id="b-clear">ניקוי</button>
-          <button class="btn gold" id="b-save">שמירה ושליחה לתלמידים ✓</button>
+          <button class="btn ghost sm" id="b-clear">${B.edit ? 'ביטול העריכה' : 'ניקוי'}</button>
+          <button class="btn gold" id="b-save">${B.edit ? 'שמירת השינויים ✓' : 'שמירה ושליחה לתלמידים ✓'}</button>
         </div>
       </section>`;
     const $b = id => document.getElementById(id);
@@ -795,7 +798,10 @@
     box.querySelectorAll('[data-up]').forEach(b => b.onclick = act(() => { const k = +b.dataset.up; [B.steps[k - 1], B.steps[k]] = [B.steps[k], B.steps[k - 1]]; }));
     box.querySelectorAll('[data-rm]').forEach(b => b.onclick = act(() => { B.steps.splice(+b.dataset.rm, 1); }));
 
-    $b('b-clear').onclick = async () => { if (await E.confirmBox('לנקות את כל המשימה?', 'כן, לנקות', 'ביטול')) { B = null; builder(kitot); } };
+    $b('b-clear').onclick = async () => {
+      if (B.edit) { if (await E.confirmBox('לצאת בלי לשמור את השינויים?', 'כן, לצאת', 'להמשיך לערוך')) { B = null; tab = 'tasks'; table(); } return; }
+      if (await E.confirmBox('לנקות את כל המשימה?', 'כן, לנקות', 'ביטול')) { B = null; builder(kitot); }
+    };
     $b('b-save').onclick = async () => {
       sync();
       const msg = t => { $b('b-msg').innerHTML = '<span class="ez-err">' + esc(t) + '</span>'; };
@@ -818,15 +824,79 @@
       });
       const shem = B.shem.trim() || 'משימה ' + heb(isoToday());
       const lemi = B.lemi.filter(x => x !== 'כולם').concat(B.lemiText.split(/[,،]/).map(x => x.trim()).filter(Boolean)).join(', ') || 'כולם';
-      const btn = $b('b-save'); btn.disabled = true; btn.textContent = 'שומר...';
+      const btn = $b('b-save'), label = btn.textContent, edit = B.edit; btn.disabled = true; btn.textContent = 'שומר...';
       try {
-        const r = await api('addTask', { pw, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual }, questions });
+        const r = await api(edit ? 'taskSave' : 'addTask', { pw, kod: edit || undefined, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual }, questions });
         B = null;
         E.confetti(50);
-        siteToast('המשימה "' + shem + '" נשלחה לתלמידים' + (r.count ? ' (' + r.count + ' שאלות)' : ''));
-        tab = 'table';
+        siteToast(edit ? 'השינויים במשימה "' + shem + '" נשמרו' : 'המשימה "' + shem + '" נשלחה לתלמידים' + (r.count ? ' (' + r.count + ' שאלות)' : ''));
+        tab = edit ? 'tasks' : 'table';
         load();
-      } catch (err) { btn.disabled = false; btn.textContent = 'שמירה ושליחה לתלמידים ✓'; msg(err.message); }
+      } catch (err) { btn.disabled = false; btn.textContent = label; msg(err.message); }
+    };
+  }
+
+  /* ---------- 📝 המשימות: עריכה, סגירה ומחיקה ---------- */
+  function tasksList(kitot) {
+    const box = document.getElementById('ez-tasks');
+    const list = D.tasks.slice().reverse();
+    const subs = kod => new Set(D.results.filter(r => same(r.kod, kod)).map(r => String(r.u).toLowerCase())).size;
+    box.innerHTML = `
+      <section class="panel ez-tlist">
+        <div class="st-top"><h2>📝 המשימות שלי <small class="muted">(${list.length})</small></h2>
+          <button class="btn gold" id="tl-new">➕ משימה חדשה</button></div>
+        <p class="muted small">אפשר לשנות כל משימה: את השם, למי, התאריך, ולהוסיף, למחוק או לתקן שאלות. משימה סגורה לא מופיעה אצל התלמידים, אבל התוצאות שלה נשמרות.</p>
+        <div id="tl-msg"></div>
+        ${list.length ? list.map(t => `
+          <div class="ez-trow${t.active ? '' : ' off'}">
+            <div class="ez-trow-main"><b>${t.tool ? '🎮 ' : ''}${esc(t.shem)}</b>${t.active ? '' : ' <span class="tag">סגורה</span>'}
+              <div class="small muted">${esc(t.lemi || 'כולם')} · ${t.tool ? 'משימה בתוכנה' + (t.qcount ? ` + ${t.qcount} שאלות` : '') : t.qcount + ' שאלות'}${t.ad ? ' · עד ' + esc(heb(t.ad)) : ''} · ${subs(t.kod)} תלמידים הגישו</div></div>
+            <span class="ez-trow-btns">
+              <button class="btn sm" data-tedit="${esc(t.kod)}">✏️ עריכה</button>
+              <button class="btn ghost sm" data-tact="${esc(t.kod)}" data-on="${t.active ? '' : '1'}">${t.active ? '🔒 סגירה' : '🔓 פתיחה'}</button>
+              <button class="btn ghost sm" data-tdel="${esc(t.kod)}" aria-label="מחיקה" title="מחיקה">🗑️</button>
+            </span>
+          </div>`).join('') : '<p class="muted">אין עדיין משימות.</p>'}
+      </section>`;
+    const msg = t => { box.querySelector('#tl-msg').innerHTML = errBox(t); };
+    box.querySelector('#tl-new').onclick = () => { if (B && B.edit) B = null; tab = 'new'; table(); };
+    box.querySelectorAll('[data-tedit]').forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = 'פותח...';
+      try {
+        const r = await api('taskGet', { pw, kod: b.dataset.tedit });
+        B = taskToB(r.task, r.questions, kitot);
+        tab = 'new'; table(); window.scrollTo(0, 0);
+      } catch (err) { b.disabled = false; b.textContent = '✏️ עריכה'; msg(err.message); }
+    });
+    box.querySelectorAll('[data-tact]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { await api('taskSet', { pw, kod: b.dataset.tact, active: !!b.dataset.on }); const t = D.tasks.find(x => x.kod === b.dataset.tact); if (t) t.active = !!b.dataset.on; tasksList(kitot); siteToast(b.dataset.on ? 'המשימה פתוחה שוב לתלמידים' : 'המשימה נסגרה'); }
+      catch (err) { b.disabled = false; msg(err.message); }
+    });
+    box.querySelectorAll('[data-tdel]').forEach(b => b.onclick = async () => {
+      const t = D.tasks.find(x => x.kod === b.dataset.tdel);
+      if (!await E.confirmBox(`למחוק את המשימה "${t.shem}" ואת השאלות שלה? התוצאות שהתלמידים כבר הגישו נשארות בגיליון. (אפשר גם רק לסגור אותה)`, 'כן, למחוק', 'ביטול')) return;
+      b.disabled = true;
+      try { await api('taskSet', { pw, kod: t.kod, remove: true }); siteToast('המשימה נמחקה'); tab = 'tasks'; load(); }
+      catch (err) { b.disabled = false; msg(err.message); }
+    });
+  }
+
+  // משימה מהגיליון → מה שהעורך צריך
+  function taskToB(t, qs, kitot) {
+    const parts = String(t.lemi || '').split(/[,،;\n]+/).map(x => x.trim()).filter(Boolean);
+    const lemi = parts.filter(p => p === 'כולם' || kitot.includes(p)), other = parts.filter(p => !lemi.includes(p));
+    return {
+      edit: t.kod, origShem: t.shem, shem: t.shem, hesber: t.hesber || '', lemi, lemiText: other.join(', '), ad: t.ad || '', nose: t.nose || '',
+      steps: String(t.tool || '').split(/\s+/).filter(Boolean), manual: t.manual !== false,
+      qs: qs.map(q => {
+        const x = { q: q.q, ans: [], ok: -1, stage: q.stage || '' };
+        if (q.kind === 'פתוחה') { setType(x, 'open'); x.model = q.right; }
+        else if (q.kind === 'התאמה') { setType(x, 'match'); x.pairs = pairsIn(q.right); }
+        else if (q.kind === 'סדר') { setType(x, 'order'); x.items = q.right.split(/\s*\|\s*/).filter(Boolean); }
+        else { x.ans = [q.right].concat(q.wrong || []); x.ok = 0; }
+        return x;
+      })
     };
   }
 
