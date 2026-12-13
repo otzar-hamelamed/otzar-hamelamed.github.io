@@ -42,6 +42,23 @@ summary{cursor:pointer;min-height:48px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 footer{display:flex;justify-content:center;gap:1em;padding:.5em}
 #print{display:none}
+
+/* dark and colourful design */
+body{background:#14213d;color:#fff}
+header{background:#0b1428}
+.card{background:#fdf6e3;color:#1d1d1d;border:0;box-shadow:0 8px 24px #0006}
+button{background:#ffb703;color:#222;border-color:transparent}
+button.alt{background:#e5e5e5;color:#222}
+button.ok{background:#2a9d5b;color:#fff}
+button.no{background:#c0392b;color:#fff}
+#shelf{border-color:#8d5b2d}
+.bk.in:nth-child(6n+1){background:#e76f51}.bk.in:nth-child(6n+2){background:#2a9d8f}.bk.in:nth-child(6n+3){background:#e9c46a}
+.bk.in:nth-child(6n+4){background:#8ab17d}.bk.in:nth-child(6n+5){background:#6d8cd4}.bk.in:nth-child(6n){background:#b56576}
+.lk{background:#26365c}.lk.open{background:#2a9d5b}
+.book{background:#7b3f1d}.book.gone{background:#c0392b;outline-color:#ffb703}
+input{border-color:#14213d}.gem div{border-color:#999}
+.more{text-align:right}.more summary{text-align:center;color:#ffb703;font-weight:700}
+.guide{text-align:right}.guide h2{color:#b5540f}.guide li{margin-bottom:.3em}
 @page{size:A4 landscape;margin:0}
 @media print{
   body{background:#fff}
@@ -49,7 +66,7 @@ footer{display:flex;justify-content:center;gap:1em;padding:.5em}
   #print{display:block}
   .sign{height:208mm;padding:10mm;break-after:page;page-break-after:always;overflow:hidden}
   .sign:last-child{break-after:auto;page-break-after:auto}
-  .frame{height:100%;border:5mm double var(--brown);border-radius:8mm;padding:8mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-family:"Frank Ruhl Libre",David,serif}
+  .frame{height:100%;border:5mm double var(--c);color:#111;border-radius:8mm;padding:8mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-family:"Frank Ruhl Libre",David,serif}
   .frame b{white-space:nowrap;font-weight:900;line-height:1.4}
   .frame span{font-size:10mm}
 }
@@ -88,14 +105,28 @@ function header(){
 function solve(i){solved[i]=true;header();good()}
 function el(h){main.insertAdjacentHTML('beforeend',h);return main.lastElementChild}
 const tip=t=>el(`<details class="teacher"><summary>למלמד</summary>${t}</details>`);
-const story=(n,icon,text)=>()=>{el(`<h2>הַסִּפּוּר (${n} מִתּוֹךְ 4)</h2>`);el(`<div class="card"><div class="big">${icon}</div><p>${text}</p></div>`)};
+const more=[
+ ['בספרייה היו ספרים נדירים, וביניהם פירושים מיוחדים על ספרי קבלה ועל התנ״ך.','הרבי הריי״צ כתב במכתב לביבליוגרף ד״ר אלכסנדר מארקס שהספרים הם אוצרות רוחניים גדולים ורכוש האומה.','היו בספרייה לא רק ספרי חסידות אלא גם ספרים שאינם ספרי קודש. זו אחת ההוכחות שהיא נועדה לציבור ולא לאדם פרטי.'],
+ ['שבועות שלמים המצלמה לא צילמה דבר, עד שיום אחד נראה בה מי נכנס בלילה ויוצא עם שקיות מלאות ספרים.','כשביקשו ממנו להחזיר, הוא סירב. בספרייה החליפו מנעולים והפעילו אזעקה.','כ-400 ספרים נלקחו. הגדה של פסח משנת תקי״ז נמכרה לסוחר ב-69,000 דולר.'],
+ ['הרבי ביקש להחזיר את הספרים בדרך ידידותית ומהר, ואמר שהם שייכים לקהל החסידים.','מי שכבר קנה ספר וידע להציג שטר מכירה, קיבל את כספו בחזרה. רוב הספרים שנמכרו חזרו עוד לפני סוף המשפט.','המשפט התחיל בי״ט כסלו ונמשך 23 ימי דיונים. כל יום הגיע אוטובוס מלא חסידים, ובמסדרונות בית המשפט אמרו תהלים.','הרבנית חיה מושקא העידה בביתה, ואמרה שהספרים שייכים לחסידים, מפני שאביה היה שייך לחסידים.'],
+ ['פסק הדין של השופט סיפטאן היה באורך 40 עמודים.','כשבישרו לרבי, פניו הקדושות צהבו משמחה. 770 התמלא באנשים, והשמחה נמשכה שבעה ימים.','היה ערעור, וגם בו זכו. בב׳ כסלו תשמ״ח חזרו הספרים ל-770.','הרבי הדגיש שהניצחון מתבטא בהוספה בלימוד בספרים, והורה להדפיס מחדש את הספר ״עבודת הקודש״ שהיה בספרייה.']];
+const list=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+const story=(n,icon,text)=>()=>{el(`<h2>הַסִּפּוּר (${n} מִתּוֹךְ 4)</h2>`);el(`<div class="card"><div class="big">${icon}</div><p>${text}</p></div>`);el(`<details class="more"><summary>📖 למורה: עוד מה לספר</summary><div class="card">${list(more[n-1])}</div></details>`)};
+function guide(){
+  main.innerHTML='';$('#nav').hidden=true;
+  el('<h1>📋 מדריך למורה</h1>');
+  el('<div class="card guide"><p><b>כדאי לקרוא לפני השיעור: כאן מופיעות גם התשובות.</b></p><h2>לפני השיעור</h2><ul><li>להדפיס את 12 השלטים (A4 לרוחב, בלי שוליים).</li><li>לחלק את הכיתה ל-4 קבוצות, לבדוק רמקולים ולעבור למסך מלא.</li></ul><p style="text-align:center"><button id="pr">🖨️ הדפסת 12 שלטים</button></p></div>');
+  el(`<div class="card guide"><h2>1. הסיפור (4 דקות)</h2><p>4 שקפים. בכל שקף אפשר לפתוח ״עוד מה לספר״. כל ההרחבות:</p>${more.map((m,i)=>`<p><b>שקף ${i+1}</b></p>${list(m)}`).join('')}</div>`);
+  el('<div class="card guide"><h2>2. תמונות קפואות (10 דקות)</h2><ul><li>בכל פעם קבוצה אחת מציצה בכרטיס והשאר עוצמים עיניים.</li><li>הקבוצה קופאת, הכיתה מנחשת, ואז לוחצים ״לגלות״.</li><li>הסדר הנכון: ספרים נעלמים, מגלים את החוסר, בית המשפט, דידן נצח. הספרה: 7.</li></ul><h2>3. הספרייה החיה (9 דקות)</h2><ul><li>הילדים הם הספרים, וכל אחד מחזיק שלט. מחלקים מהעמוד הראשון לפי המספר שבחרתם (8, 10 או 12).</li><li>הספרן עוצם עיניים, מגרילים, הילדים שיצאו מתחבאים והשאר מתחלפים במקומות.</li><li>התשובות: מצלמה נסתרת; לחסידי חב״ד; לומדים בהם יותר. הספרה: 7.</li></ul><h2>4. כתב הסתרים (4 דקות)</h2><ul><li>כל קבוצה מפענחת אות או שתיים. התשובה: דידן נצח. הספרה: 0.</li></ul><h2>5. הדלת והסיום (3 דקות)</h2><ul><li>הקוד: 770. אחריו כל ילד חושב על החלטה טובה בלימוד.</li></ul></div>');
+  const back=el('<button>חזרה למשחק</button>');back.onclick=show;
+  $('#pr').onclick=()=>window.print();scrollTo(0,0);
+}
 
 function intro(){
   el('<div>בס״ד</div>');el('<h1>📚 מִבְצַע הַסְּפָרִים</h1>');el('<h2>ה׳ טֵבֵת - דִּידָן נָצַח</h2>');
   el('<div class="card"><p class="big">סְפָרִים נֶעֶלְמוּ מֵהַסִּפְרִיָּה!</p><p>שְׁלוֹשָׁה מַנְעוּלִים וְדֶלֶת אַחַת. נַצְלִיחַ לְהַחְזִיר אֶת הַסְּפָרִים?</p><button id="go">מַתְחִילִים!</button></div>');
   $('#go').onclick=()=>{good();move(1)};
-  tip('<p>משחק כיתתי של כ-30 דקות. מחלקים ל-4 קבוצות. סיפור 4 דקות, תמונות קפואות 10, ספרייה חיה 9, כתב סתרים 4, סיום 3.</p><p>לפני השיעור מדפיסים את השלטים (A4 לרוחב, בלי שוליים). בספרייה החיה מחלקים את השלטים לפי הסדר, מהעמוד הראשון.</p><button id="pr" class="alt">🖨️ הדפסת 12 שלטים</button>');
-  $('#pr').onclick=()=>window.print();
+  const g=el('<button class="alt">📋 מדריך למורה והדפסת שלטים</button>');g.onclick=guide;
 }
 
 const scenes=[
@@ -196,7 +227,7 @@ function show(){clearInterval(timer);main.innerHTML='';main.hidden=false;$('#nav
 function move(d){p=Math.max(0,Math.min(pages.length-1,p+d));show()}
 $('#next').onclick=()=>move(1);$('#prev').onclick=()=>move(-1);
 $('#againBtn').onclick=()=>{reset();show()};
-$('#print').innerHTML=names.map((n,i)=>`<div class="sign"><div class="frame"><div style="align-self:flex-start;font-size:8mm">בס״ד</div><b style="font-size:${n.replace(/[^א-ת ]/g,'').length<=6?62:n.replace(/[^א-ת ]/g,'').length<=8?45:34}mm">${n}</b><span>📖 הַסִּפְרִיָּה הַחַיָּה</span></div></div>`).join('');
+$('#print').innerHTML=names.map((n,i)=>`<div class="sign"><div class="frame" style="--c:${['#c0392b','#1d6fa5','#2a8a4f','#7d3c98'][i%4]}"><div style="align-self:flex-start;font-size:8mm">בס״ד</div><b style="font-size:${n.replace(/[^א-ת ]/g,'').length<=6?62:n.replace(/[^א-ת ]/g,'').length<=8?45:34}mm">${n}</b><span>📖 הַסִּפְרִיָּה הַחַיָּה</span></div></div>`).join('');
 reset();show();
 </script>
 </body>
