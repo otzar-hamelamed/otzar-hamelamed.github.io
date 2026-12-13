@@ -128,10 +128,11 @@ window.Bricha3D = (function () {
   function tagTex(key) {
     if (tagCache[key]) return tagCache[key];
     return (tagCache[key] = tex(128, 128, (x) => {
-      const ok = key === 'ok';
-      x.fillStyle = ok ? '#2f7a3a' : '#b8892f'; x.strokeStyle = '#fff'; x.lineWidth = 10;
+      const ok = key === 'ok', lk = key === 'lock';
+      x.fillStyle = ok ? '#2f7a3a' : lk ? '#7a2a1a' : '#b8892f'; x.strokeStyle = '#fff'; x.lineWidth = 10;
       x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.stroke();
-      if (ok) { x.strokeStyle = '#fff'; x.lineWidth = 14; x.lineCap = 'round'; x.beginPath(); x.moveTo(38, 66); x.lineTo(56, 84); x.lineTo(90, 44); x.stroke(); }
+      if (lk) { x.strokeStyle = '#ffe7a0'; x.lineWidth = 9; x.beginPath(); x.arc(64, 52, 16, Math.PI, 0); x.lineTo(80, 64); x.moveTo(48, 64); x.lineTo(48, 52); x.stroke(); x.fillStyle = '#ffe7a0'; x.fillRect(38, 60, 52, 36); x.fillStyle = '#7a2a1a'; x.beginPath(); x.arc(64, 76, 6, 0, 7); x.fill(); x.fillRect(61, 76, 6, 12); }
+      else if (ok) { x.strokeStyle = '#fff'; x.lineWidth = 14; x.lineCap = 'round'; x.beginPath(); x.moveTo(38, 66); x.lineTo(56, 84); x.lineTo(90, 44); x.stroke(); }
       else { x.fillStyle = '#fff'; x.font = '800 66px Assistant, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(key, 64, 70); }
     }));
   }
@@ -296,13 +297,13 @@ window.Bricha3D = (function () {
     }
     return d;
   }
-  function setDoor(open, n) {
+  function setDoor(open, text) {
     if (!door) return;
-    const key = (open ? 'o' : 'c') + n;
+    const key = (open ? 'o' : 'c') + text;
     if (door.key !== key) {
       door.key = key;
       if (door.label) { door.label.material.map.dispose(); door.g.remove(door.label); }
-      door.label = sprite(labelTex(open ? 'הדלת פתוחה' : `${n} ספרות`, open), 1.5, .375, door.g); door.label.position.y = door.top + .05;
+      door.label = sprite(labelTex(open ? 'הדלת פתוחה' : text, open), 1.5, .375, door.g); door.label.position.y = door.top + .05;
     }
     door.target = open ? 1 : 0;
   }
@@ -465,9 +466,12 @@ window.Bricha3D = (function () {
       const vis = !st.hidden(it.i), solved = !!r.solved[it.i];
       if (vis && !it.shown) { it.pop = 0; anims.push({ t: 0, it }); }
       it.shown = vis; it.g.visible = vis;
-      if (solved !== it.solved) { it.solved = solved; it.tag.material.map = tagTex(solved ? 'ok' : String(it.i + 1)); it.tag.material.needsUpdate = true; it.ring.material.color.set(solved ? 0x6fd46f : 0xffd35a); }
+      // תווית: ✓ לחידה שנפתרה, מנעול לחפץ נעול, ומספר לשאר
+      const tk = solved ? 'ok' : it.i === st.lock ? 'lock' : String(it.i + 1);
+      if (tk !== it.tk) { it.tk = tk; it.tag.material.map = tagTex(tk); it.tag.material.needsUpdate = true; }
+      if (solved !== it.solved) { it.solved = solved; it.ring.material.color.set(solved ? 0x6fd46f : 0xffd35a); }
     });
-    setDoor(r.open, r.puzzles.length);
+    setDoor(r.open, r.lockLabel || `${r.puzzles.length} ספרות`);
     st.next = next;
     help(hs);
     resize();
@@ -476,7 +480,7 @@ window.Bricha3D = (function () {
   function help(h) {
     hs = Object.assign({ arrow: false, glow: -1, hunt: false }, h || {});
     items.forEach(it => {
-      it.tag.visible = !hs.hunt || it.solved;
+      it.tag.visible = !hs.hunt || it.solved || it.i === (st && st.lock);
       it.ring.visible = hs.hunt ? it.i === hs.glow : true;
     });
   }
@@ -535,6 +539,7 @@ window.Bricha3D = (function () {
   // לאן כדאי להסתכל: החפץ הבא שלא נפתר, ואם כולם נפתרו - הדלת
   function target() {
     if (!room) return null;
+    if (typeof hs.target === 'number') { const t = hs.target >= 0 ? items[hs.target] : null; if (t && t.shown) return -t.az; if (hs.target < 0 && door) return -door.az; }
     const it = items.find(x => x.real && x.shown && !x.solved);
     return it ? -it.az : door ? -door.az : null;
   }

@@ -79,6 +79,11 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 #prev .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-weight:800}
 #prev iframe{flex:1;border:0;width:100%;background:#000}
 .room-top .f>.room-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.room-top .f>.room-opts{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;background:#fff;border:2px dashed var(--lgold);border-radius:12px;padding:6px 10px}
+.room-opts label{margin:0;font-weight:700;display:flex;align-items:center;gap:6px}
+.room-opts select{width:auto;padding:4px 8px;font-size:16px}
+.room-opts input[type=text]{width:auto;flex:1;min-width:170px;padding:5px 10px;font-size:16px}
+.room-opts .check{margin:0}
 .tag{background:#efe4ff;color:#5b3fb3;border-radius:20px;padding:2px 10px;font-weight:800;font-size:15px}
 .pz{grid-template-columns:auto auto 1fr auto}
 .ud{display:flex;flex-direction:column;gap:2px}
@@ -142,6 +147,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
     <small>בתלת־מימד התלמיד מסתובב בחדר וגורר כדי להסתכל מסביב. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
+    <label class="check"><input type="checkbox" id="f-amb" checked> 🔊 צלילי רקע לפי העולם <small>(רוח באוהל, גשם בתיבה, טפטוף במערה, אש בלשכה, שעון בספרייה)</small></label>
     <label for="f-end">מסך הסיום <small>(לא חובה. מה כתוב כשיוצאים מהחדר האחרון)</small></label>
     <textarea id="f-end" rows="2" maxlength="600" placeholder="למשל: כל הכבוד! מצאתם את כל הרמזים ויצאתם לחופשי."></textarea>
   </section>
@@ -156,11 +162,15 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
         <li><b>שאלה שכותבים בה תשובה קצרה:</b> רק "✓:" אחד. אם יש כמה תשובות נכונות, מפרידים בקו נטוי: ✓: שבעה / 7</li>
         <li><b>התאמה:</b> "התאמה:" ואחריה שורות בצורה מילה = פירוש.</li>
         <li><b>סידור:</b> "סדר:" ואחריה השורות בסדר הנכון. אצל התלמיד הן יתערבבו.</li>
-        <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. עד 6 חידות בכל חדר.</li>
+        <li><b>מילה מבולבלת:</b> "אותיות:" ורמז קצר, ואחריה "✓:" והמילה. התלמיד מסדר את האותיות שלה.</li>
+        <li><b>נכון או לא:</b> "נכון או לא:" ומשפט, ואחריה "✓: נכון" או "✓: לא נכון".</li>
+        <li><b>השלמה:</b> "השלמה:" ומשפט עם ___ במקום המילה החסרה, ואחריה "✓:" והמילה. אם מוסיפים "✗:" זו שאלה עם תשובות לבחירה.</li>
+        <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. בכל משחק עד 6 חידות בחדר.</li>
+        <li><b>מאגר חידות:</b> אפשר עד 12 חידות בחדר. בכל משחק נבחרות 6 מהן באקראי (או מספר אחר שבוחרים בשלב 3), כך שכל פעם החדר קצת אחר.</li>
         <li>שורה ריקה בין חידה לחידה.</li>
         <li>אפשר גם כמו בבונה המשימות: שאלות ממוספרות, תשובות א. ב. ג. ד., וכוכבית * ליד התשובה הנכונה.</li>
         <li>שאלה פתוחה לא נכנסת לחדר, כי אין דרך לבדוק אותה אוטומטית.</li>
-        <li><b>חדר שלם בטקסט אחד</b> (זה מה שהבינה המלאכותית מחזירה): בראש הטקסט "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "קושי:", "סיום:". אחרי כל "חדר:" אפשר "עולם:", "כניסה:" ו-"חפץ אחרי חפץ: כן". לפני חידה אפשר "חפץ:" (למשל חפץ: מגילה) ו-"רמז למקום:". הכול מתמלא לבד בטופס.</li>
+        <li><b>חדר שלם בטקסט אחד</b> (זה מה שהבינה המלאכותית מחזירה): בראש הטקסט "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "קושי:", "סיום:". אחרי כל "חדר:" אפשר "עולם:", "כניסה:", "חפץ אחרי חפץ: כן", "מנעול: אותיות" (או ספרות, צבעים, חיצים), "מילת קוד:", "מפתח: כן" ו-"חידות בכל משחק: 4". לפני חידה אפשר "חפץ:" (למשל חפץ: מגילה) ו-"רמז למקום:". הכול מתמלא לבד בטופס.</li>
       </ul>
       <b>דוגמה:</b>
 <pre>שלב: החדר הראשון
@@ -202,7 +212,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 
   <section class="panel">
     <h2><span class="n">3</span> החדרים</h2>
-    <p class="sub">לכל חדר בוחרים עולם (איך החדר נראה). אפשר להעביר חידה מחדר לחדר.</p>
+    <p class="sub">לכל חדר בוחרים עולם (איך החדר נראה) ומנעול לדלת: ספרות, אותיות, צבעים או חיצים. "חפץ נעול ומפתח": החפץ האחרון בחדר נעול, והתלמידים מחפשים בשבילו מפתח. אפשר להעביר חידה מחדר לחדר.</p>
     <div class="count">מספר החדרים: <button id="roomsMinus" aria-label="פחות חדרים">−</button><span id="roomsN">1</span><button id="roomsPlus" aria-label="עוד חדר">+</button></div>
     <div id="warn"></div>
     <div class="rooms" id="rooms"></div>
