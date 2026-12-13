@@ -161,7 +161,7 @@ window.Dmut = (function () {
   </g>
 </svg>`;
 
-  let box = null, bubble = null, timer = null, moodTimer = null, hidden = false, idle = null;
+  let box = null, bubble = null, timer = null, moodTimer = null, hidden = false;
   const NAME = 'שלוימי';
   const QS = () => (window.EZ_SHLOMI || []).filter(x => x && x.sheela && x.tshuva);
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -180,12 +180,12 @@ window.Dmut = (function () {
     box = document.createElement('div');
     box.className = 'dm';
     box.innerHTML = `<div class="dm-bubble" role="status" aria-live="polite" hidden></div>
-      <div class="dm-me"><button type="button" class="dm-sound"></button>${QS().length ? `<button type="button" class="dm-ask" aria-label="שאלה ל${NAME}" title="שאלה ל${NAME}">❓</button>` : ''}
+      <div class="dm-me"><button type="button" class="dm-sound"></button>${QS().length || window.EZ_TOUR ? `<button type="button" class="dm-ask" aria-label="שאלה ל${NAME}" title="שאלה ל${NAME}">❓</button>` : ''}
         <button type="button" class="dm-btn" aria-label="${NAME}, החבר שלי">${svg}</button><span class="dm-name">${NAME}</span></div>`;
     document.body.appendChild(box);
     bubble = box.querySelector('.dm-bubble');
     bubble.onclick = e => { if (!e.target.closest('button')) bubble.hidden = true; };
-    box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)] + (QS().length ? ' (יש לך שאלה? לוחצים על ❓)' : ''), 'wave'); };
+    box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)] + (QS().length ? ' (יש לך שאלה, או רוצה הדרכה? לוחצים על ❓)' : ''), 'wave'); };
     const ab = box.querySelector('.dm-ask');
     if (ab) ab.onclick = ask;
     box.querySelector('.dm-sound').onclick = () => { Kol.set(!Kol.on()); soundBtn(); if (Kol.on()) Kol.win(); };
@@ -195,25 +195,19 @@ window.Dmut = (function () {
     document.addEventListener('focusout', () => box.classList.remove('dm-away'));
     if (hidden) box.hidden = true;
     blinkLoop();
-    nudge();
-  }
-
-  // כשלא קורה כלום זמן מה, שלוימי קופץ ומנפנף כדי שישימו לב אליו
-  function nudge() {
-    clearTimeout(idle);
-    if (calm()) return;
-    idle = setTimeout(() => { if (box && !box.hidden && bubble.hidden) mood(Math.random() < 0.5 ? 'wave' : 'happy', 2600); nudge(); }, 30000 + Math.random() * 20000);
   }
 
   // שאלות לשלוימי: התלמיד בוחר שאלה, ושלוימי עונה
   function ask() {
     mount();
-    const list = QS();
-    if (!list.length) return;
+    const list = QS(), tour = window.EZ_TOUR;
+    if (!list.length && !tour) return;
     Kol.pop();
     mood('think', 2600);
     clearTimeout(timer);
-    bubble.innerHTML = `<b class="dm-ask-h">מה תרצה לשאול אותי?</b><div class="dm-qs">${list.map((x, k) => `<button type="button" data-q="${k}">${esc(x.sheela)}</button>`).join('')}</div>`;
+    bubble.innerHTML = `<b class="dm-ask-h">מה תרצה לשאול אותי?</b><div class="dm-qs">${tour ? '<button type="button" class="dm-tour">🧭 הדרכה: איך הכל עובד?</button>' : ''}${list.map((x, k) => `<button type="button" data-q="${k}">${esc(x.sheela)}</button>`).join('')}</div>`;
+    const tb = bubble.querySelector('.dm-tour');
+    if (tb) tb.onclick = () => { bubble.hidden = true; tour(); };
     bubble.hidden = false;
     bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
     bubble.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
@@ -246,7 +240,6 @@ window.Dmut = (function () {
     mount();
     mood(m || 'happy', Math.min(ms || 4200, 3000));
     if (!text) return;
-    nudge();
     if (!bubble.hidden && bubble.querySelector('.dm-qs,.dm-more')) return;   // באמצע שאלה: לא מפריעים
     bubble.textContent = text;
     bubble.hidden = false;

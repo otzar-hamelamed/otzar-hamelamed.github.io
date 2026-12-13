@@ -422,8 +422,7 @@ button.ez-mark:hover{border-color:#3d7a3a;background:#eef6ec}
 .dm-bubble.on{animation:dm-pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes dm-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .dm-name{display:block;text-align:center;margin-top:-6px;font:800 17px/1.2 "Frank Ruhl Libre",serif;color:#fff;background:linear-gradient(135deg,#2f80d1,#1d4f9e);border-radius:12px;padding:2px 10px;box-shadow:0 2px 6px rgba(29,79,158,.35);pointer-events:none}
-.dm-ask{pointer-events:auto;position:absolute;top:34px;left:-4px;z-index:1;width:38px;height:38px;border-radius:50%;border:2px solid #2f80d1;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(43,26,14,.18);animation:dm-ask 2.4s ease-in-out infinite}
-@keyframes dm-ask{0%,80%,100%{transform:none}88%{transform:scale(1.18) rotate(-10deg)}94%{transform:scale(1.1) rotate(8deg)}}
+.dm-ask{pointer-events:auto;position:absolute;top:34px;left:-4px;z-index:1;width:38px;height:38px;border-radius:50%;border:2px solid #2f80d1;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(43,26,14,.18)}
 .dm-ask-h{display:block;margin-bottom:6px;color:#1d4f9e}
 .dm-qs{display:grid;gap:6px;max-height:min(46vh,340px);overflow:auto}
 .dm-qs button,.dm-more{font:inherit;font-size:16px;font-weight:700;text-align:right;background:#eef6ff;border:2px solid #9cc9f0;border-radius:12px;padding:6px 10px;cursor:pointer;color:#1d4f9e}
@@ -703,3 +702,16 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .ez-editing{background:#fff4dc;border:2px solid #f0a92e;border-radius:12px;padding:8px 12px;margin-bottom:10px}
 .ez-certbtn{background:none;border:0;cursor:pointer;font-size:14px;padding:0 2px}
 @media print{.ez-certbtn{display:none}}
+
+/* הדרכה של שלוימי */
+.ez-tour-block{position:fixed;inset:0;z-index:1000}
+.ez-tour-hole{position:fixed;z-index:1001;pointer-events:none;border-radius:14px;box-shadow:0 0 0 4px #f0a92e,0 0 0 9999px rgba(30,20,10,.55);transition:all .35s ease}
+.ez-tour-hole.none{left:50%!important;top:40%!important;width:0!important;height:0!important;box-shadow:0 0 0 9999px rgba(30,20,10,.55)}
+.ez-tour-card{position:fixed;z-index:1002;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));background:#fff;border:3px solid #f0a92e;border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;grid-template-columns:70px 1fr;gap:4px 12px;align-items:start}
+.ez-tour-card.top{top:16px}.ez-tour-card.bottom{bottom:16px}
+.ez-tour-card .dm-svg{width:70px;height:auto;grid-row:1/4}
+.ez-tour-card h3{margin:0;color:#c2611a;font-size:19px}
+.ez-tour-card p{margin:0;font-size:18px;line-height:1.5}
+.ez-tour-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.ez-tour-nav .n{margin-inline-start:auto;color:var(--muted);font-size:14px}
+@media (max-width:600px){.ez-tour-card{grid-template-columns:52px 1fr}.ez-tour-card .dm-svg{width:52px}.ez-tour-card p{font-size:16px}}
