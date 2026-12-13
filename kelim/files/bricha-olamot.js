@@ -229,5 +229,21 @@ window.Olamot = (function () {
   // מקומות נוספים לחפצי קישוט במצב חיפוש (בדו־מימד)
   const EXTRA = [[140, 800], [640, 820], [960, 820], [1460, 800], [560, 420], [1040, 420], [150, 560], [1450, 560]];
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, RIDDLES, EXTRA, kindsFor: id => ORDER[id] || KINDS };
+  // ציור חופשי: אזורים שקופים על תמונה. r = מלבן, c = עיגול, p = צורה חופשית (רשימת נקודות x,y,x,y...)
+  const isF = v => typeof v === 'number' && isFinite(v);
+  const AREA = {
+    ok: a => !!a && (a.s === 'r' && [a.x, a.y, a.w, a.h].every(isF) && a.w >= 10 && a.h >= 10 || a.s === 'c' && [a.x, a.y, a.r].every(isF) && a.r >= 8 || a.s === 'p' && Array.isArray(a.p) && a.p.length >= 6 && a.p.length % 2 === 0 && a.p.every(isF)),
+    svg: (a, cls) => a.s === 'r' ? `<rect class="${cls}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="14"/>` : a.s === 'c' ? `<circle class="${cls}" cx="${a.x}" cy="${a.y}" r="${a.r}"/>` : `<polygon class="${cls}" points="${a.p.join(' ')}"/>`,
+    box: a => {
+      if (a.s === 'r') return [a.x, a.y, a.x + a.w, a.y + a.h];
+      if (a.s === 'c') return [a.x - a.r, a.y - a.r, a.x + a.r, a.y + a.r];
+      const xs = a.p.filter((v, i) => i % 2 === 0), ys = a.p.filter((v, i) => i % 2);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    },
+    move: (a, dx, dy) => a.s === 'p' ? { s: 'p', p: a.p.map((v, i) => Math.round(v + (i % 2 ? dy : dx))) } : Object.assign({}, a, { x: Math.round(a.x + dx), y: Math.round(a.y + dy) }),
+    // אזור רגיל לחידה שעוד לא סימנו לה מקום
+    around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
+  };
+
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, RIDDLES, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
 })();

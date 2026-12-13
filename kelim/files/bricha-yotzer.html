@@ -104,6 +104,22 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .red-row{display:flex;gap:4px;margin-top:4px}
 .red-row select{flex:1;font-size:15px;padding:3px 6px}
 .red-where{margin-top:4px;font-size:15px!important;padding:5px 8px!important}
+#redSvg .ed-area{cursor:pointer}
+#redSvg .ed-area .ah{fill:rgba(255,211,90,.22);stroke:#ffd35a;stroke-width:4;stroke-dasharray:12 8}
+#redSvg .ed-area.sel .ah{fill:rgba(79,195,255,.28);stroke:#4fc3ff;stroke-width:6;stroke-dasharray:none}
+#redSvg .ed-temp .ah,#redSvg polyline.ed-temp{fill:rgba(79,195,255,.2);stroke:#4fc3ff;stroke-width:5;stroke-dasharray:10 6}
+.fe-box{background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 10px;margin:8px 0}
+.fe-box small,.red-it small{display:block;color:#6b5641;font-size:14px}
+.fe-tools{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.fe-tools .chip{min-height:36px;font-size:15px;padding:2px 10px}
+.red-it .ok{color:var(--ok);font-weight:800;font-size:14px}
+.red-it .no{color:var(--bad);font-weight:800;font-size:14px}
+.red-row{flex-wrap:wrap;align-items:center}
+.red-row label{display:flex;align-items:center;gap:4px;margin:0;font-weight:700;font-size:14px}
+.red-row label select{flex:none;width:auto}
+.red-it input[data-sf],.red-it textarea{margin-top:4px;font-size:15px;padding:5px 8px}
+.spot-it{border-color:#b9a4ff}
+.door-it{border-color:#c9a77a}
 @media (max-width:800px),(orientation:portrait){.red-b{grid-template-columns:1fr;grid-template-rows:auto 1fr}#redSvg{height:auto;aspect-ratio:16/9}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
 @media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
@@ -141,12 +157,17 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
       <div><label for="f-music">🎵 מוזיקת רקע <small>(התלמיד יכול לכבות)</small></label><select id="f-music">
         <option value="">בלי מוזיקה</option><option value="shaket">🎵 שקטה</option><option value="mistori">🌙 מסתורית</option><option value="sameach">🎉 שמחה</option><option value="metach">⏳ מתח</option></select></div>
     </div>
-    <label>רמת קושי</label>
+    <label>סגנון החיפוש</label>
     <div class="chips" id="f-mode"><button type="button" class="chip" data-m="hunt">🔎 חיפוש: מגלים לפי רמזים על מה ללחוץ</button><button type="button" class="chip" data-m="easy">🔢 קל: החפצים מסומנים במספרים</button></div>
     <small>במצב חיפוש יש בחדר גם חפצים לקישוט, ורק אחד מהם מסתיר את החידה הבאה. כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
     <small>בתלת־מימד התלמיד מסתובב בחדר וגורר כדי להסתכל מסביב. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
+    <label>📊 רמת קושי לתלמידים <small>(לא חובה. מופיע במסך הפתיחה)</small></label>
+    <div class="chips" id="f-level"><button type="button" class="chip" data-l="1">🟢 קל</button><button type="button" class="chip" data-l="2">🟡 בינוני</button><button type="button" class="chip" data-l="3">🔴 קשה</button></div>
+    <label for="f-video">▶️ סרטון פתיחה <small>(לא חובה. קישור ליוטיוב: סרטון קצר, עד 5 דקות, בלי פרסומות, שעבר את הסינון)</small></label>
+    <input type="text" id="f-video" dir="ltr" maxlength="200" placeholder="https://www.youtube.com/watch?v=...">
+    <div class="msg bad" id="f-video-msg"></div>
     <label class="check"><input type="checkbox" id="f-amb" checked> 🔊 צלילי רקע לפי העולם <small>(רוח באוהל, גשם בתיבה, טפטוף במערה, אש בלשכה, שעון בספרייה)</small></label>
     <label for="f-end">מסך הסיום <small>(לא חובה. מה כתוב כשיוצאים מהחדר האחרון)</small></label>
     <textarea id="f-end" rows="2" maxlength="600" placeholder="למשל: כל הכבוד! מצאתם את כל הרמזים ויצאתם לחופשי."></textarea>
@@ -167,6 +188,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
         <li><b>השלמה:</b> "השלמה:" ומשפט עם ___ במקום המילה החסרה, ואחריה "✓:" והמילה. אם מוסיפים "✗:" זו שאלה עם תשובות לבחירה.</li>
         <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. בכל משחק עד 6 חידות בחדר.</li>
         <li><b>מאגר חידות:</b> אפשר עד 12 חידות בחדר. בכל משחק נבחרות 6 מהן באקראי (או מספר אחר שבוחרים בשלב 3), כך שכל פעם החדר קצת אחר.</li>
+        <li><b>ציור חופשי:</b> בשלב 3 בוחרים לחדר "✏️ ציור חופשי על תמונה", מעלים תמונה (או משתמשים בציור של העולם), ומסמנים עליה מקומות שקופים: מלבן, עיגול או קו חופשי. לכל מקום מחברים חידה, את הדלת, מידע, סרטון קצר, חפץ לתיק או מעבר לחדר אחר.</li>
         <li>שורה ריקה בין חידה לחידה.</li>
         <li>אפשר גם כמו בבונה המשימות: שאלות ממוספרות, תשובות א. ב. ג. ד., וכוכבית * ליד התשובה הנכונה.</li>
         <li>שאלה פתוחה לא נכנסת לחדר, כי אין דרך לבדוק אותה אוטומטית.</li>
@@ -224,7 +246,8 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
       <button class="btn gold" id="prevBtn">👁️ לנסות את החדר</button>
       <button class="btn" id="saveBtn">💾 שמירה במחשב הזה</button>
       <button class="btn ghost" id="shareBtn">🔗 העתקת קישור לתלמידים</button>
-      <button class="btn ghost" id="dlBtn">⬇️ הורדת קובץ החדר</button>
+      <button class="btn ghost" id="expBtn">📦 ייצוא לקובץ אחד (נפתח בכל מחשב)</button>
+      <button class="btn ghost" id="dlBtn">⬇️ קובץ לעריכה בהמשך</button>
     </div>
     <div class="msg" id="saveMsg"></div>
     <details class="help">
