@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>משחק: ה׳ טבת - מבצע הספרים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&family=Frank+Ruhl+Libre:wght@500;900&display=swap">
+<style>
+:root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--dark);font-family:Assistant,Arial,sans-serif;font-size:clamp(22px,2vw,30px);line-height:1.6;text-align:center}
+h1,h2,.big,.book{font-family:"Frank Ruhl Libre",David,serif}
+h1{font-size:1.8em;margin:.2em 0}h2{font-size:1.35em;margin:.3em 0}
+button{font:inherit;font-weight:700;min-height:52px;min-width:52px;cursor:pointer;border:2px solid var(--brown);border-radius:14px;padding:.2em 1em;margin:.2em;background:var(--lgold);color:var(--dark)}
+button.alt{background:#fff}
+button:disabled{opacity:.55;cursor:default}
+header{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;justify-content:space-between;padding:.3em .8em;background:var(--dark);color:#fff}
+#shelf{display:flex;align-items:flex-end;gap:3px;height:52px;border-bottom:6px solid var(--gold);padding:0 6px}
+.bk{width:13px;border:2px dashed #a99;border-radius:2px 2px 0 0}
+.bk.in{border:0;background:var(--lgold)}
+.bk.in:nth-child(3n){background:var(--gold)}.bk.in:nth-child(3n+1){background:#d8b9a0}
+#locks{display:flex;gap:.3em;direction:ltr}
+.lk{background:var(--brown);border-radius:10px;padding:0 .3em;min-width:2.3em}
+.lk.open{background:#2e7d4f}
+main,#winScreen{max-width:1100px;margin:auto;padding:.6em}
+.card{background:#fff;border:3px solid var(--gold);border-radius:20px;padding:.6em .8em;margin:.5em 0}
+.big{font-size:1.8em;line-height:1.4;font-weight:900}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em}
+.book{background:var(--brown);color:#fff;border-radius:8px;padding:.1em .6em;font-weight:500}
+.book.gone{background:#a93226;outline:4px solid var(--gold)}
+button.ok{background:#2e7d4f;color:#fff;opacity:1}
+button.no{background:#a93226;color:#fff}
+.gem{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.6em,1fr));gap:4px;line-height:1.2}
+.gem div{border:2px solid var(--gold);border-radius:8px}
+input{font:inherit;text-align:center;min-height:52px;border:3px solid var(--brown);border-radius:12px;width:min(12em,100%)}
+.teacher{text-align:right;margin-top:1em}
+summary{cursor:pointer;min-height:48px}
+#pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);max-width:9em;margin:auto}
+#stars{font-size:2.2em}
+.conf{position:fixed;top:-20px;width:11px;height:18px;animation:fall 3.5s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+footer{display:flex;justify-content:center;gap:1em;padding:.5em}
+#print{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .sign{height:208mm;padding:10mm;break-after:page;page-break-after:always;overflow:hidden}
+  .sign:last-child{break-after:auto;page-break-after:auto}
+  .frame{height:100%;border:5mm double var(--brown);border-radius:8mm;padding:8mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-family:"Frank Ruhl Libre",David,serif}
+  .frame b{white-space:nowrap;font-weight:900;line-height:1.4}
+  .frame span{font-size:10mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="shelf"></div>
+  <div id="locks"></div>
+  <button id="mute" class="alt" aria-label="השתקה">🔊</button>
+</header>
+<main id="main"></main>
+<div class="screen" id="winScreen" hidden>
+  <h1>🎉 כל הכבוד!</h1>
+  <div id="stars"></div>
+  <button id="againBtn">משחקים שוב ↺</button>
+</div>
+<footer id="nav"><button class="alt" id="prev">→ הַקּוֹדֵם</button><button id="next">הַבָּא ←</button></footer>
+<div id="print"></div>
+<script>
+const $=s=>document.querySelector(s), main=$('#main');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const names=['חֻמָּשׁ','תְּהִלִּים','סִדּוּר','מִשְׁנָיוֹת','גְּמָרָא','תַּנְיָא','לִקּוּטֵי תּוֹרָה','תּוֹרָה אוֹר','שֻׁלְחָן עָרוּךְ','הַגָּדָה שֶׁל פֶּסַח','רַמְבַּ״ם','נְבִיאִים'];
+let solved, mistakes, round, count=10, p=0, muted=false, ac, timer;
+function reset(){solved=[false,false,false];mistakes=0;round=0;p=0}
+
+function tone(freqs){if(muted)return;try{ac=ac||new AudioContext();freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)})}catch(e){}}
+const good=()=>tone([523,784]), bad=()=>{mistakes++;tone([220,165])};
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'🔇':'🔊'};
+
+function header(){
+  const c=[3,6,9,12][solved.filter(Boolean).length];
+  $('#shelf').innerHTML=Array.from({length:12},(_,i)=>`<div class="bk ${i<c?'in':''}" style="height:${28+(i*7)%18}px"></div>`).join('');
+  $('#locks').innerHTML=['7','7','0'].map((d,i)=>`<div class="lk ${solved[i]?'open':''}">${solved[i]?'🔓'+d:'🔒'}</div>`).join('');
+}
+function solve(i){solved[i]=true;header();good()}
+function el(h){main.insertAdjacentHTML('beforeend',h);return main.lastElementChild}
+const tip=t=>el(`<details class="teacher"><summary>למלמד</summary>${t}</details>`);
+const story=(n,icon,text)=>()=>{el(`<h2>הַסִּפּוּר (${n} מִתּוֹךְ 4)</h2>`);el(`<div class="card"><div class="big">${icon}</div><p>${text}</p></div>`)};
+
+function intro(){
+  el('<div>בס״ד</div>');el('<h1>📚 מִבְצַע הַסְּפָרִים</h1>');el('<h2>ה׳ טֵבֵת - דִּידָן נָצַח</h2>');
+  el('<div class="card"><p class="big">סְפָרִים נֶעֶלְמוּ מֵהַסִּפְרִיָּה!</p><p>שְׁלוֹשָׁה מַנְעוּלִים וְדֶלֶת אַחַת. נַצְלִיחַ לְהַחְזִיר אֶת הַסְּפָרִים?</p><button id="go">מַתְחִילִים!</button></div>');
+  $('#go').onclick=()=>{good();move(1)};
+  tip('<p>משחק כיתתי של כ-30 דקות. מחלקים ל-4 קבוצות. סיפור 4 דקות, תמונות קפואות 10, ספרייה חיה 9, כתב סתרים 4, סיום 3.</p><p>לפני השיעור מדפיסים את השלטים (A4 לרוחב, בלי שוליים). בספרייה החיה מחלקים את השלטים לפי הסדר, מהעמוד הראשון.</p><button id="pr" class="alt">🖨️ הדפסת 12 שלטים</button>');
+  $('#pr').onclick=()=>window.print();
+}
+
+const scenes=[
+ {t:'בַּלַּיְלָה: סְפָרִים נֶעֱלָמִים',d:'אֶחָד לוֹקֵחַ בְּשֶׁקֶט סְפָרִים מֵהַמַּדָּף וְשָׂם בְּשַׂקִּיּוֹת. כַּמָּה תַּלְמִידִים הֵם מַדָּף וּסְפָרִים.'},
+ {t:'מְגַלִּים אֶת הַחֹסֶר',d:'הַסַּפְרָנִים מֻפְתָּעִים מוּל מַדָּף רֵיק, וְאֶחָד מֵהֶם שָׂם מַצְלֵמָה נִסְתֶּרֶת.'},
+ {t:'בְּבֵית הַמִּשְׁפָּט',d:'שׁוֹפֵט עִם פַּטִּישׁ, עוֹרְכֵי דִּין מִתְוַכְּחִים, וְהַקָּהָל אוֹמֵר תְּהִלִּים.'},
+ {t:'דִּידָן נָצַח!',d:'שִׂמְחָה גְּדוֹלָה: רוֹקְדִים, מְרִימִים סְפָרִים וּשְׂמֵחִים.'}];
+function frozen(){
+  el('<h2>מַנְעוּל 1: תְּמוּנוֹת קְפוּאוֹת</h2>');
+  el('<div class="card">אַרְבַּע קְבוּצוֹת. כָּל קְבוּצָה מְקַבֶּלֶת רֶגַע סוֹדִי מֵהַסִּפּוּר וְ״קוֹפֵאת״ כְּמוֹ תְּמוּנָה. הַכִּתָּה מְנַחֶשֶׁת!</div>');
+  const row=el('<div class="row"></div>'), box=el('<div class="card">בּוֹחֲרִים קְבוּצָה</div>');
+  [2,0,3,1].forEach((s,g)=>{const name=['א׳','ב׳','ג׳','ד׳'][g], b=document.createElement('button');b.textContent='קְבוּצָה '+name;row.append(b);
+    b.onclick=()=>{clearInterval(timer);
+      box.innerHTML=`<h2>כֻּלָּם עוֹצְמִים עֵינַיִם, חוּץ מִקְּבוּצָה ${name}</h2><button>לְהָצִיץ בַּכַּרְטִיס</button>`;
+      box.querySelector('button').onclick=()=>{let n=20;
+        const hide=()=>{clearInterval(timer);box.innerHTML=`<div class="big">❄️ קִפְאוּ!</div><p>כֻּלָּם פּוֹקְחִים עֵינַיִם. מָה רוֹאִים בַּתְּמוּנָה?</p><button>לְגַלּוֹת</button>`;
+          box.querySelector('button').onclick=()=>{box.innerHTML=`<div class="big">${scenes[s].t}</div>`;b.className='ok';good()}};
+        const draw=()=>{box.innerHTML=`<h2>${scenes[s].t}</h2><p>${scenes[s].d}</p><p>הַכַּרְטִיס יֵעָלֵם בְּעוֹד ${n}</p><button>קָרָאנוּ, לְהַסְתִּיר</button>`;box.querySelector('button').onclick=hide};
+        draw();timer=setInterval(()=>{if(!box.isConnected)return clearInterval(timer);if(--n<=0)hide();else draw()},1000)}}});
+  el('<h2>עַכְשָׁו לוֹחֲצִים עַל הָרְגָעִים לְפִי הַסֵּדֶר שֶׁקָּרוּ</h2>');
+  const order=el('<div class="row"></div>'), msg=el('<div></div>');let k=0;
+  const done=()=>msg.innerHTML='<div class="card big">🔓 הַמַּנְעוּל נִפְתַּח! הַסִּפְרָה: 7</div>';
+  [2,0,3,1].forEach(i=>{const b=document.createElement('button');b.className=solved[0]?'ok':'alt';b.disabled=solved[0];b.textContent=scenes[i].t;order.append(b);
+    b.onclick=()=>{if(i===k){b.className='ok';b.disabled=true;if(++k===4){solve(0);done()}else good()}
+      else{bad();b.className='no';setTimeout(()=>{if(!b.disabled)b.className='alt'},600)}}});
+  if(solved[0])done();
+  tip('בזמן ההצצה רק הקבוצה מסתכלת על הלוח. כדאי לתת חצי דקה להתארגן לפני שהכיתה פוקחת עיניים.');
+}
+
+const qs=[
+ {q:'אֵיךְ גִּלּוּ מִי לוֹקֵחַ אֶת הַסְּפָרִים?',a:'מַצְלֵמָה נִסְתֶּרֶת',w:['שׁוֹמֵר בַּלַּיְלָה','שָׁכֵן מֵהַבִּנְיָן']},
+ {q:'לְמִי פָּסַק הַשּׁוֹפֵט שֶׁהַסְּפָרִים שַׁיָּכִים?',a:'לַחֲסִידֵי חַבַּ״ד',w:['לְסוֹחֵר סְפָרִים','לָאִישׁ שֶׁלָּקַח']},
+ {q:'אֵיךְ מְבַטְּאִים אֶת נִצְחוֹן הַסְּפָרִים?',a:'לוֹמְדִים בָּהֶם יוֹתֵר',w:['נוֹעֲלִים אוֹתָם הֵיטֵב','מוֹכְרִים אוֹתָם בְּיֹקֶר']}];
+function living(){
+  el('<h2>מַנְעוּל 2: הַסִּפְרִיָּה הַחַיָּה</h2>');
+  if(solved[1]){el('<div class="card big">🔓 כָּל הַסְּפָרִים חָזְרוּ! הַסִּפְרָה: 7</div>');return}
+  const r=round;
+  el(`<div class="card"><b>הַיְלָדִים הֵם הַסְּפָרִים!</b> כָּל יֶלֶד מַחֲזִיק שֶׁלֶט שֶׁל סֵפֶר וְעוֹמֵד בַּשּׁוּרָה.<br>סִבּוּב ${r+1} מִתּוֹךְ 3.</div>`);
+  const row=el('<div class="row"></div>');
+  names.slice(0,count).forEach(n=>row.insertAdjacentHTML('beforeend',`<span class="book">${n}</span>`));
+  const ctl=el('<div></div>');
+  const button=(text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;if(cls)b.className=cls;ctl.append(b);return b};
+  const show_gone=g=>row.innerHTML=g.map(n=>`<span class="book gone big">${n}</span>`).join('');
+  if(r===0){[8,10,12].forEach(n=>button(n+' סְפָרִים',()=>{count=n;show()},n===count?'ok':'alt'));ctl.append(document.createElement('br'))}
+  button('הַסַּפְרָן עָצַם עֵינַיִם? לְהַגְרִיל',()=>{
+    const gone=shuffle(names.slice(0,count)).slice(0,r+1);show_gone(gone);
+    ctl.innerHTML='<p>הַיְלָדִים הָאֵלֶּה מִתְחַבְּאִים בְּשֶׁקֶט, וְהָאֲחֵרִים מִתְחַלְּפִים בִּמְקוֹמוֹת.</p>';
+    button('מוּכָנִים, לְהַסְתִּיר',()=>{row.innerHTML='<div class="card big">❓ סַפְרָן, מִי חָסֵר?</div>';ctl.innerHTML='';
+      button('לִבְדֹּק',()=>{show_gone(gone);
+        ctl.innerHTML=`<div class="card"><p>כְּדֵי לְהַחְזִיר אוֹתָם לַמַּדָּף, הַכִּתָּה עוֹנָה:</p><h2>${qs[r].q}</h2><div class="row" id="ans"></div></div>`;
+        shuffle([qs[r].a,...qs[r].w]).forEach(a=>{const b=document.createElement('button');b.className='alt';b.textContent=a;$('#ans').append(b);
+          b.onclick=()=>{if(a!==qs[r].a){b.className='no';bad();return}
+            b.className='ok';good();$('#ans').querySelectorAll('button').forEach(x=>x.disabled=true);
+            if(++round===3)solve(1);
+            button(round<3?'לַסִּבּוּב הַבָּא':'לִפְתֹּחַ אֶת הַמַּנְעוּל',show)}})})})});
+  tip('אם יש יותר ילדים משלטים, מחליפים מחזיקים וספרן בכל סיבוב.');
+}
+
+function code(){
+  el('<h2>מַנְעוּל 3: כְּתַב הַסְּתָרִים</h2>');
+  const abc='אבגדהוזחטיכלמנסעפצקרשת', val=[1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400];
+  el(`<div class="card"><div class="big row"><span style="white-space:nowrap">4 · 10 · 4 · 50</span><span>|</span><span style="white-space:nowrap">50 · 90 · 8</span></div><p>כָּל מִסְפָּר הוּא אוֹת בְּגִימַטְרִיָּה. מָה כָּתוּב?</p><div class="gem">${[...abc].map((c,i)=>`<div><b>${c}</b><br>${val[i]}</div>`).join('')}</div><p><input id="in" placeholder="כִּתְבוּ כָּאן"> <button id="chk">בְּדִיקָה</button> <button class="alt" id="hint">רֶמֶז</button></p><p id="msg"></p></div>`);
+  const norm=s=>s.replace(/[^א-ת]/g,'').replace(/ן/g,'נ');
+  const win=()=>{$('#msg').innerHTML='<span class="big">🔓 דִּידָן נָצַח! הַסִּפְרָה: 0</span>';$('#in').value='דִּידָן נָצַח';$('#chk').disabled=true};
+  if(solved[2])win();
+  $('#chk').onclick=()=>{if(norm($('#in').value)==='דידננצח'){solve(2);win()}else{bad();$('#msg').textContent='עוֹד לֹא... נַסּוּ שׁוּב!'}};
+  $('#in').onkeydown=e=>{if(e.key==='Enter')$('#chk').click()};
+  $('#hint').onclick=()=>$('#msg').textContent='רֶמֶז: מָה אָמְרוּ כְּשֶׁנִּצְּחוּ בַּמִּשְׁפָּט? שְׁתֵּי מִלִּים.';
+}
+
+function door(){
+  el('<h2>הַדֶּלֶת שֶׁל הַסִּפְרִיָּה</h2>');
+  const missing=solved.indexOf(false);
+  if(missing>=0){el('<div class="card"><p>קֹדֶם פּוֹתְחִים אֶת כָּל הַמַּנְעוּלִים.</p><button id="back">לַמַּנְעוּל שֶׁנִּשְׁאַר</button></div>');$('#back').onclick=()=>{p=5+missing;show()};return}
+  const c=el('<div class="card"><p>אוֹסְפִים אֶת שָׁלוֹשׁ הַסְּפָרוֹת וּמַקִּישִׁים אֶת הַקּוֹד.</p><div class="big" id="disp">_ _ _</div><div id="pad"></div></div>');
+  let v='';
+  [1,2,3,4,5,6,7,8,9,'⌫',0].forEach(k=>{const b=document.createElement('button');b.className='alt';b.textContent=k;$('#pad').append(b);
+    b.onclick=()=>{v=k==='⌫'?v.slice(0,-1):v+k;$('#disp').textContent=[0,1,2].map(i=>v[i]??'_').join(' ');
+      if(v.length<3)return;
+      if(v!=='770'){bad();v='';$('#disp').textContent='נַסּוּ שׁוּב';return}
+      good();confetti();
+      c.innerHTML='<div class="big">📚 הַדֶּלֶת נִפְתְּחָה! דִּידָן נָצַח!</div><p>כָּל הַסְּפָרִים חָזְרוּ לְ־770.</p><p class="big">מְנַצְּחִים כְּשֶׁלּוֹמְדִים בַּסְּפָרִים!</p><p>כָּל אֶחָד חוֹשֵׁב: בְּאֵיזֶה סֵפֶר אוֹסִיף לִלְמֹד הַשָּׁבוּעַ, וּמָתַי?</p><button id="end">לְסִיּוּם</button>';
+      $('#end').onclick=finish}});
+}
+function confetti(){for(let i=0;i<80;i++){const d=document.createElement('div');d.className='conf';d.style.cssText=`left:${Math.random()*96}%;background:hsl(${Math.random()*360} 75% 50%);animation-delay:${Math.random()*2}s`;document.body.append(d);setTimeout(()=>d.remove(),6000)}}
+function finish(){
+  $('#stars').textContent=mistakes<=2?'⭐⭐⭐':mistakes<=6?'⭐⭐☆':'⭐☆☆';
+  main.hidden=true;$('#nav').hidden=true;$('#winScreen').hidden=false;good();
+}
+
+const pages=[intro,
+ story(1,'📚','בְּ־770 יֵשׁ סִפְרִיָּה גְּדוֹלָה שֶׁל לְיוּבַּאוִויטְשׁ, וּבָהּ סְפָרִים יְקָרִים וְעַתִּיקִים.'),
+ story(2,'📷','בְּחֹרֶף תשמ״ה הִתְחִילוּ סְפָרִים לְהֵעָלֵם. שָׂמוּ מַצְלֵמָה נִסְתֶּרֶת, וְגִלּוּ מִי לוֹקֵחַ אוֹתָם.'),
+ story(3,'⚖️','הָאִישׁ טָעַן שֶׁהַסְּפָרִים שֶׁלּוֹ. הָרַבִּי אָמַר שֶׁהֵם שַׁיָּכִים לַחֲסִידִים, וְהָעִנְיָן הִגִּיעַ לְבֵית הַמִּשְׁפָּט.'),
+ story(4,'🏆','בְּה׳ טֵבֵת תשמ״ז פָּסַק הַשּׁוֹפֵט: הַסְּפָרִים שַׁיָּכִים לַאֲגֻדַּת חֲסִידֵי חַבַּ״ד. דִּידָן נָצַח - נִצַּחְנוּ!'),
+ frozen,living,code,door];
+function show(){clearInterval(timer);main.innerHTML='';main.hidden=false;$('#nav').hidden=p===0;$('#winScreen').hidden=true;pages[p]();$('#prev').disabled=p===0;$('#next').disabled=p===pages.length-1;header();scrollTo(0,0)}
+function move(d){p=Math.max(0,Math.min(pages.length-1,p+d));show()}
+$('#next').onclick=()=>move(1);$('#prev').onclick=()=>move(-1);
+$('#againBtn').onclick=()=>{reset();show()};
+$('#print').innerHTML=names.map((n,i)=>`<div class="sign"><div class="frame"><div style="align-self:flex-start;font-size:8mm">בס״ד</div><b style="font-size:${n.replace(/[^א-ת ]/g,'').length<=6?62:n.replace(/[^א-ת ]/g,'').length<=8?45:34}mm">${n}</b><span>📖 הַסִּפְרִיָּה הַחַיָּה</span></div></div>`).join('');
+reset();show();
+</script>
+</body>
+</html>
