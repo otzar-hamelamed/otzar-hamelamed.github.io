@@ -179,6 +179,15 @@ content:
       - { name: until, label: להציג עד תאריך, type: date, description: "לא חובה. אחרי התאריך ההודעה תיעלם מעצמה" }
       - { name: chashuv, label: הודעה חשובה (מודגשת), type: boolean }
 
+  - name: shlomi
+    label: שאלות לשלוימי (אזור התלמיד)
+    type: file
+    path: _data/shlomi.yml
+    list: true
+    fields:
+      - { name: sheela, label: השאלה, type: string, required: true, description: "מה התלמיד שואל" }
+      - { name: tshuva, label: התשובה של שלוימי, type: text, required: true }
+
   - name: odot
     label: דף אודות
     type: file

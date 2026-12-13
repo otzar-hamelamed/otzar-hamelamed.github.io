@@ -108,7 +108,9 @@ var ACTIONS = {
   login: function (req) {
     var st = student(req);
     var res = rows('תוצאות').map(resultObj);
-    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonusMap()), rank: levelsData(), files: filesFor(st) };
+    var bonus = bonusMap();
+    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
+      msgs: msgsFor(st), goals: goalsFor(st, res, bonus) };
   },
 
   // פתיחת משימה: השאלות (בלי התשובות הנכונות) לפי שלבים, או קישור לתוכנה
@@ -278,27 +280,7 @@ var ACTIONS = {
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
   addTask: function (req) {
     checkTeacher(req);
-    var t = req.task || {}, qs = (req.questions || []).slice(0, 300);
-    var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 500); };
-    var shem = cut(t.shem, 120);
-    if (!shem) throw new Error('חסר שם למשימה');
-    var rawTools = [].concat(t.tool || []).join(' ').split(/[\s,]+/).filter(String);
-    var tools = toolList(rawTools.join(' '));
-    if (rawTools.length !== tools.length) throw new Error('הקישורים צריכים להיות מתוך האתר');
-    var tool = tools.join(' ');
-    var KINDS = { open: K_OPEN, match: K_MATCH, order: K_ORDER };
-    var clean = qs.map(function (q) {
-      var kind = KINDS[q.type] || '';
-      var right = kind === K_MATCH || kind === K_ORDER ? splitList(cut(q.right, 1500)).join(' | ') : cut(q.right, 300);
-      return { q: cut(q.q), right: right, kind: kind, wrong: kind ? [] : (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
-    }).filter(function (q) {
-      if (!q.q) return false;
-      if (q.kind === K_OPEN) return true;
-      if (q.kind === K_MATCH) return pairsOf(q.right).length >= 2;
-      if (q.kind === K_ORDER) return splitList(q.right).length >= 2;
-      return !!q.right;
-    });
-    if (!tool && !clean.length) throw new Error('אין שאלות במשימה');
+    var c = cleanTask(req), clean = c.clean;
     var ss = SpreadsheetApp.getActive();
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -308,9 +290,9 @@ var ACTIONS = {
       var kod = 'm' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyMMddHHmm'), k = kod, n = 2;
       while (used[norm(k)]) k = kod + '-' + (n++);
       kod = k;
-      ss.getSheetByName('משימות').appendRow([kod, shem, cut(t.hesber), cut(t.lemi, 200) || 'כולם', 'כן', isoDate(t.ad), tools.map(function (x) { return 'https://otzar-hamelamed.github.io' + x; }).join(' '), cut(t.nose, 60), t.manual === false ? 'לא' : 'כן']);
+      ss.getSheetByName('משימות').appendRow([kod].concat(taskCells(c, 'כן')));
       if (clean.length) {
-        var out = clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage, q.kind]; });
+        var out = questionRows(kod, clean);
         var sh = ss.getSheetByName('שאלות');
         sh.getRange(sh.getLastRow() + 1, 1, out.length, 8).setValues(out);
       }
@@ -1317,3 +1299,199 @@ ACTIONS.sendCode = function (req) {
   return { ok: true, code: row < 0 ? '' : v[row][1] };
 };
 
+
+/* ---------- עריכת משימה שכבר נשלחה ---------- */
+
+// ניקוי המשימה והשאלות שהמורה שלח מהאתר (גם ביצירה וגם בעריכה)
+function cleanTask(req) {
+  var t = req.task || {}, qs = (req.questions || []).slice(0, 300);
+  var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 500); };
+  var shem = cut(t.shem, 120);
+  if (!shem) throw new Error('חסר שם למשימה');
+  var rawTools = [].concat(t.tool || []).join(' ').split(/[\s,]+/).filter(String);
+  var tools = toolList(rawTools.join(' '));
+  if (rawTools.length !== tools.length) throw new Error('הקישורים צריכים להיות מתוך האתר');
+  var KINDS = { open: K_OPEN, match: K_MATCH, order: K_ORDER };
+  var clean = qs.map(function (q) {
+    var kind = KINDS[q.type] || '';
+    var right = kind === K_MATCH || kind === K_ORDER ? splitList(cut(q.right, 1500)).join(' | ') : cut(q.right, 300);
+    return { q: cut(q.q), right: right, kind: kind, wrong: kind ? [] : (q.wrong || []).slice(0, 3).map(function (w) { return cut(w, 300); }), stage: cut(q.stage, 60) };
+  }).filter(function (q) {
+    if (!q.q) return false;
+    if (q.kind === K_OPEN) return true;
+    if (q.kind === K_MATCH) return pairsOf(q.right).length >= 2;
+    if (q.kind === K_ORDER) return splitList(q.right).length >= 2;
+    return !!q.right;
+  });
+  if (!tools.length && !clean.length) throw new Error('אין שאלות במשימה');
+  return { t: t, shem: shem, hesber: cut(t.hesber), lemi: cut(t.lemi, 200) || 'כולם', ad: isoDate(t.ad), tools: tools, nose: cut(t.nose, 60), manual: t.manual !== false, clean: clean };
+}
+
+// עמודות ב עד I בדף "משימות" (בלי הקוד)
+function taskCells(c, active) {
+  return [c.shem, c.hesber, c.lemi, active, c.ad, c.tools.map(function (x) { return 'https://otzar-hamelamed.github.io' + x; }).join(' '), c.nose, c.manual ? 'כן' : 'לא'];
+}
+
+function questionRows(kod, clean) {
+  return clean.map(function (q) { return [kod, q.q, q.right, q.wrong[0] || '', q.wrong[1] || '', q.wrong[2] || '', q.stage, q.kind]; });
+}
+
+function taskRow(sh, kod) {
+  var v = sh.getDataRange().getDisplayValues();
+  for (var i = 1; i < v.length; i++) if (norm(v[i][0]) === norm(kod)) return { row: i + 1, v: v[i] };
+  throw new Error('המשימה לא נמצאה');
+}
+
+// כל הפרטים של משימה, כולל התשובות הנכונות (רק למורה)
+ACTIONS.taskGet = function (req) {
+  checkTeacher(req);
+  var r = taskRow(SpreadsheetApp.getActive().getSheetByName('משימות'), req.kod), t = taskObj(r.v);
+  var qs = rows('שאלות').filter(function (q) { return norm(q[0]) === norm(t.kod) && q[1].trim(); }).map(function (q) {
+    return { q: q[1].trim(), right: String(q[2] || '').trim(), wrong: [q[3], q[4], q[5]].map(function (x) { return String(x || '').trim(); }).filter(String), stage: String(q[6] || '').trim(), kind: kindOf(q[7]) };
+  });
+  return { ok: true, task: t, questions: qs };
+};
+
+// שמירת שינויים במשימה: הפרטים, והשאלות מחליפות את הישנות (באותו מקום בגיליון)
+ACTIONS.taskSave = function (req) {
+  checkTeacher(req);
+  var c = cleanTask(req), ss = SpreadsheetApp.getActive();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ms = ss.getSheetByName('משימות'), r = taskRow(ms, req.kod), kod = r.v[0].trim();
+    ms.getRange(r.row, 2, 1, 8).setValues([taskCells(c, r.v[4] || 'כן')]);
+    var sh = ss.getSheetByName('שאלות'), last = sh.getLastRow();
+    var old = last > 1 ? sh.getRange(2, 1, last - 1, 8).getValues() : [];
+    var out = [], at = -1;
+    old.forEach(function (row) {
+      if (norm(row[0]) === norm(kod)) { if (at < 0) at = out.length; return; }
+      out.push(row);
+    });
+    var fresh = questionRows(kod, c.clean);
+    if (at < 0) at = out.length;
+    out = out.slice(0, at).concat(fresh, out.slice(at));
+    if (last > 1) sh.getRange(2, 1, last - 1, 8).clearContent();
+    if (out.length) sh.getRange(2, 1, out.length, 8).setNumberFormat('@').setValues(out.map(function (row) { return row.map(function (x) { return x == null ? '' : String(x); }); }));
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, kod: kod, count: c.clean.length };
+};
+
+// פתיחה או סגירה של משימה, או מחיקה (התוצאות של התלמידים נשארות בגיליון)
+ACTIONS.taskSet = function (req) {
+  checkTeacher(req);
+  var ss = SpreadsheetApp.getActive();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ms = ss.getSheetByName('משימות'), r = taskRow(ms, req.kod);
+    if (!req.remove) { ms.getRange(r.row, 5).setValue(req.active ? 'כן' : 'לא'); return { ok: true }; }
+    ms.deleteRow(r.row);
+    var sh = ss.getSheetByName('שאלות'), v = sh.getDataRange().getDisplayValues();
+    for (var i = v.length - 1; i >= 1; i--) if (norm(v[i][0]) === norm(r.v[0])) sh.deleteRow(i + 1);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+};
+
+
+/* ---------- הודעה מהרב לתלמידים, ויעד כיתתי ---------- */
+var H_MSG = ['מזהה', 'תאריך', 'למי (כיתה / שמות משתמש / כולם)', 'ההודעה', 'פעילה (כן/לא)'];
+var H_GOAL = ['מזהה', 'למי (כיתה / כולם)', 'כמה נקודות', 'הפרס', 'נקודות כשהיעד נקבע', 'תאריך', 'פעיל (כן/לא)'];
+
+// הדף נוצר לבד בפעם הראשונה (לא צריך להריץ שוב את הכנת הגיליון)
+function sheetOf(name, head) {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#f5e8c4');
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@');
+    try { sh.setRightToLeft(true); } catch (e) {}
+  }
+  return sh;
+}
+function sheetRows(name) { return SpreadsheetApp.getActive().getSheetByName(name) ? rows(name) : []; }
+function yes(s) { return ['לא', 'no', 'false', '0'].indexOf(norm(s)) < 0; }
+function nowText() { return Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'); }
+function findRow(sh, id) {
+  var v = sh.getDataRange().getDisplayValues();
+  for (var i = 1; i < v.length; i++) if (v[i][0] === String(id)) return { row: i + 1, v: v[i] };
+  throw new Error('לא נמצא');
+}
+
+function msgList() {
+  return sheetRows('הודעות').filter(function (r) { return r[0].trim() && r[3].trim(); }).map(function (r) {
+    return { id: r[0], date: r[1], lemi: r[2].trim() || 'כולם', text: r[3], active: yes(r[4]) };
+  }).reverse();
+}
+function msgsFor(st) {
+  return msgList().filter(function (m) { return m.active && isAssigned({ lemi: m.lemi }, st); }).slice(0, 5)
+    .map(function (m) { return { id: m.id, date: m.date, text: m.text }; });
+}
+
+ACTIONS.hodaot = function (req) { checkTeacher(req); return { ok: true, list: msgList() }; };
+
+ACTIONS.hodaaSave = function (req) {
+  checkTeacher(req);
+  var text = String(req.text || '').replace(/\r/g, '').trim().slice(0, 1500);
+  if (!text) throw new Error('ההודעה ריקה');
+  sheetOf('הודעות', H_MSG).appendRow([Utilities.getUuid().slice(0, 8), nowText(), String(req.lemi || 'כולם').trim().slice(0, 200) || 'כולם', text, 'כן']);
+  return { ok: true, list: msgList() };
+};
+
+ACTIONS.hodaaSet = function (req) {
+  checkTeacher(req);
+  var sh = sheetOf('הודעות', H_MSG), r = findRow(sh, req.id);
+  if (req.remove) sh.deleteRow(r.row); else sh.getRange(r.row, 5).setValue(req.active ? 'כן' : 'לא');
+  return { ok: true, list: msgList() };
+};
+
+// סך הנקודות של כל התלמידים בקבוצה (כיתה או כולם)
+function groupPoints(lemi, res, bonus) {
+  var sum = 0, n = 0;
+  rows('תלמידים').forEach(function (r) {
+    var s = { u: r[0].trim(), kita: r[3].trim() };
+    if (!s.u || !isAssigned({ lemi: lemi }, s)) return;
+    sum += progressOf(s.u, res, bonus).points; n++;
+  });
+  return { sum: sum, n: n };
+}
+function goalList(res, bonus) {
+  res = res || rows('תוצאות').map(resultObj); bonus = bonus || bonusMap();
+  var cache = {};
+  return sheetRows('יעדים').filter(function (r) { return r[0].trim(); }).map(function (r) {
+    var lemi = r[1].trim() || 'כולם', g = cache[lemi] = cache[lemi] || groupPoints(lemi, res, bonus);
+    var need = Math.max(1, Math.round(Number(r[2]) || 0)), got = Math.max(0, g.sum - (Number(r[4]) || 0));
+    return { id: r[0], lemi: lemi, need: need, prize: r[3], date: r[5], active: yes(r[6]), got: got, n: g.n };
+  }).reverse();
+}
+function goalsFor(st, res, bonus) {
+  if (!SpreadsheetApp.getActive().getSheetByName('יעדים')) return [];
+  return goalList(res, bonus).filter(function (g) { return g.active && isAssigned({ lemi: g.lemi }, st); }).slice(0, 3)
+    .map(function (g) { return { id: g.id, lemi: g.lemi, need: g.need, got: g.got, prize: g.prize }; });
+}
+
+ACTIONS.yaadim = function (req) { checkTeacher(req); return { ok: true, list: goalList() }; };
+
+ACTIONS.yaadSave = function (req) {
+  checkTeacher(req);
+  var lemi = String(req.lemi || 'כולם').trim().slice(0, 60) || 'כולם';
+  var need = Math.round(Number(req.need) || 0), prize = String(req.prize || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 200);
+  if (need < 1) throw new Error('כמה נקודות צריך לצבור? (מספר)');
+  if (!prize) throw new Error('מה הפרס?');
+  // סופרים רק נקודות מעכשיו: שומרים כמה נקודות יש לכיתה ברגע זה
+  var start = req.fromZero ? 0 : groupPoints(lemi, rows('תוצאות').map(resultObj), bonusMap()).sum;
+  sheetOf('יעדים', H_GOAL).appendRow([Utilities.getUuid().slice(0, 8), lemi, String(need), prize, String(start), nowText(), 'כן']);
+  return { ok: true, list: goalList() };
+};
+
+ACTIONS.yaadSet = function (req) {
+  checkTeacher(req);
+  var sh = sheetOf('יעדים', H_GOAL), r = findRow(sh, req.id);
+  if (req.remove) sh.deleteRow(r.row); else sh.getRange(r.row, 7).setValue(req.active ? 'כן' : 'לא');
+  return { ok: true, list: goalList() };
+};

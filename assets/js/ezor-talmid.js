@@ -37,6 +37,25 @@
 
   window.addEventListener('beforeunload', e => { if (run && !run.sent && run.started) { e.preventDefault(); e.returnValue = ''; } });
 
+  /* ---------- ברוכים הבאים ---------- */
+  function welcome() {
+    view(`
+      <div class="panel ez-welcome">
+        <div class="ez-wel-stars" aria-hidden="true">✦ ★ ✦</div>
+        <h2>ברוכים הבאים<br>לכיתה הווירטואלית שלנו!</h2>
+        <div class="ez-wel-dm dm-wave" aria-hidden="true">${(window.Dmut && window.Dmut.svgCopy && window.Dmut.svgCopy()) || ''}</div>
+        <p class="ez-wel-hi">שלום! אני <b>שלוימי</b>, ואני אהיה איתך כל הדרך.</p>
+        <p>כאן פותרים משימות מהמלמד, אוספים נקודות וכוכבים, ועולים מדרגה לדרגה.</p>
+        <button class="btn gold ez-wel-go" id="ez-wel-go">נכנסים ←</button>
+      </div>`);
+    D.hide();
+    document.getElementById('ez-wel-go').onclick = () => {
+      try { sessionStorage.setItem('ezor_welcome', '1'); } catch (e) {}
+      K.hello();
+      loginForm();
+    };
+  }
+
   /* ---------- כניסה ---------- */
   function loginForm(msg) {
     run = null;
@@ -60,6 +79,7 @@
         data = await api('login', cred);
         E.setRank(data.rank);
         me = cred; store.set(KEY, me);
+        K.hello();
         list();
       } catch (err) { loginForm(err.message); }
     });
@@ -95,7 +115,7 @@
           <div class="ez-progress big"><span id="ez-lvbar" style="width:${lv.pct}%"></span></div>
           <div class="small muted">${lv.next ? `עוד ${lv.next.min - pr.points} נקודות לדרגת ${esc(lv.next.name)} ${lv.next.icon}` : 'הגעת לדרגה הגבוהה ביותר!'}</div>
         </div>
-        <button class="btn ghost sm" id="ez-ladder-btn">כל הדרגות${E.BADGES.length ? ' וההצטיינויות' : ''}</button>
+        <span class="ez-prog-btns"><button class="btn ghost sm" id="ez-ladder-btn">כל הדרגות${E.BADGES.length ? ' וההצטיינויות' : ''}</button>${lv.i > 0 ? '<button class="btn ghost sm" id="ez-cert-btn">🖨️ תעודת הצטיינות</button>' : ''}</span>
         ${got.length ? `<div class="ez-badges">${got.map(b => `<span class="ez-badge" title="${esc(b.name)}">${esc(b.icon)} ${esc(b.name)}</span>`).join('')}</div>` : ''}
         <div id="ez-ladder" class="ez-ladder" hidden>${LEVELS.map(([min, name, icon], k) =>
           `<div class="${k <= lv.i ? 'on' : ''}${k === lv.i ? ' cur' : ''}"><span>${k <= lv.i ? esc(icon) : '🔒'}</span><b>${esc(name)}</b><small>${min} נק'</small></div>`).join('')}
@@ -137,6 +157,8 @@
         <button class="btn ghost sm" id="ez-out">יציאה</button>
       </div>
       ${progressCard(data.progress)}
+      ${msgsHtml()}
+      ${goalsHtml()}
       ${urgent.length ? `<div class="ez-remind" role="status">⏰ תזכורת: ${urgent.length === 1 ? 'יש משימה אחת' : `יש ${urgent.length} משימות`} שצריך להגיש ${urgent.some(t => due(t.ad, data.today).left < 0) ? '(חלק באיחור!)' : 'בקרוב'}: ${urgent.map(t => esc(t.shem)).join(', ')}</div>` : ''}
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
@@ -146,14 +168,61 @@
       <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למלמד</button></p>`);
     const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
     const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
-    D.say(hello + ' ' + (urgent.length ? 'יש משימה שצריך להגיש בקרוב. בוא נתחיל בה!'
+    const fresh = newMsgs(), reached = newGoals();
+    if (fresh.length) {
+      setTimeout(() => K.ding(), 700);
+      D.say(hello + ' יש ' + (fresh.length === 1 ? 'הודעה חדשה' : fresh.length + ' הודעות חדשות') + ' מהרב! 📜', 'cheer', 7000);
+    } else if (reached.length) {
+      E.confetti(120); setTimeout(() => K.fanfare(), 500);
+      D.say('הידד! הכיתה הגיעה ליעד! 🎉', 'cheer', 7000);
+    } else D.say(hello + ' ' + (urgent.length ? 'יש משימה שצריך להגיש בקרוב. בוא נתחיל בה!'
       : todo.length ? (todo.length === 1 ? 'מחכה לך משימה חדשה.' : `מחכות לך ${todo.length} משימות חדשות.`) + ' בהצלחה!'
       : done.length ? 'סיימת את כל המשימות. אלוף!' : 'עוד אין משימות. בקרוב יגיעו.'), todo.length ? 'wave' : 'cheer', 6500);
+    const cb = document.getElementById('ez-cert-btn');
+    if (cb) cb.onclick = () => E.cert(data.name, level(data.progress.points), data.kita);
     document.getElementById('ez-out').onclick = logout;
     document.getElementById('ez-ladder-btn').onclick = () => { const l = document.getElementById('ez-ladder'); l.hidden = !l.hidden; };
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
     root.querySelectorAll('[data-file]').forEach(b => b.onclick = () => openFile(data.files.find(f => f.id === b.dataset.file)));
     document.getElementById('ez-send-btn').onclick = () => window.EzSend && window.EzSend(root, me, list);
+  }
+
+  /* ---------- הודעה מהרב ויעד כיתתי ---------- */
+  // מה שהתלמיד כבר ראה נשמר בדפדפן, כדי שרק דבר חדש ישמיע צליל
+  const seenKey = k => 'ezor_seen_' + k + '_' + (me && me.u || '');
+  const seen = k => { try { return JSON.parse(localStorage.getItem(seenKey(k)) || '[]'); } catch (e) { return []; } };
+  const markSeen = (k, ids) => { try { localStorage.setItem(seenKey(k), JSON.stringify(ids.slice(-50))); } catch (e) {} };
+  function newMsgs() {
+    const ids = (data.msgs || []).map(m => m.id), old = seen('msgs'), fresh = ids.filter(id => !old.includes(id));
+    if (fresh.length) markSeen('msgs', old.concat(fresh));
+    return fresh;
+  }
+  function newGoals() {
+    const done = (data.goals || []).filter(g => g.got >= g.need).map(g => g.id), old = seen('goals'), fresh = done.filter(id => !old.includes(id));
+    if (fresh.length) markSeen('goals', old.concat(fresh));
+    return fresh;
+  }
+  function msgsHtml() {
+    const list = data.msgs || [];
+    if (!list.length) return '';
+    const old = seen('msgs');
+    return `<div class="ez-msgs">${list.map(m => `
+      <div class="ez-msg${old.includes(m.id) ? '' : ' new'}">
+        <div class="ez-msg-h">📜 הודעה מהרב${old.includes(m.id) ? '' : ' <span class="ez-msg-new">חדש!</span>'}<small>${esc(E.date(m.date))}</small></div>
+        <div class="ez-msg-text">${esc(m.text).replace(/\n/g, '<br>')}</div>
+      </div>`).join('')}</div>`;
+  }
+  function goalsHtml() {
+    return (data.goals || []).map(g => {
+      const pct = Math.min(100, Math.round(100 * g.got / g.need)), done = g.got >= g.need;
+      return `<div class="ez-goal${done ? ' done' : ''}">
+        <div class="ez-goal-h"><span class="ez-goal-icon">${done ? '🎉' : '🎯'}</span>
+          <div><b>${done ? 'הגענו ליעד!' : 'יעד ' + (g.lemi === 'כולם' ? 'כיתתי' : 'כיתה ' + esc(g.lemi))}</b>
+          <div>הפרס: <b>${esc(g.prize)}</b></div></div></div>
+        <div class="ez-progress big"><span style="width:${pct}%"></span></div>
+        <div class="small">${done ? 'כל הכבוד לכולם! עכשיו מחכים לפרס מהמלמד 🎁' : `הכיתה אספה <b>${g.got}</b> מתוך <b>${g.need}</b> נקודות. כל נקודה שלך מקרבת את כולם לפרס!`}</div>
+      </div>`;
+    }).join('');
   }
 
   /* ---------- קבצים מהמלמד ---------- */
@@ -451,7 +520,7 @@
       if (bar) bar.style.width = after.pct + '%';
     }, 400);
     const had = E.badgesOf(r.before).map(b => b.name), fresh = E.badgesOf(r.progress).filter(b => !had.includes(b.name));
-    if (after.i > before.i) setTimeout(() => { E.levelUp(after); K.fanfare(); D.say('מזל טוב! עלית לדרגת ' + after.name + '!', 'cheer', 6000); }, 1300);
+    if (after.i > before.i) setTimeout(() => { E.levelUp(after, { name: data.name, kita: data.kita }); K.fanfare(); D.say('מזל טוב! עלית לדרגת ' + after.name + '!', 'cheer', 6000); }, 1300);
     else if (perfect || r.gained >= 30) E.confetti(perfect ? 80 : 40);
     // הצטיינות חדשה: אחרי חלון הדרגה (אם היה)
     fresh.forEach((b, k) => setTimeout(function show() {
@@ -636,5 +705,7 @@
     }
   }
 
-  if (me) load(); else loginForm();
+  let welcomed = false;
+  try { welcomed = !!sessionStorage.getItem('ezor_welcome'); } catch (e) {}
+  if (me) load(); else if (welcomed) loginForm(); else welcome();
 })();

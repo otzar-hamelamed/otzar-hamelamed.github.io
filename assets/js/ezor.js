@@ -19,6 +19,8 @@ window.Ezor = (function () {
     try { j = await res.json(); } catch (e) {
       throw new Error('התקבלה תשובה לא צפויה מהשרת. אם יש סינון באינטרנט, ייתכן שצריך לבקש אישור לאתר script.google.com');
     }
+    // קוד ישן בגוגל שעוד לא מכיר את האפשרות החדשה
+    if (!j.ok && j.error === 'פעולה לא מוכרת') throw new Error('האפשרות הזאת תעבוד אחרי שמדביקים בגוגל את הקוד החדש של אזור התלמיד (Code.gs) ומפרסמים גרסה חדשה. ראו במדריך.');
     if (!j.ok) throw new Error(j.error || 'שגיאה');
     return j;
   }
@@ -133,15 +135,55 @@ window.Ezor = (function () {
   function popStars(el, n, max) {
     el.innerHTML = Array.from({ length: max || 3 }, (_, k) => `<span class="ez-star${k < n ? ' on' : ''}" style="animation-delay:${0.25 + k * 0.35}s">★</span>`).join('');
   }
-  function levelUp(lv) {
+  // who = { name, kita }: אם יש, אפשר להדפיס תעודת הצטיינות
+  function levelUp(lv, who) {
     confetti(110);
     const o = document.createElement('div');
     o.className = 'ez-modal';
-    o.innerHTML = `<div class="ez-modal-box ez-levelup"><div class="ez-lv-icon">${lv.icon}</div><h2>עלית דרגה!</h2><p>מעכשיו אתה <b>${esc(lv.name)}</b></p><button class="btn gold">יופי!</button></div>`;
+    o.innerHTML = `<div class="ez-modal-box ez-levelup"><div class="ez-lv-icon">${lv.icon}</div><h2>עלית דרגה!</h2><p>מעכשיו אתה <b>${esc(lv.name)}</b></p>
+      <p class="ez-actions" style="justify-content:center"><button class="btn gold" data-ok>יופי!</button>${who ? '<button class="btn" data-cert>🖨️ תעודת הצטיינות</button>' : ''}</p></div>`;
     document.body.appendChild(o);
-    o.querySelector('button').onclick = () => o.remove();
-    o.querySelector('button').focus();
+    o.querySelector('[data-ok]').onclick = () => o.remove();
+    const c = o.querySelector('[data-cert]');
+    if (c) c.onclick = () => cert(who.name, lv, who.kita);
+    o.querySelector('[data-ok]').focus();
   }
+
+  /* ---------- הדפסה ---------- */
+  // הדפסה של חלק אחד מהדף
+  function printHtml(html) {
+    let box = document.getElementById('ez-print');
+    if (!box) { box = document.createElement('div'); box.id = 'ez-print'; document.body.appendChild(box); }
+    box.innerHTML = html;
+    document.body.classList.add('ez-printing');
+    const done = () => { document.body.classList.remove('ez-printing'); box.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => { window.print(); setTimeout(done, 1500); }, 300);
+  }
+  const shlomi = () => (window.Dmut && window.Dmut.svgCopy && window.Dmut.svgCopy()) || '';
+  function hebToday() {
+    const d = new Date();
+    return (window.hebDate && window.hebDate(d)) || d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear();
+  }
+  // תעודת הצטיינות על עלייה בדרגה. lv = {name, icon}. אפשר כמה תלמידים: list = [{name, kita, lv}]
+  function certHtml(name, lv, kita) {
+    return `<div class="ez-cert">
+      <div class="ez-cert-in">
+        <div class="ez-cert-bsd">בס"ד</div>
+        <div class="ez-cert-brand"><span class="logo-mark">א</span> אוצר המלמד</div>
+        <div class="ez-cert-title">תעודת הצטיינות</div>
+        <div class="ez-cert-to">מוענקת בזה לתלמיד היקר</div>
+        <div class="ez-cert-name">${esc(name)}</div>
+        ${kita ? `<div class="ez-cert-kita">כיתה ${esc(kita)}</div>` : ''}
+        <div class="ez-cert-for">על ההתמדה והשקידה בלימוד,<br>ועל העלייה לדרגת</div>
+        <div class="ez-cert-lv"><span>${esc(lv.icon)}</span> ${esc(lv.name)}</div>
+        <div class="ez-cert-bless">יישר כח! שתזכה להמשיך לעלות במעלות התורה</div>
+        <div class="ez-cert-foot"><span>${esc(hebToday())}</span><span class="ez-cert-sign">המלמד</span></div>
+        ${window.Dmut ? `<div class="ez-cert-dm">${shlomi()}</div>` : ''}
+      </div></div>`;
+  }
+  function cert(name, lv, kita) { printHtml(certHtml(name, lv, kita)); }
+  function certs(list) { printHtml(list.map(x => certHtml(x.name, x.lv, x.kita)).join('')); }
   function confirmBox(text, yes, no) {
     return new Promise(res => {
       const o = document.createElement('div');
@@ -158,5 +200,5 @@ window.Ezor = (function () {
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
 
-  return { root, API, esc, api, time, date, heb, due, LEVELS, BADGES, setRank, badgesOf, badgeHave, badgeUp, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store };
+  return { root, API, esc, api, time, date, heb, due, LEVELS, BADGES, setRank, badgesOf, badgeHave, badgeUp, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store, printHtml, cert, certs, hebToday };
 })();

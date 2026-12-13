@@ -1,7 +1,8 @@
-// הדמות שמלווה את התלמיד באזור התלמיד: ילד חסידי מצויר (SVG בקוד, בלי קובץ תמונה), בבגדי ספורט,
-// עם כיפה, פאות וציצית. בועת דיבור, הנפשות קטנות, וקולות הצלחה (נוצרים בדפדפן, בלי קבצי שמע).
+// שלוימי - הילד שמלווה את התלמיד באזור התלמיד: ילד חסידי מצויר (SVG בקוד, בלי קובץ תמונה), בבגדי ספורט,
+// עם כיפה, פאות וציצית. בועת דיבור, הנפשות קטנות, וקולות (נוצרים בדפדפן, בלי קבצי שמע).
 // Dmut.say(טקסט, מצב) - מצבים: wave (נפנוף), happy (קפיצה), cheer (שמחה גדולה), comfort (עידוד), think (חושב)
-// Kol.pop() / Kol.go() / Kol.stars(n) / Kol.win() / Kol.fanfare() / Kol.soft()
+// Dmut.ask() - רשימת השאלות שהמלמד כתב (window.EZ_SHLOMI), ושלוימי עונה
+// Kol.pop() / Kol.go() / Kol.stars(n) / Kol.win() / Kol.fanfare() / Kol.soft() / Kol.hello() / Kol.chirp() / Kol.ding()
 
 /* ---------- קולות ---------- */
 window.Kol = (function () {
@@ -30,17 +31,29 @@ window.Kol = (function () {
     o.connect(g).connect(c.destination);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+  const N = { G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.7, E6: 1318.5, G6: 1568 };
+  // מנגינה: [תו, משך] אחד אחרי השני. בס = צליל נמוך מתחת
+  function tune(notes, type, vol, bass) {
+    let t = 0;
+    notes.forEach(([f, d]) => { if (f) { tone(f, t, d * 1.1, type || 'triangle', vol || 0.17); if (bass) tone(f / 2, t, d * 1.1, 'sine', 0.07); } t += d; });
+    return t;
+  }
   return {
-    pop() { tone(420, 0, 0.09, 'sine', 0.16, 760); },
-    go() { tone(N.C5, 0, 0.12); tone(N.G5, 0.09, 0.18); },
-    stars(n) { for (let k = 0; k < n; k++) { tone([N.E6, N.G6, 2093][k], 0.25 + k * 0.35, 0.35, 'sine', 0.16); tone([N.E5, N.G5, N.C6][k], 0.25 + k * 0.35, 0.3, 'triangle', 0.08); } },
-    win() { [N.C5, N.E5, N.G5, N.C6].forEach((f, k) => tone(f, k * 0.1, 0.32)); },
+    pop() { tone(420, 0, 0.14, 'sine', 0.18, 880); tone(880, 0.12, 0.18, 'sine', 0.1, 1200); },
+    go() { tune([[N.C5, 0.11], [N.E5, 0.11], [N.G5, 0.24]]); },
+    stars(n) { for (let k = 0; k < n; k++) { tone([N.E6, N.G6, 2093][k], 0.25 + k * 0.4, 0.55, 'sine', 0.17); tone([N.E5, N.G5, N.C6][k], 0.25 + k * 0.4, 0.5, 'triangle', 0.09); } },
+    win() { tune([[N.C5, 0.12], [N.E5, 0.12], [N.G5, 0.12], [N.C6, 0.24], [N.G5, 0.12], [N.C6, 0.5]], 'triangle', 0.18, true); },
     fanfare() {
-      [N.G5, N.G5, N.G5, N.C6].forEach((f, k) => tone(f, k * 0.13, k === 3 ? 0.7 : 0.12, 'square', 0.07));
-      [N.C5, N.E5, N.G5].forEach(f => tone(f, 0.39, 0.8, 'triangle', 0.09));
+      const t = tune([[N.G5, 0.14], [N.G5, 0.14], [N.G5, 0.14], [N.C6, 0.42], [N.A5, 0.14], [N.C6, 0.14], [N.E6, 0.8]], 'square', 0.07);
+      [N.C5, N.E5, N.G5].forEach(f => tone(f, t - 0.8, 1.1, 'triangle', 0.09));
     },
-    soft() { tone(N.E5, 0, 0.25, 'sine', 0.12); tone(N.C5, 0.18, 0.4, 'sine', 0.1); },
+    soft() { tune([[N.E5, 0.22], [N.D5, 0.22], [N.C5, 0.5]], 'sine', 0.13); },
+    // שלוימי אומר שלום: מנגינה קצרה ושמחה
+    hello() { tune([[N.G4, 0.13], [N.C5, 0.13], [N.E5, 0.13], [N.G5, 0.26], [N.E5, 0.13], [N.G5, 0.13], [N.C6, 0.55]], 'triangle', 0.17, true); },
+    // שלוימי מדבר
+    chirp() { tone(N.G5, 0, 0.08, 'sine', 0.12, N.C6); tone(N.E5, 0.09, 0.08, 'sine', 0.1, N.A5); tone(N.A5, 0.18, 0.14, 'sine', 0.12, N.D6); },
+    // משהו חדש (הודעה מהרב)
+    ding() { tone(N.E6, 0, 0.9, 'sine', 0.16); tone(N.C6, 0.35, 1.1, 'sine', 0.14); tone(N.G5, 0.7, 1.4, 'sine', 0.12); },
     on,
     set(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   };
@@ -148,7 +161,9 @@ window.Dmut = (function () {
   </g>
 </svg>`;
 
-  let box = null, bubble = null, timer = null, moodTimer = null, hidden = false;
+  let box = null, bubble = null, timer = null, moodTimer = null, hidden = false, idle = null;
+  const NAME = 'שלוימי';
+  const QS = () => (window.EZ_SHLOMI || []).filter(x => x && x.sheela && x.tshuva);
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TIPS = ['אתה יכול!', 'כל שאלה מקרבת אותך לדרגה הבאה', 'בהצלחה! אני איתך', 'עוד קצת, ומגיעים!', 'לאט לאט, וחושבים טוב', 'איזה כיף ללמוד ביחד!'];
 
@@ -165,11 +180,14 @@ window.Dmut = (function () {
     box = document.createElement('div');
     box.className = 'dm';
     box.innerHTML = `<div class="dm-bubble" role="status" aria-live="polite" hidden></div>
-      <div class="dm-me"><button type="button" class="dm-sound"></button><button type="button" class="dm-btn" aria-label="החבר שלי">${svg}</button></div>`;
+      <div class="dm-me"><button type="button" class="dm-sound"></button>${QS().length ? `<button type="button" class="dm-ask" aria-label="שאלה ל${NAME}" title="שאלה ל${NAME}">❓</button>` : ''}
+        <button type="button" class="dm-btn" aria-label="${NAME}, החבר שלי">${svg}</button><span class="dm-name">${NAME}</span></div>`;
     document.body.appendChild(box);
     bubble = box.querySelector('.dm-bubble');
-    bubble.onclick = () => { bubble.hidden = true; };
-    box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)], 'wave'); };
+    bubble.onclick = e => { if (!e.target.closest('button')) bubble.hidden = true; };
+    box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)] + (QS().length ? ' (יש לך שאלה? לוחצים על ❓)' : ''), 'wave'); };
+    const ab = box.querySelector('.dm-ask');
+    if (ab) ab.onclick = ask;
     box.querySelector('.dm-sound').onclick = () => { Kol.set(!Kol.on()); soundBtn(); if (Kol.on()) Kol.win(); };
     soundBtn();
     // בטלפון: כשכותבים תשובה, הדמות זזה מהדרך
@@ -177,7 +195,38 @@ window.Dmut = (function () {
     document.addEventListener('focusout', () => box.classList.remove('dm-away'));
     if (hidden) box.hidden = true;
     blinkLoop();
+    nudge();
   }
+
+  // כשלא קורה כלום זמן מה, שלוימי קופץ ומנפנף כדי שישימו לב אליו
+  function nudge() {
+    clearTimeout(idle);
+    if (calm()) return;
+    idle = setTimeout(() => { if (box && !box.hidden && bubble.hidden) mood(Math.random() < 0.5 ? 'wave' : 'happy', 2600); nudge(); }, 30000 + Math.random() * 20000);
+  }
+
+  // שאלות לשלוימי: התלמיד בוחר שאלה, ושלוימי עונה
+  function ask() {
+    mount();
+    const list = QS();
+    if (!list.length) return;
+    Kol.pop();
+    mood('think', 2600);
+    clearTimeout(timer);
+    bubble.innerHTML = `<b class="dm-ask-h">מה תרצה לשאול אותי?</b><div class="dm-qs">${list.map((x, k) => `<button type="button" data-q="${k}">${esc(x.sheela)}</button>`).join('')}</div>`;
+    bubble.hidden = false;
+    bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
+    bubble.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+      const x = list[+b.dataset.q];
+      bubble.innerHTML = `<div class="dm-q-asked">${esc(x.sheela)}</div><div>${esc(x.tshuva)}</div><button type="button" class="dm-more">❓ עוד שאלה</button>`;
+      bubble.querySelector('.dm-more').onclick = ask;
+      Kol.chirp();
+      mood('happy', 2600);
+      clearTimeout(timer);
+      timer = setTimeout(() => { bubble.hidden = true; }, 20000);
+    });
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   function blinkLoop() {
     if (calm()) return;
@@ -197,6 +246,8 @@ window.Dmut = (function () {
     mount();
     mood(m || 'happy', Math.min(ms || 4200, 3000));
     if (!text) return;
+    nudge();
+    if (!bubble.hidden && bubble.querySelector('.dm-qs,.dm-more')) return;   // באמצע שאלה: לא מפריעים
     bubble.textContent = text;
     bubble.hidden = false;
     bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
@@ -207,5 +258,9 @@ window.Dmut = (function () {
   function hide() { hidden = true; if (box) box.hidden = true; }
   function show() { hidden = false; mount(); box.hidden = false; }
 
-  return { say, mood, hide, show, mount };
+  // עותק של הציור עם שמות פנימיים משלו (כדי שיופיע נכון גם בהדפסה, כשיש כמה ציורים בדף)
+  let copies = 0;
+  function svgCopy() { const k = 'dc' + (++copies) + '_'; return svg.replace(/id="dm/g, 'id="' + k + 'dm').replace(/url\(#dm/g, 'url(#' + k + 'dm'); }
+
+  return { say, mood, hide, show, mount, ask, svg, svgCopy, NAME };
 })();
