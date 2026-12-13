@@ -29,12 +29,12 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 {% assign recent = site.chomarim | concat: site.kelim | concat: site.chiddushim | sort: "date" | reverse %}
 {% if recent.size > 0 %}
 <div class="news" aria-label="מה חדש">
-  <span class="news-label">מה חדש</span>
-  <ul>
-    {% for n in recent limit:8 %}
+  <a class="news-label" href="/girsaot/" title="כל מה שנוסף לאתר, לפי גרסאות">מה חדש</a>
+  <div class="news-win"><ul>
+    {% for n in recent limit:12 %}
     {% include sug.html c=n %}<li><a href="{{ n.url }}"><span title="{{ sug }}">{{ sug_icon }}</span> {{ n.title }}</a><time datetime="{{ n.date | date: '%Y-%m-%d' }}">{{ n.date | date: "%d/%m" }}</time></li>
     {% endfor %}
-  </ul>
+  </ul></div>
 </div>
 {% endif %}
 
@@ -95,7 +95,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 <div class="cards">
   {% assign last = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
   {% for c in last limit:3 %}
-  <a class="card" href="{{ c.url }}"><span class="tag">{% if c.klei_melamed %}כלי למלמד{% else %}{{ c.sug | default: "תוכנה" }}{% endif %}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 <p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>

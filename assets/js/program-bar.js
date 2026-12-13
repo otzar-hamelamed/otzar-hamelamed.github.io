@@ -20,7 +20,11 @@
     border:1px solid #b8892f;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.9}
   #ob-bar .ob-b:hover{opacity:1;background:#5a3414}
   #ob-bar .ob-b.ob-gold{background:#b8892f;color:#fff;border-color:#e6cc85}
-  @media (max-width:640px){#ob-bar .ob-t{display:none}#ob-bar .ob-b{padding:6px 12px}}
+  #ob-bar .ob-logo{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 12px 4px 6px;border-radius:12px;background:rgba(52,28,8,.88);color:#e6cc85;
+    border:1px solid #b8892f;box-shadow:0 4px 14px rgba(0,0,0,.35);font:900 18px "Frank Ruhl Libre",serif;opacity:.9}
+  #ob-bar .ob-logo:hover{opacity:1;background:#5a3414}
+  #ob-bar .ob-mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#f5e8c4;color:#5a3414;font-size:23px;box-shadow:inset 0 0 0 2px #b8892f}
+  @media (max-width:640px){#ob-bar .ob-t{display:none}#ob-bar .ob-b{padding:6px 12px}#ob-bar .ob-logo{padding:4px}}
   #ob-shade{position:fixed;inset:0;z-index:2147483001;background:rgba(20,10,2,.6);display:none;align-items:center;justify-content:center;padding:16px}
   #ob-shade.on{display:flex}
   #ob-panel{direction:rtl;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fffaf0;color:#2b1a0e;border-radius:16px;
@@ -46,6 +50,8 @@
   // ---------- כלים ----------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const idOf = p => (p.file || '').split('/').pop().replace(/\.json$/i, '');
+  // סמל האתר בפינת הסרגל, בכל תוכנה ומשחק
+  const LOGO = `<a class="ob-logo" href="/" title="אוצר המלמד - לדף הבית"><span class="ob-mark">א</span><span class="ob-t">אוצר המלמד</span></a>`;
   const linkOf = id => location.origin + location.pathname + '?perek=' + encodeURIComponent(id);
   function msg(t) {
     let el = document.getElementById('ob-msg');
@@ -63,7 +69,8 @@
     bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
       <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
       <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
-      <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>`;
+      <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
+      ${LOGO}`;
     document.body.appendChild(bar);
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
@@ -168,7 +175,8 @@
   bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} מוכנים">📚<span class="ob-t">${UNIT} מוכנים</span></button>
     <button class="ob-b" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
     <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
-    <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>`;
+    <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>
+    ${LOGO}`;
   document.body.appendChild(bar);
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
