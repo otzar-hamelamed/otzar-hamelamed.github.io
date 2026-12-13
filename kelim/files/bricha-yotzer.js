@@ -213,11 +213,138 @@
 החומר שלי:
 `;
   const EXAMPLE = document.querySelector('.help pre').textContent;
+  const WORLD_NAMES = W.map(w => w.name).join(' / ');
+  const KIND_LIST = Olamot.KINDS.map(k => Olamot.KIND_NAMES[k]).join(' / ');
+
+  // הנחיה לחדר שלם: סיפור, חדרים, עולמות, חפצים, מוזיקה ומסך סיום
+  function fullPrompt() {
+    const kita = S.kitot.length ? ` בכיתה ${S.kitot.map(k => k + "'").join(', ')}` : '';
+    const nose = S.nose ? ` בנושא ${S.nose}` : '';
+    return `אני מלמד בתלמוד תורה. בנה לי חדר בריחה שלם, מקצועי ומושקע, לתלמידים שלי${kita}${nose}, מתוך החומר שמופיע בסוף.
+כתוב את כל החדר בפורמט הבא בדיוק, בלי שום טקסט לפני או אחרי, ובלי סימני עיצוב (בלי כוכביות ובלי #).
+
+שם החדר: שם קצר ומסקרן
+סיפור: סיפור פתיחה מרתק של 3 עד 5 משפטים, בשורה אחת. התלמידים הם הגיבורים, ויש להם משימה ברורה ודחופה.
+מוזיקה: אחת מאלה: שקטה / מסתורית / שמחה / מתח
+זמן: מספר הדקות לכל החדר (בין 10 ל-40)
+תצוגה: תלת מימד
+סיום: 2 עד 3 משפטים חגיגיים בשורה אחת, שסוגרים את הסיפור
+
+חדר: שם החדר הראשון
+עולם: אחד מאלה בדיוק: ${WORLD_NAMES}
+כניסה: משפט אחד שממשיך את הסיפור כשנכנסים לחדר
+חפץ אחרי חפץ: כן או לא (כן = כל חידה שנפתרת מגלה את החפץ הבא)
+
+חפץ: אחד מאלה בדיוק: ${KIND_LIST}
+ש: שאלה עם תשובות לבחירה
+✓: התשובה הנכונה
+✗: תשובה שגויה
+✗: תשובה שגויה
+✗: תשובה שגויה
+
+חפץ: ...
+ש: שאלה שעונים עליה במילה או שתיים
+✓: התשובה (כמה ניסוחים נכונים מפרידים בקו נטוי, למשל: שבעה / 7)
+
+חפץ: ...
+התאמה: ההוראה
+מילה = פירוש
+מילה = פירוש
+מילה = פירוש
+
+חפץ: ...
+סדר: ההוראה
+השורה הראשונה
+השורה השנייה
+השורה השלישית
+
+חדר: שם החדר השני
+עולם: ...
+(וכך הלאה)
+
+כללים:
+- 2 עד 4 חדרים, לפי אורך החומר. בכל חדר 3 עד 6 חידות. כל חדר בעולם אחר שמתאים לסיפור.
+- החידות רק מתוך החומר שלי. אל תוסיף מידע, מקורות או ציטוטים שלא כתובים בו.
+- גוון בין סוגי החידות. בהתאמה 3 עד 6 זוגות, ובסידור 3 עד 6 שורות בסדר הנכון.
+- בחר לכל חידה חפץ שמתאים לה ולסיפור, ואל תחזור על אותו חפץ באותו חדר.
+- החדר הראשון קל, וכל חדר קצת יותר מאתגר מהקודם.
+- שפה ברורה, נקייה ומכובדת, שמתאימה לגיל התלמידים.
+- בלי שאלות פתוחות: לכל חידה תשובה אחת שאפשר לבדוק.
+- שורה ריקה בין חידה לחידה.
+
+החומר שלי:
+`;
+  }
+
+  /* ---------- "חדר שלם": שורות כמו "שם החדר:", "סיפור:", "חדר:", "עולם:", "חפץ:" ---------- */
+  const clean = s => String(s || '').replace(/[֑-ׇ]/g, '').replace(/["'״׳*#]/g, '').replace(/\s+/g, ' ').trim();
+  const KIND_BY = (() => {
+    const m = {};
+    Object.keys(Olamot.KIND_NAMES).forEach(k => { m[clean(Olamot.KIND_NAMES[k])] = k; });
+    Object.assign(m, { 'ספר': 'sefer', 'לוחות': 'luach', 'לוח': 'luach', 'לוח אבן': 'luach', 'קופסה': 'kufsa', 'ארגז': 'teiva', 'תיבת אוצר': 'teiva', 'שעון': 'shaon', 'פך שמן': 'pach', 'כד שמן': 'kad', 'נר שמן': 'ner', 'מנורה': 'ner', 'סלסלה': 'sal', 'מגילה': 'megila', 'מפה': 'mapa' });
+    return m;
+  })();
+  const KIND_KEYS = Object.keys(KIND_BY).sort((a, b) => b.length - a.length);
+  function kindOfName(v) {
+    v = clean(v); if (KIND_BY[v]) return KIND_BY[v];
+    const k = KIND_KEYS.find(n => v.includes(n)); return k ? KIND_BY[k] : '';
+  }
+  const WORLD_BY = [['אוהל', 'ohel'], ['מדבר', 'ohel'], ['לשכ', 'lishka'], ['אבן', 'lishka'], ['ספרי', 'sifriya'], ['מער', 'meara'], ['תיב', 'teiva'], ['מדרש', 'beitmidrash']];
+  function worldOfName(v) { v = clean(v); const w = W.find(x => x.id === v || clean(x.name) === v); if (w) return w.id; const m = WORLD_BY.find(x => v.includes(x[0])); return m ? m[1] : ''; }
+  function musicOf(v) {
+    v = clean(v);
+    if (/^(בלי|אין|ללא|לא)/.test(v)) return '';
+    if (/שקט|רגוע/.test(v)) return 'shaket';
+    if (/מסתור|מסתרי|סוד/.test(v)) return 'mistori';
+    if (/שמח|עליז/.test(v)) return 'sameach';
+    if (/מתח|דרמ/.test(v)) return 'metach';
+    return 'shaket';
+  }
+  const QSTART = /^(\s*(?:(?:ש|שאלה|התאמה|התאם|התאימו|סדר|סידור|סדרו|שאלה פתוחה|פתוחה)\s*[:：-]|\d+\s*[.)]))\s*/;
+  function headers(text) {
+    const H = {}, R = {}, out = [];
+    let stage = '', pend = '', seenQ = false;
+    String(text || '').replace(/\r/g, '').split('\n').forEach(raw => {
+      const l = raw.replace(/\*\*/g, '').trim();
+      const kv = /^([^:：✓✔✗✘]{1,16}?)\s*[:：]\s*(.*)$/.exec(l);
+      if (kv) {
+        const k = clean(kv[1]), v = kv[2].trim();
+        const room = () => (R[stage] = R[stage] || {});
+        if (k === 'שם החדר' && !stage || k === 'כותרת' || k === 'שם' && !stage && !seenQ) { H.title = v; return; }
+        if (/^(סיפור|סיפור הפתיחה|פתיחה)$/.test(k)) { H.story = v; return; }
+        if (/^(מוזיקה|מוסיקה|מנגינה)$/.test(k)) { H.music = musicOf(v); return; }
+        if (/^(זמן|זמן בדקות|דקות)$/.test(k)) { const n = parseInt(v.replace(/[^\d]/g, ''), 10); if (n >= 0) H.minutes = Math.min(120, n); return; }
+        if (/^(סיום|מסך סיום|מסך הסיום)$/.test(k)) { H.end = v; return; }
+        if (k === 'תצוגה') { H.view = /תלת|3/.test(v) ? '3d' : '2d'; return; }
+        if (/^(חדר|שלב|חלק)$/.test(k) && v) { stage = v; out.push('שלב: ' + v); return; }
+        if (/^(עולם|מקום)$/.test(k)) { const w = worldOfName(v); if (w) room().world = w; return; }
+        if (/^(כניסה|משפט כניסה)$/.test(k)) { room().text = v; return; }
+        if (k === 'חפץ אחרי חפץ') { room().seq = /^(כן|נכון)/.test(clean(v)); return; }
+        if (k === 'חפץ') { pend = kindOfName(v); return; }
+      }
+      if (QSTART.test(l)) {
+        seenQ = true;
+        if (pend) { out.push(l.replace(QSTART, `$1 ⟦${pend}⟧ `)); pend = ''; return; }
+      }
+      out.push(raw);
+    });
+    return { body: out.join('\n'), H, R };
+  }
+  // שורות הכותרת משנות את הטופס רק כשהן עצמן השתנו, כדי לא לדרוס מה שהמלמד כתב בטופס
+  function applyHeaders(H) {
+    const old = S.hdr || {}; let ch = false;
+    Object.keys(H).forEach(k => { if (H[k] !== old[k]) { S[k] = H[k]; ch = true; } });
+    S.hdr = H;
+    if (ch) fillFields();
+  }
+  function applyRooms(R) {
+    S.rooms.forEach(r => { const x = R[r.name]; if (x) Object.assign(r, x); });
+  }
 
   let S = blank(), P = [], skipped = [];
 
   function blank() {
-    return { id: 'r' + Date.now(), title: '', nose: '', kitot: [], story: '', minutes: 0, music: false, text: '', rooms: [{ name: '', world: W[0].id, text: '' }], assign: [], site: null };
+    return { id: 'r' + Date.now(), title: '', nose: '', kitot: [], story: '', minutes: 0, music: '', view: '2d', end: '', hdr: {}, rhdr: '{}', text: '', rooms: [{ name: '', world: W[0].id, text: '' }], assign: [], site: null };
   }
 
   function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms || 3000); }
@@ -232,7 +359,7 @@
 
   /* ---------- מהחומר לחידות ---------- */
   function conv(q) {
-    const s = String(q.q || '').trim();
+    const s = String(q.q || '').replace(/⟦\w+⟧\s*/g, '').trim();
     if (q.type === 'open') return { why: 'שאלה פתוחה: אין דרך לבדוק אותה בחדר' };
     if (q.type === 'match') { const pairs = (q.pairs || []).filter(x => x[0] && x[1]).slice(0, 8); return pairs.length >= 2 ? { p: { t: 'match', q: s, pairs } } : { why: 'בהתאמה צריך לפחות 2 זוגות' }; }
     if (q.type === 'order') { const items = (q.items || []).filter(Boolean).slice(0, 10); return items.length >= 2 ? { p: { t: 'order', q: s, items } } : { why: 'בסידור צריך לפחות 2 שורות' }; }
@@ -245,9 +372,19 @@
   }
 
   function reparse(auto) {
+    const h = headers(S.text);
+    applyHeaders(h.H);
     P = []; skipped = [];
-    parseQuestions(S.text).forEach(q => { const c = conv(q); if (c.p) P.push({ p: c.p, stage: q.stage || '' }); else skipped.push({ q: q.q, why: c.why }); });
-    if (auto || S.assign.length !== P.length) autoRooms();
+    parseQuestions(h.body).forEach(q => {
+      const kind = (/⟦(\w+)⟧/.exec(q.q) || [])[1] || '', c = conv(q);
+      if (c.p) P.push({ p: c.p, stage: q.stage || '', kind: Olamot.KINDS.includes(kind) ? kind : '' });
+      else skipped.push({ q: String(q.q || '').replace(/⟦\w+⟧\s*/g, ''), why: c.why });
+    });
+    const rebuild = auto || S.assign.length !== P.length;
+    if (rebuild) autoRooms();
+    const rj = JSON.stringify(h.R);
+    if (rebuild || rj !== S.rhdr) applyRooms(h.R);
+    S.rhdr = rj;
     if (!Array.isArray(S.meta) || S.meta.length !== P.length) resetMeta();
   }
   // לכל חידה: o = הסדר בחדר, kind = איזה חפץ, x/y = מקום שהמלמד גרר (אחרת המקום הרגיל)
@@ -280,14 +417,16 @@
   // הנתונים שהנגן (bricha.html) מקבל
   function data() {
     return {
-      v: 1, title: S.title.trim() || 'חדר בריחה', nose: S.nose, kitot: S.kitot, story: S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: !!S.music,
+      v: 1, title: S.title.trim() || 'חדר בריחה', nose: S.nose, kitot: S.kitot, story: S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: musicVal(S.music), view: S.view === '3d' ? '3d' : '2d', end: String(S.end || '').trim(),
       rooms: S.rooms.map((r, k) => ({ name: r.name.trim() || Olamot.byId(r.world).name, world: r.world, text: r.text.trim(), seq: !!r.seq, door: r.door || undefined, puzzles: inRoom(k).slice(0, MAXP).map(puzzleOut) })).filter(r => r.puzzles.length)
     };
   }
 
+  // מוזיקה: '' = בלי. בחדרים ישנים היה true/false
+  const musicVal = v => v === true ? 'shaket' : ['shaket', 'mistori', 'sameach', 'metach'].includes(v) ? v : '';
   function puzzleOut(i) {
     const m = S.meta[i], p = Object.assign({}, P[i].p);
-    if (m.kind) p.kind = m.kind;
+    if (m.kind || P[i].kind) p.kind = m.kind || P[i].kind;
     if (m.x != null) { p.x = Math.round(m.x); p.y = Math.round(m.y); }
     return p;
   }
@@ -312,7 +451,7 @@
   function loadData(d, extra) {
     if (!d || !Array.isArray(d.rooms)) throw new Error('זה לא קובץ של חדר בריחה');
     S = blank();
-    Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: !!d.music });
+    Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', end: String(d.end || '') });
     const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && r.puzzles.length).slice(0, MAXR);
     S.text = serialize({ rooms });
     S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {})) : [newRoom(0)];
@@ -324,11 +463,14 @@
   }
 
   /* ---------- טופס ---------- */
-  function fill() {
+  function fillFields() {
+    S.music = musicVal(S.music);
     $('f-title').value = S.title; $('f-nose').value = S.nose; $('f-story').value = S.story;
-    $('f-min').value = S.minutes || 0; $('f-music').checked = !!S.music; $('material').value = S.text;
+    $('f-min').value = S.minutes || 0; $('f-music').value = S.music; $('f-end').value = S.end || '';
+    $('f-view').querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === '3d' ? '3d' : '2d')));
     kitot();
   }
+  function fill() { fillFields(); $('material').value = S.text; }
   function kitot() {
     $('f-kitot').innerHTML = KITOT.map(k => `<button type="button" class="chip${S.kitot.includes(k) ? ' on' : ''}" data-k="${k}">${k}'</button>`).join('');
   }
@@ -477,7 +619,7 @@
     let k = -1, sel = -1, drag = null;
     const room = () => S.rooms[k], world = () => Olamot.byId(room().world);
     const list = () => inRoom(k).slice(0, MAXP);
-    const kindOf = (i, j) => S.meta[i].kind || Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length];
+    const kindOf = (i, j) => S.meta[i].kind || P[i].kind || Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length];
     const posOf = (i, j) => S.meta[i].x != null ? [S.meta[i].x, S.meta[i].y] : world().slots[j];
     const clampXY = (x, y) => [Math.round(Math.max(80, Math.min(1520, x))), Math.round(Math.max(180, Math.min(840, y)))];
     const short = q => { q = String(q || ''); return q.length > 46 ? q.slice(0, 44) + '…' : q; };
@@ -571,7 +713,10 @@
   $('f-nose').onchange = e => { S.nose = e.target.value; draft(); };
   $('f-story').oninput = e => { S.story = e.target.value; draft(); };
   $('f-min').oninput = e => { S.minutes = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0)); draft(); };
-  $('f-music').onchange = e => { S.music = e.target.checked; draft(); };
+  $('f-music').onchange = e => { S.music = e.target.value; draft(); };
+  $('f-end').oninput = e => { S.end = e.target.value; draft(); };
+  $('f-view').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; S.view = b.dataset.v; fillFields(); draft(); };
+  $('aiFullBtn').onclick = async () => { toast(await copy(fullPrompt()) ? '✓ ההנחיה הועתקה. מדביקים אותה בצ\'אט, ומיד אחריה את החומר שלכם.' : 'ההעתקה לא הצליחה', 4500); };
   $('f-kitot').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; S.kitot = S.kitot.includes(k) ? S.kitot.filter(x => x !== k) : KITOT.filter(x => x === k || S.kitot.includes(x)); kitot(); draft(); };
 
   let parseT = 0;
