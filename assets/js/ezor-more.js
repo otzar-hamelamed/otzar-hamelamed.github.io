@@ -297,7 +297,8 @@
   let B = null;   // המשימה שבבנייה
   // הגעה מכפתור "משימה לתלמידים" בדף של חומר בספרייה
   let PRE = new URLSearchParams(location.search).get('step') || '';
-  if (!/^\/[\w\-\/%.]*$/.test(PRE)) PRE = '';
+  if (!/^\/[\w\-\/%.?=&]*$/.test(PRE)) PRE = '';
+  let PRE_SHEM = PRE ? (new URLSearchParams(location.search).get('shem') || '').slice(0, 80) : '';   // שם משימה מוצע (מיוצר המשחקים)
   const LET = 'אבגד';
   const AI_PROMPT = `להלן דף עבודה. סדר אותו כשאלות ותשובות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי:
 
@@ -566,10 +567,10 @@
   function builder(kitot) {
     if (!B) {
       B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [] };
-      if (PRE) { B.steps = [decodeURIComponent(PRE)]; PRE = ''; history.replaceState(null, '', location.pathname); }
+      if (PRE) { B.steps = [(() => { try { return decodeURIComponent(PRE); } catch (e) { return PRE; } })()]; B.shem = PRE_SHEM; PRE = ''; PRE_SHEM = ''; history.replaceState(null, '', location.pathname); }
     }
     const tools = window.EZ_TOOLS || [];
-    const titleOf = u => (tools.find(t => t.url === u) || { title: u }).title;
+    const titleOf = u => (tools.find(t => t.url === u) || tools.find(t => t.url === u.split('?')[0]) || { title: u }).title;
     const topics = [...new Set(D.tasks.map(t => t.nose).filter(Boolean))];
     const box = document.getElementById('ez-builder');
     const warnOf = q => {

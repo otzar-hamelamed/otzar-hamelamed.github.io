@@ -651,7 +651,7 @@
   function stepSrc(path) {
     path = path.split('#')[0];
     const base = path.split('?')[0].replace(/\/?$/, '/');
-    if (KELIM[base]) return KELIM[base] + (path.includes('?') ? '?' + path.split('?')[1] : '');
+    if (KELIM[base]) { const f = KELIM[base], q = path.includes('?') ? path.split('?')[1] : ''; return q ? f + (f.includes('?') ? '&' : '?') + q : f; }
     if (/^\/sifriya\//.test(base)) return base + '?embed=1';
     return path;
   }
