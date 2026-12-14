@@ -213,6 +213,129 @@ body{overflow:hidden}
   .cw-kb button.wide{width:46px}
 }
 
+/* ---------- משחקי שאלות: חלקים משותפים ---------- */
+.mk-chk{display:flex;align-items:center;gap:8px;font-size:15.5px;margin:-2px 0 10px;color:var(--brown-d);font-weight:600;cursor:pointer}
+.mk-chk input{width:20px;height:20px;accent-color:var(--brown)}
+.qz-score{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:19px}
+.qz-score b{font-size:24px;color:var(--brown)}
+.qz-team{border:2px solid var(--tc);border-radius:20px;padding:2px 14px;background:#fff;transition:transform .2s}
+.qz-team.on{background:var(--tc);color:#fff;transform:scale(1.08)}
+.qz-team.on b{color:#fff}
+.qz-card{background:var(--paper);border:3px solid var(--gold-l);border-radius:22px;padding:18px 24px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.1);display:flex;flex-direction:column;gap:12px;align-items:center;position:relative}
+.qz-empty{color:var(--muted);font-size:20px;padding:30px 10px}
+.qz-num{background:var(--gc);color:#fff;border-radius:20px;padding:0 14px;font-weight:800;font-size:16px}
+.qz-q{font:800 clamp(22px,3.2vw,40px) "Frank Ruhl Libre",serif;color:var(--brown-d);line-height:1.3}
+.qz-ans{font:900 clamp(28px,4.4vw,56px) "Frank Ruhl Libre",serif;color:#fff;background:var(--brown);border-radius:16px;padding:2px 26px;animation:mkpop .4s cubic-bezier(.2,1.4,.4,1)}
+.qz-ans[hidden]{display:none}
+.qz-btns{justify-content:center;align-items:center}
+.qz-turn{border:2px solid var(--tc);color:var(--tc);background:#fff;border-radius:20px;padding:0 14px;font-weight:800}
+.qz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:640px}
+.qz-opt{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 8px;font:800 clamp(20px,2.6vw,30px) "Frank Ruhl Libre",serif;color:var(--brown-d);cursor:pointer;transition:transform .1s}
+.qz-opt:hover:not(:disabled){border-color:var(--gc);transform:translateY(-2px)}
+.qz-opt.ok{background:#dff3e3;border-color:#2f7d32;color:#1d5a20}
+.qz-opt.bad{background:#fde2df;border-color:#c0261b;color:#8d1d14;opacity:.75}
+.qz-fb{font-size:21px;font-weight:800}
+.qz-fb.ok{color:#2f7d32}
+.qz-fb.bad{color:#b23a1c}
+.qz-next{font-size:16px}
+
+/* גלגל שאלות */
+.gl{display:flex;gap:22px;height:100%;align-items:center;justify-content:center}
+.gl-wheelbox{position:relative;flex:1;max-width:min(62vh,600px);aspect-ratio:1;display:grid;place-items:center;min-width:240px}
+.gl-wheelbox canvas{cursor:pointer;filter:drop-shadow(0 10px 18px rgba(0,0,0,.2))}
+.gl-ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;border-top:38px solid var(--brown-d);z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.gl-spin{position:absolute;width:24%;aspect-ratio:1;border-radius:50%;border:5px solid var(--gold);background:var(--brown-d);color:var(--gold-xl);font:900 clamp(15px,2vw,24px) "Frank Ruhl Libre",serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.gl-spin:disabled{opacity:.8;cursor:default}
+.gl-side{flex:1;max-width:620px;display:flex;flex-direction:column;gap:12px;min-width:0}
+
+/* נכון או לא נכון */
+.nc{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:900px;margin:0 auto}
+.nc-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.nc-dots span{width:16px;height:16px;border-radius:50%;background:var(--line);border:2px solid transparent}
+.nc-dots span.cur{border-color:var(--brown);background:var(--gold-l)}
+.nc-dots span.ok{background:#2f9e6e}
+.nc-dots span.bad{background:#d1495b}
+.nc-card{width:100%}
+.nc-s{font-size:clamp(20px,2.6vw,30px);color:var(--ink)}
+.nc-s b{font-family:"Frank Ruhl Libre",serif;font-weight:900;color:#fff;background:var(--gc);border-radius:12px;padding:0 14px}
+.nc-ask{font-size:19px;color:var(--muted);font-weight:700}
+.nc-btns{display:flex;gap:16px;width:100%;max-width:640px}
+.nc-b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:20px;padding:12px;font:900 clamp(22px,3vw,34px) "Frank Ruhl Libre",serif;color:#fff;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);transition:transform .1s}
+.nc-b span{font-size:1.3em;line-height:1}
+.nc-b.yes{background:#2f9e6e}
+.nc-b.no{background:#d1495b}
+.nc-b:hover:not(:disabled){transform:translateY(-2px)}
+.nc-b:disabled{opacity:.45;cursor:default}
+.nc-b.picked{opacity:1;outline:4px solid var(--gold);outline-offset:3px}
+
+/* לוח חידון */
+.lc{display:flex;flex-direction:column;gap:12px;height:100%}
+.lc-teams{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.lc-team{display:flex;align-items:center;gap:10px;background:var(--tc);color:#fff;border-radius:16px;padding:4px 8px 4px 16px;font-weight:800;font-size:18px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.lc-team b{font-size:28px;min-width:2.2em;text-align:center}
+.lc-adj{display:flex;gap:3px}
+.lc-adj button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-weight:900;cursor:pointer}
+.lc-board{flex:1;display:grid;gap:8px;grid-auto-rows:1fr;grid-template-rows:auto;min-height:0}
+.lc-cat{background:var(--brown-d);color:var(--gold-xl);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;font:800 clamp(15px,1.8vw,22px) "Frank Ruhl Libre",serif;text-align:center}
+.lc-cat span{font-size:1.4em}
+.lc-cell{border:0;border-radius:14px;background:linear-gradient(160deg,var(--gc),color-mix(in srgb,var(--gc) 65%,#000));color:var(--gold-xl);font:900 clamp(24px,3.6vw,48px) "Frank Ruhl Libre",serif;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25);min-height:60px;transition:transform .12s}
+.lc-cell:hover:not(.used){transform:scale(1.04)}
+.lc-cell.used{background:var(--line);color:var(--muted);cursor:default;box-shadow:none}
+.lc-cell.won{background:var(--tc);color:#fff;opacity:.55}
+.lc-ov{position:absolute;inset:0;background:rgba(20,10,2,.55);display:grid;place-items:center;padding:16px;z-index:15;animation:mkfade .25s}
+.lc-q{width:min(900px,100%);border-color:var(--cc);animation:mkpop .35s cubic-bezier(.2,1.4,.4,1)}
+.lc-qh{display:flex;justify-content:space-between;width:100%;font-weight:800;font-size:19px;color:var(--cc)}
+.lc-qh b{background:var(--cc);color:#fff;border-radius:12px;padding:0 12px}
+.lc-q .qz-q small{display:block;font:600 19px Assistant,Arial,sans-serif;color:var(--muted);margin-top:6px}
+.lc-big{letter-spacing:.12em;font-size:1.25em}
+
+/* מי אני */
+.ma{display:flex;flex-direction:column;gap:14px;max-width:920px;margin:0 auto}
+.ma-top{display:flex;justify-content:space-between;width:100%;align-items:center}
+.ma-who{font:900 clamp(26px,3.6vw,44px) "Frank Ruhl Libre",serif;color:var(--gc)}
+.ma-pts{background:var(--gold-xl);border:2px solid var(--gold);border-radius:20px;padding:0 14px;font-weight:800;font-size:18px}
+.ma-clues{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:8px;counter-reset:cl}
+.ma-clues li{counter-increment:cl;background:#fff;border:2px solid color-mix(in srgb,var(--gc) 30%,#fff);border-radius:14px;padding:8px 14px 8px 14px;font:700 clamp(19px,2.4vw,28px) "Frank Ruhl Libre",serif;color:var(--ink);text-align:start;display:flex;gap:10px;align-items:baseline}
+.ma-clues li::before{content:counter(cl);background:var(--gc);color:#fff;border-radius:50%;min-width:1.5em;height:1.5em;display:inline-grid;place-items:center;font:800 .7em Assistant,Arial,sans-serif}
+.ma-clues li.lt{background:var(--gold-xl);border-color:var(--gold-l)}
+.ma-clues li.new{animation:mkpop .4s cubic-bezier(.2,1.4,.4,1)}
+.ma-boxes{display:flex;gap:6px;direction:rtl;justify-content:center}
+.ma-boxes span{width:clamp(34px,4.4vw,54px);aspect-ratio:1;border:3px solid var(--gc);border-radius:10px;background:#fff;display:grid;place-items:center;font:900 clamp(22px,3vw,36px) "Frank Ruhl Libre",serif;color:var(--brown-d)}
+
+/* ציר זמן */
+.tz{display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,1fr);gap:18px;max-width:1300px;margin:0 auto;align-items:start}
+.tz-h{font:800 20px "Frank Ruhl Libre",serif;color:var(--brown-d);margin-bottom:8px}
+.tz-h small{font:500 15px Assistant,Arial,sans-serif}
+.tz-line{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tz-slots{list-style:none;margin:0;padding:0 0 0 0;display:flex;flex-direction:column;gap:8px;position:relative}
+.tz-slots::before{content:"";position:absolute;top:10px;bottom:10px;right:17px;width:4px;background:var(--gc);border-radius:2px;opacity:.5}
+.tz-slot{display:flex;align-items:center;gap:10px;min-height:48px;position:relative}
+.tz-n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--gc);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;z-index:1;box-shadow:0 0 0 4px var(--paper)}
+.tz-slot.empty .tz-n{background:#fff;color:var(--gc);border:3px solid var(--gc)}
+.tz-slot.empty>span.muted{flex:1;border:2px dashed var(--line);border-radius:12px;padding:8px 12px}
+.tz-ev{flex:1;text-align:start;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font:700 clamp(16px,1.8vw,21px) Assistant,Arial,sans-serif;color:var(--ink);cursor:pointer;line-height:1.3;transition:transform .1s}
+.tz-ev:hover{border-color:var(--gc);transform:translateX(-3px)}
+.tz-slot.ok .tz-ev{background:#dff3e3;border-color:#2f7d32;cursor:default;transform:none}
+.tz-slot.ok .tz-n{background:#2f7d32}
+.tz-slot.bad .tz-ev{background:#fde2df;border-color:#c0261b}
+.tz-poolbox{position:sticky;top:0}
+.tz-pool{display:flex;flex-direction:column;gap:8px}
+.tz-pool .tz-ev{box-shadow:0 3px 8px rgba(0,0,0,.08)}
+.tz-btns{justify-content:center;margin-top:14px}
+.tz-msg{text-align:center;margin-top:8px;font-size:17px;min-height:1.4em}
+
+@media (max-width:820px){
+  .gl{flex-direction:column;height:auto}
+  .gl-wheelbox{width:min(86vw,420px);flex:none}
+  .gl-side{width:100%}
+  .tz{grid-template-columns:1fr}
+  .qz-opts{grid-template-columns:1fr 1fr}
+  .lc-board{gap:5px}
+  .lc-cell{min-height:52px}
+  .nc-b{padding:8px}
+  .tz-poolbox{position:static}
+}
+
 /* ---------- הדפסה ---------- */
 #print{display:none}
 @media print{
@@ -261,4 +384,20 @@ body{overflow:hidden}
   .pr-bggrid span{border:1px solid #000;display:grid;place-items:center;text-align:center;font:800 15pt "Frank Ruhl Libre",serif;padding:2px}
   .pr-bggrid span.free{font-size:22pt}
   .pr-bgname{margin-top:6px;font-size:12pt}
+  .pr-tbl{width:100%;border-collapse:collapse;font-size:12.5pt}
+  .pr-tbl th,.pr-tbl td{border:1px solid #777;padding:4px 8px;text-align:right;vertical-align:top}
+  .pr-tbl th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pr-tbl td.bx{text-align:center;font-size:15pt;width:1.6cm}
+  .pr-h3{font:800 14pt "Frank Ruhl Libre",serif;margin:10px 0 4px}
+  .pr-qc{display:grid;grid-template-columns:repeat(3,1fr)}
+  .pr-qc div{height:4.2cm;border:1px dashed #777;padding:8px;display:flex;flex-direction:column;gap:4px;break-inside:avoid;text-align:center;justify-content:center}
+  .pr-qc b{font:900 16pt "Frank Ruhl Libre",serif}
+  .pr-qc span{font-size:12.5pt;line-height:1.3;flex:1;display:grid;place-items:center}
+  .pr-qc small{font-size:9.5pt;color:#555}
+  .pr-ma>div{margin-bottom:14px;line-height:1.5;break-inside:avoid}
+  .pr-boxes{display:flex;gap:4px;direction:rtl;margin-top:4px}
+  .pr-boxes span{width:24px;height:24px;border:1.5px solid #000;display:grid;place-items:center;font:800 13pt "Frank Ruhl Libre",serif}
+  .pr-tz{line-height:2;font-size:14pt}
+  .pr-tzs div{border:1px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14pt;display:flex;gap:10px;align-items:center}
+  .pr-tzs .pr-box{width:30px;height:30px;margin:0}
 }
