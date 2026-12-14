@@ -12,7 +12,8 @@ window.M = (function () {
   /* ---------- משחקים ---------- */
   const GAMES = [], G = {};
   function add(g) { GAMES.push(g); G[g.id] = g; }
-  const URLS = { tifzoret: '/kelim/tifzoret/', tashbetz: '/kelim/tashbetz/', zikaron: '/kelim/zikaron/', bingo: '/kelim/bingo/' };
+  const URLS = { tifzoret: '/kelim/tifzoret/', tashbetz: '/kelim/tashbetz/', zikaron: '/kelim/zikaron/', bingo: '/kelim/bingo/',
+    'galgal-sheelot': '/kelim/galgal-sheelot/', nachon: '/kelim/nachon/', 'luach-chidon': '/kelim/luach-chidon/', 'mi-ani': '/kelim/mi-ani/', 'tziur-zman': '/kelim/tziur-zman/' };
 
   /* ---------- אותיות ---------- */
   const NIQ = /[֑-ׇ]/g;
@@ -64,9 +65,10 @@ window.M = (function () {
     r.s.trim().split('\n').forEach(line => {
       const m = /^([123])\s+(\S+)\s*=\s*(.+)$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
       const parts = m[3].split('|').map(s => s.trim());
-      items.push({ w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0] });
+      items.push({ w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] });
     });
-    return { t: r.t, items, p: r.p || '', lvl, src: { b: id, l: lvl } };
+    const z = (B.sdarim || {})[id];
+    return { t: r.t, items, p: r.p || '', lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
   }
 
   /* ---------- שמירה ---------- */
@@ -85,13 +87,13 @@ window.M = (function () {
     const m = S.lists.find(x => x.id === s.id);
     return m ? mine(m) : null;
   }
-  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', lvl: m.lvl || 2, src: { id: m.id } });
+  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', lvl: m.lvl || 2, z: !!m.z, src: { id: m.id } });
 
   /* ---------- קישור עם הרשימה בתוכו ---------- */
   const b64 = bytes => { let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
   async function pack(Lx) {
-    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '' });
+    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.z ? { z: 1 } : {}) });
     const bytes = new TextEncoder().encode(json);
     if (window.CompressionStream) {
       try { return 'z' + b64(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); } catch (e) { /* בלי דחיסה */ }
@@ -102,7 +104,7 @@ window.M = (function () {
     const bytes = unb64(d.slice(1));
     const txt = d[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(bytes);
     const o = JSON.parse(txt);
-    return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => ({ w: String(a[0] || ''), c: String(a[1] || '') })).filter(x => letters(x.w).length >= 2), p: String(o.p || ''), lvl: 2, src: { d } };
+    return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => ({ w: String(a[0] || ''), c: String(a[1] || '') })).filter(x => letters(x.w).length >= 2), p: String(o.p || ''), lvl: 2, z: !!o.z, src: { d } };
   }
   async function listQuery(Lx) {
     if (Lx.src && Lx.src.b) return 'b=' + Lx.src.b + '&l=' + Lx.src.l;
@@ -210,7 +212,7 @@ window.M = (function () {
 
   /* ---------- הוראה לבינה מלאכותית ---------- */
   function aiPrompt(topic) {
-    return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון ובינגו.
+    return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
 הנושא: ${topic || '(כתבו כאן את הנושא ואת הכיתה)'}
 
 הכן לי רשימה של 12 עד 16 מילים על הנושא, ולכל מילה הסבר קצר או שאלה.
@@ -378,6 +380,7 @@ window.M = (function () {
       <label class="mk-lbl"><span>המילים: בכל שורה <b>מילה = הסבר</b> <span class="muted small">(או שאלה = תשובה)</span></span>
         <textarea id="mk-txt" rows="9" placeholder="יוסף = לבש כתונת פסים&#10;בור = לתוכו זרקו האחים את יוסף&#10;חלום = יוסף סיפר אותו לאחיו">${esc(m ? toText(m) : '')}</textarea></label>
       <div id="mk-sum" class="mk-sum"></div>
+      <label class="mk-chk"><input type="checkbox" id="mk-z"${m && m.z ? ' checked' : ''}> השורות כתובות לפי הסדר <span class="muted small">(בשביל "ציר זמן": כל שורה אירוע, מהראשון לאחרון)</span></label>
       <label class="mk-lbl"><span>מילת הפתרון לתשבץ <span class="muted small">(לא חובה)</span></span><input type="text" id="mk-p" placeholder="מילה קצרה שתצא מהאותיות המסומנות" value="${esc(m ? m.p || '' : '')}"></label>
       <div class="mk-ai">
         <b>🤖 לא רוצים להקליד? בינה מלאכותית תכין את הרשימה</b>
@@ -386,7 +389,7 @@ window.M = (function () {
         <small class="muted">מדביקים את ההוראה בצ'אט של הבינה המלאכותית, מעתיקים את התשובה, ומדביקים אותה כאן בתיבת המילים.</small>
       </div>
       <div class="row mk-editbtns">${m ? '<span class="muted small">✓ נשמר אוטומטית ברשימות שלי</span>' : ''}<span style="flex:1"></span><button class="btn ghost sm" id="mk-newlist">+ עוד רשימה חדשה</button></div>`;
-    const t = $('mk-t'), txt = $('mk-txt'), p = $('mk-p');
+    const t = $('mk-t'), txt = $('mk-txt'), p = $('mk-p'), zz = $('mk-z');
     let timer = null;
     const sum = () => {
       const r = parse(txt.value), n = r.items.length, withC = r.items.filter(x => x.c).length;
@@ -401,7 +404,7 @@ window.M = (function () {
       if (/^\s*(כותרת|פתרון|מילת)/m.test(txt.value)) txt.value = toText(r);   // מנקים את השורות המיוחדות מהתיבה
       if (!r.items.length && !m) { curView(); return; }
       if (!m) { m = { id: 'r' + Date.now().toString(36), d: Date.now(), lvl: 2 }; S.lists.unshift(m); }
-      Object.assign(m, { t: t.value.trim() || 'רשימה בלי שם', items: r.items, p: p.value.trim(), d: Date.now() });
+      Object.assign(m, { t: t.value.trim() || 'רשימה בלי שם', items: r.items, p: p.value.trim(), z: zz.checked, d: Date.now() });
       selectList(mine(m)); save();
       const tab = app.querySelector('[data-tab="mine"]'); if (tab) tab.textContent = '⭐ הרשימות שלי (' + S.lists.length + ')';
       const note = box.querySelector('.mk-editbtns'); if (note && !note.querySelector('.muted')) note.insertAdjacentHTML('afterbegin', '<span class="muted small">✓ נשמר אוטומטית ברשימות שלי</span>');
@@ -409,6 +412,7 @@ window.M = (function () {
     };
     const later = () => { sum(); clearTimeout(timer); timer = setTimeout(store1, 500); };
     [t, txt, p].forEach(i => i.addEventListener('input', later));
+    zz.addEventListener('change', () => { sum(); store1(); });
     txt.addEventListener('paste', () => setTimeout(() => { sum(); store1(); }, 0));
     $('mk-ai').onclick = async () => { K.toast(await copy(aiPrompt($('mk-topic').value.trim())) ? '✓ ההוראה הועתקה. מדביקים אותה בצ\'אט של הבינה המלאכותית.' : 'ההעתקה לא הצליחה'); };
     $('mk-newlist').onclick = () => { selectList(null); m = null; editView(box); curView(); setTimeout(() => $('mk-t').focus(), 30); };
@@ -512,5 +516,36 @@ window.M = (function () {
     maker();
   }
 
-  return { add, start, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS };
+  /* ---------- עזרים למשחקי שאלות ---------- */
+  // פריטים בלי כפילויות
+  const uniq = items => { const seen = {}; return items.filter(x => !seen[letters(x.w)] && (seen[letters(x.w)] = 1)); };
+  // אפשרויות בחירה: התשובה ועוד n-1 מילים אחרות מהרשימה (דומות באורך אם אפשר)
+  function choices(x, all, r, n) {
+    const others = shuffle(all.filter(y => letters(y.w) !== letters(x.w)), r)
+      .sort((a, b) => Math.abs(letters(a.w).length - letters(x.w).length) - Math.abs(letters(b.w).length - letters(x.w).length));
+    return shuffle([x.w, ...others.slice(0, (n || 4) - 1).map(y => y.w)], r);
+  }
+  // קבוצות על הלוח
+  const TEAMS = [['קבוצה א', '#2f80c9'], ['קבוצה ב', '#d1495b'], ['קבוצה ג', '#2f9e6e'], ['קבוצה ד', '#e0901a']];
+  function teamsSeg(key, def) {
+    const n = +sessionStorage.getItem(key) || def || 1;
+    return { n, html: `<span class="seg" data-teams="${key}">${['לבד', '2 קבוצות', '3', '4'].map((x, i) => `<button data-t="${i + 1}" class="${n === i + 1 ? 'on' : ''}">${x}</button>`).join('')}</span>` };
+  }
+  function teamsBind(ctx) {
+    const s = ctx.tools.querySelector('[data-teams]'); if (!s) return;
+    s.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; sessionStorage.setItem(s.dataset.teams, b.dataset.t); ctx.again(); });
+  }
+  function winnerText(score, n) {
+    const mx = Math.max(...score.slice(0, n)), w = TEAMS.filter((_, i) => i < n && score[i] === mx).map(t => t[0]);
+    return w.length > 1 ? 'תיקו! ' + w.join(' ו') + ', עם ' + mx + ' נקודות' : 'ניצחה ' + w[0] + ' עם ' + mx + ' נקודות';
+  }
+  // בוחרים k פריטים מתוך רשימה מסודרת, מפוזרים לאורכה, בלי לשנות את הסדר
+  function spread(arr, k) {
+    if (arr.length <= k) return arr.slice();
+    const out = []; for (let i = 0; i < k; i++) out.push(arr[Math.round(i * (arr.length - 1) / (k - 1))]);
+    return out;
+  }
+
+  return { add, start, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
+    uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, spread };
 })();

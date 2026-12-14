@@ -478,6 +478,7 @@ window.Bricha3D = (function () {
       const top = (base + h) * 1.3;
       const ring = mesh(new T.RingGeometry(.62, .78, 40), B({ color: 0xffd35a, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), g, 0, .03, 0); ring.rotation.x = -Math.PI / 2;
       const tag = sprite(tagTex(String(i + 1)), .42, .42, g); tag.position.y = top + .35;
+      g.updateMatrixWorld(true); // בלי זה המשטח ללחיצה נבנה במרכז החדר ולא על החפץ
       const box = new T.Box3().setFromObject(inner).expandByScalar(.15), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
       const hit = mesh(new T.BoxGeometry(sz.x, sz.y + .3, sz.z), B({ visible: false }), null, c.x, c.y + .15, c.z); hit.userData.i = i;
       items.push({ i, g, inner, ring, tag, hit, az: a, top, shown: true, solved: false, pop: 1, real: i < nP });
