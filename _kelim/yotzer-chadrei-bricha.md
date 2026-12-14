@@ -4,8 +4,6 @@ nose: כישורי חיים
 kitot: [א, ב, ג, ד, ה, ו, ז, ח]
 icon: 🛠️
 sug: תוכנה
-klei_melamed: true
-seder: 20
 file: /kelim/files/bricha-yotzer.html
 date: 2026-12-12
 ---

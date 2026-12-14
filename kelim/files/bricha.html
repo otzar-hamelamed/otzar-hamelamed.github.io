@@ -20,6 +20,12 @@ body.big{--fs:28px}
 #arrow3.left{left:10px;transform:translateY(-50%) scaleX(-1)}
 #arrow3.right{right:10px;transform:translateY(-50%)}
 @keyframes arr{to{box-shadow:0 0 22px #ffd35a}}
+/* הליכה בחדר בתלת־מימד: חצים על המסך (לוח חכם וטלפון) */
+#walk3{position:fixed;left:10px;bottom:86px;z-index:4;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;direction:ltr}
+#walk3[hidden]{display:none}
+#walk3 button{background:#2a1608cc;color:#ffd35a;border:2px solid var(--lgold);border-radius:12px;font:800 24px Assistant,Arial;cursor:pointer;touch-action:none;padding:0}
+#walk3 button.on{background:var(--gold);color:#fff}
+#walk3 [data-k=f]{grid-area:1/2}#walk3 [data-k=h]{grid-area:1/3;font-size:28px}#walk3 [data-k=l]{grid-area:2/1}#walk3 [data-k=b]{grid-area:2/2}#walk3 [data-k=r]{grid-area:2/3}
 #scene .obj{cursor:pointer}
 #scene .obj:hover>g,#scene .obj:focus>g{filter:drop-shadow(0 0 14px #ffd35a)}
 #scene .obj.done>g{filter:drop-shadow(0 0 10px #7fd47f)}
@@ -202,6 +208,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 @media (max-width:760px),(orientation:portrait){
  header h2{font-size:16px}.hb .tx{display:none}
  #list{display:flex}
+ #walk3{bottom:150px;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:4px}
  #code i{width:32px;height:40px;font-size:22px}
  #pad{grid-template-columns:repeat(3,62px)}h1{font-size:28px}
  .mt{grid-template-columns:1fr}
@@ -221,7 +228,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   <button class="hb" id="bigBtn" title="קריאה קלה">🔍<span class="tx"> קריאה קלה</span></button>
   <button class="hb" id="viewBtn" hidden title="תלת־מימד">🧊</button>
   <button class="hb off" id="musicBtn" title="מוזיקה">🎵</button>
-  <button class="hb" id="muteBtn" title="צלילים">🔊</button>
+  <button class="hb" id="muteBtn" title="השתקת כל הצלילים">🔊</button>
   <button class="hb" id="fullBtn" title="מסך מלא">⛶</button>
 </header>
 <div id="clue" hidden><div id="clueTxt"></div><button id="clueBtn" disabled>💡 רמז נוסף</button></div>
@@ -303,14 +310,21 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   const secret = r => `${L(r).one} ${L(r).fem ? 'סודית' : 'סודי'}`;
 
   /* ---------- צלילים ומוזיקה ---------- */
-  let ac = null, soundOn = true, musicOn = false, musicTimer = 0;
-  const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} return ac; };
-  function tone(f, d, type, vol, when) {
+  // כל הצלילים עוברים דרך "master" אחד, כך שכפתור ההשתקה משתיק הכל בבת אחת (גם צלילים שכבר תוזמנו)
+  let ac = null, master = null, musicG = null, soundOn = true, musicOn = false, musicWas = false, musicTimer = 0;
+  const audio = () => {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      if (!master) { master = ac.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(ac.destination); }
+    } catch (e) {}
+    return ac;
+  };
+  function tone(f, d, type, vol, when, bus) {
     const a = audio(); if (!a) return;
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (when || 0);
     o.type = type || 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .15, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05);
+    o.connect(g); g.connect(bus || master); o.start(t); o.stop(t + d + .05);
   }
   const sOk = () => soundOn && [523, 659, 784].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .09));
   const sBad = () => soundOn && tone(170, .3, 'sawtooth', .07);
@@ -329,13 +343,16 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   function musicLoop() {
     if (!musicOn) return;
     const T = TUNES[tuneOf(D && D.music)], step = T.step;
-    T.mel.forEach((m, i) => { if (m) tone(hz(m), step * 1.6, T.wave, T.vol || .035, i * step); });
-    T.bass.forEach((m, i) => tone(hz(m), step * 4, 'sine', .04, i * step * 4));
+    if (!musicG) return;
+    T.mel.forEach((m, i) => { if (m) tone(hz(m), step * 1.6, T.wave, T.vol || .035, i * step, musicG); });
+    T.bass.forEach((m, i) => tone(hz(m), step * 4, 'sine', .04, i * step * 4, musicG));
     musicTimer = setTimeout(musicLoop, T.mel.length * step * 1000);
   }
   function setMusic(on) {
     musicOn = on; $('musicBtn').classList.toggle('off', !on); clearTimeout(musicTimer);
-    if (on) { audio(); musicLoop(); }
+    // עצירה: מנתקים את המוזיקה מיד, כולל התווים שכבר תוזמנו
+    if (musicG) { try { musicG.disconnect(); } catch (e) {} musicG = null; }
+    if (on && audio() && master) { musicG = ac.createGain(); musicG.connect(master); musicLoop(); }
   }
 
   /* ---------- צלילי רקע לכל עולם: רוח, גשם, טפטוף, אש, שעון (נוצרים בקוד, בלי הקלטות) ---------- */
@@ -353,7 +370,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     if (!soundOn || !r || won || !t0 || D.ambient === false) return;
     const a = audio(); if (!a) return;
     if (!noiseB) { const n = a.sampleRate * 2; noiseB = a.createBuffer(1, n, a.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
-    const out = a.createGain(); out.gain.value = 0.0001; out.connect(a.destination); out.gain.setTargetAtTime(1, a.currentTime, .8);
+    const out = a.createGain(); out.gain.value = 0.0001; out.connect(master || a.destination); out.gain.setTargetAtTime(1, a.currentTime, .8);
     const A = amb = { ctx: a, out, nodes: [], timers: [] };
     const noise = (type, f, q, vol) => { const s = a.createBufferSource(); s.buffer = noiseB; s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = a.createGain(); g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(out); s.start(0, Math.random() * 1.5); A.nodes.push(s); return { fl, g }; };
     const lfo = (param, rate, depth) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); A.nodes.push(o); };
@@ -397,10 +414,13 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       catch (e) { want = false; msg('התלת־מימד לא נטען במחשב הזה. ממשיכים בדו־מימד.', 4000); }
     }
     V3 = want;
+    if (want && !set3D.told && $('startOv').hidden) tell3D();
     $('viewBtn').textContent = want ? '🖼️' : '🧊'; $('viewBtn').title = want ? 'מעבר לדו־מימד' : 'מעבר לתלת־מימד';
     if (R.length) { draw(); if (want && R[cur].free) msg('החדר הזה הוא תמונה, ולכן הוא בדו־מימד.'); }
   }
 
+  // פעם אחת: איך הולכים בחדר
+  function tell3D() { if (set3D.told) return; set3D.told = true; setTimeout(() => msg('🚶 אפשר ללכת בחדר: לחצו על הרצפה, או על החצים שלמטה.', 5000), 900); }
   function msg(t, ms) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2600); }
 
   /* ---------- טעינת החדר ---------- */
@@ -434,6 +454,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     const num = v => typeof v === 'number' && isFinite(v);
     const pos = (x, y) => [Math.max(80, Math.min(1520, x)), Math.max(180, Math.min(840, y))];
     const hunt = d.mode === 'hunt', A = Olamot.AREA;
+    // על מה החדר: חפצים של חג מופיעים לקישוט רק בחדר שמדבר על החג
+    const topic = [d.title, d.story, d.nose].concat(d.moed || []).join(' ');
     return rooms.map(r => {
       const w = Olamot.byId(r.world), kinds = Olamot.kindsFor(w.id);
       // ציור חופשי: תמונה (או העולם המצויר) עם אזורים שקופים במקום חפצים
@@ -445,12 +467,14 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       if (bank) src = shuffle(src.map((p, i) => i)).slice(0, k).sort((a, b) => a - b).map(i => src[i]);
       // מיקום שהמלמד קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
       const used = [];
+      // חידה בלי חפץ: חפץ מגוון מהעולם לפי נוסח השאלה. חידה ישנה שיש לה כבר רמז למקום נשארת עם החפץ הקבוע של העולם
+      const auto = Olamot.autoKinds(w.id, src.map(p => p.q || ''));
       const puzzles = src.map((p, i) => {
         // חפץ משלי: תמונה שהמלמד העלה. אם התמונה לא תקינה, חפץ רגיל (והרמז שנכתב לתמונה כבר לא מתאים)
         const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
-        let kind = own ? 'own' : Olamot.KINDS.includes(p.kind) ? p.kind : kinds[i % kinds.length], where = p.kind === 'own' && !own ? '' : p.where;
+        let kind = own ? 'own' : Olamot.KINDS.includes(p.kind) ? p.kind : p.where ? kinds[i % kinds.length] : auto[i], where = p.kind === 'own' && !own ? '' : p.where;
         // במצב חיפוש אסור שיהיו שני חפצים זהים: הרמז צריך להוביל לחפץ אחד
-        if (hunt && !own && used.includes(kind)) { kind = kinds.concat(Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
+        if (hunt && !own && used.includes(kind)) { kind = auto.concat(kinds, Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
         if (!own) used.push(kind);
         const at = !bank && num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i];
         if (free && !where) where = 'חפשו בתמונה את המקום שמסתתרת בו החידה.';
@@ -468,7 +492,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         const spots = shuffle(Olamot.EXTRA.concat(w.slots));
         // כמה שפחות חידות בחדר, יותר חפצים שרק מבלבלים (4 עד 6)
         const nd = Math.max(4, Math.min(6, 10 - puzzles.length));
-        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id))).slice(0, nd).forEach(kind => {
+        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id, topic + ' ' + (r.name || '') + ' ' + (r.text || '')))).slice(0, nd).forEach(kind => {
           const pt = spots.find(far); if (!pt) return;
           taken.push(pt); decoys.push({ kind, pos: pt });
         });
@@ -481,7 +505,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       const lock = LOCKS[r.lock] ? r.lock : 'digits', mc = makeCode(lock, n, r.word);
       const all = puzzles.map((p, i) => i).concat(decoys.map((x, j) => n + j));
       return {
-        name: r.name || w.name, text: r.text || '', w, door, hunt, seq: !hunt && !!r.seq, puzzles, decoys, order: shuffle(all),
+        name: r.name || w.name, text: r.text || '', w, door, hunt, bg: !free && Olamot.bgOk(r.bg) ? r.bg : '', seq: !hunt && !!r.seq, puzzles, decoys, order: shuffle(all),
         lvl: 0, helpT: 0, more: false, lock, code: mc.code, isWord: mc.word, lockLabel: `${n} ${LOCKS[lock].name}`,
         lockI, keyIn, keyFrom, hasKey: false, unlocked: false, lockSeen: false, solved: puzzles.map(() => false), open: false,
         free, img, spots, doorArea: free && A.ok(r.doorArea) ? r.doorArea : null, items: []
@@ -534,7 +558,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     let s;
     if (r.free) s = drawFree(r, hidden);
     else {
-      s = w.bg();
+      // ציור החדר מהבינה המלאכותית (תמונה), או הציור הרגיל של העולם
+      s = r.bg ? `<image href="${r.bg}" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>` : w.bg();
       s += `<g class="door" id="door" tabindex="0" role="button" aria-label="הדלת">${Olamot.door(w.door, dA[0], dA[1])}${r.open ? '' : doorLbl(dA[0], dA[1] - 250, r)}</g>`;
       if (r.open) s += doorLbl(dA[0], dA[1] - 250, r);
       const glow = glowOf(r);
@@ -924,11 +949,12 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 
   /* ---------- התחלה ---------- */
   function start(tm) {
+    if (V3) tell3D();
     $('startCard').querySelectorAll('iframe').forEach(f => f.remove());   // עוצרים את סרטון הפתיחה
     teams = tm || null; turn = 0; renderTeams();
     $('startOv').hidden = true; $('bar').hidden = false;
     t0 = performance.now(); timerId = setInterval(tick, 500); tick();
-    if (D.music) setMusic(true);
+    if (D.music && soundOn) setMusic(true); else if (D.music) musicWas = true;
     go(0);
   }
   let teamN = 2;
@@ -939,8 +965,15 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
 
   $('bigBtn').onclick = () => document.body.classList.toggle('big');
-  $('muteBtn').onclick = () => { soundOn = !soundOn; $('muteBtn').textContent = soundOn ? '🔊' : '🔇'; if (soundOn) ambStart(); else ambStop(); };
-  $('musicBtn').onclick = () => setMusic(!musicOn);
+  // 🔇 משתיק את כל הצלילים: צלילי המשחק, צלילי הרקע והמוזיקה
+  $('muteBtn').onclick = () => {
+    soundOn = !soundOn; $('muteBtn').textContent = soundOn ? '🔊' : '🔇';
+    $('muteBtn').title = soundOn ? 'השתקת כל הצלילים' : 'להחזיר את הצלילים';
+    if (audio() && master) master.gain.setValueAtTime(soundOn ? 1 : 0, ac.currentTime);
+    if (soundOn) { ambStart(); if (musicWas) setMusic(true); }
+    else { musicWas = musicOn; ambStop(); setMusic(false); }
+  };
+  $('musicBtn').onclick = () => { if (!soundOn && !musicOn) { $('muteBtn').click(); if (musicOn) return; } setMusic(!musicOn); };
   $('viewBtn').onclick = () => set3D(!V3);
   $('clueBtn').onclick = () => { const r = R[cur]; if (!r || r.more) return; r.more = true; hints++; if (r.free) draw(); else clue(); };
   $('doorBtn').onclick = () => openDoor();
