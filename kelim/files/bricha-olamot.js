@@ -180,9 +180,10 @@ window.Olamot = (function () {
     ner: () => `<ellipse cx="0" cy="40" rx="80" ry="22" fill="#6b4423"/><path d="M-70 30 Q-70 -10 0 -10 Q60 -10 80 20 L110 10 L96 34 Q60 50 0 50 Q-70 50 -70 30z" fill="#b8892f" stroke="#6b5420" stroke-width="5"/>
       <circle cx="-10" cy="10" r="10" fill="#3d2615"/>
       <path class="flame" d="M104 -40 c20 20 16 40 0 48 c-16 -8 -20 -28 0 -48z" fill="#ffb000"/><path class="flame" d="M104 -20 c8 10 6 20 0 24 c-6 -4 -8 -14 0 -24z" fill="#fff1a8"/>`,
-    luach: () => `<path d="M-70 70 V-40 Q-70 -80 -30 -80 Q10 -80 10 -40 V70z" fill="#a8a29a" stroke="#5e5952" stroke-width="5"/>
-      <path d="M-10 70 V-40 Q-10 -80 30 -80 Q70 -80 70 -40 V70z" fill="#b8b2aa" stroke="#5e5952" stroke-width="5"/>
-      ${[-40, -15, 10, 35].map(y => `<line x1="-55" y1="${y}" x2="-5" y2="${y}" stroke="#5e5952" stroke-width="5"/><line x1="5" y1="${y}" x2="55" y2="${y}" stroke="#5e5952" stroke-width="5"/>`).join('')}`,
+    // לוחות הברית מרובעים, בלי קשת למעלה (כשיטת חב"ד)
+    luach: () => `<rect x="-74" y="-80" width="70" height="150" fill="#a8a29a" stroke="#5e5952" stroke-width="5"/>
+      <rect x="4" y="-80" width="70" height="150" fill="#b8b2aa" stroke="#5e5952" stroke-width="5"/>
+      ${[-56, -32, -8, 16, 40].map(y => `<line x1="-62" y1="${y}" x2="-16" y2="${y}" stroke="#5e5952" stroke-width="5"/><line x1="16" y1="${y}" x2="62" y2="${y}" stroke="#5e5952" stroke-width="5"/>`).join('')}`,
     sal: () => `<path d="M-90 -20 H90 L70 70 H-70z" fill="#c99a5b" stroke="#7d5a2a" stroke-width="6"/>
       ${[-60, -30, 0, 30, 60].map(x => `<line x1="${x}" y1="-20" x2="${x * .8}" y2="70" stroke="#7d5a2a" stroke-width="5"/>`).join('')}
       <path d="M-80 10 H80 M-75 40 H75" stroke="#7d5a2a" stroke-width="5"/><path d="M-70 -20 Q0 -110 70 -20" stroke="#7d5a2a" stroke-width="10" fill="none"/>`,
@@ -201,31 +202,66 @@ window.Olamot = (function () {
       <rect x="-28" y="-92" width="56" height="18" rx="5" fill="#6b4423"/><path d="M-50 20 H50 V76 H-50z" fill="#e6cc85" opacity=".9"/>
       <circle cx="0" cy="48" r="16" fill="none" stroke="#6b5420" stroke-width="5"/>`
   };
+  // קנים ישרים באלכסון, וכל הנרות בשורה אחת ובאותו גובה (כשיטת חב"ד, לפי ציור הרמב"ם)
+  function lamps(xs, top, cup, extra) {
+    const g = '#d4a640', d = '#8a6a1e';
+    const arms = xs.filter(x => x).map(x => `<line x1="0" y1="${top + Math.abs(x) * .9}" x2="${x}" y2="${top}" stroke="${g}" stroke-width="7" stroke-linecap="round"/>`).join('');
+    const cups = xs.map(x => `<path d="M${x - cup} ${top - 10} h${cup * 2} l-4 12 h-${cup * 2 - 8}z" fill="${g}" stroke="${d}" stroke-width="3"/>
+      <path class="flame" d="M${x} ${top - 34} c9 9 7 18 0 22 c-7 -4 -9 -13 0 -22z" fill="#ffb000"/>`).join('');
+    return arms + cups + (extra || '');
+  }
+  O.chanukia = () => `<path d="M-42 78 L42 78 L26 60 L-26 60z" fill="#d4a640" stroke="#8a6a1e" stroke-width="4"/>
+      <rect x="-6" y="-60" width="12" height="122" fill="#d4a640" stroke="#8a6a1e" stroke-width="3"/>
+      ${lamps([-84, -60, -36, -12, 12, 36, 60, 84], -12, 9, `<path d="M-10 -70 h20 l-4 12 h-12z" fill="#d4a640" stroke="#8a6a1e" stroke-width="3"/><path class="flame" d="M0 -94 c9 9 7 18 0 22 c-7 -4 -9 -13 0 -22z" fill="#ffb000"/>`)}`;
+  O.menora = () => `<path d="M-46 78 L46 78 L30 56 L-30 56z" fill="#d4a640" stroke="#8a6a1e" stroke-width="4"/>
+      <rect x="-7" y="-58" width="14" height="118" fill="#d4a640" stroke="#8a6a1e" stroke-width="3"/>
+      ${[-34, -6, 22].map(y => `<circle cx="0" cy="${y}" r="9" fill="#e6c25a" stroke="#8a6a1e" stroke-width="3"/>`).join('')}
+      ${lamps([-81, -54, -27, 0, 27, 54, 81], -56, 9)}`;
   const KINDS = Object.keys(O);
-  const KIND_NAMES = { teiva: 'תיבה', megila: 'מגילה', kad: 'כד', sefer: 'ספרים', ner: 'נר', luach: 'לוחות אבן', sal: 'סל', kufsa: 'קופסה נעולה', shaon: 'שעון חול', mapa: 'מפה', pach: 'פך' };
+  const KIND_NAMES = { teiva: 'תיבה', megila: 'מגילה', kad: 'כד', sefer: 'ספרים', ner: 'נר', luach: 'לוחות אבן', sal: 'סל', kufsa: 'קופסה נעולה', shaon: 'שעון חול', mapa: 'מפה', pach: 'פך', chanukia: 'חנוכייה', menora: 'מנורה' };
+  // חנוכייה ומנורה מופיעות כחפצי קישוט רק בעולמות שהן שייכות אליהם
+  const PLACE = { chanukia: ['beitmidrash', 'lishka'], menora: ['lishka'] };
+  const decoyOk = (kind, world) => !PLACE[kind] || PLACE[kind].includes(world);
   const ORDER = { ohel: ['kad', 'sal', 'teiva', 'ner', 'megila', 'mapa'], lishka: ['pach', 'luach', 'teiva', 'kad', 'ner', 'megila'], sifriya: ['sefer', 'megila', 'shaon', 'mapa', 'kufsa', 'ner'], meara: ['teiva', 'kad', 'kufsa', 'luach', 'ner', 'mapa'], teiva: ['sal', 'teiva', 'kad', 'shaon', 'ner', 'kufsa'], beitmidrash: ['sefer', 'megila', 'ner', 'kufsa', 'shaon', 'pach'] };
 
   const byId = id => W.find(w => w.id === id) || W[0];
 
   // ציור של חפץ במקום שלו
-  function object(kind, x, y, scale, attrs) {
-    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${(O[kind] || O.teiva)()}</g>`;
+  // חפץ משלי: תמונה קטנה שהמלמד העלה (בלי דמויות אדם, לפי כללי נטפרי)
+  const ownOk = s => typeof s === 'string' && s.length < 400000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
+  function object(kind, x, y, scale, attrs, img) {
+    const body = kind === 'own' && ownOk(img) ? `<image href="${img}" x="-100" y="-104" width="200" height="180" preserveAspectRatio="xMidYMid meet"/>` : (O[kind] || O.teiva)();
+    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${body}</g>`;
   }
 
-  // רמזים מוכנים במצב חיפוש: מתארים את החפץ בלי לכתוב את שמו
-  const RIDDLES = {
-    kad: 'חפשו כלי חרס גדול, שפעם שאבו בו מים מהבאר.',
-    sal: 'חפשו משהו קלוע, שנושאים בו פירות מהשדה.',
-    teiva: 'חפשו תיבה גדולה עם חגורות זהב, שאפשר להסתיר בה אוצר.',
-    ner: 'חפשו את מה שמאיר כשחושך, והלהבה שלו קטנה.',
-    megila: 'חפשו קלף שמגולגל על שני מקלות.',
-    mapa: 'חפשו את מה שמראה את הדרך, ויש עליו איקס אדום.',
-    sefer: 'חפשו כמה כרכים שמונחים אחד על השני.',
-    luach: 'חפשו שני לוחות כבדים, עשויים אבן.',
-    kufsa: 'חפשו קופסת ברזל, שתלוי עליה מנעול.',
-    shaon: 'חפשו את מה שמודד את הזמן בעזרת חול.',
-    pach: 'חפשו כלי קטן, שיש עליו חותם עגול.'
+  // רמזים מוכנים במצב חיפוש: חידה שמובילה אל החפץ בלי לכתוב את שמו. לכל חפץ שלוש רמות: קל (א-ב), בינוני (ג-ה), קשה (ו-ח)
+  const RID = {
+    kad: ['חפשו כלי חרס גדול, ששואבים בו מים מהבאר.', 'יש לי בטן גדולה ופה קטן, ואני שומר מים קרים למי שצמא. מי אני?', 'עשוי מאדמה ונשרף באש, ועכשיו אני שומר על מה שמכבה אותה. מי אני?'],
+    sal: ['חפשו משהו קלוע, שנושאים בו פירות מהשדה.', 'יש בי הרבה חורים, ובכל זאת אני מחזיק פירות בלי לאבד אף אחד. מי אני?', 'נקלעתי מענפים דקים, ומה שבתוכי גדל פעם על עץ. מי אני?'],
+    teiva: ['חפשו תיבה גדולה עם חגורות זהב, שאפשר להסתיר בה אוצר.', 'יש לי מכסה כבד וחגורות זהב, ומי שפותח אותי מוצא אוצר. מי אני?', 'יש לי מכסה ואין לי ראש, חגורות ואין לי מותניים. מי אני?'],
+    ner: ['חפשו את מה שמאיר כשחושך, והלהבה שלו קטנה.', 'אני קטן מאוד, אבל כשאני דולק כל החדר רואה. מי אני?', 'אני נותן אור ולא חסר לי כלום, ואפשר להדליק ממני עוד אלף כמוני. מי אני?'],
+    megila: ['חפשו קלף שמגולגל על מקלות.', 'קוראים בי בלי לדפדף, רק מגלגלים. מי אני?', 'אין לי דפים ואין לי כריכה, ובכל זאת כתוב בי סיפור שלם מההתחלה ועד הסוף. מי אני?'],
+    mapa: ['חפשו את מה שמראה את הדרך, ויש עליו איקס אדום.', 'יש בי הרים ונהרות, ובכל זאת אני נכנסת לכיס. מי אני?', 'אני לא הולכת לשום מקום, אבל מי שמסתכל בי יודע לאן ללכת. מי אני?'],
+    sefer: ['חפשו כמה ספרים שמונחים אחד על השני.', 'יש לנו גב ואין לנו רגליים, ומי שפותח אותנו מתחיל ללמוד. מי אנחנו?', 'מגדל צבעוני של חכמה: כל קומה בו היא עולם שלם. מה הוא?'],
+    luach: ['חפשו שני לוחות כבדים, עשויים אבן.', 'אנחנו שניים, עשויים אבן, וחרוטות עלינו שורות. מי אנחנו?', 'כבדים כמו סלע, ישרים בכל הפינות, והכתב שעלינו לא יימחק לעולם. מי אנחנו?'],
+    kufsa: ['חפשו קופסת ברזל, שתלוי עליה מנעול.', 'אני שומרת על מה שבתוכי, ורק מי שיודע את הקוד יכול להציץ. מי אני?', 'יש לי שלושה סימני שאלה על הפנים, ובטן מברזל. מי אני?'],
+    shaon: ['חפשו את מה שמודד את הזמן בעזרת חול.', 'אני מודד זמן בלי מחוגים ובלי מספרים. כשהכל נופל למטה, הופכים אותי. מי אני?', 'המדבר הקטן שלי עובר מלמעלה למטה דרך פתח צר, ובסוף הופכים לי את העולם. מי אני?'],
+    pach: ['חפשו כלי קטן, שיש עליו חותם עגול.', 'אני קטן ושקוף, יש עליי חותם עגול, ובתוכי שומרים שמן. מי אני?', 'קטן וסגור בחותם, ומה שבתוכי יכול להאיר. מי אני?'],
+    chanukia: ['חפשו את מה שמדליקים בו נרות בחנוכה.', 'יש לי שמונה קנים בשורה אחת, ועוד אחד שעומד מעליהם. מי אני?', 'שמונה עומדים ישר בשורה, ואחד מעליהם עוזר לכולם. מי אני?'],
+    menora: ['חפשו כלי זהב עם שבעה קנים ישרים, שבכל אחד מהם דולק אור.', 'יש לי שבעה קנים ישרים, וכולם מאירים יחד. מי אני?', 'אחד באמצע ושלושה מכל צד, כולם זהב וכולם מאירים. מי אני?']
   };
+  const RIDDLES = {};
+  Object.keys(RID).forEach(k => { RIDDLES[k] = RID[k][1]; });
+  const riddleFor = (kind, lvl) => (RID[kind] || [])[Math.max(1, Math.min(3, lvl || 2)) - 1] || '';
+  // רמת הרמזים: מה שהמלמד בחר, ואם לא בחר לפי הכיתות (א-ב קל, ו-ח קשה)
+  function levelOf(d) {
+    if (d && d.level >= 1 && d.level <= 3) return +d.level;
+    const k = (d && d.kitot) || [];
+    if (!k.length) return 2;
+    if (k.every(x => 'אב'.includes(x))) return 1;
+    if (k.every(x => 'וזח'.includes(x))) return 3;
+    return k.some(x => 'אב'.includes(x)) ? 1 : 2;
+  }
   // מקומות נוספים לחפצי קישוט במצב חיפוש (בדו־מימד)
   const EXTRA = [[140, 800], [640, 820], [960, 820], [1460, 800], [560, 420], [1040, 420], [150, 560], [1450, 560]];
 
@@ -245,5 +281,5 @@ window.Olamot = (function () {
     around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
   };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, RIDDLES, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, KINDS, KIND_NAMES, RIDDLES, riddleFor, levelOf, decoyOk, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
 })();
