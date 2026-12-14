@@ -160,6 +160,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 
   <section class="panel">
     <h2><span class="n">1</span> פרטי החדר</h2>
+    <p class="sub">💡 הבחירות כאן (נושא, כיתות, סגנון החיפוש, איך החדר נראה ורמת קושי) נכנסות גם להנחיה לבינה המלאכותית, והיא בונה את החדר לפיהן. לכן בוחרים אותן לפני שמעתיקים את ההנחיה.</p>
     <div class="row">
       <div><label for="f-title">שם החדר</label><input type="text" id="f-title" maxlength="80" placeholder="למשל: חדר בריחה על הפרק"></div>
       <div><label for="f-nose">נושא</label><select id="f-nose"></select></div>
@@ -179,6 +180,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
     <small>בתלת־מימד התלמיד גורר כדי להסתכל מסביב, והולך בחדר (לוחץ על הרצפה או על החצים), כך שאפשר להסתיר חפץ מאחורי חפץ אחר. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
+    <label class="check"><input type="checkbox" id="f-vlock"> 🔒 התלמידים לא יכולים להחליף תצוגה <small>(החדר נשאר רק כמו שבחרתם. מחשב שלא מצליח להציג תלת־מימד עובר לבד לדו־מימד)</small></label>
     <label>📊 רמת קושי לתלמידים <small>(לא חובה. מופיע במסך הפתיחה)</small></label>
     <div class="chips" id="f-level"><button type="button" class="chip" data-l="1">🟢 קל</button><button type="button" class="chip" data-l="2">🟡 בינוני</button><button type="button" class="chip" data-l="3">🔴 קשה</button></div>
     <label for="f-video">▶️ סרטון פתיחה <small>(לא חובה. קישור ליוטיוב: סרטון קצר, עד 5 דקות, בלי פרסומות, שעבר את הסינון)</small></label>
@@ -242,10 +244,10 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <div class="ai-box">
       <b>📋 או: העתקת הנחיה לקלוד, לצ'אט GPT או לכל AI אחר (בלי יצירות)</b>
       <ol>
-        <li>ממלאים למעלה נושא וכיתה (לא חובה), ולוחצים על הכפתור. ההנחיה מועתקת.</li>
+        <li>בוחרים קודם למעלה נושא, כיתות, סגנון החיפוש, איך החדר נראה (דו־מימד או תלת־מימד) ורמת קושי. כל אלה נכנסים להנחיה. אחר כך לוחצים על הכפתור, וההנחיה מועתקת.</li>
         <li>מדביקים אותה בצ'אט של בינה מלאכותית, ומיד אחריה את החומר שלכם (דף, סיכום, פרק).</li>
         <li>את כל מה שחוזר מעתיקים ומדביקים בתיבה למטה. השם, הסיפור, החדרים, החפצים, המוזיקה ומסך הסיום מתמלאים לבד.</li>
-        <li>🎨 "עם ציורים חדשים": הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים שבתוכו, בדו־מימד. בודקים שאין בציורים דמויות אדם.</li>
+        <li>🎨 "עם ציורים חדשים": הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים שבתוכו, ובונה כל חפץ גם בתלת־מימד. בודקים שאין בציורים דמויות אדם.</li>
       </ol>
       <button class="btn gold" id="aiFullBtn">✨ העתקת הנחיה לחדר שלם</button>
       <button class="btn gold" id="aiDrawBtn" title="הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים בתוכו">🎨 הנחיה לחדר שלם, עם ציורים חדשים</button>
