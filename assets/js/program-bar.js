@@ -7,10 +7,24 @@
   // סטטיסטיקה פרטית בדפי התוכנות (בדף עטיפה של כלי - הדף עצמו כבר טוען אותה)
   if (!document.querySelector('script[src="/assets/js/stats.js"]')) { const s = document.createElement('script'); s.src = '/assets/js/stats.js'; s.async = true; document.head.appendChild(s); }
   const KIND = ['mishna', 'gemara', 'tool'].includes(me && me.dataset.kind) ? me.dataset.kind : 'mishna';
+  // הדרכה עם זרקור לכל תוכנה (hadracha.js + hadracha-tochniot.js)
+  const HD_BTN = `<button class="ob-b" data-a="hadracha" title="הדרכה: מה יש כאן ואיך משתמשים">🧭<span class="ob-t">הדרכה</span></button>`;
+  let hdId = '';
+  function loadTours(id, cb) {
+    hdId = id;
+    const need = [['Hadracha', '/assets/js/hadracha.js'], ['HADRACHOT', '/assets/js/hadracha-tochniot.js']].filter(x => !window[x[0]]);
+    let left = need.length; if (!left) return cb && cb();
+    need.forEach(x => { const sc = document.createElement('script'); sc.src = x[1]; sc.onload = () => { if (!--left && cb) cb(); }; document.head.appendChild(sc); });
+  }
+  function tour() {
+    const go = () => { if (!window.Hadracha.run(hdId)) msg('אין עדיין הדרכה לתוכנה הזאת.'); };
+    if (window.Hadracha && window.HADRACHOT) go(); else loadTours(hdId, go);
+  }
   const IS_TOOL = KIND === 'tool';
   const BACK = (me && me.dataset.back) || '/';
   const NAME = KIND === 'gemara' ? 'היכל הגמרא' : 'היכל המשנה';
   const UNIT = KIND === 'gemara' ? 'סוגיות' : 'פרקים';
+  const READY = KIND === 'gemara' ? 'מוכנות' : 'מוכנים';
 
   // ---------- עיצוב ----------
   const css = `
@@ -44,7 +58,20 @@
   #ob-panel .ob-e{padding:26px;text-align:center;color:#6b5641}
   #ob-msg{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:2147483002;background:#341c08;color:#f5e8c4;border:1px solid #b8892f;
     padding:10px 20px;border-radius:10px;font:600 17px Assistant,Arial,sans-serif;direction:rtl;opacity:0;transition:opacity .25s;pointer-events:none}
-  #ob-msg.on{opacity:1}`;
+  #ob-msg.on{opacity:1}
+  #ob-bar .ob-cloud{position:relative}
+  #ob-bar .ob-cloud i{position:absolute;top:5px;left:5px;width:9px;height:9px;border-radius:50%;background:#9a8a70}
+  #ob-bar .ob-cloud.ok i{background:#4ade80}#ob-bar .ob-cloud.busy i{background:#fbbf24}#ob-bar .ob-cloud.bad i{background:#f87171}
+  #ob-cl .ob-in{padding:14px 18px 18px;display:grid;gap:12px;overflow:auto}
+  #ob-cl p{margin:0}
+  #ob-cl .ob-k{padding:10px 14px;border:1px solid #e2d3b3;border-radius:10px;font:inherit;font-size:18px;background:#fff;color:#2b1a0e;direction:ltr;text-align:center}
+  #ob-cl .ob-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #ob-cl .ob-st{font-weight:700;min-height:1.2em}#ob-cl .ob-st.bad{color:#a8322a}#ob-cl .ob-st.ok{color:#1d7a3a}
+  #ob-cl .ob-small{font-size:15px;color:#6b5641}
+  #ob-newer{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483002;background:#341c08;color:#f5e8c4;border:1px solid #b8892f;
+    padding:8px 10px 8px 16px;border-radius:12px;font:600 17px Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #ob-newer button{all:unset;cursor:pointer;background:#b8892f;color:#fff;padding:6px 14px;border-radius:9px;font-weight:800}
+  #ob-newer button.x{background:none;color:#f5e8c4;padding:4px 8px}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   // ---------- כלים ----------
@@ -63,10 +90,98 @@
     else prompt('העתיקו את הקישור:', url);
   }
 
+  // ---------- שמירה בענן: המשחקים של המלמד נפתחים בכל מחשב (קוד אישי) ----------
+  const CLOUD_BTN = `<button class="ob-b ob-cloud" data-a="cloud" title="שמירה בענן: המשחקים שלכם בכל מחשב"><i></i>☁️<span class="ob-t">שמירה בענן</span></button>`;
+  const Cloud = (function () {
+    let shade = null, state = 'off', err = '';
+    const btn = () => document.querySelector('#ob-bar .ob-cloud');
+    const tm = t => t ? new Date(t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + (new Date(t).toDateString() === new Date().toDateString() ? '' : ', ' + new Date(t).toLocaleDateString('he-IL')) : '';
+    function setState(st, m) {
+      if (st === 'newer') return newer();
+      if (st === 'reload') { msg('☁️ נטענו המשחקים שלכם מהמחשב השני'); return; }
+      state = st; err = m || '';
+      const b = btn(); if (b) { b.classList.remove('ok', 'busy', 'bad'); if (st !== 'off') b.classList.add(st); b.title = st === 'bad' ? 'שמירה בענן: ' + err : 'שמירה בענן: המשחקים שלכם בכל מחשב'; }
+      if (shade && shade.classList.contains('on')) draw();
+    }
+    let reloadFn = null;
+    function newer() {
+      if (document.getElementById('ob-newer')) return;
+      const n = document.createElement('div'); n.id = 'ob-newer';
+      n.innerHTML = `☁️ יש משחקים חדשים מהמחשב השני <button data-r>לרענן ולהציג</button><button class="x" data-x aria-label="סגירה">✕</button>`;
+      document.body.appendChild(n);
+      n.addEventListener('click', e => {
+        if (e.target.closest('[data-x]')) return n.remove();
+        if (e.target.closest('[data-r]')) { n.remove(); window.Anan.pullNow().then(() => reloadFn && reloadFn()).catch(er => msg(er.message)); }
+      });
+    }
+    function draw() {
+      const A = window.Anan, on = A && A.kod();
+      const box = shade.querySelector('.ob-in');
+      box.innerHTML = on ? `
+        <p>✓ <b>שמירה בענן פועלת במחשב הזה.</b> מה שתכינו נשמר לבד, ונפתח בכל מחשב שמקלידים בו את אותו קוד אישי.</p>
+        <p class="ob-st ${state === 'bad' ? 'bad' : 'ok'}">${state === 'busy' ? '⏳ שומר...' : state === 'bad' ? '⚠️ ' + esc(err) : A.last() ? 'נשמר לאחרונה: ' + tm(A.last()) : ''}</p>
+        <div class="ob-row"><button class="ob-load" data-c="now">🔄 לשמור ולעדכן עכשיו</button>
+          <button class="ob-sm" data-c="off" title="במחשב שאחרים משתמשים בו (למשל מחשב של בית הספר), כדאי לנתק בסוף">ניתוק מהמחשב הזה</button></div>
+        <p class="ob-small">נשמרים: היכל המשנה, היכל הגמרא, יוצר המשחקים, חדרי בריחה ומשחק הארמית. במחשב משותף כדאי ללחוץ "ניתוק" בסוף. המשחקים לא נמחקים מהענן.</p>`
+        : `
+        <p>המשחקים שאתם מכינים נשמרים רק בדפדפן של המחשב הזה. כדי שייפתחו גם במחשב אחר (למשל מה שהכנתם בבית ייפתח בכיתה), בוחרים <b>קוד אישי</b> ומקלידים אותו בכל מחשב.</p>
+        <input class="ob-k" type="password" autocomplete="off" placeholder="קוד אישי (8 תווים לפחות)" aria-label="קוד אישי">
+        <div class="ob-row"><button class="ob-load" data-c="go">☁️ חיבור</button><label class="ob-small"><input type="checkbox" data-c="show"> להציג את הקוד</label></div>
+        <p class="ob-st ${state === 'bad' ? 'bad' : ''}">${state === 'bad' ? '⚠️ ' + esc(err) : ''}</p>
+        <p class="ob-small">בפעם הראשונה ממציאים קוד חדש (לא סיסמה של משהו אחר, ולא לגלות לתלמידים). במחשב השני מקלידים את אותו קוד בדיוק. מה שכבר יש במחשב הזה לא נמחק: הוא נוסף לענן.</p>`;
+    }
+    function open() {
+      if (!shade) {
+        shade = document.createElement('div'); shade.id = 'ob-cl'; shade.className = 'ob-shade2';
+        shade.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(20,10,2,.6);display:none;align-items:center;justify-content:center;padding:16px';
+        shade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="שמירה בענן" style="max-width:560px"><div class="ob-h"><b>☁️ שמירה בענן</b><button class="ob-x" aria-label="סגור">✕</button></div><div class="ob-in"></div></div>`;
+        document.body.appendChild(shade);
+        shade.addEventListener('click', async e => {
+          if (e.target === shade || e.target.closest('.ob-x')) { shade.style.display = 'none'; shade.classList.remove('on'); return; }
+          const b = e.target.closest('[data-c]'); if (!b) return;
+          const A = window.Anan; if (!A) return;
+          if (b.dataset.c === 'show') { shade.querySelector('.ob-k').type = b.checked ? 'text' : 'password'; return; }
+          if (b.dataset.c === 'off') { if (confirm('לנתק את השמירה בענן מהמחשב הזה? המשחקים לא נמחקים: לא מהמחשב ולא מהענן.')) { A.disconnect(); draw(); } return; }
+          if (b.dataset.c === 'now') { A.sync().then(r => { if (r && r.pulled && r.pulled.length) setState('newer'); }).catch(() => {}); return; }
+          if (b.dataset.c === 'go') {
+            const k = shade.querySelector('.ob-k').value;
+            b.style.opacity = '.5'; setState('busy');
+            try {
+              const r = await A.connect(k);
+              setState('ok');
+              msg(r.fresh ? '✓ נוצר קוד חדש. מעכשיו מה שתכינו נשמר גם בענן.' : '✓ מחובר. המשחקים מהענן נטענו.');
+              if (r.pulled.length && reloadFn) setTimeout(reloadFn, 900);
+            } catch (er) { setState('bad', er.message); }
+          }
+        });
+        shade.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ob-k')) shade.querySelector('[data-c="go"]').click(); });
+      }
+      draw(); shade.style.display = 'flex'; shade.classList.add('on');
+      const k = shade.querySelector('.ob-k'); if (k) k.focus();
+    }
+    function start(openKey, reload, watch) {
+      reloadFn = reload;
+      const go = () => {
+        window.Anan.init({ open: openKey, reload, onState: setState });
+        setState(window.Anan.kod() ? 'ok' : 'off');
+      };
+      // מי שכבר התחיל לעבוד - לא מרעננים לו את הדף לבד
+      (watch || []).forEach(w => { try { ['pointerdown', 'keydown'].forEach(ev => w.addEventListener(ev, () => window.Anan && window.Anan.touch(), { once: true, capture: true })); } catch (e) {} });
+      if (window.Anan) return go();
+      const sc = document.createElement('script'); sc.src = '/assets/js/anan.js'; sc.onload = go; document.head.appendChild(sc);
+    }
+    return { open, start };
+  })();
+
   // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
   if (IS_TOOL) {
     const bar = document.createElement('div'); bar.id = 'ob-bar';
+    const frame = document.getElementById('tool');
+    const fileKey = (frame && frame.getAttribute('src') || '').split('?')[0].split('/').pop();
+    const CLOUD_FILES = ['aramit.html', 'mischakim.html', 'bricha-yotzer.html'];
     bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
+      ${CLOUD_FILES.includes(fileKey) ? CLOUD_BTN : ''}
+      ${HD_BTN}
       <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
       <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
@@ -75,11 +190,28 @@
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
+      if (b.dataset.a === 'cloud') { Cloud.open(); return; }
+      if (b.dataset.a === 'hadracha') { tour(); return; }
       if (b.dataset.a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(((me && me.dataset.title) || document.title) + '\n' + location.href), '_blank', 'noopener');
       else toggleFs();
     });
     const fsLabel = () => { const s = bar.querySelector('.ob-fs'); if (s) s.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
     document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+    // הדרכה: פעם ראשונה בכל תוכנה נפתחת לבד (לא בתוך משימה של תלמיד)
+    if (frame) {
+      const id = { 'bricha.html': 'bricha', 'bricha-yotzer.html': 'bricha-yotzer', 'mischakim.html': 'mischakim' }[fileKey] || fileKey.replace(/\.html$/, '');
+      const hdAuto = () => loadTours(id, () => window.Hadracha.auto(id, 1500));
+      if (frame.contentDocument && frame.contentDocument.readyState === 'complete') hdAuto(); else frame.addEventListener('load', hdAuto, { once: true });
+    }
+    // שמירה בענן רק בתוכנות שבהן המלמד מכין משחקים משלו
+    if (frame && CLOUD_FILES.includes(fileKey)) {
+      const startCloud = () => {
+        let w = null; try { w = frame.contentWindow; } catch (e) {}
+        Cloud.start(window.Anan ? window.Anan.keyOfFile(fileKey) : { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1' }[fileKey],
+          () => { try { frame.contentWindow.location.reload(); } catch (e) { location.reload(); } }, w ? [w] : []);
+      };
+      if (frame.contentDocument && frame.contentDocument.readyState === 'complete') startCloud(); else frame.addEventListener('load', startCloud, { once: true });
+    }
     return;
   }
 
@@ -119,8 +251,8 @@
 
   // ---------- חלון "פרקים מוכנים" ----------
   const shade = document.createElement('div'); shade.id = 'ob-shade';
-  shade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="${UNIT} מוכנים">
-    <div class="ob-h"><b>📚 ${UNIT} מוכנים</b><button class="ob-x" aria-label="סגור">✕</button></div>
+  shade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="${UNIT} ${READY}">
+    <div class="ob-h"><b>📚 ${UNIT} ${READY}</b><button class="ob-x" aria-label="סגור">✕</button></div>
     <input class="ob-s" type="search" placeholder="חיפוש מסכת או פרק...">
     <div class="ob-list"><div class="ob-e">טוען...</div></div></div>`;
   document.body.appendChild(shade);
@@ -172,8 +304,10 @@
 
   // ---------- הסרגל ----------
   const bar = document.createElement('div'); bar.id = 'ob-bar';
-  bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} מוכנים">📚<span class="ob-t">${UNIT} מוכנים</span></button>
+  bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} ${READY}">📚<span class="ob-t">${UNIT} ${READY}</span></button>
     <button class="ob-b" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
+    ${CLOUD_BTN}
+    ${HD_BTN}
     <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
     <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>
     ${LOGO}`;
@@ -181,8 +315,12 @@
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
+    if (b.dataset.a === 'cloud') return Cloud.open();
+    if (b.dataset.a === 'hadracha') return tour();
     if (b.dataset.a === 'perakim') openPanel(); else toggleFs();
   });
+  Cloud.start(KIND === 'mishna' ? 'mishna_library' : 'sugya_library', () => location.reload(), [window]);
+  loadTours(KIND, () => window.Hadracha.auto(KIND, 1500));
   const fsLabel = () => { const t = bar.querySelector('.ob-fs'); if (t) t.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
   document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 

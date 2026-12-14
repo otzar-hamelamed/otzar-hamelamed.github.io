@@ -8,10 +8,13 @@ window.EzStats = (function () {
   const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   const num = n => Number(n || 0).toLocaleString('he-IL');
 
+  // GoatCounter שולח לכל מכשיר רק קוד (phone, tablet...) ולפעמים בלי שם, ולכן מתרגמים לפי הקוד
   const SIZES = {
-    'Phones': 'טלפון', 'Large phones, small tablets': 'טלפון גדול / טאבלט קטן', 'Tablets and small laptops': 'טאבלט / מחשב נייד קטן',
-    'Computer monitors': 'מחשב', 'Computer monitors larger than HD': 'מסך מחשב גדול', '(unknown)': 'לא ידוע'
+    phone: '📱 טלפון', largephone: '📱 טלפון גדול', tablet: '📲 טאבלט או מחשב נייד קטן', desktop: '💻 מחשב', desktophd: '🖥️ מסך מחשב גדול (או לוח חכם)', unknown: '❔ לא ידוע',
+    'Phones': '📱 טלפון', 'Large phones, small tablets': '📱 טלפון גדול', 'Tablets and small laptops': '📲 טאבלט או מחשב נייד קטן',
+    'Computer monitors': '💻 מחשב', 'Computer monitors larger than HD': '🖥️ מסך מחשב גדול (או לוח חכם)', '(unknown)': '❔ לא ידוע'
   };
+  const sizeName = x => SIZES[String(x.id || '').toLowerCase()] || SIZES[x.name] || x.name || x.id || 'לא ידוע';
   let regions = null;
   try { regions = new Intl.DisplayNames(['he'], { type: 'region' }); } catch (e) {}
   function place(p) {
@@ -122,9 +125,9 @@ window.EzStats = (function () {
         ${ranked('📄 הדפים הכי פופולריים', pages, page, 'אין עדיין נתונים.', p => p.path)}
         ${ranked('🔗 מאיפה הגיעו', refs, r => r.name, 'אין עדיין נתונים.')}
         ${ranked('🌍 מאיזה מקום', D.places, place, 'אין עדיין נתונים.')}
-        ${ranked('📱 באיזה מכשיר', D.sizes, x => SIZES[x.name] || x.name, 'אין עדיין נתונים.', null,
+        ${ranked('📱 באיזה מכשיר', D.sizes.filter(x => x.n > 0), sizeName, 'אין עדיין נתונים.', null,
           'כמה מהמבקרים נכנסו מטלפון, מטאבלט או ממחשב. זה נקבע לפי רוחב המסך שלהם. לוח חכם נספר בדרך כלל כ"מחשב" או כ"מסך מחשב גדול".')}
-        ${ranked('💻 מערכת הפעלה', D.systems, x => /unknown/i.test(x.name) ? 'לא ידוע' : x.name, 'אין עדיין נתונים.')}
+        ${ranked('💻 מערכת הפעלה', D.systems, x => !x.name || /unknown/i.test(x.name) ? 'לא ידוע' : x.name, 'אין עדיין נתונים.')}
       </div>
       <p class="muted small">הנתונים מ-GoatCounter, ומתעדכנים כל 10 דקות (עודכן ב-${esc(D.at.slice(11))}). הוא סופר כניסות באופן כללי ולא מזהה אנשים. כניסות מגלשנים שחוסמים ספירה לא נספרות, ולכן המספר האמיתי יכול להיות קצת גבוה יותר.</p>`;
     bindHead();

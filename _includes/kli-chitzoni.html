@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }} | {{ site.title }}</title>
+<meta name="description" content="{{ page.content | strip_html | strip_newlines | truncate: 150 }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%235a3414'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8cf8a' font-family='serif'>א</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="logo" href="/"><span class="logo-mark">א</span><span><b>{{ site.title }}</b><small>כלים וחומרי לימוד למלמדים</small></span></a>
+    <nav class="nav" style="display:flex"><a href="/kelim/">← לכל התוכנות</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="panel chitzoni">
+    <span class="ico" style="font-size:54px">{{ page.icon | default: "🌐" }}</span>
+    <h1>{{ page.title }}</h1>
+    <div class="chitzoni-text">{{ page.content }}</div>
+    <p><a class="btn" id="go" href="{{ page.link }}" target="_blank" rel="noopener">פתיחת התוכנה ←</a></p>
+    <p class="muted small">🌐 זו תוכנה מאתר אחר, לא של אוצר המלמד. היא נפתחת בחלון חדש. שימו לב: מה שתשמרו בה נשמר אצלם ולא באתר הזה.</p>
+  </div>
+</main>
+<script src="/assets/js/stats.js" async></script>
+</body>
+</html>

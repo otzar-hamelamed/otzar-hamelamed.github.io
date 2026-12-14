@@ -1,4 +1,4 @@
-<!doctype html>
+{% assign ext = false %}{% if page.link and page.link != "" %}{% unless page.file and page.file != "" %}{% assign ext = true %}{% endunless %}{% endif %}{% if ext %}{% include kli-chitzoni.html %}{% else %}<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -26,3 +26,4 @@
 <script src="/assets/js/stats.js" async></script>
 </body>
 </html>
+{% endif %}
