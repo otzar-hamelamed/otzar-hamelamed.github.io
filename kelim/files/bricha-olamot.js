@@ -217,21 +217,191 @@ window.Olamot = (function () {
       <rect x="-7" y="-58" width="14" height="118" fill="#d4a640" stroke="#8a6a1e" stroke-width="3"/>
       ${[-34, -6, 22].map(y => `<circle cx="0" cy="${y}" r="9" fill="#e6c25a" stroke="#8a6a1e" stroke-width="3"/>`).join('')}
       ${lamps([-81, -54, -27, 0, 27, 54, 81], -56, 9)}`;
+  // ---------- עוד 30 חפצים (14.12), כדי שלא יהיו בכל חדר אותם חפצים ----------
+  const SV = '#d9d9e0', SVD = '#7a7a85', GD = '#d4a640', GDD = '#8a6a1e', WD = '#8a5a2a', WDD = '#4f2e10';
+  Object.assign(O, {
+    shofar: () => `<path d="M-92 52 Q-60 74 -6 62 Q52 48 70 -8 Q78 -38 62 -72 L96 -66 Q110 -24 94 18 Q66 82 -6 80 Q-70 80 -96 60z" fill="#e2c597" stroke="#7d5a2a" stroke-width="5"/>
+      ${[[-40, 66, -48, 80], [10, 58, 6, 78], [52, 28, 64, 46], [74, -22, 92, -14]].map(a => `<path d="M${a[0]} ${a[1]} L${a[2]} ${a[3]}" stroke="#b08a52" stroke-width="4"/>`).join('')}
+      <ellipse cx="79" cy="-69" rx="18" ry="7" transform="rotate(12 79 -69)" fill="#4a3014"/><ellipse cx="-94" cy="56" rx="5" ry="5" fill="#4a3014"/>`,
+    gavia: () => `<ellipse cx="0" cy="68" rx="44" ry="12" fill="${SV}" stroke="${SVD}" stroke-width="4"/>
+      <path d="M-8 64 L-5 10 H5 L8 64z" fill="${SV}" stroke="${SVD}" stroke-width="4"/><circle cx="0" cy="30" r="9" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <path d="M-54 -74 H54 Q54 4 0 12 Q-54 4 -54 -74z" fill="${SV}" stroke="${SVD}" stroke-width="5"/>
+      <ellipse cx="0" cy="-74" rx="54" ry="11" fill="#7d1f3a" stroke="${SVD}" stroke-width="5"/>
+      <path d="M-40 -42 H40 M-34 -24 H34" stroke="#a5a5b0" stroke-width="4"/><path d="M-36 -62 Q-40 -30 -20 -6" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/>`,
+    pamotim: () => [-44, 44].map(x => `<ellipse cx="${x}" cy="70" rx="30" ry="9" fill="${SV}" stroke="${SVD}" stroke-width="4"/>
+      <path d="M${x - 9} 68 L${x - 5} -8 H${x + 5} L${x + 9} 68z" fill="${SV}" stroke="${SVD}" stroke-width="3"/><circle cx="${x}" cy="30" r="9" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <ellipse cx="${x}" cy="-10" rx="20" ry="7" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <rect x="${x - 8}" y="-62" width="16" height="50" rx="3" fill="#fffbe8" stroke="#c9b48a" stroke-width="2"/>
+      <path class="flame" d="M${x} -94 c10 10 8 20 0 26 c-8 -6 -10 -16 0 -26z" fill="#ffb000"/><path class="flame" d="M${x} -80 c4 5 3 9 0 11 c-3 -2 -4 -6 0 -11z" fill="#fff1a8"/>`).join(''),
+    besamim: () => `<path d="M-24 52 L-34 74 H34 L24 52z" fill="${SV}" stroke="${SVD}" stroke-width="4"/><rect x="-8" y="36" width="16" height="18" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <rect x="-34" y="-24" width="68" height="62" fill="${SV}" stroke="${SVD}" stroke-width="4"/>
+      ${[-8, 8, 24].map(y => [-20, -4, 12].map(x => `<rect x="${x}" y="${y - 8}" width="8" height="10" rx="2" fill="#5a5a66"/>`).join('')).join('')}
+      <path d="M-42 -24 L0 -74 L42 -24z" fill="#c0c0c8" stroke="${SVD}" stroke-width="4"/><line x1="0" y1="-74" x2="0" y2="-100" stroke="${SVD}" stroke-width="4"/>
+      <path d="M0 -100 l22 7 l-22 7z" fill="${GD}" stroke="${GDD}" stroke-width="2"/><circle cx="0" cy="-74" r="5" fill="${GD}"/>`,
+    havdala: () => `<ellipse cx="0" cy="70" rx="46" ry="11" fill="${SV}" stroke="${SVD}" stroke-width="4"/><rect x="-26" y="52" width="52" height="18" rx="4" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <rect x="-20" y="-56" width="40" height="110" rx="6" fill="#fbf6ea" stroke="#c9b48a" stroke-width="3"/>
+      ${[0, 1, 2, 3, 4].map(i => `<path d="M-20 ${-44 + i * 22} L20 ${-60 + i * 22} V${-48 + i * 22} L-20 ${-32 + i * 22}z" fill="#3b6fb0"/>`).join('')}
+      <path class="flame" d="M0 -110 c22 20 20 40 0 54 c-20 -14 -22 -34 0 -54z" fill="#ff9a00"/><path class="flame" d="M-9 -96 c8 8 7 16 0 22 c-7 -6 -8 -14 0 -22z M9 -96 c8 8 7 16 0 22 c-7 -6 -8 -14 0 -22z" fill="#fff1a8"/>`,
+    netla: () => `<path d="M-48 -62 H48 L40 72 H-40z" fill="#c0c0c8" stroke="#6a6a75" stroke-width="5"/>
+      ${[-1, 1].map(s => `<path d="M${s * 46} -44 q${s * 40} 0 ${s * 40} 30 q0 28 ${-s * 34} 28" stroke="#6a6a75" stroke-width="10" fill="none" stroke-linecap="round"/>`).join('')}
+      <ellipse cx="0" cy="-62" rx="48" ry="10" fill="#9ec3e6" stroke="#6a6a75" stroke-width="5"/>
+      <path d="M-42 0 H42 M-40 34 H40" stroke="#8a8a95" stroke-width="5"/><path d="M-30 -48 L-26 60" stroke="#fff" stroke-width="5" opacity=".5"/>`,
+    tzedaka: () => `<rect x="-54" y="-56" width="108" height="128" rx="8" fill="#2f6b3a" stroke="#1d4424" stroke-width="5"/>
+      <rect x="-54" y="-56" width="108" height="16" rx="6" fill="#3d8049" stroke="#1d4424" stroke-width="4"/><rect x="-26" y="-52" width="52" height="8" rx="3" fill="#121212"/>
+      <rect x="-40" y="-14" width="80" height="44" rx="6" fill="#e6cc85" stroke="#6b5420" stroke-width="4"/>
+      <text x="0" y="19" text-anchor="middle" font-size="30" font-family="Assistant, Arial" font-weight="800" fill="#2f4a1f">צדקה</text>
+      <circle cx="0" cy="-70" r="13" fill="#e6c25a" stroke="${GDD}" stroke-width="3"/><path d="M-6 -70 h12" stroke="${GDD}" stroke-width="3"/>`,
+    sevivon: () => `<rect x="-9" y="-100" width="18" height="34" rx="5" fill="#8a5a2a" stroke="${WDD}" stroke-width="3"/>
+      <path d="M-46 -68 H46 V20 L0 74 L-46 20z" fill="#3b6fb0" stroke="#1f3d66" stroke-width="5"/>
+      <path d="M46 -68 L62 -78 V12 L46 20z" fill="#2c5590" stroke="#1f3d66" stroke-width="4"/><path d="M-46 -68 L-30 -80 H62 L46 -68z" fill="#5b8fd0" stroke="#1f3d66" stroke-width="4"/>
+      <text x="0" y="0" text-anchor="middle" font-size="64" font-family="Frank Ruhl Libre, serif" font-weight="900" fill="#ffd86b">נ</text>`,
+    raashan: () => `<g transform="translate(-40 0)"><rect x="-7" y="-10" width="14" height="88" rx="6" fill="#7a4a22" stroke="${WDD}" stroke-width="3"/>
+      ${[...Array(8)].map((_, i) => `<rect x="-4" y="-38" width="8" height="10" fill="#e6cc85" stroke="#6b5420" stroke-width="2" transform="rotate(${i * 45} 0 -14)"/>`).join('')}<circle cx="0" cy="-14" r="18" fill="#e6cc85" stroke="#6b5420" stroke-width="4"/>
+      <rect x="-12" y="-76" width="112" height="40" rx="8" fill="#c0392b" stroke="#7d1f1f" stroke-width="5"/>
+      ${[18, 48, 78].map(x => `<path d="M${x} -66 l4 8 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6 l9 -1z" fill="#ffd86b"/>`).join('')}</g>`,
+    etrog: () => `<path d="M-76 -2 h-14 v10 h14z" fill="#5a7a2a"/><path d="M-70 8 Q-70 -50 2 -52 Q72 -50 84 -2 Q84 52 2 58 Q-70 58 -70 8z" fill="#f2cf2a" stroke="#a88b12" stroke-width="5"/>
+      ${[[-30, -20], [10, -34], [40, -8], [-10, 20], [30, 30], [-44, 30], [60, 20]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#c9a612"/>`).join('')}
+      <path d="M84 -6 l20 -8 l-6 14z" fill="#6b4a2a"/><path d="M-40 -30 Q-10 -44 20 -40" stroke="#fff6b0" stroke-width="7" fill="none" opacity=".7"/>`,
+    rimon: () => `<circle cx="0" cy="12" r="64" fill="#b3202a" stroke="#6e1218" stroke-width="5"/>
+      <path d="M-22 -48 L-30 -76 L-12 -60 L0 -84 L12 -60 L30 -76 L22 -48z" fill="#8e1a22" stroke="#6e1218" stroke-width="4"/>
+      <ellipse cx="-26" cy="-8" rx="13" ry="22" fill="#fff" opacity=".22"/><path d="M20 40 Q36 30 40 10" stroke="#6e1218" stroke-width="4" fill="none" opacity=".6"/>`,
+    dvash: () => `<rect x="-52" y="-46" width="104" height="118" rx="20" fill="#f0a91e" stroke="#a8670e" stroke-width="5"/>
+      <rect x="-58" y="-70" width="116" height="28" rx="6" fill="#c0392b" stroke="#7d1f1f" stroke-width="4"/>${[-40, -16, 8, 32].map(x => `<rect x="${x}" y="-70" width="12" height="28" fill="#f3efe4" opacity=".55"/>`).join('')}
+      <rect x="-36" y="-4" width="72" height="40" rx="8" fill="#fff3c4" stroke="#a8670e" stroke-width="3"/>
+      <text x="0" y="26" text-anchor="middle" font-size="28" font-family="Assistant, Arial" font-weight="800" fill="#8a4a0a">דבש</text>
+      <path d="M-36 -30 Q-40 20 -30 58" stroke="#ffd98a" stroke-width="7" fill="none" opacity=".8"/>`,
+    kaara: () => `<ellipse cx="0" cy="34" rx="100" ry="44" fill="${SV}" stroke="${SVD}" stroke-width="5"/>
+      <ellipse cx="0" cy="30" rx="80" ry="32" fill="#eef0f4" stroke="#a5a5b0" stroke-width="3"/>
+      ${[[-48, 14, '#6aa84f'], [0, 6, '#f3efe4'], [48, 14, '#e8e0c8'], [-48, 46, '#7a4a22'], [0, 54, '#6aa84f'], [48, 46, '#c9a06a']].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="20" ry="10" fill="${p[2]}" stroke="#8a8a95" stroke-width="2"/>`).join('')}
+      <ellipse cx="0" cy="4" rx="9" ry="12" fill="#fffdf6" stroke="#b5ae9a" stroke-width="2"/>`,
+    kinor: () => `<path d="M-60 52 Q-96 -30 -70 -84 M60 52 Q96 -30 70 -84" stroke="#8a5a2a" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <line x1="-84" y1="-66" x2="84" y2="-66" stroke="#6b4423" stroke-width="11" stroke-linecap="round"/>
+      ${[-42, -21, 0, 21, 42].map(x => `<line x1="${x}" y1="-66" x2="${x * .8}" y2="46" stroke="#e6cc85" stroke-width="3"/>`).join('')}
+      <path d="M-66 40 Q0 26 66 40 L58 74 Q0 86 -58 74z" fill="#7a4a22" stroke="#3d2615" stroke-width="5"/><circle cx="0" cy="58" r="8" fill="#3d2615"/>`,
+    chatzotzra: () => [-20, 22].map(y => `<g transform="translate(0 ${y}) rotate(-12)">
+      <rect x="-92" y="-6" width="150" height="12" rx="4" fill="${SV}" stroke="${SVD}" stroke-width="3"/>
+      <path d="M56 -6 L104 -28 V28 L56 6z" fill="${SV}" stroke="${SVD}" stroke-width="3"/><ellipse cx="104" cy="0" rx="6" ry="28" fill="#a5a5b0"/>
+      <rect x="-100" y="-9" width="12" height="18" rx="3" fill="#c0c0c8" stroke="${SVD}" stroke-width="2"/>${[-50, 0].map(x => `<rect x="${x}" y="-8" width="8" height="16" fill="#a5a5b0"/>`).join('')}</g>`).join(''),
+    kanan: () => `<path d="M-30 -60 L-38 -10 Q-62 30 -46 70 H46 Q62 30 38 -10 L30 -60z" fill="#c97a3a" stroke="#7a4012" stroke-width="5"/>
+      <path d="M-30 -60 L-64 -82 L-30 -40z" fill="#c97a3a" stroke="#7a4012" stroke-width="5"/>
+      <path d="M32 -48 Q84 -40 52 34" stroke="#7a4012" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-60" rx="32" ry="8" fill="#a85f25" stroke="#7a4012" stroke-width="4"/><path d="M-50 22 Q0 32 50 22" stroke="#e6cc85" stroke-width="7" fill="none"/>
+      <path d="M-26 -30 Q-40 20 -30 60" stroke="#f0b27a" stroke-width="6" fill="none" opacity=".6"/>`,
+    chavit: () => `<path d="M-58 -70 Q-78 0 -58 70 H58 Q78 0 58 -70z" fill="#9a6230" stroke="${WDD}" stroke-width="5"/>
+      ${[-34, -12, 12, 34].map(x => `<path d="M${x} -70 Q${x * 1.28} 0 ${x} 70" stroke="${WDD}" stroke-width="3" fill="none"/>`).join('')}
+      <path d="M-66 -40 Q0 -32 66 -40 M-66 40 Q0 48 66 40" stroke="#4a4a4a" stroke-width="9" fill="none"/>
+      <ellipse cx="0" cy="-70" rx="58" ry="11" fill="#b07a40" stroke="${WDD}" stroke-width="4"/><circle cx="20" cy="10" r="7" fill="${WDD}"/>`,
+    paamon: () => `<rect x="-9" y="-100" width="18" height="46" rx="7" fill="#7a4a22" stroke="${WDD}" stroke-width="3"/><circle cx="0" cy="-102" r="13" fill="#7a4a22" stroke="${WDD}" stroke-width="3"/>
+      <path d="M-62 48 Q-58 -52 0 -58 Q58 -52 62 48z" fill="#e0b23c" stroke="${GDD}" stroke-width="5"/>
+      <rect x="-76" y="42" width="152" height="18" rx="9" fill="#c9962a" stroke="${GDD}" stroke-width="4"/><circle cx="0" cy="68" r="12" fill="${GDD}"/>
+      <path d="M-36 30 Q-40 -20 -16 -42" stroke="#fff2b0" stroke-width="7" fill="none" opacity=".7"/>`,
+    moznayim: () => `<path d="M-44 78 H44 L32 62 H-32z" fill="#c9962a" stroke="${GDD}" stroke-width="4"/><rect x="-6" y="-72" width="12" height="138" fill="#c9962a" stroke="${GDD}" stroke-width="3"/>
+      <rect x="-86" y="-78" width="172" height="10" rx="5" fill="${GD}" stroke="${GDD}" stroke-width="3"/><circle cx="0" cy="-80" r="11" fill="#e6c25a" stroke="${GDD}" stroke-width="3"/>
+      ${[-78, 78].map(x => `<path d="M${x} -70 L${x - 28} 2 M${x} -70 L${x + 28} 2" stroke="${GDD}" stroke-width="3"/><path d="M${x - 34} 2 H${x + 34} Q${x + 30} 22 ${x} 24 Q${x - 30} 22 ${x - 34} 2z" fill="#e6c25a" stroke="${GDD}" stroke-width="4"/>`).join('')}`,
+    matzpen: () => `<circle cx="0" cy="-90" r="11" fill="none" stroke="#6b5420" stroke-width="5"/><circle cx="0" cy="0" r="76" fill="#c9962a" stroke="#6b5420" stroke-width="6"/>
+      <circle cx="0" cy="0" r="60" fill="#f3efe4" stroke="#6b5420" stroke-width="3"/>
+      ${[...Array(16)].map((_, i) => `<line x1="0" y1="-60" x2="0" y2="${i % 4 ? -52 : -46}" stroke="#6b5420" stroke-width="${i % 4 ? 2 : 4}" transform="rotate(${i * 22.5})"/>`).join('')}
+      <path d="M0 -50 L12 0 L-12 0z" fill="#c0392b"/><path d="M0 50 L12 0 L-12 0z" fill="#34495e"/><circle r="7" fill="#6b5420"/>`,
+    zchuchit: () => `<line x1="28" y1="30" x2="84" y2="76" stroke="#5a3414" stroke-width="22" stroke-linecap="round"/><line x1="30" y1="32" x2="44" y2="44" stroke="#2c3e50" stroke-width="24"/>
+      <circle cx="-16" cy="-16" r="64" fill="#cfe8ff" fill-opacity=".55" stroke="#2c3e50" stroke-width="13"/>
+      <path d="M-54 -34 Q-44 -60 -16 -66" stroke="#fff" stroke-width="8" fill="none" opacity=".85"/>`,
+    kolmus: () => `<path d="M-6 -4 Q26 -60 84 -104 Q66 -40 12 -2z" fill="#f7f3ea" stroke="#a5a5b0" stroke-width="3"/>
+      ${[0, 1, 2, 3, 4].map(i => `<path d="M${18 + i * 12} ${-26 - i * 16} l${10 - i} ${8 - i}" stroke="#c4c4cc" stroke-width="2"/>`).join('')}<line x1="0" y1="-2" x2="80" y2="-100" stroke="#a5a5b0" stroke-width="3"/>
+      <path d="M-56 26 Q-66 74 -44 76 H44 Q66 74 56 26 Q44 4 0 4 Q-44 4 -56 26z" fill="#1d2530" stroke="#0d1218" stroke-width="5"/>
+      <rect x="-22" y="-12" width="44" height="20" rx="5" fill="#2c3e50" stroke="#0d1218" stroke-width="3"/><path d="M-36 30 Q-44 56 -32 66" stroke="#5a7a9a" stroke-width="6" fill="none" opacity=".7"/>`,
+    globus: () => `<path d="M-44 78 H44 L32 64 H-32z" fill="#6b4423" stroke="#3d2615" stroke-width="3"/><rect x="-6" y="40" width="12" height="26" fill="#6b4423"/>
+      <circle cx="0" cy="-12" r="60" fill="#3b7dc4" stroke="#1f4a7d" stroke-width="5"/>
+      <path d="M-40 -50 q20 -10 30 6 q-6 16 -22 12 q-14 6 -8 -18z M10 -40 q30 -4 34 20 q-10 22 -30 14 q-10 -16 -4 -34z M-34 10 q18 0 24 18 q-10 16 -24 8z" fill="#6aa84f"/>
+      <path d="M-58 -58 A82 82 0 0 0 48 58" stroke="#c9962a" stroke-width="8" fill="none"/>`,
+    panas: () => `<circle cx="0" cy="-96" r="11" fill="none" stroke="#2f2f2f" stroke-width="5"/><path d="M-48 -52 H48 L0 -86z" fill="#2f2f2f"/>
+      <path d="M-38 -52 L-32 54 H32 L38 -52z" fill="#ffe9a8" fill-opacity=".75" stroke="#2f2f2f" stroke-width="6"/>
+      <line x1="0" y1="-52" x2="0" y2="54" stroke="#2f2f2f" stroke-width="4"/><rect x="-44" y="54" width="88" height="20" rx="4" fill="#2f2f2f"/>
+      <path class="flame" d="M-16 -20 c16 16 13 32 0 42 c-13 -10 -16 -26 0 -42z" fill="#ffb000"/>`,
+    ilkut: () => `<rect x="-62" y="-56" width="124" height="130" rx="22" fill="#2a6bb0" stroke="#173f6b" stroke-width="5"/>
+      <path d="M-26 -56 Q0 -90 26 -56" stroke="#173f6b" stroke-width="9" fill="none"/>
+      <path d="M-62 -34 Q-62 -56 -40 -56 H40 Q62 -56 62 -34 V8 Q0 24 -62 8z" fill="#3b82cc" stroke="#173f6b" stroke-width="5"/>
+      <rect x="-13" y="0" width="26" height="22" rx="4" fill="#e6cc85" stroke="#6b5420" stroke-width="3"/>
+      <rect x="-42" y="32" width="84" height="32" rx="8" fill="#3b82cc" stroke="#173f6b" stroke-width="4"/>`,
+    kadur: () => `<circle cx="0" cy="12" r="66" fill="#e74c3c" stroke="#8e2a20" stroke-width="5"/>
+      <path d="M-66 12 Q0 44 66 12" stroke="#fff" stroke-width="13" fill="none"/><path d="M-6 -54 Q30 12 -6 78" stroke="#f1c40f" stroke-width="13" fill="none"/>
+      <ellipse cx="-28" cy="-20" rx="14" ry="10" fill="#fff" opacity=".35"/>`,
+    atzits: () => `${[[-30, -40, -30], [30, -44, 30], [0, -70, 0], [-50, -10, -60], [50, -14, 60]].map(l => `<ellipse cx="${l[0]}" cy="${l[1]}" rx="16" ry="38" fill="#3f8f3a" stroke="#255a22" stroke-width="3" transform="rotate(${l[2]} ${l[0]} ${l[1]})"/>`).join('')}
+      <path d="M0 -10 V-40 M0 -10 L-30 -30 M0 -10 L30 -34" stroke="#255a22" stroke-width="4"/>
+      <path d="M-50 4 H50 L38 76 H-38z" fill="#c0643a" stroke="#7a3818" stroke-width="5"/><rect x="-58" y="-10" width="116" height="20" rx="4" fill="#d07a4a" stroke="#7a3818" stroke-width="4"/>`,
+    sulam: () => `<line x1="-46" y1="76" x2="-30" y2="-104" stroke="#8a5a2a" stroke-width="12" stroke-linecap="round"/><line x1="46" y1="76" x2="30" y2="-104" stroke="#8a5a2a" stroke-width="12" stroke-linecap="round"/>
+      ${[0, 1, 2, 3, 4, 5].map(i => { const t = (i + .5) / 6, y = 76 - t * 180, x = 46 - t * 16; return `<line x1="${-x}" y1="${y}" x2="${x}" y2="${y}" stroke="#a06a35" stroke-width="9" stroke-linecap="round"/>`; }).join('')}`,
+    dli: () => `<path d="M-56 -30 Q0 -116 56 -30" stroke="#4a5560" stroke-width="6" fill="none"/>
+      <path d="M-56 -30 L-44 70 H44 L56 -30z" fill="#8c9aa5" stroke="#4a5560" stroke-width="5"/>
+      <ellipse cx="0" cy="-30" rx="56" ry="12" fill="#5d8fc4" stroke="#4a5560" stroke-width="5"/><path d="M-52 4 H52 M-46 46 H46" stroke="#4a5560" stroke-width="5"/>
+      <path d="M-36 -10 L-30 60" stroke="#fff" stroke-width="5" opacity=".4"/>`,
+    shida: () => `<rect x="-84" y="-72" width="168" height="142" rx="6" fill="${WD}" stroke="${WDD}" stroke-width="6"/><rect x="-92" y="-80" width="184" height="14" rx="4" fill="#a06a35" stroke="${WDD}" stroke-width="4"/>
+      ${[-60, -16, 28].map(y => `<rect x="-72" y="${y}" width="144" height="38" rx="4" fill="#a06a35" stroke="${WDD}" stroke-width="4"/><circle cx="-30" cy="${y + 19}" r="6" fill="#e6cc85" stroke="#6b5420" stroke-width="2"/><circle cx="30" cy="${y + 19}" r="6" fill="#e6cc85" stroke="#6b5420" stroke-width="2"/>`).join('')}
+      <rect x="-80" y="68" width="16" height="12" fill="${WDD}"/><rect x="64" y="68" width="16" height="12" fill="${WDD}"/>`
+  });
   const KINDS = Object.keys(O);
-  const KIND_NAMES = { teiva: 'תיבה', megila: 'מגילה', kad: 'כד', sefer: 'ספרים', ner: 'נר', luach: 'לוחות אבן', sal: 'סל', kufsa: 'קופסה נעולה', shaon: 'שעון חול', mapa: 'מפה', pach: 'פך', chanukia: 'חנוכייה', menora: 'מנורה' };
-  // חנוכייה ומנורה מופיעות כחפצי קישוט רק בעולמות שהן שייכות אליהם
-  const PLACE = { chanukia: ['beitmidrash', 'lishka'], menora: ['lishka'] };
-  const decoyOk = (kind, world) => !PLACE[kind] || PLACE[kind].includes(world);
+  const KIND_NAMES = { teiva: 'תיבה', megila: 'מגילה', kad: 'כד', sefer: 'ספרים', ner: 'נר', luach: 'לוחות אבן', sal: 'סל', kufsa: 'קופסה נעולה', shaon: 'שעון חול', mapa: 'מפה', pach: 'פך', chanukia: 'חנוכייה', menora: 'מנורה',
+    shofar: 'שופר', gavia: 'גביע', pamotim: 'פמוטים', besamim: 'קופסת בשמים', havdala: 'נר הבדלה', netla: 'נטלה', tzedaka: 'קופת צדקה', sevivon: 'סביבון', raashan: 'רעשן', etrog: 'אתרוג',
+    rimon: 'רימון', dvash: 'צנצנת דבש', kaara: 'קערת פסח', kinor: 'כינור', chatzotzra: 'חצוצרות', kanan: 'קנקן', chavit: 'חבית', paamon: 'פעמון', moznayim: 'מאזניים', matzpen: 'מצפן',
+    zchuchit: 'זכוכית מגדלת', kolmus: 'קסת ונוצה', globus: 'גלובוס', panas: 'פנס', ilkut: 'ילקוט', kadur: 'כדור', atzits: 'עציץ', sulam: 'סולם', dli: 'דלי', shida: 'שידה' };
+  // קבוצות לרשימת החפצים בעורך
+  const CATS = [
+    ['חפצים עתיקים', ['teiva', 'kad', 'sal', 'kufsa', 'megila', 'mapa', 'luach', 'pach', 'kanan', 'chavit', 'dli', 'moznayim']],
+    ['שבת וחגים', ['ner', 'chanukia', 'menora', 'shofar', 'gavia', 'pamotim', 'besamim', 'havdala', 'netla', 'tzedaka', 'sevivon', 'raashan', 'etrog', 'rimon', 'dvash', 'kaara']],
+    ['כלי נגינה וצלצול', ['kinor', 'chatzotzra', 'paamon']],
+    ['לימוד ומסע', ['sefer', 'kolmus', 'shaon', 'matzpen', 'zchuchit', 'globus', 'panas', 'ilkut']],
+    ['בבית ובחצר', ['shida', 'atzits', 'sulam', 'kadur']]
+  ];
+  // אילו חפצים מתאימים לכל עולם: מהם נבחרים חפצים לחידות (כשהמלמד לא בחר) ולקישוט במצב חיפוש
+  const POOL = {
+    ohel: ['kad', 'sal', 'teiva', 'ner', 'megila', 'mapa', 'kanan', 'dli', 'shofar', 'chatzotzra', 'kinor', 'panas', 'moznayim', 'rimon', 'dvash', 'chavit'],
+    lishka: ['pach', 'luach', 'teiva', 'kad', 'ner', 'megila', 'kinor', 'chatzotzra', 'kanan', 'moznayim', 'shofar', 'chavit', 'paamon', 'menora', 'netla'],
+    sifriya: ['sefer', 'megila', 'shaon', 'mapa', 'kufsa', 'ner', 'kolmus', 'zchuchit', 'globus', 'matzpen', 'panas', 'sulam', 'shida', 'atzits', 'ilkut'],
+    meara: ['teiva', 'kad', 'kufsa', 'luach', 'ner', 'mapa', 'panas', 'matzpen', 'chavit', 'dli', 'sulam', 'shofar', 'zchuchit', 'kanan'],
+    teiva: ['sal', 'teiva', 'kad', 'shaon', 'ner', 'kufsa', 'chavit', 'dli', 'sulam', 'panas', 'rimon', 'dvash', 'atzits', 'kanan', 'paamon'],
+    beitmidrash: ['sefer', 'megila', 'ner', 'kufsa', 'shaon', 'pach', 'netla', 'tzedaka', 'gavia', 'pamotim', 'besamim', 'havdala', 'kolmus', 'shida', 'ilkut', 'paamon', 'shofar', 'zchuchit']
+  };
+  // חנוכייה מופיעה כקישוט גם בבית המדרש
+  const PLACE = { chanukia: ['beitmidrash', 'lishka'] };
+  // חפצים של חג מופיעים כקישוט רק כשהחדר מדבר על החג
+  const SEASON = { chanukia: /חנוכ/, sevivon: /חנוכ/, raashan: /פורים|מגילת אסתר|המן|מרדכי/, kaara: /פסח|ליל הסדר|הגדה|מצה|מצות|יציאת מצרים/, etrog: /סוכות|סוכה|ארבעת המינים|לולב|אתרוג/, rimon: /ראש השנה/, dvash: /ראש השנה/, shofar: /ראש השנה|אלול|שופר/, havdala: /שבת|הבדלה/, besamim: /שבת|הבדלה/, pamotim: /שבת/, gavia: /שבת|קידוש/, menora: /חנוכ|מקדש|משכן|כהן|כהנים/ };
+  const decoyOk = (kind, world, txt) => (POOL[world] || []).includes(kind) || (PLACE[kind] || []).includes(world) || !!(SEASON[kind] && txt && SEASON[kind].test(txt));
+  // חפצים לחידות שהמלמד לא בחר להן חפץ: לכל חידה חפץ אחר מהעולם, לפי נוסח השאלה (כך שבכל חדר חפצים אחרים, ובכל פעם אותו חפץ לאותה שאלה)
+  function hash(t) { let h = 7; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
+  function autoKinds(world, texts) {
+    const pool = POOL[world] || POOL.lishka, used = [];
+    return (texts || []).map(t => {
+      let j = hash(t) % pool.length, n = 0;
+      while (used.includes(pool[j]) && n++ < pool.length) j = (j + 1) % pool.length;
+      used.push(pool[j]); return pool[j];
+    });
+  }
   const ORDER = { ohel: ['kad', 'sal', 'teiva', 'ner', 'megila', 'mapa'], lishka: ['pach', 'luach', 'teiva', 'kad', 'ner', 'megila'], sifriya: ['sefer', 'megila', 'shaon', 'mapa', 'kufsa', 'ner'], meara: ['teiva', 'kad', 'kufsa', 'luach', 'ner', 'mapa'], teiva: ['sal', 'teiva', 'kad', 'shaon', 'ner', 'kufsa'], beitmidrash: ['sefer', 'megila', 'ner', 'kufsa', 'shaon', 'pach'] };
 
   const byId = id => W.find(w => w.id === id) || W[0];
 
   // ציור של חפץ במקום שלו
   // חפץ משלי: תמונה קטנה שהמלמד העלה (בלי דמויות אדם, לפי כללי נטפרי)
-  const ownOk = s => typeof s === 'string' && s.length < 400000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
+  // ציור SVG (מהבינה המלאכותית) נכנס כתמונה בלבד, ולכן אין בו קוד שרץ
+  const ownOk = s => typeof s === 'string' && s.length < 400000 && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(s);
+  // רקע מצויר לחדר (ציור החדר מהבינה המלאכותית)
+  const bgOk = s => typeof s === 'string' && s.length < 500000 && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(s);
+  // מקוד SVG שהבינה המלאכותית כתבה לתמונה: בודקים שהוא תקין, מורידים סקריפטים וקישורים, ומוסיפים xmlns אם חסר
+  function svgUrl(text) {
+    try {
+      let t = String(text || ''); const a = t.search(/<svg[\s>]/i), b = t.toLowerCase().lastIndexOf('</svg>');
+      if (a < 0 || b < a) return '';
+      t = t.slice(a, b + 6).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/href\s*=\s*("[^"]*"|'[^']*')/gi, (m, v) => /^["']#/.test(v) ? m : 'href="#"');
+      if (!/<svg[^>]*\sxmlns=/i.test(t)) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      const doc = new DOMParser().parseFromString(t, 'image/svg+xml');
+      if (doc.getElementsByTagName('parsererror').length || !doc.documentElement || doc.documentElement.nodeName.toLowerCase() !== 'svg') return '';
+      const u = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(t)));
+      return u.length < 400000 ? u : '';
+    } catch (e) { return ''; }
+  }
   function object(kind, x, y, scale, attrs, img) {
     const body = kind === 'own' && ownOk(img) ? `<image href="${img}" x="-100" y="-104" width="200" height="180" preserveAspectRatio="xMidYMid meet"/>` : (O[kind] || O.teiva)();
-    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${body}</g>`;
+    // משטח שקוף: לוחצים בכל מקום בתוך החפץ, גם ברווח שבתוך שופר או סולם
+    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><rect x="-88" y="-96" width="176" height="176" fill="transparent"/><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${body}</g>`;
   }
 
   // רמזים מוכנים במצב חיפוש: חידה שמובילה אל החפץ בלי לכתוב את שמו. לכל חפץ שלוש רמות: קל (א-ב), בינוני (ג-ה), קשה (ו-ח)
@@ -248,7 +418,37 @@ window.Olamot = (function () {
     shaon: ['חפשו את מה שמודד את הזמן בעזרת חול.', 'אני מודד זמן בלי מחוגים ובלי מספרים. כשהכל נופל למטה, הופכים אותי. מי אני?', 'המדבר הקטן שלי עובר מלמעלה למטה דרך פתח צר, ובסוף הופכים לי את העולם. מי אני?'],
     pach: ['חפשו כלי קטן, שיש עליו חותם עגול.', 'אני קטן ושקוף, יש עליי חותם עגול, ובתוכי שומרים שמן. מי אני?', 'קטן וסגור בחותם, ומה שבתוכי יכול להאיר. מי אני?'],
     chanukia: ['חפשו את מה שמדליקים בו נרות בחנוכה.', 'יש לי שמונה קנים בשורה אחת, ועוד אחד שעומד מעליהם. מי אני?', 'שמונה עומדים ישר בשורה, ואחד מעליהם עוזר לכולם. מי אני?'],
-    menora: ['חפשו כלי זהב עם שבעה קנים ישרים, שבכל אחד מהם דולק אור.', 'יש לי שבעה קנים ישרים, וכולם מאירים יחד. מי אני?', 'אחד באמצע ושלושה מכל צד, כולם זהב וכולם מאירים. מי אני?']
+    menora: ['חפשו כלי זהב עם שבעה קנים ישרים, שבכל אחד מהם דולק אור.', 'יש לי שבעה קנים ישרים, וכולם מאירים יחד. מי אני?', 'אחד באמצע ושלושה מכל צד, כולם זהב וכולם מאירים. מי אני?'],
+    shofar: ['חפשו קרן מעוקלת, שתוקעים בה בראש השנה.', 'אני קרן מעוקלת, ובראש השנה כולם מקשיבים לקול שלי. מי אני?', 'נולדתי על ראשו של איל, ועכשיו הקול שלי מעורר את הלבבות. מי אני?'],
+    gavia: ['חפשו כוס כסף על רגל, שעושים בה קידוש.', 'יש לי רגל אחת ואני לא הולך, ובליל שבת ממלאים אותי יין. מי אני?', 'כל השבוע אני מחכה ריק, ובליל שבת אני מתמלא ופותח את הסעודה. מי אני?'],
+    pamotim: ['חפשו שני נרות על רגליים גבוהות, של ערב שבת.', 'אנחנו זוג שעומד זה ליד זה, ובכל ערב שבת מדליקים עלינו נרות. מי אנחנו?', 'שני תאומים מכסף, שמאירים את הבית פעם בשבוע. מי אנחנו?'],
+    besamim: ['חפשו קופסה קטנה עם ריח טוב, של מוצאי שבת.', 'יש לי חורים קטנים בכל הצדדים, ובמוצאי שבת מריחים בי. מי אני?', 'אני מגדל קטן מכסף, ושומרים בי לא זהב אלא ריח. מי אני?'],
+    havdala: ['חפשו נר קלוע, שיש לו כמה פתילות.', 'אני נר קלוע עם כמה פתילות, ומדליקים אותי כשהשבת יוצאת. מי אני?', 'אני מאיר ברגע שבין קודש לחול, והלהבה שלי עשויה מכמה להבות יחד. מי אני?'],
+    netla: ['חפשו כלי עם שתי ידיות, שנוטלים בו ידיים.', 'יש לי שתי אוזניים ואני לא שומע, ובכל בוקר שופכים ממני מים על הידיים. מי אני?', 'הדבר הראשון שעושים בבוקר מתחיל אצלי: פעם לימין ופעם לשמאל, שלוש פעמים. מי אני?'],
+    tzedaka: ['חפשו קופה עם חריץ, ששמים בה מטבעות לעניים.', 'יש לי פה צר ואני אוכלת רק מטבעות, ומה שאני אוכלת הולך לעניים. מי אני?', 'כל מטבע שנכנס אליי לא הולך לאיבוד, הוא רק מתחיל את הדרך שלו לעזור. מי אני?'],
+    sevivon: ['חפשו צעצוע של חנוכה, שמסתובב על חוד אחד.', 'יש לי ארבעה צדדים ועל כל צד אות, ואני רוקד על רגל אחת. מי אני?', 'נ, ג, ה, ש כתובות עליי, וכשאני מפסיק להסתובב אני מגלה מה יצא. מי אני?'],
+    raashan: ['חפשו את מה שעושה רעש כשמזכירים את המן.', 'כשמסובבים אותי אני צועק בלי פה, ובפורים כולם רוצים אותי. מי אני?', 'כל השנה אני שותק, ורק בקריאת המגילה מותר לי להרעיש. מי אני?'],
+    etrog: ['חפשו פרי צהוב עם פיטם, שמברכים עליו בסוכות.', 'אני פרי צהוב וריחני, ושומרים עליי בקופסה מיוחדת כדי שלא אישרט. מי אני?', 'אני הדור מכל הפירות, ובחג הסוכות מצטרפים אליי שלושה מינים נוספים. מי אני?'],
+    rimon: ['חפשו פרי אדום עם כתר קטן למעלה.', 'יש לי כתר קטן, ובתוכי הרבה גרגרים אדומים. מי אני?', 'אני מלא גרגרים, ובראש השנה מבקשים להיות מלאים זכויות כמוני. מי אני?'],
+    dvash: ['חפשו צנצנת עם משהו מתוק וזהוב.', 'אני מתוק וזהוב, ובראש השנה טובלים בי תפוח. מי אני?', 'מי שעוקץ הכין אותי, ובכל זאת אני הדבר הכי מתוק על השולחן. מי אני?'],
+    kaara: ['חפשו צלחת גדולה, שמסדרים עליה דברים לליל הסדר.', 'פעם בשנה מסדרים עליי שישה דברים, וכל אחד במקום שלו. מי אני?', 'מרור וחרוסת, ביצה וזרוע: כל אחד מחכה אצלי במקומו ללילה אחד בשנה. מי אני?'],
+    kinor: ['חפשו כלי נגינה עם מיתרים.', 'יש לי מיתרים, וכשנוגעים בהם אני שר. מי אני?', 'הייתי תלוי מעל מיטה, ובחצות הלילה הרוח ניגנה בי לבד. מי אני?'],
+    chatzotzra: ['חפשו שני כלים ארוכים מכסף, שתוקעים בהם.', 'אנחנו שתיים ועשויות כסף, וכשתוקעים בנו כולם מתאספים. מי אנחנו?', 'משה רבנו עשה אותנו מכסף, ולפי הקול שלנו ידע המחנה מתי לנסוע. מי אנחנו?'],
+    kanan: ['חפשו קנקן נחושת עם ידית ופיה.', 'יש לי ידית ופיה, ואני מוזג מים לכוס. מי אני?', 'אל תסתכל בי, אלא במה שיש בתוכי. מי אני?'],
+    chavit: ['חפשו חבית עץ גדולה עם חישוקים.', 'אני עגולה ושמנה ועשויה עצים, וחגורות ברזל שומרות שלא אתפרק. מי אני?', 'לוחות עץ עומדים אצלי בשורה ומחובקים בברזל, ובבטן שלי שומרים יין. מי אני?'],
+    paamon: ['חפשו פעמון זהב שמצלצל.', 'יש לי לשון ואני לא מדבר, אבל כשמזיזים אותי כולם שומעים. מי אני?', 'אני קורא לכולם לבוא, ואין לי פה ואין לי רגליים. מי אני?'],
+    moznayim: ['חפשו מאזניים עם שתי כפות.', 'יש לי שתי כפות ואני לא אוכל, ואני יודע מה כבד יותר. מי אני?', 'בתורה כתוב שאני צריך להיות צדק, ואני תמיד מחפש איפה האמצע. מי אני?'],
+    matzpen: ['חפשו כלי עגול עם מחט, שמראה איפה הצפון.', 'יש לי מחט ואני לא תופר, ואני תמיד מצביע לאותו כיוון. מי אני?', 'גם בלב הים וגם בלילה בלי כוכבים, אני יודע איפה הצפון. מי אני?'],
+    zchuchit: ['חפשו זכוכית עגולה עם ידית, שמגדילה דברים קטנים.', 'כשמסתכלים דרכי, נמלה נראית כמו פיל. מי אני?', 'אני העין השנייה של מי שמחפש רמזים: כל אות קטנה נהיית אצלי גדולה. מי אני?'],
+    kolmus: ['חפשו נוצה וצנצנת דיו, שכותבים בהן.', 'הנוצה שלי לא עפה אלא כותבת, ואני שומר לה את הדיו השחור. מי אני?', 'פעם כל ספר נכתב בעזרתנו: אחת טובלת, והשני מחכה בצנצנת. מי אנחנו?'],
+    globus: ['חפשו כדור כחול על רגל, שיש עליו ארצות וימים.', 'כל העולם נמצא אצלי, ואני מסתובב בלי לזוז מהמקום. מי אני?', 'יש לי ימים בלי מים ויבשות בלי אדמה, ואני מסתובב סביב עצמי. מי אני?'],
+    panas: ['חפשו פנס ישן עם ידית, שמאיר בדרך.', 'אני שומר אש בתוך בית קטן מזכוכית, ומאיר למי שהולך בחושך. מי אני?', 'האור שלי מוגן מהרוח, ומי שמחזיק אותי לא נופל בדרך. מי אני?'],
+    ilkut: ['חפשו ילקוט שלוקחים איתו ספרים לחדר.', 'כל בוקר אני נוסע על הגב של תלמיד, מלא ספרים ומחברות. מי אני?', 'אני הולך לחדר כל יום ולא לומד אף פעם, אני רק סוחב את מה שלומדים. מי אני?'],
+    kadur: ['חפשו כדור צבעוני שמשחקים בו בהפסקה.', 'אני עגול ואין לי פינות, וכשזורקים אותי אני קופץ. מי אני?', 'מכים אותי ובועטים בי, ואני רק קופץ בשמחה. מי אני?'],
+    atzits: ['חפשו עציץ עם צמח ירוק.', 'יש לי בית קטן מאדמה, ואני שותה מים ומשתזף ליד החלון. מי אני?', 'השורשים שלי בבית קטן, והעלים שלי מחפשים את השמש. מי אני?'],
+    sulam: ['חפשו סולם עם שלבים, שעולים בו למעלה.', 'יש לי הרבה שלבים, ומי שהולך עליי עולה למעלה. מי אני?', 'הרגליים שלי על הארץ והראש שלי למעלה, ובחלום אחד מלאכים עלו וירדו עליי. מי אני?'],
+    dli: ['חפשו דלי עם ידית, שנושאים בו מים.', 'יש לי ידית אחת, ואני יורד ריק לבאר ועולה מלא. מי אני?', 'אני יורד ריק ועולה מלא, והמים של כל הבאר עוברים דרכי. מי אני?'],
+    shida: ['חפשו שידה עם מגירות.', 'יש לי שלוש מגירות, ובכל אחת אפשר להסתיר משהו. מי אני?', 'יש לי ידיות ואין לי ידיים, ויש לי שלוש בטנים שנפתחות ונסגרות. מי אני?']
   };
   const RIDDLES = {};
   Object.keys(RID).forEach(k => { RIDDLES[k] = RID[k][1]; });
@@ -281,5 +481,5 @@ window.Olamot = (function () {
     around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
   };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, KINDS, KIND_NAMES, RIDDLES, riddleFor, levelOf, decoyOk, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
 })();

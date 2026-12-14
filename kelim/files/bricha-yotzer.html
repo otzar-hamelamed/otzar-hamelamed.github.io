@@ -31,6 +31,7 @@ textarea{font-family:'Frank Ruhl Libre',serif;line-height:1.6;resize:vertical}
 #material{min-height:220px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagpick{margin:6px 0;align-items:center}.tagpick select{min-height:40px;border-radius:10px;font:600 16px Assistant;max-width:220px}
 .chip{border:2px solid var(--lgold);background:#fff;border-radius:20px;min-width:44px;min-height:40px;padding:2px 12px;font:800 18px Assistant;cursor:pointer;color:var(--dark)}
 .chip.on{background:var(--brown);border-color:var(--brown);color:#fff}
 .check{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:10px;cursor:pointer}
@@ -177,7 +178,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <small>במצב חיפוש יש בחדר עוד 4 עד 6 חפצים שרק מבלבלים, ורק חפץ אחד מסתיר את החידה הבאה. הרמז אליו הוא חידה לפי הגיל (לפי הכיתות או רמת הקושי שבחרתם), ואפשר לכתוב רמז משלכם בעריכת החדר. לחיצה על חפץ אחר: "לא מצאתם כלום". כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
-    <small>בתלת־מימד התלמיד מסתובב בחדר וגורר כדי להסתכל מסביב. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
+    <small>בתלת־מימד התלמיד גורר כדי להסתכל מסביב, והולך בחדר (לוחץ על הרצפה או על החצים), כך שאפשר להסתיר חפץ מאחורי חפץ אחר. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
     <label>📊 רמת קושי לתלמידים <small>(לא חובה. מופיע במסך הפתיחה)</small></label>
     <div class="chips" id="f-level"><button type="button" class="chip" data-l="1">🟢 קל</button><button type="button" class="chip" data-l="2">🟡 בינוני</button><button type="button" class="chip" data-l="3">🔴 קשה</button></div>
     <label for="f-video">▶️ סרטון פתיחה <small>(לא חובה. קישור ליוטיוב: סרטון קצר, עד 5 דקות, בלי פרסומות, שעבר את הסינון)</small></label>
@@ -239,8 +240,10 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
         <li>ממלאים למעלה נושא וכיתה (לא חובה), ולוחצים על הכפתור. ההנחיה מועתקת.</li>
         <li>מדביקים אותה בצ'אט של בינה מלאכותית, ומיד אחריה את החומר שלכם (דף, סיכום, פרק).</li>
         <li>את כל מה שחוזר מעתיקים ומדביקים בתיבה למטה. השם, הסיפור, החדרים, החפצים, המוזיקה ומסך הסיום מתמלאים לבד.</li>
+        <li>🎨 "עם ציורים חדשים": הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים שבתוכו, בדו־מימד. בודקים שאין בציורים דמויות אדם.</li>
       </ol>
       <button class="btn gold" id="aiFullBtn">✨ העתקת הנחיה לחדר שלם</button>
+      <button class="btn gold" id="aiDrawBtn" title="הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים בתוכו">🎨 הנחיה לחדר שלם, עם ציורים חדשים</button>
       <button class="btn ghost small" id="aiBtn">🤖 הנחיה לשאלות בלבד</button>
       <p class="sub" style="margin:6px 0 0">חשוב: לבדוק תמיד את מה שהבינה המלאכותית כתבה לפני שנותנים לתלמידים.</p>
     </div>
@@ -276,6 +279,9 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <details class="help" id="siteBox">
       <summary>🌐 שמירה באתר (לבעל האתר)</summary>
       <p>שומר את החדר ב"תוכנות לכיתה" באתר. אחר כך אפשר לתת אותו כמשימה באזור התלמיד.</p>
+      <p class="sub" style="margin:4px 0">לא חובה: פרשה או מועד, כדי שהחדר יופיע בדף הבית כשהם מתקרבים.</p>
+      <div class="chips tagpick" id="t-parasha"></div>
+      <div class="chips tagpick" id="t-moed"></div>
       <div id="pw-box"><label for="pw">סיסמת מורה</label><input type="password" id="pw" autocomplete="current-password"></div>
       <button class="btn" id="siteBtn">🌐 שמירה באתר</button>
       <div class="msg" id="siteMsg"></div>
