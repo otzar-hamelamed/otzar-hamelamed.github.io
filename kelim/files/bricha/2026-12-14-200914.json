@@ -1,0 +1,223 @@
+{
+ "v": 1,
+ "title": "סוד היום העשירי",
+ "nose": "משנה",
+ "moed": [
+  "עשרה בטבת"
+ ],
+ "level": 1,
+ "kitot": [
+  "ב",
+  "ג",
+  "ד"
+ ],
+ "story": "טראח! ספר התנ\"ך הגדול בכיתה שלכם נפתח פתאום, ורוח קרה של חורף מדפדפת בדפים. מתוך הספר נופל פתק ישן ומצהיב, שמריח כמו קלף עתיק. בפתק כתוב: \"ילדים יקרים, עשרה בטבת מתקרב, עזרו לגלות מה קרה ביום הזה ולמה צמים בו!\". האור בכיתה מהבהב, ואתם מוצאים את עצמכם בשביל שמוביל אל חדרים נסתרים. מהרו לפתור את כל החידות בתוך רבע שעה, לפני שהספר ייסגר!",
+ "minutes": 15,
+ "music": "mistori",
+ "view": "2d",
+ "mode": "hunt",
+ "end": "כל הכבוד, גיליתם את סודו של היום העשירי! עכשיו אתם יודעים שבו התחיל המצור על ירושלים, ושהצום בא לעורר אותנו לתשובה. יהי רצון שנזכה במהרה לבניין בית המקדש, והצום יהפוך לששון ולשמחה!",
+ "rooms": [
+  {
+   "name": "ספריית הזמנים",
+   "world": "sifriya",
+   "text": "אתם נכנסים לספרייה עתיקה, וריח של ספרים ישנים ממלא את האוויר. פתאום אחד הספרים זז מעצמו ומגלה פתק: \"קודם כל, גלו מתי זה קרה ומי הגיע!\"",
+   "seq": true,
+   "puzzles": [
+    {
+     "t": "mc",
+     "q": "איזה מלך בא עם כל חילו על ירושלים בעשרה בטבת?",
+     "ans": [
+      "נבוכדנאצר מלך בבל",
+      "פרעה מלך מצרים",
+      "סנחריב מלך אשור",
+      "אחשוורוש מלך פרס"
+     ],
+     "ok": 0,
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTTAgLTQwUS00NSAtNjUgLTg1IC00NVY1MFEtNDUgMzAgMCA1NVoiIGZpbGw9ImJlaWdlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTTAgLTQwUTQ1IC02NSA4NSAtNDVWNTBRNDUgMzAgMCA1NVoiIGZpbGw9ImJlaWdlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTS05MCAtNDBWNjJRLTQ1IDQ1IDAgNzBRNDUgNDUgOTAgNjJWLTQwIiBmaWxsPSJub25lIiBzdHJva2U9InNhZGRsZWJyb3duIiBzdHJva2Utd2lkdGg9IjEwIi8+CjxwYXRoIGQ9Ik0tNjggLTI1TC0xOCAtMjJNLTY4IC0yTC0xOCAxTS02OCAyMUwtMTggMjRNMTggLTIyTDY4IC0yNU0xOCAxTDY4IC0yTTE4IDI0TDY4IDIxIiBzdHJva2U9ImRpbWdyYXkiIHN0cm9rZS13aWR0aD0iNCIvPgo8L3N2Zz4=",
+     "oname": "ספר עתיק",
+     "where": "חפשו את מה שפתוח לרווחה, יש בו דפים ושורות, ולומדים מתוכו.",
+     "x": 300,
+     "y": 730
+    },
+    {
+     "t": "short",
+     "q": "טבת הוא החודש הכמה, כשמונים את החודשים מחודש ניסן?",
+     "ans": [
+      "העשירי / עשירי / 10 / עשר"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHJlY3QgeD0iLTU1IiB5PSItODUiIHdpZHRoPSIxMTAiIGhlaWdodD0iMTgiIHJ4PSI1IiBmaWxsPSJwZXJ1IiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHJlY3QgeD0iLTU1IiB5PSI2NyIgd2lkdGg9IjExMCIgaGVpZ2h0PSIxOCIgcng9IjUiIGZpbGw9InBlcnUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cGF0aCBkPSJNLTQwIC02N0g0MFE0MCAtMzAgOCAwUTQwIDMwIDQwIDY3SC00MFEtNDAgMzAgLTggMFEtNDAgLTMwIC00MCAtNjdaIiBmaWxsPSJsaWdodGN5YW4iIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cGF0aCBkPSJNLTI4IC00MEgyOEwwIC01WiIgZmlsbD0iZ29sZCIvPgo8cGF0aCBkPSJNLTM1IDY1UTAgMjAgMzUgNjVaIiBmaWxsPSJnb2xkIi8+CjxsaW5lIHgxPSIwIiB5MT0iLTUiIHgyPSIwIiB5Mj0iNDUiIHN0cm9rZT0iZ29sZCIgc3Ryb2tlLXdpZHRoPSI0Ii8+Cjwvc3ZnPg==",
+     "oname": "שעון חול",
+     "where": "חפשו את מה שמודד זמן בלי מחוגים, וגרגרים זהובים נופלים בתוכו.",
+     "x": 550,
+     "y": 790
+    },
+    {
+     "t": "mc",
+     "q": "נבוכדנאצר בא על ירושלים בשנה הראשונה למלכותו של המלך צדקיהו.",
+     "ans": [
+      "נכון",
+      "לא נכון"
+     ],
+     "ok": 1,
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPGVsbGlwc2UgY3g9IjAiIGN5PSI3NSIgcng9IjYwIiByeT0iMTUiIGZpbGw9ImdvbGRlbnJvZCIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxyZWN0IHg9Ii0yMiIgeT0iLTMwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAwIiByeD0iNiIgZmlsbD0iaXZvcnkiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8bGluZSB4MT0iMCIgeTE9Ii0zMCIgeDI9IjAiIHkyPSItNDUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cGF0aCBkPSJNMCAtOTJRMjggLTYyIDAgLTQyUS0yOCAtNjIgMCAtOTJaIiBmaWxsPSJvcmFuZ2UiIHN0cm9rZT0iZGFya3JlZCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CjxlbGxpcHNlIGN4PSIwIiBjeT0iLTU2IiByeD0iNyIgcnk9IjExIiBmaWxsPSJ5ZWxsb3ciLz4KPC9zdmc+",
+     "oname": "נר",
+     "where": "חפשו את מה שעומד זקוף ובהיר, ובראשו להבה קטנה שמאירה בחושך.",
+     "x": 1220,
+     "y": 740
+    }
+   ]
+  },
+  {
+   "name": "לשכת החומה",
+   "world": "lishka",
+   "text": "אתם בלשכת אבן עתיקה, ומהחלון רואים את חומות ירושלים. על הרצפה מתגלגלת מגילה ישנה, כאילו היא מבקשת לספר לכם על המצור.",
+   "seq": true,
+   "lock": "colors",
+   "key": true,
+   "bg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCI+CjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0icmdiKDE3MCwxNTUsMTMwKSIvPgo8cmVjdCB5PSI2MDAiIHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0icmdiKDEyMCwxMDgsOTIpIi8+CjxwYXRoIGQ9Ik0wIDEyMEgxNjAwTTAgMjQwSDE2MDBNMCAzNjBIMTYwME0wIDQ4MEgxNjAwIiBzdHJva2U9InJnYigxMzAsMTE1LDk1KSIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxwYXRoIGQ9Ik0yMDAgMFYxMjBNNjAwIDBWMTIwTTEwMDAgMFYxMjBNMTQwMCAwVjEyME0xMDAgMTIwVjI0ME0xNTAwIDEyMFYyNDBNMjAwIDM2MFY0ODBNMTQwMCAzNjBWNDgwTTYwMCA0ODBWNjAwTTEwMDAgNDgwVjYwMCIgc3Ryb2tlPSJyZ2IoMTMwLDExNSw5NSkiIHN0cm9rZS13aWR0aD0iNSIvPgo8cGF0aCBkPSJNMCA3MjBIMTYwME0wIDgyMEgxNjAwIiBzdHJva2U9InJnYig5NSw4NSw3MikiIHN0cm9rZS13aWR0aD0iNCIvPgo8cmVjdCB4PSIyNjAiIHk9IjE0MCIgd2lkdGg9IjMyMCIgaGVpZ2h0PSIyNTAiIGZpbGw9InJnYigxMzUsMTkwLDIzMCkiIHN0cm9rZT0icmdiKDgwLDY1LDUwKSIgc3Ryb2tlLXdpZHRoPSIxNiIvPgo8cGF0aCBkPSJNMjY4IDM4MlYzMDBIMzAwVjI4MEgzMzBWMzAwSDM3MFYyODBINDAwVjMwMEg0NDBWMjgwSDQ3MFYzMDBINTEwVjI4MEg1NDBWMzAwSDU3MlYzODJaIiBmaWxsPSJyZ2IoMjI1LDIwMCwxNTApIiBzdHJva2U9InJnYigxMzAsMTAwLDYwKSIgc3Ryb2tlLXdpZHRoPSI0Ii8+CjxjaXJjbGUgY3g9IjUyMCIgY3k9IjIwMCIgcj0iMjgiIGZpbGw9ImdvbGQiLz4KPHJlY3QgeD0iMTE1MCIgeT0iMjQwIiB3aWR0aD0iMjYiIGhlaWdodD0iMTEwIiBmaWxsPSJzYWRkbGVicm93biIvPgo8cGF0aCBkPSJNMTE2MyAxNjBRMTIwNSAyMTAgMTE2MyAyNDVRMTEyMSAyMTAgMTE2MyAxNjBaIiBmaWxsPSJvcmFuZ2UiLz4KPGVsbGlwc2UgY3g9IjExNjMiIGN5PSIyMjAiIHJ4PSIxMiIgcnk9IjIwIiBmaWxsPSJ5ZWxsb3ciLz4KPHJlY3QgeD0iMTMwMCIgeT0iMTUwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjI2MCIgcng9IjkwIiBmaWxsPSJyZ2IoNzAsNTUsNDUpIi8+Cjwvc3ZnPg==",
+   "puzzles": [
+    {
+     "t": "match",
+     "q": "התאימו כל מילה לפירוש שלה",
+     "pairs": [
+      [
+       "נבוכדנאצר",
+       "מלך בבל"
+      ],
+      [
+       "צדקיהו",
+       "מלך יהודה"
+      ],
+      [
+       "מצור",
+       "האויב מקיף את העיר מסביב"
+      ],
+      [
+       "רעב",
+       "לא היה לחם בעיר"
+      ]
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHJlY3QgeD0iLTYwIiB5PSItNTUiIHdpZHRoPSIxMjAiIGhlaWdodD0iMTEwIiBmaWxsPSJ3aGVhdCIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxyZWN0IHg9Ii04NSIgeT0iLTc1IiB3aWR0aD0iMjgiIGhlaWdodD0iMTUwIiByeD0iMTIiIGZpbGw9InNpZW5uYSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxyZWN0IHg9IjU3IiB5PSItNzUiIHdpZHRoPSIyOCIgaGVpZ2h0PSIxNTAiIHJ4PSIxMiIgZmlsbD0ic2llbm5hIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTS00MCAtMzBINDBNLTQwIC04SDQwTS00MCAxNEg0ME0tNDAgMzZIMjAiIHN0cm9rZT0ic2FkZGxlYnJvd24iIHN0cm9rZS13aWR0aD0iNSIvPgo8L3N2Zz4=",
+     "oname": "מגילת קלף",
+     "where": "חפשו את מה שגלול משני צדדים על עמודים, ובאמצעו קלף עם שורות.",
+     "x": 250,
+     "y": 730
+    },
+    {
+     "t": "scramble",
+     "q": "מה עשה צבא בבל מסביב לירושלים, כדי שלא יוכלו לצאת ולהיכנס?",
+     "ans": [
+      "מצור"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTTAgLTg1TDcwIC01OFY1UTY1IDYwIDAgODhRLTY1IDYwIC03MCA1Vi01OFoiIGZpbGw9InN0ZWVsYmx1ZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI2Ii8+CjxwYXRoIGQ9Ik0wIC02NUw1MiAtNDRWNFE0OCA0NSAwIDY2US00OCA0NSAtNTIgNFYtNDRaIiBmaWxsPSJsaWdodHN0ZWVsYmx1ZSIgc3Ryb2tlPSJuYXZ5IiBzdHJva2Utd2lkdGg9IjQiLz4KPGNpcmNsZSBjeD0iMCIgY3k9Ii01IiByPSIxOCIgZmlsbD0iZ29sZCIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI0Ii8+Cjwvc3ZnPg==",
+     "oname": "מגן",
+     "where": "חפשו את מה שכחול וחזק, ולוחמים מחזיקים אותו כדי להגן על עצמם.",
+     "x": 520,
+     "y": 790
+    },
+    {
+     "t": "order",
+     "q": "סדרו את מה שקרה, מהראשון עד האחרון",
+     "items": [
+      "בעשרה בטבת התחיל המצור על ירושלים",
+      "הרעב בעיר התחזק ולא היה לחם",
+      "בחודש תמוז נבקעה העיר",
+      "בחודש אב נשרף בית המקדש"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTS01NSAtMTBRMCAtMTAwIDU1IC0xMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJzYWRkbGVicm93biIgc3Ryb2tlLXdpZHRoPSIxMiIvPgo8cGF0aCBkPSJNLTc1IC0xMEg3NUw1NSA3NUgtNTVaIiBmaWxsPSJidXJseXdvb2QiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8ZWxsaXBzZSBjeD0iMCIgY3k9Ii0xMCIgcng9Ijc1IiByeT0iMTYiIGZpbGw9InNpZW5uYSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxwYXRoIGQ9Ik0tNjggMjBINjhNLTYyIDQ4SDYyTS0zNSA2TC0yOCA3NU0wIDhWNzVNMzUgNkwyOCA3NSIgc3Ryb2tlPSJzYWRkbGVicm93biIgc3Ryb2tlLXdpZHRoPSI0Ii8+Cjwvc3ZnPg==",
+     "oname": "סל ריק",
+     "where": "חפשו את מה שקלוע ויש לו ידית, ושמים בו לחם, אבל עכשיו אין בו כלום.",
+     "x": 1100,
+     "y": 740
+    },
+    {
+     "t": "short",
+     "q": "הנביא יחזקאל נצטווה לכתוב את שם היום, כי \"סמך מלך בבל אל ___ בעצם היום הזה\".",
+     "ans": [
+      "ירושלם / ירושלים"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTTEwIDBRMzAgLTcwIDgwIC05MFE3NSAtMzUgMjIgNVoiIGZpbGw9IndoaXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPGxpbmUgeDE9IjAiIHkxPSIyMCIgeDI9IjY1IiB5Mj0iLTc1IiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjQiLz4KPHBhdGggZD0iTS01NSAyMEgzNUw1MCA4MEgtNzBaIiBmaWxsPSJkYXJrc2xhdGVibHVlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjYiLz4KPHJlY3QgeD0iLTM1IiB5PSIwIiB3aWR0aD0iNTAiIGhlaWdodD0iMjIiIGZpbGw9InNsYXRlZ3JheSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+Cjwvc3ZnPg==",
+     "oname": "קסת דיו",
+     "where": "חפשו את הכלי הקטן והכהה שיוצאת ממנו נוצה לבנה, ומשתמשים בו כדי לכתוב.",
+     "x": 1370,
+     "y": 790
+    }
+   ]
+  },
+  {
+   "name": "בית המדרש של התקווה",
+   "world": "beitmidrash",
+   "text": "בית המדרש חם ומואר, ומהחלון נכנסת קרן שמש ראשונה אחרי הקור. על הקיר מתגלה הפתעה: מקום לארבע אותיות, שמסתירות מילה של תקווה!",
+   "seq": true,
+   "lock": "letters",
+   "word": "ששון",
+   "bg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCI+CjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0icmdiKDIzNiwyMjAsMTg1KSIvPgo8cmVjdCB5PSI2MDAiIHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0icmdiKDE2MCwxMjAsODApIi8+CjxwYXRoIGQ9Ik0wIDcwMEgxNjAwTTAgODEwSDE2MDAiIHN0cm9rZT0icmdiKDEyNSw5MCw1NSkiIHN0cm9rZS13aWR0aD0iNCIvPgo8cmVjdCB5PSI1MjAiIHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjgwIiBmaWxsPSJyZ2IoMTMwLDg1LDUwKSIvPgo8cGF0aCBkPSJNMTgwIDQwMFYxODBRMjkwIDYwIDQwMCAxODBWNDAwWiIgZmlsbD0icmdiKDE1MCwyMDUsMjQwKSIgc3Ryb2tlPSJyZ2IoMTEwLDc1LDQ1KSIgc3Ryb2tlLXdpZHRoPSIxNCIvPgo8cGF0aCBkPSJNMTIwMCA0MDBWMTgwUTEzMTAgNjAgMTQyMCAxODBWNDAwWiIgZmlsbD0icmdiKDE1MCwyMDUsMjQwKSIgc3Ryb2tlPSJyZ2IoMTEwLDc1LDQ1KSIgc3Ryb2tlLXdpZHRoPSIxNCIvPgo8cGF0aCBkPSJNMjkwIDEyMFY0MDBNMTgwIDI3MEg0MDBNMTMxMCAxMjBWNDAwTTEyMDAgMjcwSDE0MjAiIHN0cm9rZT0icmdiKDExMCw3NSw0NSkiIHN0cm9rZS13aWR0aD0iOCIvPgo8cmVjdCB4PSI1MzAiIHk9IjE0MCIgd2lkdGg9IjEzMCIgaGVpZ2h0PSIzODAiIGZpbGw9InJnYigxMTAsNzAsNDIpIi8+CjxyZWN0IHg9Ijk0MCIgeT0iMTQwIiB3aWR0aD0iMTMwIiBoZWlnaHQ9IjM4MCIgZmlsbD0icmdiKDExMCw3MCw0MikiLz4KPHBhdGggZD0iTTU0NSAyNDBINjQ1TTU0NSAzNjBINjQ1TTk1NSAyNDBIMTA1NU05NTUgMzYwSDEwNTUiIHN0cm9rZT0icmdiKDIwMCwxNjAsMTAwKSIgc3Ryb2tlLXdpZHRoPSIxMCIvPgo8cGF0aCBkPSJNNTY1IDIzMFYxNzBNNjAwIDIzMFYxODVNNjI1IDM1MFYyOTBNOTg1IDIzMFYxNzVNMTAyNSAzNTBWMjg1IiBzdHJva2U9InJnYigxNDAsNDAsNDApIiBzdHJva2Utd2lkdGg9IjI0Ii8+CjxsaW5lIHgxPSI4MDAiIHkxPSIwIiB4Mj0iODAwIiB5Mj0iOTAiIHN0cm9rZT0iZGltZ3JheSIgc3Ryb2tlLXdpZHRoPSI2Ii8+CjxjaXJjbGUgY3g9IjgwMCIgY3k9IjEyMCIgcj0iMzUiIGZpbGw9InJnYigyNTUsMjMwLDEzMCkiIHN0cm9rZT0iZ29sZGVucm9kIiBzdHJva2Utd2lkdGg9IjgiLz4KPC9zdmc+",
+   "puzzles": [
+    {
+     "t": "mc",
+     "q": "לפי הרמב\"ם, בשביל מה מתענים בימי הצומות האלה?",
+     "ans": [
+      "כדי לעורר את הלבבות ולפתוח דרכי תשובה",
+      "כדי לנוח מהלימוד",
+      "כדי לחסוך באוכל",
+      "כדי לראות מי מתאפק יותר"
+     ],
+     "ok": 0,
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTS03NSAtNDBMNzUgLTc1Vi00NUwtNzUgLTEwWiIgZmlsbD0iY2hvY29sYXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHJlY3QgeD0iLTE0IiB5PSItMzAiIHdpZHRoPSIyOCIgaGVpZ2h0PSI5NSIgZmlsbD0ic2FkZGxlYnJvd24iIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cmVjdCB4PSItNTUiIHk9IjY1IiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjIwIiByeD0iNiIgZmlsbD0iY2hvY29sYXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPC9zdmc+",
+     "oname": "סטנדר",
+     "where": "חפשו את רהיט העץ עם המשטח הנטוי, שמניחים עליו ספר ולומדים.",
+     "x": 250,
+     "y": 730
+    },
+    {
+     "t": "cipher",
+     "q": "מה הצום בא לעורר בליבנו?",
+     "ans": [
+      "תשובה"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTS0zMCAtNTVRMCAtMTA1IDMwIC01NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI3Ii8+CjxyZWN0IHg9Ii00NSIgeT0iLTU4IiB3aWR0aD0iOTAiIGhlaWdodD0iMTgiIHJ4PSI1IiBmaWxsPSJkYXJrZ3JlZW4iIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cmVjdCB4PSItMzgiIHk9Ii00MCIgd2lkdGg9Ijc2IiBoZWlnaHQ9Ijk1IiByeD0iMTgiIGZpbGw9ImxpZ2h0eWVsbG93IiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTTAgLTE1UTI0IDE1IDAgMzVRLTI0IDE1IDAgLTE1WiIgZmlsbD0ib3JhbmdlIi8+CjxyZWN0IHg9Ii01MCIgeT0iNTUiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSI2IiBmaWxsPSJkYXJrZ3JlZW4iIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNSIvPgo8cGF0aCBkPSJNLTE4IC00MFY1NU0xOCAtNDBWNTUiIHN0cm9rZT0iZGFya2dyZWVuIiBzdHJva2Utd2lkdGg9IjUiLz4KPC9zdmc+",
+     "oname": "עששית",
+     "where": "חפשו את מה שירוק למעלה ולמטה, יש לו ידית, ואור דולק מאחורי זכוכית.",
+     "x": 520,
+     "y": 790
+    },
+    {
+     "t": "short",
+     "q": "איזה נביא אמר בשם ה' שצום העשירי יהפוך בעתיד ליום של שמחה?",
+     "ans": [
+      "זכריה / זכריה הנביא"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHJlY3QgeD0iLTU1IiB5PSItMzAiIHdpZHRoPSIxMTAiIGhlaWdodD0iMTEwIiByeD0iMTQiIGZpbGw9InNpbHZlciIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI2Ii8+CjxlbGxpcHNlIGN4PSIwIiBjeT0iLTMwIiByeD0iNTUiIHJ5PSIxNiIgZmlsbD0iZ2FpbnNib3JvIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHJlY3QgeD0iLTIyIiB5PSItMzUiIHdpZHRoPSI0NCIgaGVpZ2h0PSI5IiBmaWxsPSJibGFjayIvPgo8Y2lyY2xlIGN4PSIwIiBjeT0iLTY1IiByPSIyMiIgZmlsbD0iZ29sZCIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI1Ii8+CjxyZWN0IHg9Ii0zNSIgeT0iMTAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI0MCIgcng9IjYiIGZpbGw9InJveWFsYmx1ZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSI0Ii8+Cjwvc3ZnPg==",
+     "oname": "קופת צדקה",
+     "where": "חפשו את הקופסה הכסופה עם החריץ, שמכניסים לתוכה מטבע כדי לעזור לאחרים.",
+     "x": 1100,
+     "y": 740
+    },
+    {
+     "t": "short",
+     "q": "בסוף הנבואה על הצומות נאמר: \"והאמת וה___ אהבו\".",
+     "ans": [
+      "שלום / השלום"
+     ],
+     "kind": "own",
+     "oimg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMDAgLTEwMCAyMDAgMjAwIj4KPHBhdGggZD0iTTM4IC0zNVE5NSAtMzAgNDUgMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMTIiLz4KPHBhdGggZD0iTS0zMCAtODBIMzBMMjIgLTQ1UTY1IC0xMCA1MCA0NVE0MCA4NSAwIDg1US00MCA4NSAtNTAgNDVRLTY1IC0xMCAtMjIgLTQ1WiIgZmlsbD0iZGVlcHNreWJsdWUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iNiIvPgo8cGF0aCBkPSJNLTMwIC04MEwtNTAgLTg4TC0yNCAtNjAiIGZpbGw9ImRlZXBza3libHVlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjUiLz4KPHBhdGggZD0iTS00NSAxMFEtMjAgLTUgMCAxMFEyMCAyNSA0NyAxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI2Ii8+Cjwvc3ZnPg==",
+     "oname": "קנקן מים",
+     "where": "חפשו את הכלי התכול והעגול עם הידית, שמוזגים ממנו לכוס כשצמאים.",
+     "x": 1370,
+     "y": 790
+    }
+   ]
+  }
+ ]
+}

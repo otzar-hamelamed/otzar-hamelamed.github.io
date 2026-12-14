@@ -210,6 +210,40 @@ window.M = (function () {
     d.el.querySelector('[data-x]').onclick = d.close;
   }
 
+  /* ---------- שמירה בחומרים שלי באתר: עם נושא, כיתות, פרשה ומועד ---------- */
+  // המשחק נשמר כדף ב"תוכנות לכיתה" (‎_kelim), עם הרשימה בתוך הקישור. פרשה / מועד = יופיע גם בדף הבית
+  const yq = v => JSON.stringify(String(v || '').replace(/[{}%]/g, ''));
+  const pad2 = n => String(n).padStart(2, '0');
+  function siteStamp(d) { d = d || new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`; }
+  function guessTags(Lx) {
+    const t = String(Lx.t || ''), T = window.Tagit;
+    const tags = { nose: '', kitot: [], parasha: [], moed: [] };
+    if (!T) return tags;
+    T.PARASHOT.forEach(p => { if (new RegExp('(^|[\\s"״\'-])' + p + '($|[\\s"״\'-])').test(t)) tags.parasha.push(p); });
+    T.MOADIM.forEach(m => { if (t.includes(m)) tags.moed.push(m); });
+    if (tags.parasha.length) tags.nose = 'פרשת שבוע'; else if (tags.moed.length) tags.nose = 'חגים';
+    const lv = Math.min(3, Math.max(1, +Lx.lvl || 2));
+    tags.kitot = ({ 1: ['א', 'ב'], 2: ['ג', 'ד', 'ה'], 3: ['ו', 'ז', 'ח'] })[lv];
+    return tags;
+  }
+  async function siteSave(g, ctx) {
+    if (!window.Tagit) { K.toast('לא הצלחתי לטעון את חלון השמירה. רעננו את הדף.'); return; }
+    const q = 'play=' + g.id + '&' + await listQuery(ctx.L) + '&v=' + ctx.lvl;
+    Tagit.dialog({
+      name: g.name + ': ' + (ctx.L.t || 'רשימה שלי'),
+      tags: guessTags(ctx.L),
+      save: async (tags, name, pw) => {
+        const slug = 'mischak-' + siteStamp();
+        const words = ctx.L.items.slice(0, 8).map(x => x.w).join(', ');
+        const md = ['---', 'title: ' + yq(name)].concat(Tagit.frontMatter(tags), ['icon: ' + g.icon, 'sug: משחק',
+          'file: ' + JSON.stringify('/kelim/files/mischakim.html?' + q), 'date: ' + siteStamp().slice(0, 10), '---',
+          `${g.name} מתוך יוצר המשחקים, על "${String(ctx.L.t || '').replace(/[{}%]/g, '')}". מילים: ${words.replace(/[{}%]/g, '')}${ctx.L.items.length > 8 ? ' ועוד' : ''}.`, '']).join('\n');
+        await Tagit.siteSave(pw, '_kelim/' + slug + '.md', md, 'משחק: ' + name);
+        return '/kelim/' + slug + '/';
+      }
+    });
+  }
+
   /* ---------- הוראה לבינה מלאכותית ---------- */
   function aiPrompt(topic) {
     return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
@@ -279,6 +313,7 @@ window.M = (function () {
           <button class="btn sm" data-a="play">▶ ${g.playLabel || 'על הלוח'}</button>
           <button class="btn ghost sm" data-a="print">🖨️ ${g.printLabel || 'הדפסה'}</button>
           ${g.task === false ? '' : '<button class="btn ghost sm" data-a="task">📤 משימה</button>'}
+          <button class="btn ghost sm" data-a="site" title="לשמור את המשחק הזה בחומרים שלי באתר, עם נושא, פרשה או מועד">⭐ לחומרים שלי</button>
         </div>
       </div>`).join('');
     gamesBox.addEventListener('click', e => {
@@ -289,10 +324,13 @@ window.M = (function () {
       const ctx = makeCtx(g, L, L.lvl || 2, seedFor(g, L, L.lvl || 2));
       if (a.dataset.a === 'play') play(g, ctx);
       else if (a.dataset.a === 'print') printDialog(g, ctx);
+      else if (a.dataset.a === 'site') siteSave(g, ctx);
       else sendTask(g, ctx);
     });
     srcView();
-    if (!S.seen) { S.seen = true; save(); setTimeout(helpMaker, 400); }
+    // בתוך דף האתר יש הדרכה עם זרקור (כפתור "🧭 הדרכה" למטה), ולכן ההסבר נפתח לבד רק כשפותחים את הקובץ ישירות
+    let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
+    if (!S.seen) { S.seen = true; save(); if (!framed) setTimeout(helpMaker, 400); }
   }
 
   function curView() {
@@ -459,7 +497,8 @@ window.M = (function () {
         <button class="btn ghost sm ico" id="mk-ghelp" title="איך משחקים">❔</button>
         ${TASK ? '' : `<button class="btn ghost sm ico" id="mk-print" title="הדפסה">🖨️</button>
         <button class="btn ghost sm ico" id="mk-link" title="קישור למשחק הזה">🔗</button>
-        ${g.task === false ? '' : '<button class="btn ghost sm" id="mk-task" title="לשלוח לתלמידים כמשימה">📤 משימה</button>'}`}
+        ${g.task === false ? '' : '<button class="btn ghost sm" id="mk-task" title="לשלוח לתלמידים כמשימה">📤 משימה</button>'}
+        <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>`}
       </header>
       <main class="mk-stage" id="mk-stage"></main>`;
     $('mk-theme').appendChild(themeButton(g.id, () => { if (inst && inst.redraw) inst.redraw(); }));
@@ -469,6 +508,7 @@ window.M = (function () {
       $('mk-print').onclick = () => printDialog(g, ctx, inst && inst.state);
       $('mk-link').onclick = () => shareLink(g, ctx);
       if ($('mk-task')) $('mk-task').onclick = () => sendTask(g, ctx);
+      $('mk-site').onclick = () => siteSave(g, ctx);
       app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ctx.lvl = +b.dataset.v; ctx.seed = seedFor(g, ctx.L, ctx.lvl); play(g, ctx); });
     }
     ctx.done = stars => {
