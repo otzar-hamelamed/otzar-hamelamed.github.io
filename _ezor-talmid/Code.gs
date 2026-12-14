@@ -1497,3 +1497,59 @@ ACTIONS.yaadSet = function (req) {
   if (req.remove) sh.deleteRow(r.row); else sh.getRange(r.row, 7).setValue(req.active ? 'כן' : 'לא');
   return { ok: true, list: goalList() };
 };
+
+/* ---------- שמירה בענן: המשחקים שהמלמד מכין (היכל המשנה, היכל הגמרא, יוצר המשחקים, חדרי בריחה...) ----------
+ * כל מלמד בוחר "קוד אישי" (8 תווים לפחות). מה שהוא מכין נשמר כקובץ בתיקייה פרטית בדרייב שלך,
+ * ובכל מחשב שמקלידים בו את אותו הקוד - המשחקים נפתחים. שם הקובץ מוצפן, כך שאי אפשר לדעת ממנו את הקוד.
+ */
+var ANAN_MAX = 20 * 1024 * 1024;   // עד 20MB לכל קוד
+var ANAN_FILES = 400;              // עד 400 קודים (מלמדים) בסך הכל
+
+function ananName(kod) {
+  kod = String(kod == null ? '' : kod).trim();
+  if (kod.length < 8 || kod.length > 64) throw new Error('הקוד האישי צריך להיות באורך 8 תווים לפחות.');
+  var props = PropertiesService.getScriptProperties(), salt = props.getProperty('ANAN_SALT');
+  if (!salt) { salt = Utilities.getUuid(); props.setProperty('ANAN_SALT', salt); }
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + kod, Utilities.Charset.UTF_8);
+  return 'anan-' + d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('') + '.json';
+}
+
+function ananFile(kod) {
+  var name = ananName(kod), folder = privateFolder('ANAN_FOLDER', 'אוצר המלמד - שמירה בענן');
+  var it = folder.getFilesByName(name);
+  return { folder: folder, name: name, file: it.hasNext() ? it.next() : null };
+}
+
+function ananRead(f) {
+  try { var o = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return { v: Number(o.v) || 0, data: o.data || null }; }
+  catch (e) { return { v: 0, data: null }; }
+}
+
+ACTIONS.ananGet = function (req) {
+  var a = ananFile(req.kod);
+  if (a.file) { var r = ananRead(a.file); return { ok: true, v: r.v, data: r.data }; }
+  // קוד שלא קיים: סופרים, כדי שאי אפשר יהיה לנחש קודים בלי סוף
+  var cache = CacheService.getScriptCache(), miss = Number(cache.get('anan_miss') || 0);
+  if (miss >= 40) throw new Error('היו יותר מדי ניסיונות עם קודים חדשים. נסו שוב בעוד רבע שעה.');
+  cache.put('anan_miss', String(miss + 1), 900);
+  return { ok: true, v: 0, data: null, fresh: true };
+};
+
+ACTIONS.ananPut = function (req) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var a = ananFile(req.kod), cur = a.file ? ananRead(a.file) : { v: 0, data: null };
+    // מכשיר אחר שמר בינתיים: מחזירים את מה שיש, והאתר ממזג ושולח שוב
+    if ((Number(req.v) || 0) !== cur.v) return { ok: true, conflict: true, v: cur.v, data: cur.data };
+    var text = JSON.stringify({ v: cur.v + 1, at: nowText(), data: req.data || {} });
+    if (text.length > ANAN_MAX) throw new Error('יש יותר מדי חומר לשמירה בענן (מעל 20MB). אפשר למחוק משחקים ישנים.');
+    if (a.file) a.file.setContent(text);
+    else {
+      var n = 0, it = a.folder.getFiles(); while (it.hasNext() && n <= ANAN_FILES) { it.next(); n++; }
+      if (n >= ANAN_FILES) throw new Error('השמירה בענן מלאה. כתבו לנו בתיבת הבקשות.');
+      a.folder.createFile(a.name, text, MimeType.PLAIN_TEXT);
+    }
+    return { ok: true, v: cur.v + 1 };
+  } finally { lock.releaseLock(); }
+};

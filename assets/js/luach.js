@@ -1,4 +1,4 @@
-// לוח עברי: תאריך עברי לכל תאריך באתר, פרשת השבוע (מנהג ארץ ישראל) והמועד הקרוב.
+// לוח עברי: תאריך עברי לכל תאריך באתר, פרשת השבוע (מנהג ארץ ישראל) והמועדים הקרובים.
 // הכל מחושב בדפדפן. טבלת הפרשיות והמועדים נמצאת ב-/assets/data/luach.json (שנים תשפ"ז-תשצ"ז).
 (function () {
   const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
@@ -55,29 +55,43 @@
       el.hidden = false;
       showMatches('parasha', parashot, name, '/sifriya/?parasha=' + encodeURIComponent(parashot[0]));
     }
-    // מועד שמתקיים עכשיו או מתחיל ב-30 הימים הקרובים
+    // כל המועדים שמתקיימים עכשיו או מתחילים ב-30 הימים הקרובים (למשל ה' טבת, עשרה בטבת וכ"ד טבת יחד)
     const soon = addDays(today, 30);
-    const moed = L.moadim.find(m => m.end >= today && m.start <= soon);
-    if (moed) {
+    const moadim = L.moadim.filter(m => m.end >= today && m.start <= soon).slice(0, 5);
+    if (moadim.length) {
       const el = document.getElementById('luach-moed');
-      const now = moed.start <= today;
-      el.innerHTML = (now ? 'הזמן: ' : 'מתקרב: ') + '<a href="/sifriya/?moed=' + encodeURIComponent(moed.name) + '">' + moed.name + '</a>' +
-        (now ? '' : ' <span class="muted">(' + (hebDate(isoToDate(moed.start)) || moed.start) + ')</span>');
+      const one = m => {
+        const now = m.start <= today, d = !now && hebDate(isoToDate(m.start));
+        const days = Math.round((isoToDate(m.start) - isoToDate(today)) / 864e5);
+        const when = now ? 'היום' : days === 1 ? 'מחר' : d ? d : m.start;
+        return '<a href="/sifriya/?moed=' + encodeURIComponent(m.name) + '">' + m.name + '</a>' +
+          (now ? ' <span class="muted">(עכשיו)</span>' : when && when.indexOf(m.name) < 0 ? ' <span class="muted">(' + when + ')</span>' : '');
+      };
+      el.innerHTML = (moadim.length > 1 ? 'מועדים קרובים: ' : moadim[0].start <= today ? 'הזמן: ' : 'מתקרב: ') + moadim.map(one).join(' · ');
       el.hidden = false;
-      showMatches('moed', [moed.name], moed.name, '/sifriya/?moed=' + encodeURIComponent(moed.name));
+      moadim.forEach(m => showMatches('moed', [m.name], m.name, '/sifriya/?moed=' + encodeURIComponent(m.name)));
     }
   }).catch(() => {});
 
-  // מציג בדף הבית את החומרים שמתאימים לפרשה / למועד
+  // מציג בדף הבית את החומרים שמתאימים לפרשה / למועד.
+  // לכל מועד קרוב יש חלק משלו: מעתיקים את החלק הראשון של המועדים ומסננים בו את הכרטיסים
   function showMatches(kind, names, label, more) {
-    const sec = document.getElementById('upcoming-' + kind); if (!sec) return;
+    const tpl = document.getElementById('upcoming-' + kind); if (!tpl) return;
+    let sec = tpl;
+    if (kind === 'moed' && tpl.dataset.used) {
+      sec = tpl.cloneNode(true); sec.removeAttribute('id'); sec.hidden = true;
+      const after = [...document.querySelectorAll('[data-up="moed"]')].pop() || tpl;
+      after.after(sec);
+    }
     let n = 0;
     sec.querySelectorAll('[data-' + kind + ']').forEach(c => {
       const vals = (c.dataset[kind] || '').split('|');
       const ok = names.some(x => vals.includes(x));
       c.hidden = !ok || n >= 6; if (ok) n++;
     });
-    if (!n) return;
+    if (!n) { if (sec !== tpl) sec.remove(); return; }
+    sec.dataset.up = kind;
+    if (sec === tpl) tpl.dataset.used = '1';
     sec.querySelector('.up-title').textContent = (kind === 'parasha' ? '📖 לפרשת השבוע: ' : '✨ ל') + label;
     const a = sec.querySelector('.up-more'); if (a) a.href = more;
     const ch = sec.querySelector('.up-more-ch'); if (ch) ch.href = more.replace('/sifriya/', '/chiddushim/');
