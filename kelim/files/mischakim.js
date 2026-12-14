@@ -328,7 +328,9 @@ window.M = (function () {
       else sendTask(g, ctx);
     });
     srcView();
-    if (!S.seen) { S.seen = true; save(); setTimeout(helpMaker, 400); }
+    // בתוך דף האתר יש הדרכה עם זרקור (כפתור "🧭 הדרכה" למטה), ולכן ההסבר נפתח לבד רק כשפותחים את הקובץ ישירות
+    let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
+    if (!S.seen) { S.seen = true; save(); if (!framed) setTimeout(helpMaker, 400); }
   }
 
   function curView() {

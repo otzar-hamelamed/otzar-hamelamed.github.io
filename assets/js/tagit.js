@@ -40,8 +40,9 @@
   .tg-box summary{cursor:pointer;font-weight:700;color:#5a3414}
   .tg-box details .tg-chips{margin-top:8px}
   .tg-sum{font-size:14px;color:#6b5641}
-  #tg-shade{position:fixed;inset:0;z-index:2147483100;background:rgba(20,10,2,.6);display:flex;align-items:center;justify-content:center;padding:14px}
-  #tg-win{width:min(640px,100%);max-height:92vh;overflow:auto;background:#fffaf0;color:#2b1a0e;border:2px solid #b8892f;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:Assistant,Arial,sans-serif;font-size:17px;direction:rtl}
+  #tg-shade{position:fixed;inset:0;z-index:2147483100;background:rgba(20,10,2,.6);display:flex;align-items:center;justify-content:center;padding:14px 14px 76px}
+  #tg-win label.tg-l{display:block;margin-bottom:4px}
+  #tg-win{width:min(640px,100%);max-height:calc(100vh - 100px);overflow:auto;background:#fffaf0;color:#2b1a0e;border:2px solid #b8892f;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:Assistant,Arial,sans-serif;font-size:17px;direction:rtl}
   #tg-win .tg-h{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(180deg,#5a3414,#341c08);color:#e6cc85;position:sticky;top:0}
   #tg-win .tg-h b{flex:1;font-size:21px;font-family:"Frank Ruhl Libre",serif}
   #tg-win .tg-x{all:unset;cursor:pointer;font-size:24px;padding:2px 10px;color:#f5e8c4}

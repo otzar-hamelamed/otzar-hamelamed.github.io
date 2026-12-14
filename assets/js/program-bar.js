@@ -7,10 +7,24 @@
   // סטטיסטיקה פרטית בדפי התוכנות (בדף עטיפה של כלי - הדף עצמו כבר טוען אותה)
   if (!document.querySelector('script[src="/assets/js/stats.js"]')) { const s = document.createElement('script'); s.src = '/assets/js/stats.js'; s.async = true; document.head.appendChild(s); }
   const KIND = ['mishna', 'gemara', 'tool'].includes(me && me.dataset.kind) ? me.dataset.kind : 'mishna';
+  // הדרכה עם זרקור לכל תוכנה (hadracha.js + hadracha-tochniot.js)
+  const HD_BTN = `<button class="ob-b" data-a="hadracha" title="הדרכה: מה יש כאן ואיך משתמשים">🧭<span class="ob-t">הדרכה</span></button>`;
+  let hdId = '';
+  function loadTours(id, cb) {
+    hdId = id;
+    const need = [['Hadracha', '/assets/js/hadracha.js'], ['HADRACHOT', '/assets/js/hadracha-tochniot.js']].filter(x => !window[x[0]]);
+    let left = need.length; if (!left) return cb && cb();
+    need.forEach(x => { const sc = document.createElement('script'); sc.src = x[1]; sc.onload = () => { if (!--left && cb) cb(); }; document.head.appendChild(sc); });
+  }
+  function tour() {
+    const go = () => { if (!window.Hadracha.run(hdId)) msg('אין עדיין הדרכה לתוכנה הזאת.'); };
+    if (window.Hadracha && window.HADRACHOT) go(); else loadTours(hdId, go);
+  }
   const IS_TOOL = KIND === 'tool';
   const BACK = (me && me.dataset.back) || '/';
   const NAME = KIND === 'gemara' ? 'היכל הגמרא' : 'היכל המשנה';
   const UNIT = KIND === 'gemara' ? 'סוגיות' : 'פרקים';
+  const READY = KIND === 'gemara' ? 'מוכנות' : 'מוכנים';
 
   // ---------- עיצוב ----------
   const css = `
@@ -167,6 +181,7 @@
     const CLOUD_FILES = ['aramit.html', 'mischakim.html', 'bricha-yotzer.html'];
     bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
       ${CLOUD_FILES.includes(fileKey) ? CLOUD_BTN : ''}
+      ${HD_BTN}
       <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
       <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
@@ -176,11 +191,18 @@
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
       if (b.dataset.a === 'cloud') { Cloud.open(); return; }
+      if (b.dataset.a === 'hadracha') { tour(); return; }
       if (b.dataset.a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(((me && me.dataset.title) || document.title) + '\n' + location.href), '_blank', 'noopener');
       else toggleFs();
     });
     const fsLabel = () => { const s = bar.querySelector('.ob-fs'); if (s) s.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
     document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+    // הדרכה: פעם ראשונה בכל תוכנה נפתחת לבד (לא בתוך משימה של תלמיד)
+    if (frame) {
+      const id = { 'bricha.html': 'bricha', 'bricha-yotzer.html': 'bricha-yotzer', 'mischakim.html': 'mischakim' }[fileKey] || fileKey.replace(/\.html$/, '');
+      const hdAuto = () => loadTours(id, () => window.Hadracha.auto(id, 1500));
+      if (frame.contentDocument && frame.contentDocument.readyState === 'complete') hdAuto(); else frame.addEventListener('load', hdAuto, { once: true });
+    }
     // שמירה בענן רק בתוכנות שבהן המלמד מכין משחקים משלו
     if (frame && CLOUD_FILES.includes(fileKey)) {
       const startCloud = () => {
@@ -229,8 +251,8 @@
 
   // ---------- חלון "פרקים מוכנים" ----------
   const shade = document.createElement('div'); shade.id = 'ob-shade';
-  shade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="${UNIT} מוכנים">
-    <div class="ob-h"><b>📚 ${UNIT} מוכנים</b><button class="ob-x" aria-label="סגור">✕</button></div>
+  shade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="${UNIT} ${READY}">
+    <div class="ob-h"><b>📚 ${UNIT} ${READY}</b><button class="ob-x" aria-label="סגור">✕</button></div>
     <input class="ob-s" type="search" placeholder="חיפוש מסכת או פרק...">
     <div class="ob-list"><div class="ob-e">טוען...</div></div></div>`;
   document.body.appendChild(shade);
@@ -282,9 +304,10 @@
 
   // ---------- הסרגל ----------
   const bar = document.createElement('div'); bar.id = 'ob-bar';
-  bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} מוכנים">📚<span class="ob-t">${UNIT} מוכנים</span></button>
+  bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} ${READY}">📚<span class="ob-t">${UNIT} ${READY}</span></button>
     <button class="ob-b" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
     ${CLOUD_BTN}
+    ${HD_BTN}
     <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
     <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>
     ${LOGO}`;
@@ -293,9 +316,11 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
     if (b.dataset.a === 'cloud') return Cloud.open();
+    if (b.dataset.a === 'hadracha') return tour();
     if (b.dataset.a === 'perakim') openPanel(); else toggleFs();
   });
   Cloud.start(KIND === 'mishna' ? 'mishna_library' : 'sugya_library', () => location.reload(), [window]);
+  loadTours(KIND, () => window.Hadracha.auto(KIND, 1500));
   const fsLabel = () => { const t = bar.querySelector('.ob-fs'); if (t) t.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
   document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 
