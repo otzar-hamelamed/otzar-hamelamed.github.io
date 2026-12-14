@@ -175,6 +175,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
 .tab{display:none}.tab.on{display:block}
 .tab h3{color:#fbbf24;font-size:20px;border-bottom:1px solid #1f2937;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .hint{font-size:13px;color:#9ca3af;margin:0 0 12px;line-height:1.65}
+.ai-now-box{background:rgba(180,83,9,.15);border:1px solid #b45309;border-radius:12px;padding:10px 12px;margin:0 0 12px;color:#fde68a}
 .in{width:100%;background:#111827;border:1px solid #374151;color:#f9fafb;border-radius:8px;padding:8px 10px;font:inherit;font-size:15px}
 .in:focus{outline:2px solid #f59e0b;border-color:transparent}
 textarea.in{resize:vertical;min-height:40px}
@@ -372,7 +373,7 @@ details.quick summary{cursor:pointer;color:#67e8f9;font-weight:700;font-size:14p
       </nav>
       <div class="tp-main">
         <div id="tab-library" class="tab">
-          <h3>📚 הספרייה שלי <button class="tb" onclick="newBlank()">＋ פרק / משניות חדשות</button></h3>
+          <h3>📚 הספרייה שלי <button class="tb" onclick="newBlank()">＋ פרק / משניות חדשות</button> <button class="tb amber" onclick="aiBuild()">✨ פרק חדש עם AI</button></h3>
           <div id="storage-banner" class="banner"></div>
           <p class="hint">כל פרק שבניתם נשמר כאן. אפשר לעבור בין פרקים, לשכפל פרק קיים כבסיס לחדש, או למחוק פרק שלא צריך.</p>
           <div id="lib-list"></div>
@@ -432,6 +433,8 @@ details.quick summary{cursor:pointer;color:#67e8f9;font-weight:700;font-size:14p
           <h3>🤖 ייבוא, ייצוא ו-AI</h3>
           <p class="hint"><b style="color:#a5b4fc">בניית פרק חדש עם AI:</b> לוחצים "צור פרומפט", מדביקים אותו ב-AI, משלימים בסוף את שם המסכת והפרק (ועדיף גם את נוסח המשניות עצמו, כדי שה-AI לא ינחש את הלשון), ואת התשובה מדביקים כאן ולוחצים "הדבק כפרק חדש".</p>
           <textarea id="io-area" class="in" dir="ltr" style="height:260px;font-family:monospace;font-size:13px;color:#86efac"></textarea>
+          <div class="ai-now-box"><b>✨ בנה לי עם AI</b> <span class="hint" style="margin:0">כותבים או מקליטים בקול את המשניות, וה-AI בונה את כל הפרק לבד. לכל מלמד יש מספר יצירות ביום. חובה לעבור על התוצאה.</span>
+            <div class="btns" style="margin:8px 0 0"><button class="tb amber" onclick="aiBuild()">✨ בנה לי עם AI</button></div></div>
           <div class="btns">
             <button class="tb indigo" onclick="genPrompt()">🤖 צור פרומפט ל-AI</button>
             <button class="tb blue" onclick="copyJSON()">📋 העתק את הפרק הזה (JSON)</button>
@@ -1238,8 +1241,7 @@ async function delLib(id){
 }
 
 // ================== ייבוא / ייצוא / AI ==================
-function genPrompt(){
-  captureAll();
+function mishnaPrompt(){
   const cats = D.categories.map(c => `- "${c.id}" = ${c.name}: ${c.desc}`).join('\n');
   const p = `אני מלמד משניות בכיתה ג' בתלמוד תורה. אני בונה משחק חזרה על משניות, ואני צריך שתחזיר לי אך ורק JSON תקין במבנה שלמטה - בלי שום טקסט לפניו או אחריו, בלי גדרות קוד, ורק עם גרשיים ישרים (").
 
@@ -1279,8 +1281,38 @@ ${cats}
 המשניות: [--- כתבו כאן: מסכת, פרק ומשניות. מומלץ מאוד להדביק כאן גם את נוסח המשניות עצמו ---]
 
 אחרי שתחזיר את ה-JSON אני אבדוק ואתקן הכל לפני השימוש בכיתה.`;
+  return p;
+}
+function genPrompt(){
+  captureAll();
+  const p = mishnaPrompt();
   $('io-area').value = p;
   copyText(p, 'הפרומפט הועתק! הדביקו אותו ב-AI והשלימו בסוף את המסכת והפרק.');
+}
+// ✨ בנה לי עם AI: השרת של האתר שולח לג'ימני, והפרק נשמר בספרייה
+function aiBuild(){
+  if (!window.Ai) { toast('ה-AI לא נטען. נסו לרענן את הדף.'); return; }
+  Ai.open({
+    id: 'mishna', title: 'פרק משניות',
+    ask: 'אילו משניות? כתבו מסכת, פרק ומשניות, ועדיף להדביק גם את נוסח המשניות עצמו',
+    example: 'למשל: מסכת סוכה פרק ג משניות א-ב.\nלולב הגזול והיבש פסול. של אשרה ושל עיר הנדחת פסול...',
+    note: 'בלי נוסח המשנה, ה-AI עלול לנחש את הלשון ולטעות. הכי טוב להדביק את הנוסח המדויק.',
+    pasteTip: 'ואת התשובה מדביקים כאן בטאב "ייבוא, ייצוא ו-AI" ולוחצים "הדבק כפרק חדש"',
+    prompt: m => mishnaPrompt().replace(/\[---[^\]]*---\]/, '\n' + m),
+    apply: text => {
+      let r; try { r = parseLoose(text); } catch(e) { return 'התשובה של ה-AI לא הייתה בצורה הנכונה.'; }
+      const safe = makeSafe(r.data);
+      if (!safe.mishnayot || !safe.mishnayot.length) return 'לא מצאתי משניות בתשובה של ה-AI.';
+      captureAll(); persist();
+      const name = safe.general.mainTitle || 'פרק מ-AI';
+      safe.meta = { name, created: new Date().toISOString(), ai: true };
+      const id = slugify(name); lib[id] = safe; saveLib(lib);
+      switchTo(id); showTab('tab-mishnayot');
+      const uncls = safe.mishnayot.reduce((a,m) => a + m.segments.filter(s => !s.cat).length, 0);
+      toast('✓ הפרק נבנה ונשמר בספרייה.' + (uncls ? ` ${uncls} חלקים לא סווגו (מסומנים באדום).` : '') + ' עברו על כל הלשון, הסיווגים והשאלות, ותקנו לפני השיעור.');
+      return true;
+    }
+  });
 }
 function copyText(text, msg){
   const fallback = () => { const a = $('io-area'); a.focus(); a.select(); try { document.execCommand('copy'); toast(msg); } catch(e) { toast('סמנו את הטקסט בתיבה והעתיקו ידנית (Ctrl+C).'); } };
@@ -1340,6 +1372,8 @@ refreshTitles();
 </script>
 
 <!-- סרגל האתר: פרקים מוכנים, מסך מלא, חזרה לאתר -->
+<script src="/assets/js/ai.js"></script>
+<script>if (window.Ai) Ai.remind('mishna');</script>
 <script src="/assets/js/program-bar.js" data-kind="mishna"></script>
 </body>
 </html>

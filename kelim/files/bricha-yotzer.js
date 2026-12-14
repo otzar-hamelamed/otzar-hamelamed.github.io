@@ -845,6 +845,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       `file: /kelim/files/bricha.html?room=/kelim/files/bricha/${slug}.json`, 'date: ' + date, '---', body, ''].join('\n');
   }
   async function siteSave() {
+    if (window.Ai && !Ai.guard('bricha')) return;
     const d = ready(); if (!d) return;
     if (!d.nose) { say('siteMsg', 'בחרו נושא בשלב 1, כדי שהחדר יופיע במקום הנכון באתר.', 'bad'); return; }
     if (!API) { say('siteMsg', 'אזור התלמיד לא מחובר לאתר, ולכן אי אפשר לשמור מכאן.', 'bad'); return; }
@@ -1207,6 +1208,28 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     }
   });
   $('exBtn').onclick = () => { $('material').value = EXAMPLE; S.text = EXAMPLE; reparse(true); render(); draft(); };
+  // ✨ בנה לי עם AI: השרת של האתר שולח לג'ימני, והחדר נכנס לתיבת החומר
+  $('aiNowBtn').onclick = () => {
+    if (!window.Ai) { toast('ה-AI לא נטען. נסו לרענן את הדף.'); return; }
+    Ai.open({
+      id: 'bricha', title: 'חדר בריחה שלם',
+      ask: 'על מה החדר? כתבו את החומר (ואת הכיתה, אם לא בחרתם למעלה)',
+      example: 'למשל: משנה סוכה פרק ג משנה א, כיתה ג. לולב הגזול והיבש פסול...',
+      choices: [['', '🧊 חדר בתלת־מימד, עם החפצים של האתר'], ['draw', '🎨 עם ציורים חדשים (דו־מימד; לוקח יותר זמן)']],
+      note: $('material').value.trim() ? 'החדר החדש יחליף את מה שכתוב עכשיו בתיבת "החומר".' : '',
+      pasteTip: 'ואת כל התשובה מעתיקים ומדביקים בתיבת "החומר"',
+      prompt: (m, ch) => fullPrompt(ch === 'draw') + m,
+      apply: text => {
+        if (!/(^|\n)\s*(חדר|חפץ|ש)\s*:/.test(text)) return 'התשובה של ה-AI לא הייתה בצורה של חדר בריחה.';
+        $('material').value = text; S.text = text; reparse(true); render(); draft();
+        if (!P.length) return 'לא מצאתי חידות בתשובה של ה-AI.';
+        $('material').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast('✓ החדר נבנה. עברו על כל החידות ותקנו, ואז סמנו למעלה "בדקתי את התוכן".', 7000);
+        return true;
+      }
+    });
+  };
+  if (window.Ai) Ai.remind('bricha');
   $('aiBtn').onclick = async () => { toast(await copy(AI_PROMPT) ? '✓ ההנחיה הועתקה. מדביקים אותה בצ\'אט, ומיד אחריה את החומר שלכם.' : 'ההעתקה לא הצליחה'); };
 
   $('roomsMinus').onclick = () => { spread(S.rooms.length - 1); render(); draft(); };
@@ -1250,6 +1273,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   $('prevClose').onclick = () => { $('prev').classList.remove('on'); $('prevFrame').src = 'about:blank'; };
   $('saveBtn').onclick = () => { if (ready()) saveLocal(); };
   $('shareBtn').onclick = async () => {
+    if (window.Ai && !Ai.guard('bricha')) return;
     if (!ready()) return;
     const u = await shareLink();
     const ok = await copy(u);
@@ -1265,6 +1289,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   }
   if (API) $('taskBtn').hidden = false;
   $('taskBtn').onclick = async () => {
+    if (window.Ai && !Ai.guard('bricha')) return;
     const d = ready(); if (!d) return;
     const step = await taskStep(d);
     if (!step) { say('saveMsg', 'בחדר יש תמונה, ולכן הוא גדול מדי בשביל משימה. שמרו אותו קודם באתר (למטה, "🌐 שמירה באתר"), ואז לחצו שוב "משימה באזור התלמיד".', 'bad'); return; }
@@ -1289,6 +1314,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   };
   // ייצוא: קובץ אחד שיש בו גם את החדר וגם את המשחק. נפתח בלחיצה כפולה בכל מחשב, גם בלי האתר
   async function exportFile() {
+    if (window.Ai && !Ai.guard('bricha')) return;
     const d = ready(); if (!d) return;
     $('expBtn').disabled = true;
     try {

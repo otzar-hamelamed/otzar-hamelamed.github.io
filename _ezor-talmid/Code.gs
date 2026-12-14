@@ -1553,3 +1553,180 @@ ACTIONS.ananPut = function (req) {
     return { ok: true, v: cur.v + 1 };
   } finally { lock.releaseLock(); }
 };
+
+/* ---------- ✨ בינה מלאכותית (AI): "בנה לי עם AI" בחדרי הבריחה, בהיכלות וביוצר המשחקים ----------
+ * המפתחות שמורים רק כאן: Project Settings > Script Properties > GEMINI_KEY ו-GROQ_KEY (הגיבוי, לא חובה).
+ * קודם ג'ימני. כשהמכסה שלו נגמרת (או שהוא לא עונה) - Groq. כשגם הוא לא עונה, האתר מציע "העתקת הנחיה".
+ * מגבלות ביום (אפשר לשנות בגיליון, בדף "הגדרות"): לכל האתר, ולכל מלמד לפי הקוד האישי שלו (הקוד של השמירה בענן).
+ * לא חובה: GEMINI_MODEL / GROQ_MODEL בהגדרות הסקריפט, כדי לבחור דגם מסוים.
+ */
+var AI_SITE_DEF = 100, AI_MORE_DEF = 10;
+var AI_SET_SITE = 'AI - יצירות ביום לכל האתר', AI_SET_MORE = 'AI - יצירות ביום לכל מלמד';
+var AI_MAX_PROMPT = 60000;              // אורך ההנחיה (תווים)
+var AI_MAX_AUDIO = 12 * 1024 * 1024;    // הקלטה (בבסיס 64): בערך 6 דקות
+
+function aiSettings() {
+  var site = null, more = null;
+  try {
+    rows('הגדרות').forEach(function (r) {
+      if (norm(r[0]) === norm(AI_SET_SITE)) site = Number(r[1]);
+      if (norm(r[0]) === norm(AI_SET_MORE)) more = Number(r[1]);
+    });
+    var h = SpreadsheetApp.getActive().getSheetByName('הגדרות');
+    if (h && site === null) h.appendRow([AI_SET_SITE, AI_SITE_DEF, 'כמה פעמים ביום כל המלמדים יחד יכולים ללחוץ "בנה לי עם AI"']);
+    if (h && more === null) h.appendRow([AI_SET_MORE, AI_MORE_DEF, 'כמה פעמים ביום כל מלמד יכול ללחוץ "בנה לי עם AI"']);
+  } catch (e) {}
+  return { site: isNaN(site) || site === null ? AI_SITE_DEF : Math.max(0, site), more: isNaN(more) || more === null ? AI_MORE_DEF : Math.max(0, more) };
+}
+
+// מי המלמד: הקוד האישי (בלי לשמור אותו), ומונה של היום
+function aiWho(kod) { return ananName(kod).slice(5, 21); }
+function aiCount() {
+  var p = PropertiesService.getScriptProperties(), c = {};
+  try { c = JSON.parse(p.getProperty('AI_COUNT') || '{}'); } catch (e) {}
+  if (c.d !== today()) c = { d: today(), site: 0, t: {} };
+  return c;
+}
+function aiLeft(c, who, lim) {
+  return { left: Math.max(0, Math.min(lim.more - (c.t[who] || 0), lim.site - c.site)), max: lim.more, siteLeft: Math.max(0, lim.site - c.site) };
+}
+
+ACTIONS.aiMatzav = function (req) {
+  var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties();
+  var r = aiLeft(aiCount(), who, lim);
+  r.ok = true; r.ready = !!(p.getProperty('GEMINI_KEY') || p.getProperty('GROQ_KEY'));
+  return r;
+};
+
+ACTIONS.ai = function (req) {
+  var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('GEMINI_KEY') && !p.getProperty('GROQ_KEY')) return { ok: false, off: true, error: 'ה-AI עוד לא חובר לאתר.' };
+  var prompt = String(req.prompt || '');
+  if (prompt.length < 20) throw new Error('חסרה ההנחיה.');
+  if (prompt.length > AI_MAX_PROMPT) throw new Error('החומר ארוך מדי. אפשר לקצר, או לחלק לכמה פעמים.');
+  var audio = req.audio && req.audio.data ? { mime: String(req.audio.mime || 'audio/wav').slice(0, 40), data: String(req.audio.data) } : null;
+  if (audio && audio.data.length > AI_MAX_AUDIO) throw new Error('ההקלטה ארוכה מדי. אפשר להקליט עד 5 דקות.');
+  var c = aiCount(), l = aiLeft(c, who, lim);
+  if (lim.site - c.site <= 0) return { ok: false, limit: 'site', left: 0, max: lim.more, error: 'נגמרו היצירות של כל האתר להיום. אפשר להשתמש ב"העתקת ההנחיה", או לנסות מחר.' };
+  if (l.left <= 0) return { ok: false, limit: 'more', left: 0, max: lim.more, error: 'נגמרו היצירות שלך להיום (' + lim.more + ' ביום). אפשר להשתמש ב"העתקת ההנחיה", או לנסות מחר.' };
+
+  var res = null, errs = [];
+  if (p.getProperty('GEMINI_KEY')) { try { res = aiGemini(prompt, audio); } catch (e) { errs.push('ג\'ימני: ' + (e.message || e)); } }
+  if (!res && p.getProperty('GROQ_KEY')) { try { res = aiGroq(prompt, audio); } catch (e) { errs.push('Groq: ' + (e.message || e)); } }
+  if (!res) return { ok: false, busy: true, left: l.left, max: lim.more, error: 'ה-AI לא ענה עכשיו (אולי עמוס, או שנגמרה המכסה החינמית שלו להיום). לא ירדה לך יצירה. אפשר לנסות שוב בעוד כמה דקות, או להשתמש ב"העתקת ההנחיה".', detail: errs.join(' | ').slice(0, 400) };
+
+  // רק יצירה שהצליחה נספרת
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    c = aiCount(); c.site++; c.t[who] = (c.t[who] || 0) + 1;
+    p.setProperty('AI_COUNT', JSON.stringify(c));
+  } finally { lock.releaseLock(); }
+  l = aiLeft(c, who, lim);
+  return { ok: true, text: res.text, by: res.by, left: l.left, max: lim.more };
+};
+
+function aiFetch(url, opt) {
+  opt.muteHttpExceptions = true;
+  var r = UrlFetchApp.fetch(url, opt), code = r.getResponseCode(), body = r.getContentText();
+  var j = null; try { j = JSON.parse(body); } catch (e) {}
+  if (code >= 300) {
+    var m = j && j.error && (j.error.message || j.error) || body.slice(0, 200);
+    var err = new Error(code + ' ' + String(m).slice(0, 200)); err.code = code; throw err;
+  }
+  return j;
+}
+
+// הדגמים של ג'ימני משתנים מדי פעם: בוחרים לבד את ה-Flash החדש ביותר (ואחריו Flash-Lite, שיש לו מכסה נפרדת)
+function aiGeminiModels(key) {
+  var fixed = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL');
+  if (fixed) return [fixed.replace(/^models\//, '')];
+  var cache = CacheService.getScriptCache(), hit = cache.get('ai_gm');
+  if (hit) return JSON.parse(hit);
+  var list = [];
+  try {
+    var j = aiFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    list = (j.models || []).filter(function (m) {
+      return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /^models\/gemini-\d+(\.\d+)?-flash(-lite)?$/.test(m.name);
+    }).map(function (m) { return m.name.replace(/^models\//, ''); });
+  } catch (e) {}
+  var ver = function (n) { return Number((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1]) || 0; };
+  list.sort(function (a, b) { var la = /lite/.test(a), lb = /lite/.test(b); return la !== lb ? (la ? 1 : -1) : ver(b) - ver(a); });
+  var flash = list.filter(function (n) { return !/lite/.test(n); }), lite = list.filter(function (n) { return /lite/.test(n); });
+  var out = flash.slice(0, 1).concat(lite.slice(0, 1));
+  if (!out.length) out = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  cache.put('ai_gm', JSON.stringify(out), 6 * 3600);
+  return out;
+}
+
+function aiGemini(prompt, audio) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  var parts = [{ text: prompt }];
+  if (audio) parts.push({ inline_data: { mime_type: audio.mime, data: audio.data } });
+  var models = aiGeminiModels(key), last = null;
+  for (var i = 0; i < models.length; i++) {
+    var model = models[i];
+    // חשיבה קצרה, כדי שהתשובה תגיע מהר
+    var think = /gemini-2\./.test(model) ? { thinkingBudget: /lite/.test(model) ? 0 : 1024 } : { thinkingLevel: 'low' };
+    var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.7, maxOutputTokens: 32768, thinkingConfig: think } };
+    for (var tryNo = 0; tryNo < 2; tryNo++) {
+      try {
+        var j = aiFetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+          method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body)
+        });
+        var cand = j && j.candidates && j.candidates[0];
+        var text = cand && cand.content && (cand.content.parts || []).filter(function (x) { return !x.thought; }).map(function (x) { return x.text || ''; }).join('');
+        if (!text) throw new Error('תשובה ריקה' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : ''));
+        return { text: text, by: 'gemini' };
+      } catch (e) {
+        last = e;
+        // דגם שלא מכיר את הגדרת החשיבה: מנסים שוב בלעדיה
+        if (e.code === 400 && /think/i.test(e.message) && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; continue; }
+        if (e.code === 404) CacheService.getScriptCache().remove('ai_gm');
+        break;
+      }
+    }
+  }
+  throw last || new Error('לא ענה');
+}
+
+function aiGroq(prompt, audio) {
+  var p = PropertiesService.getScriptProperties(), key = p.getProperty('GROQ_KEY');
+  if (audio) {
+    // ל-Groq אין שמיעה: קודם הופכים את ההקלטה לטקסט, ואז שולחים אותו
+    var blob = Utilities.newBlob(Utilities.base64Decode(audio.data), audio.mime, 'hakalata.' + (/wav/.test(audio.mime) ? 'wav' : 'webm'));
+    var t = aiFetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'post', headers: { Authorization: 'Bearer ' + key },
+      payload: { file: blob, model: 'whisper-large-v3', language: 'he', response_format: 'json' }
+    });
+    prompt += '\n\nתמלול ההקלטה של המלמד (ייתכנו בו שגיאות שמיעה קטנות):\n' + (t && t.text || '');
+  }
+  var models = (p.getProperty('GROQ_MODEL') || 'openai/gpt-oss-120b,llama-3.3-70b-versatile').split(','), last = null;
+  for (var i = 0; i < models.length; i++) {
+    var m = models[i].trim(), body = { model: m, messages: [{ role: 'user', content: prompt }], temperature: 0.7, max_completion_tokens: 12000 };
+    if (/gpt-oss/.test(m)) { body.reasoning_effort = 'low'; body.include_reasoning = false; }
+    try {
+      var j = aiFetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + key }, payload: JSON.stringify(body)
+      });
+      var text = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (text) return { text: text, by: 'groq' };
+      last = new Error('תשובה ריקה');
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('לא ענה');
+}
+
+// בדיקה ידנית מתוך עורך הסקריפט: בוחרים aiBdika ולוחצים Run (הפעלה)
+function aiBdika() {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('GEMINI_KEY')) {
+    CacheService.getScriptCache().remove('ai_gm');
+    Logger.log('דגמי ג\'ימני: ' + aiGeminiModels(p.getProperty('GEMINI_KEY')).join(', '));
+    try { Logger.log('ג\'ימני ✓ ' + aiGemini('כתוב רק את המילה: שלום', null).text); } catch (e) { Logger.log('ג\'ימני ✗ ' + e.message); }
+  } else Logger.log('ג\'ימני: חסר GEMINI_KEY');
+  if (p.getProperty('GROQ_KEY')) {
+    try { Logger.log('Groq ✓ ' + aiGroq('כתוב רק את המילה: שלום', null).text); } catch (e) { Logger.log('Groq ✗ ' + e.message); }
+  } else Logger.log('Groq: חסר GROQ_KEY (לא חובה)');
+  Logger.log('מגבלות: ' + JSON.stringify(aiSettings()));
+}

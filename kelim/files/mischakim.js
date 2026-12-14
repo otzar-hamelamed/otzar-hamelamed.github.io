@@ -196,6 +196,7 @@ window.M = (function () {
 
   /* ---------- שליחה כמשימה ולינק ---------- */
   async function sendTask(g, ctx) {
+    if (window.Ai && !Ai.guard('mischakim')) return;
     const step = await playLink(g, ctx, true);
     const url = '/talmid/more/?step=' + encodeURIComponent(step) + '&shem=' + encodeURIComponent(g.name + ': ' + ctx.L.t);
     const w = window.open(url, '_blank');
@@ -203,6 +204,7 @@ window.M = (function () {
     else K.toast('נפתח דף "כניסת מורה". בוחרים כיתה ולוחצים "שמירה ושליחה לתלמידים".');
   }
   async function shareLink(g, ctx) {
+    if (window.Ai && !Ai.guard('mischakim')) return;
     const u = location.origin + await playLink(g, ctx, false);
     if (await copy(u)) return K.toast('✓ הקישור הועתק. מי שפותח אותו מקבל את המשחק הזה בדיוק.');
     const d = K.dialog(`<h3>🔗 הקישור למשחק</h3><p class="small muted">מסמנים ומעתיקים (Ctrl+C):</p><input type="text" readonly value="${esc(u)}" dir="ltr"><div class="row"><button class="btn gold" data-x>סגירה</button></div>`);
@@ -227,6 +229,7 @@ window.M = (function () {
     return tags;
   }
   async function siteSave(g, ctx) {
+    if (window.Ai && !Ai.guard('mischakim')) return;
     if (!window.Tagit) { K.toast('לא הצלחתי לטעון את חלון השמירה. רעננו את הדף.'); return; }
     const q = 'play=' + g.id + '&' + await listQuery(ctx.L) + '&v=' + ctx.lvl;
     Tagit.dialog({
@@ -422,9 +425,11 @@ window.M = (function () {
       <label class="mk-lbl"><span>מילת הפתרון לתשבץ <span class="muted small">(לא חובה)</span></span><input type="text" id="mk-p" placeholder="מילה קצרה שתצא מהאותיות המסומנות" value="${esc(m ? m.p || '' : '')}"></label>
       <div class="mk-ai">
         <b>🤖 לא רוצים להקליד? בינה מלאכותית תכין את הרשימה</b>
+        <div class="row"><button class="btn gold" id="mk-ainow">✨ בנה לי עם AI</button>
+          <small class="muted" style="flex:1;min-width:180px">כותבים או מקליטים את הנושא, והרשימה נכנסת לבד. לכל מלמד יש מספר יצירות ביום. חובה לבדוק את התוצאה.</small></div>
         <div class="row"><input type="text" id="mk-topic" placeholder="על מה? למשל: פרשת וישב, כיתה ד" style="flex:1;min-width:160px">
-          <button class="btn gold sm" id="mk-ai">📋 העתקת הוראה</button></div>
-        <small class="muted">מדביקים את ההוראה בצ'אט של הבינה המלאכותית, מעתיקים את התשובה, ומדביקים אותה כאן בתיבת המילים.</small>
+          <button class="btn ghost sm" id="mk-ai">📋 העתקת הוראה</button></div>
+        <small class="muted">בלי יצירות: מדביקים את ההוראה בצ'אט של קלוד או של כל בינה מלאכותית אחרת, מעתיקים את התשובה, ומדביקים אותה כאן בתיבת המילים.</small>
       </div>
       <div class="row mk-editbtns">${m ? '<span class="muted small">✓ נשמר אוטומטית ברשימות שלי</span>' : ''}<span style="flex:1"></span><button class="btn ghost sm" id="mk-newlist">+ עוד רשימה חדשה</button></div>`;
     const t = $('mk-t'), txt = $('mk-txt'), p = $('mk-p'), zz = $('mk-z');
@@ -453,6 +458,25 @@ window.M = (function () {
     zz.addEventListener('change', () => { sum(); store1(); });
     txt.addEventListener('paste', () => setTimeout(() => { sum(); store1(); }, 0));
     $('mk-ai').onclick = async () => { K.toast(await copy(aiPrompt($('mk-topic').value.trim())) ? '✓ ההוראה הועתקה. מדביקים אותה בצ\'אט של הבינה המלאכותית.' : 'ההעתקה לא הצליחה'); };
+    $('mk-ainow').onclick = () => {
+      if (!window.Ai) { K.toast('ה-AI לא נטען. נסו לרענן את הדף.'); return; }
+      Ai.open({
+        id: 'mischakim', title: 'רשימת מילים למשחקים',
+        ask: 'על מה הרשימה? כתבו נושא וכיתה, ואם יש, גם את החומר עצמו',
+        example: 'למשל: פרשת וישב, כיתה ד. יוסף והאחים, החלומות, המכירה למצרים...',
+        note: txt.value.trim() ? 'הרשימה החדשה תחליף את המילים שכתובות עכשיו בתיבה.' : '',
+        pasteTip: 'ואת התשובה מדביקים כאן בתיבת המילים',
+        prompt: mt => aiPrompt(mt),
+        apply: text => {
+          const r = parse(text);
+          if (!r.items.length) return 'לא מצאתי מילים בתשובה של ה-AI.';
+          if (!$('mk-t').value.trim() && r.t) $('mk-t').value = r.t;
+          txt.value = text; sum(); store1();
+          K.toast('✓ הרשימה נבנתה. עברו על כל המילים וההסברים, ותקנו לפני שמשחקים.');
+          return true;
+        }
+      });
+    };
     $('mk-newlist').onclick = () => { selectList(null); m = null; editView(box); curView(); setTimeout(() => $('mk-t').focus(), 30); };
     sum();
   }

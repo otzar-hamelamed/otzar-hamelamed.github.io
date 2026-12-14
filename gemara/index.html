@@ -420,6 +420,7 @@
                     <button onclick="showAdminTab('tab-aramaic')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0"><i class="fas fa-language"></i> שער ו': אתגר ארמית</button>
                     <button onclick="showAdminTab('tab-import-export')" class="admin-tab-btn w-full text-right px-4 py-2.5 rounded transition flex items-center gap-2 shrink-0 bg-amber-900 bg-opacity-20 text-amber-400"><i class="fas fa-file-import"></i> ייבוא וייצוא מהיר</button>
                     <div class="mt-auto hidden lg:flex flex-col gap-2 border-t border-gray-700 pt-4">
+                        <button onclick="aiBuildSugya()" class="w-full bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 rounded text-sm font-bold transition flex items-center justify-center gap-1">✨ בנה לי עם AI</button>
                         <button onclick="generatePrompt()" class="w-full bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs transition flex items-center justify-center gap-1"><i class="fas fa-robot"></i> העתקת פרומפט ל-AI (כל AI)</button>
                     </div>
                 </div>
@@ -429,10 +430,11 @@
                     <div id="tab-library" class="admin-tab-content hidden">
                         <div class="flex justify-between items-center mb-4 border-b border-gray-800 pb-2">
                             <h3 class="text-xl font-bold text-blue-400"><i class="fas fa-book ml-2"></i> ספריית הסוגיות שלי</h3>
-                            <button onclick="createNewBlankSugya()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> סוגיא חדשה</button>
+                            <div class="flex gap-2"><button onclick="aiBuildSugya()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-1.5 rounded text-sm font-bold transition">✨ סוגיא חדשה עם AI</button>
+                            <button onclick="createNewBlankSugya()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm font-bold transition"><i class="fas fa-plus"></i> סוגיא חדשה</button></div>
                         </div>
                         <div id="storage-health-banner" class="mb-4 p-3 rounded-lg text-sm font-bold hidden"></div>
-                        <p class="text-xs text-gray-400 mb-4">כל סוגיא שיצרתם נשמרת כאן לצמיתות ולא נמחקת. אפשר לעבור בין סוגיות, לשכפל אחת קיימת כבסיס לחדשה, או למחוק כזו שלא צריך יותר. ליצירת סוגיא חדשה מ-AI - עברו לטאב "ייבוא וייצוא מהיר".</p>
+                        <p class="text-xs text-gray-400 mb-4">כל סוגיא שיצרתם נשמרת כאן לצמיתות ולא נמחקת. אפשר לעבור בין סוגיות, לשכפל אחת קיימת כבסיס לחדשה, או למחוק כזו שלא צריך יותר. ליצירת סוגיא חדשה עם AI - לוחצים "✨ סוגיא חדשה עם AI".</p>
                         <div id="library-list" class="flex flex-col gap-2"></div>
                     </div>
 
@@ -497,6 +499,10 @@
                         <h3 class="text-xl font-bold mb-2 text-amber-400 border-b border-gray-800 pb-2"><i class="fas fa-file-import ml-2"></i> ייבוא וייצוא</h3>
                         <div class="flex flex-col gap-4">
                             <textarea id="full-json-area" class="w-full h-72 bg-gray-900 border border-gray-700 rounded p-3 text-left font-mono text-sm text-green-400" dir="ltr"></textarea>
+                            <div class="rounded-lg border border-amber-600 bg-amber-900 bg-opacity-30 p-3 text-amber-100">
+                                <b>✨ בנה לי עם AI</b> <span class="text-sm text-amber-200">כותבים או מקליטים בקול את הסוגיא, וה-AI בונה את כל השערים לבד. לכל מלמד יש מספר יצירות ביום. חובה לעבור על התוצאה.</span>
+                                <div class="mt-2"><button onclick="aiBuildSugya()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded font-bold">✨ בנה לי עם AI</button></div>
+                            </div>
                             <div class="flex flex-wrap gap-3">
                                 <button onclick="generatePrompt()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded font-bold"><i class="fas fa-robot"></i> צור פרומפט ל-AI</button>
                                 <button onclick="copyFullJSON()" class="bg-blue-700 text-white px-4 py-2 rounded font-bold"><i class="fas fa-copy"></i> העתק JSON של הסוגיא הזו</button>
@@ -1497,8 +1503,8 @@
         }
 
         // --- מחולל הפרומפט ל-AI (עובד עם כל AI: ChatGPT, Claude, Gemini) ---
-        function generatePrompt() {
-            const promptText = `אני מורה לגמרא בכיתה ז' בתלמוד תורה. אני בונה משחק לימודי אינטראקטיבי על סוגיה בגמרא, ואני צריך שתחזיר לי אך ורק קובץ JSON תקין - ממש בדיוק במבנה שלמטה, ובלי שום דבר אחר. חשוב מאוד:
+        function sugyaPromptText() {
+            return `אני מורה לגמרא בכיתה ז' בתלמוד תורה. אני בונה משחק לימודי אינטראקטיבי על סוגיה בגמרא, ואני צריך שתחזיר לי אך ורק קובץ JSON תקין - ממש בדיוק במבנה שלמטה, ובלי שום דבר אחר. חשוב מאוד:
 - אל תוסיף שום טקסט לפני ה-JSON או אחריו (לא "הנה הקובץ:", לא הסברים, לא כלום).
 - אל תעטוף את ה-JSON בגדרות קוד (בלי שלוש נקודות הפוכות בהתחלה ובסוף, כמו \`\`\`json ... \`\`\` - רק את התוכן עצמו).
 - השתמש אך ורק בגרשיים ישרים ורגילים (") לכל מפתח ולכל ערך טקסט ב-JSON, ולא בגרשיים "מעוצבים" (כמו ” או “). אם צריך גרשיים בתוך הטקסט עצמו (כגון קיצור הלכתי), כתוב אותם באמצעות התו הרגיל \\" עם קו נטוי לפניו.
@@ -1591,6 +1597,36 @@
 6. הסוגיה שאני רוצה שתעבד: [--- כתבו כאן את שם המסכת, הדף, ותקציר קצר של הסוגיה ---]
 
 חשוב לי מאוד: אחרי שתחזיר לי את ה-JSON, אני (המורה) אקרא הכל ואתקן בעצמי כל טעות הלכתית, עובדתית או סיווגית לפני השימוש בכיתה. אתה כלי עזר בלבד - ההכרעה הלמדנית הסופית היא תמיד שלי.`;
+        }
+
+        // ✨ בנה לי עם AI: השרת של האתר שולח לג'ימני, והסוגיא נשמרת בספרייה
+        function aiBuildSugya() {
+            if (!window.Ai) { showCustomAlert('ה-AI לא נטען. נסו לרענן את הדף.'); return; }
+            Ai.open({
+                id: 'gemara', title: 'סוגיא בגמרא',
+                ask: 'איזו סוגיא? כתבו מסכת ודף, ועדיף להדביק גם את לשון הגמרא ותקציר של המהלך',
+                example: 'למשל: בבא מציעא ב ע"א, שנים אוחזין בטלית.\nשנים אוחזין בטלית, זה אומר אני מצאתיה...',
+                note: 'בגמרא ה-AI טועה הרבה: בסדר השקלא וטריא, בשמות האמוראים ובפירוש. בלי לשון הגמרא עצמה הוא עלול לנחש. חובה לעבור על הכל.',
+                pasteTip: 'ואת התשובה מדביקים כאן ב"ייבוא וייצוא מהיר" ולוחצים "הדבק תשובת AI כסוגיא חדשה"',
+                prompt: m => sugyaPromptText().replace(/\[---[^\]]*---\]/, '\n' + m),
+                apply: text => {
+                    let r; try { r = tryParseJSONLoose(text); } catch (e) { return 'התשובה של ה-AI לא הייתה בצורה הנכונה.'; }
+                    const safe = makeSafeSugya(r.data);
+                    if (!safe.statements.length && !safe.timeline.length) return 'לא מצאתי סוגיא בתשובה של ה-AI.';
+                    const name = safe.general.mainTitle || 'סוגיא מ-AI';
+                    safe.meta = { name, created: new Date().toISOString(), ai: true };
+                    const newId = slugify(name);
+                    sugyaLibrary[newId] = safe;
+                    saveLibraryRaw(sugyaLibrary);
+                    switchActiveSugya(newId);
+                    showCustomAlert('✓ הסוגיא נבנתה ונשמרה בספרייה. עכשיו עוברים על כל השערים (ציר הזמן, מהלך הסוגיא, השאלות והארמית) ומתקנים טעויות של ה-AI, לפני השיעור.');
+                    return true;
+                }
+            });
+        }
+
+        function generatePrompt() {
+            const promptText = sugyaPromptText();
             document.getElementById('full-json-area').value = promptText;
             const done = () => showCustomAlert("הפרומפט המפורט הועתק! הדביקו אותו בכל AI (ChatGPT / Claude / Gemini), מלאו בסוף את פרטי הסוגיה הרצויה, ואז הדביקו את התשובה שתקבלו כאן ולחצו 'הדבק והחל'.");
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2108,6 +2144,8 @@
     </script>
 
 <!-- סרגל האתר: פרקים מוכנים, מסך מלא, חזרה לאתר -->
+<script src="/assets/js/ai.js"></script>
+<script>if (window.Ai) Ai.remind('gemara');</script>
 <script src="/assets/js/program-bar.js" data-kind="gemara"></script>
 </body>
 </html>
