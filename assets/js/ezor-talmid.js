@@ -616,7 +616,10 @@
 
   // זיהוי מסכי סיום בתוכנות האתר. final = סיום של כל המשחק; אחרת = סיום של שער אחד (בהיכלות)
   const shown = el => {
-    if (!el || !el.isConnected || !el.getClientRects().length) return false;
+    if (!el || !el.isConnected) return false;
+    // מסך עם display:contents (כמו ב"מסע האותיות") אין לו קופסה משלו: בודקים את הילדים שלו
+    const boxed = e => e.getClientRects().length > 0 || (e.ownerDocument.defaultView.getComputedStyle(e).display === 'contents' && [...e.children].some(boxed));
+    if (!boxed(el)) return false;
     for (let x = el; x && x.nodeType === 1; x = x.parentElement) {
       if (x.hidden || x.classList.contains('hidden') || x.classList.contains('screen-hidden') || x.classList.contains('opacity-0')) return false;
       const cs = x.ownerDocument.defaultView.getComputedStyle(x);
