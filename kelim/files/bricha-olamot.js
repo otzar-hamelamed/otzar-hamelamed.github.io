@@ -390,10 +390,14 @@ window.Olamot = (function () {
     try {
       let t = String(text || ''); const a = t.search(/<svg[\s>]/i), b = t.toLowerCase().lastIndexOf('</svg>');
       if (a < 0 || b < a) return '';
-      t = t.slice(a, b + 6).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/href\s*=\s*("[^"]*"|'[^']*')/gi, (m, v) => /^["']#/.test(v) ? m : 'href="#"');
+      // קישורים שהצ'אט הפך לקישור מעוצב: [http://...](http://...) חוזר להיות כתובת רגילה
+      t = t.slice(a, b + 6).replace(/\[([^\]\s]*)\]\(([^)\s]*)\)/g, '$1')
+        // כתובת ה-xmlns חייבת להיות בדיוק זו, אחרת הדפדפן לא מצייר כלום
+        .replace(/(<svg\b[^>]*?\s)xmlns\s*=\s*("[^"]*"|'[^']*')/i, '$1xmlns="http://www.w3.org/2000/svg"')
+        .replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/href\s*=\s*("[^"]*"|'[^']*')/gi, (m, v) => /^["']#/.test(v) ? m : 'href="#"');
       if (!/<svg[^>]*\sxmlns=/i.test(t)) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
       const doc = new DOMParser().parseFromString(t, 'image/svg+xml');
-      if (doc.getElementsByTagName('parsererror').length || !doc.documentElement || doc.documentElement.nodeName.toLowerCase() !== 'svg') return '';
+      if (doc.getElementsByTagName('parsererror').length || !doc.documentElement || doc.documentElement.nodeName.toLowerCase() !== 'svg' || doc.documentElement.namespaceURI !== 'http://www.w3.org/2000/svg') return '';
       const u = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(t)));
       return u.length < 400000 ? u : '';
     } catch (e) { return ''; }
