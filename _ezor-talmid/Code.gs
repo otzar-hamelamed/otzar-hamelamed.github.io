@@ -358,10 +358,12 @@ function progressOf(u, results, bonus) {
   results.forEach(function (r) {
     if (norm(r.u) !== norm(u)) return;
     var k = norm(r.kod) + (r.type === T_TOOL ? '|t' : '|q');
-    var x = per[k] = per[k] || { best: null, fix: 0 };
+    var x = per[k] = per[k] || { best: null, fix: 0, stars: 0 };
     // תרגול "רק מה שטעיתי" הוא תרגול בלבד, בלי נקודות
     if (r.type === T_FIX) return;
     if (!x.best || r.points > x.best.points) x.best = r;
+    // כוכבים: הכי הרבה שהיו לו אי פעם במשימה, כדי שניסיון חוזר לא יוריד כוכבים
+    x.stars = Math.max(x.stars, r.stars);
   });
   // בכל משימה נספרת רק הפעם הטובה ביותר: מי שמשתפר מקבל רק את ההפרש
   var points = 0, stars = 0, kods = {}, perfect = 0;
@@ -369,7 +371,7 @@ function progressOf(u, results, bonus) {
     var x = per[k];
     if (!x.best) return;
     kods[k.split('|')[0]] = 1;
-    stars += x.best.stars;
+    stars += x.stars;
     points += x.best.points;
     if (x.best.type === T_FULL && x.best.of > 0 && x.best.correct === x.best.of) perfect++;
   });
