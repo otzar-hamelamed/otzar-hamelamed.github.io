@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סידור ישיבה - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:16px 16px 84px}
+  .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  .num{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--brown-d)}
+  .num b{min-width:30px;text-align:center;font-size:22px}
+  .board{margin:0 auto 18px;width:min(560px,80%);text-align:center;background:#2f4f3a;color:#e9f3e5;border:6px solid #7a5230;border-radius:8px;padding:6px;font:800 20px "Frank Ruhl Libre",serif}
+  .room{display:grid;gap:18px 26px;justify-content:center}
+  .desk{display:flex;gap:4px;background:#c9a46a;border-radius:10px;padding:6px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.15),0 4px 10px rgba(52,28,8,.12)}
+  .seat{width:128px;min-height:62px;border-radius:8px;background:#fffaf0;border:2px solid transparent;display:grid;place-items:center;text-align:center;font-weight:800;font-size:18px;line-height:1.2;padding:4px;cursor:pointer;color:var(--ink)}
+  .seat.empty{background:rgba(255,250,240,.45);color:var(--muted);font-weight:600}
+  .seat.sel{border-color:var(--brown);background:var(--gold-l);transform:scale(1.04)}
+  .seat.new{animation:in .45s both}
+  @keyframes in{from{transform:scale(.6);opacity:0}}
+  .tip{text-align:center;color:var(--muted);margin-top:16px;font-size:16px}
+  #print{display:none}
+  @media print{
+    @page{size:A4 landscape;margin:12mm}
+    body{background:#fff;display:block;overflow:visible}
+    body>*:not(#print){display:none!important}
+    #print{display:block}
+    #print h1{text-align:center;font:900 22pt "Frank Ruhl Libre",serif;margin:0 0 6px}
+    #print .board{width:50%;margin-bottom:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #print .seat{width:3.6cm;border:1px solid #777;font-size:13pt}
+    #print .desk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #print .foot{text-align:center;margin-top:14px;font:700 10pt "Frank Ruhl Libre",serif;color:#5a3414}
+  }
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} .seat{width:84px;font-size:15px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🪑 סידור ישיבה</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת הרשימה</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="ctrl">
+      <span class="num">טורים <button class="btn ghost ico sm" data-c="-1">−</button><b id="cols">3</b><button class="btn ghost ico sm" data-c="1">+</button></span>
+      <div class="seg" id="per"><button data-p="1">יחיד</button><button data-p="2">זוגות</button><button data-p="3">שלשות</button></div>
+      <button class="btn gold big" id="mix">🔀 סידור חדש</button>
+      <button class="btn ghost" id="print1">🖨️ הדפסה</button>
+    </div>
+    <div class="board">📋 הלוח</div>
+    <div class="room" id="room"></div>
+    <p class="tip">רוצים להחליף שני תלמידים? לוחצים על אחד ואחר כך על השני.</p>
+  </section>
+  <aside class="k-side" id="panel">
+    <h2 class="k-h">התלמידים</h2>
+    <div id="lists"></div>
+  </aside>
+</main>
+<div id="print"></div>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, shuffle, snd, lists } = K;
+  const KEY = 'otzar_sidur_yeshiva_v1';
+  const S = Object.assign({ cols: 3, per: 2, seats: {} }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  let sel = -1;
+
+  // הסידור של הרשימה הנוכחית: שמות שנמחקו יוצאים, שמות חדשים נכנסים למקום פנוי
+  function seats() {
+    const names = lists.names;
+    let a = (S.seats[lists.name] || []).map(n => n && names.includes(n) ? n : null);
+    names.filter(n => !a.includes(n)).forEach(n => { const k = a.indexOf(null); if (k >= 0) a[k] = n; else a.push(n); });
+    const per = S.per, need = Math.max(names.length, 1), deskCount = Math.ceil(need / per);
+    a = a.slice(0, Math.max(deskCount * per, a.filter(Boolean).length));
+    while (a.length < deskCount * per) a.push(null);
+    while (a.length > per && a.slice(-per).every(x => !x) && a.length - per >= need) a = a.slice(0, -per);
+    return a;
+  }
+  function html(a, anim) {
+    const per = S.per, desks = [];
+    for (let i = 0; i < a.length; i += per) desks.push(a.slice(i, i + per));
+    return `<div class="room" style="grid-template-columns:repeat(${Math.min(S.cols, desks.length)},auto)">${desks.map((d, di) =>
+      `<div class="desk">${d.map((n, k) => { const i = di * per + k; return `<div class="seat${n ? '' : ' empty'}${i === sel ? ' sel' : ''}${anim ? ' new' : ''}" data-i="${i}" style="${anim ? 'animation-delay:' + (i * 0.03) + 's' : ''}">${n ? esc(n) : 'פנוי'}</div>`; }).join('')}</div>`).join('')}</div>`;
+  }
+  function render(anim) {
+    const a = seats(); S.seats[lists.name] = a; save();
+    $('room').outerHTML = html(a, anim).replace('class="room"', 'class="room" id="room"');
+    $('cols').textContent = S.cols;
+    document.querySelectorAll('#per button').forEach(b => b.classList.toggle('on', +b.dataset.p === S.per));
+    if (!lists.names.length) $('room').innerHTML = '<p class="muted" style="grid-column:1/-1;text-align:center">קודם מקלידים את שמות התלמידים ברשימה</p>';
+  }
+  function mix() {
+    if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
+    const a = shuffle(lists.names);
+    S.seats[lists.name] = a; sel = -1; snd.roll(); render(true);
+  }
+  document.addEventListener('click', e => {
+    const s = e.target.closest('.room .seat'); if (!s) return;
+    const i = +s.dataset.i, a = S.seats[lists.name];
+    if (sel < 0) { sel = i; snd.tick(); render(false); return; }
+    if (sel !== i) { [a[sel], a[i]] = [a[i], a[sel]]; snd.up(); }
+    sel = -1; save(); render(false);
+  });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { S.cols = Math.max(1, Math.min(8, S.cols + +b.dataset.c)); save(); render(false); });
+  $('per').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.per = +b.dataset.p; S.seats[lists.name] = (S.seats[lists.name] || []).filter(Boolean); save(); render(true); };
+  $('mix').onclick = mix;
+  $('print1').onclick = () => {
+    sel = -1; render(false);
+    $('print').innerHTML = `<h1>סידור ישיבה - ${esc(lists.name)}</h1><div class="board">הלוח</div>${html(S.seats[lists.name], false)}<div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+    setTimeout(() => window.print(), 60);
+  };
+  K.mountLists($('lists'));
+  lists.on(() => { sel = -1; render(false); });
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'));
+  render(false);
+})();
+</script>
+</body>
+</html>

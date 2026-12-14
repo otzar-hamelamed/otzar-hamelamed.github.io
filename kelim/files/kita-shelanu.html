@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>הכיתה שלנו - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:18px 18px 84px;display:flex;flex-direction:column;gap:16px;align-items:center}
+  .today{text-align:center;background:linear-gradient(160deg,var(--paper),var(--gold-xl));border:3px solid var(--gold);border-radius:26px;padding:18px 40px 20px;box-shadow:0 14px 34px rgba(52,28,8,.12);width:min(1000px,100%)}
+  .wd{font:900 clamp(26px,3.4vw,44px) "Frank Ruhl Libre",serif;color:var(--brown)}
+  .hd{font:900 clamp(44px,7.5vw,104px) "Frank Ruhl Libre",serif;color:var(--brown-d);line-height:1.1}
+  .greg{color:var(--muted);font-size:clamp(16px,1.6vw,21px)}
+  .clock{font:800 clamp(28px,3.6vw,46px) Assistant,Arial,sans-serif;color:var(--brown);letter-spacing:2px;margin-top:4px;direction:ltr}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;width:min(1000px,100%)}
+  .card{background:#fff;border:1px solid var(--line);border-top:7px solid var(--c);border-radius:18px;padding:14px 18px;box-shadow:0 6px 16px rgba(52,28,8,.07)}
+  .card h3{margin:0 0 4px;font-size:17px;color:var(--muted);font-weight:700}
+  .card .big{font:900 clamp(26px,2.8vw,38px) "Frank Ruhl Libre",serif;color:var(--c);line-height:1.2}
+  .card .sub{color:var(--muted);font-size:16px}
+  .msg{width:min(1000px,100%);background:var(--brown-d);color:var(--gold-xl);border-radius:18px;padding:14px 22px;font:800 clamp(22px,2.6vw,34px) "Frank Ruhl Libre",serif;text-align:center;cursor:pointer;min-height:40px}
+  .msg.empty{background:transparent;color:var(--muted);border:2px dashed var(--line);font:600 18px Assistant,Arial,sans-serif}
+  .bday{width:min(1000px,100%);text-align:center;background:#fff4dc;border:3px solid #e0901a;border-radius:22px;padding:14px;font:900 clamp(26px,3.4vw,46px) "Frank Ruhl Libre",serif;color:#8a4b06;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.85);opacity:0}}
+  .bd-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .bd{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+  .bd b{flex:1}
+  .bd-add{display:grid;grid-template-columns:1fr 70px 1fr;gap:6px;margin-top:6px}
+  .bd-add input,.bd-add select{min-width:0}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🏫 הכיתה שלנו</h1>
+  <button class="btn ghost sm" id="togglePanel">הסתרת הרשימה</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="today">
+      <div class="wd" id="wd"></div>
+      <div class="hd" id="hd"></div>
+      <div class="greg" id="greg"></div>
+      <div class="clock" id="clock"></div>
+    </div>
+    <div id="bdayNow"></div>
+    <div class="cards">
+      <div class="card" style="--c:#2f80c9"><h3>📖 פרשת השבוע</h3><div class="big" id="parasha">...</div><div class="sub" id="shabbat"></div></div>
+      <div class="card" style="--c:#2f9e6e"><h3>🗓️ המועד הקרוב</h3><div class="big" id="moed">...</div><div class="sub" id="moedSub"></div></div>
+      <div class="card" style="--c:#e0901a"><h3>🎂 ימי הולדת בשבוע הקרוב</h3><div class="big" id="bdWeek" style="font-size:24px">...</div></div>
+    </div>
+    <div class="msg empty" id="msg" title="לחיצה לכתיבת הודעה">✏️ לחצו כאן כדי לכתוב הודעה לכיתה</div>
+  </section>
+  <aside class="k-side" id="panel">
+    <h2 class="k-h">ימי הולדת עבריים</h2>
+    <p class="small muted" style="margin:0">ביום ההולדת מופיעה ברכה גדולה על המסך.</p>
+    <div class="bd-add">
+      <input type="text" id="bdName" placeholder="שם התלמיד">
+      <select id="bdDay"></select>
+      <select id="bdMonth"></select>
+    </div>
+    <button class="btn sm" id="bdAdd" style="margin-top:6px;width:100%">➕ הוספה</button>
+    <div class="bd-list" id="bdList"></div>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script src="ivri.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store } = K, I = IVRI;
+  const KEY = 'otzar_kita_shelanu_v1';
+  const S = Object.assign({ bd: [], msg: '' }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  const now = I.today(), P = I.parts(now);
+
+  // תאריך ושעון
+  $('wd').textContent = P ? P.wd : '';
+  $('hd').textContent = I.text(now);
+  $('greg').textContent = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); };
+  tick(); setInterval(tick, 10000);
+
+  // פרשה ומועד
+  const t = I.iso(now);
+  fetch('/assets/data/luach.json').then(r => r.json()).then(L => {
+    const sh = Object.keys(L.shabbatot).sort().find(d => d >= t);
+    $('parasha').textContent = sh ? L.shabbatot[sh].join('-') : '—';
+    if (sh) $('shabbat').textContent = 'שבת ' + I.text(new Date(sh + 'T12:00:00'));
+    const m = L.moadim.find(x => x.end >= t);
+    if (m) {
+      $('moed').textContent = m.name;
+      const days = Math.round((new Date(m.start + 'T12:00:00') - now) / 864e5);
+      $('moedSub').textContent = days <= 0 ? 'היום!' : days === 1 ? 'מחר' : 'בעוד ' + days + ' ימים · ' + I.text(new Date(m.start + 'T12:00:00'));
+    } else $('moed').textContent = '—';
+  }).catch(() => { $('parasha').textContent = '—'; $('moed').textContent = '—'; });
+
+  // ימי הולדת
+  $('bdDay').innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${I.gim(i + 1)}</option>`).join('');
+  $('bdMonth').innerHTML = I.MONTHS.map(m => `<option>${m}</option>`).join('');
+  if (P) { $('bdDay').value = P.day; $('bdMonth').value = P.month; }
+  const hits = (b, d) => { const p = I.parts(d); return p && p.day === b.day && I.sameMonth(b.month, p.month); };
+  function renderBd() {
+    $('bdList').innerHTML = S.bd.length ? S.bd.map((b, i) => `<div class="bd"><b>${esc(b.name)}</b><span class="muted">${I.gim(b.day)} ${esc(b.month)}</span><button class="btn ghost sm ico" data-del="${i}" title="מחיקה">🗑</button></div>`).join('') : '<p class="muted small">עדיין אין ימי הולדת ברשימה.</p>';
+    const todays = S.bd.filter(b => hits(b, now));
+    $('bdayNow').innerHTML = todays.length ? `<div class="bday">🎂 מזל טוב ל${todays.map(b => esc(b.name)).join(' ול')} ליום ההולדת! 🎉</div>` : '';
+    const week = [];
+    for (let k = 1; k <= 7; k++) { const d = I.addDays(now, k); S.bd.filter(b => hits(b, d)).forEach(b => week.push(esc(b.name) + ' <span class="sub">(' + (k === 1 ? 'מחר' : I.parts(d).wd) + ')</span>')); }
+    $('bdWeek').innerHTML = week.length ? week.join('<br>') : '<span class="sub">אין השבוע</span>';
+  }
+  $('bdAdd').onclick = () => {
+    const name = $('bdName').value.trim(); if (!name) return K.toast('כותבים את שם התלמיד');
+    S.bd.push({ name, day: +$('bdDay').value, month: $('bdMonth').value });
+    S.bd.sort((a, b) => I.MONTHS.indexOf(a.month) - I.MONTHS.indexOf(b.month) || a.day - b.day);
+    save(); $('bdName').value = ''; renderBd(); $('bdName').focus();
+  };
+  $('bdName').addEventListener('keydown', e => { if (e.key === 'Enter') $('bdAdd').click(); });
+  $('bdList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; S.bd.splice(+b.dataset.del, 1); save(); renderBd(); };
+
+  // הודעה לכיתה
+  function renderMsg() { const m = $('msg'); m.classList.toggle('empty', !S.msg); m.textContent = S.msg || '✏️ לחצו כאן כדי לכתוב הודעה לכיתה'; }
+  $('msg').onclick = async () => { const v = await K.ask('הודעה לכיתה (ריק = בלי הודעה)', S.msg); if (v === null || v === undefined) return; S.msg = v.trim(); save(); renderMsg(); };
+
+  K.sideToggle($('togglePanel'), $('panel'));
+  renderBd(); renderMsg();
+})();
+</script>
+</body>
+</html>
