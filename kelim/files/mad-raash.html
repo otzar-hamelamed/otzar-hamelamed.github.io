@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מד רעש - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 84px;display:flex;flex-direction:column;gap:16px;align-items:center}
+  .face{font-size:clamp(90px,16vw,190px);line-height:1;transition:transform .2s}
+  .gauge{width:min(900px,100%);height:46px;background:var(--line);border-radius:24px;position:relative;overflow:hidden}
+  .gauge i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#27ae60,#f1c40f 60%,#c0392b);transition:width .12s}
+  .gauge b{position:absolute;top:0;bottom:0;width:4px;background:var(--brown-d)}
+  .msg{font:900 clamp(30px,4vw,52px) "Frank Ruhl Libre",serif;color:var(--brown-d);text-align:center}
+  .msg.loud{color:#c0392b}
+  .score{font:800 24px Assistant,Arial,sans-serif;color:var(--brown)}
+  .set{display:flex;flex-direction:column;gap:8px}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🔊 מד רעש</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת ההגדרות</button>
+</header>
+<main>
+  <section class="stage">
+    <p class="muted small" style="margin:0;text-align:center">המחשב מקשיב לכיתה דרך המיקרופון ומראה כמה רעש יש. כשהכיתה שקטה, הפרצוף מחייך וצוברים דקות שקט. כשיש רעש חזק, הפס מגיע לאדום ונשמע צפצוף. שום דבר לא מוקלט ולא נשמר.</p>
+    <div class="face" id="face">😊</div>
+    <div class="gauge"><i id="lvl"></i><b id="mark"></b></div>
+    <div class="msg" id="msg">לוחצים "הפעלה" ומאשרים את המיקרופון</div>
+    <div class="score" id="score"></div>
+    <div class="btns" style="display:flex;gap:10px"><button class="btn gold big" id="go">🎤 הפעלה</button><button class="btn ghost" id="reset">↺ איפוס הניקוד</button></div>
+  </section>
+  <aside class="k-side set" id="panel">
+    <h2 class="k-h">כמה רעש מותר?</h2>
+    <input type="range" id="th" min="10" max="90" value="55">
+    <p class="small muted" style="margin:0">מזיזים ימינה = מותר יותר רעש. הקו השחור על הפס מראה את הגבול.</p>
+    <h2 class="k-h">רגישות המיקרופון</h2>
+    <input type="range" id="gain" min="1" max="10" value="5">
+    <label class="chk"><input type="checkbox" id="beep" checked> צפצוף כשיש רעש חזק</label>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, store, snd } = K;
+  const KEY = 'otzar_mad_raash_v1';
+  const S = Object.assign({ th: 55, gain: 5, beep: true }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  let an = null, buf = null, on = false, quiet = 0, loudFor = 0, lastBeep = 0, last = performance.now(), smooth = 0;
+  $('th').value = S.th; $('gain').value = S.gain; $('beep').checked = S.beep;
+  $('th').oninput = () => { S.th = +$('th').value; save(); mark(); };
+  $('gain').oninput = () => { S.gain = +$('gain').value; save(); };
+  $('beep').onchange = () => { S.beep = $('beep').checked; save(); };
+  const mark = () => { $('mark').style.left = S.th + '%'; };
+  const showScore = () => { const m = Math.floor(quiet / 60), s = Math.floor(quiet % 60); $('score').textContent = '🤫 זמן שקט: ' + m + ' דקות ו-' + s + ' שניות'; };
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'));
+  mark(); showScore();
+  $('reset').onclick = () => { quiet = 0; showScore(); };
+  $('go').onclick = async () => {
+    if (on) return;
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
+      ac.createMediaStreamSource(st).connect(an);
+      on = true; $('go').textContent = '🎤 מקשיב...'; $('go').disabled = true; last = performance.now(); loop();
+    } catch (e) { $('msg').textContent = 'אין גישה למיקרופון. צריך לאשר את המיקרופון בדפדפן.'; }
+  };
+  function loop() {
+    an.getFloatTimeDomainData(buf);
+    let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    const v = Math.max(0, Math.min(100, rms * S.gain * 400));
+    smooth = smooth * .8 + v * .2;
+    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    $('lvl').style.width = smooth + '%';
+    const loud = smooth > S.th;
+    loudFor = loud ? loudFor + dt : 0;
+    if (!loud) quiet += dt;
+    const near = smooth > S.th * .75;
+    $('face').textContent = loud ? '😣' : near ? '😐' : '😊';
+    $('msg').textContent = loud ? 'רעש! שקט בבקשה' : near ? 'קצת שקט יותר...' : 'כל הכבוד, שקט!';
+    $('msg').classList.toggle('loud', loud);
+    if (loudFor > .6 && S.beep && now - lastBeep > 3000) { snd.buzz(); lastBeep = now; }
+    showScore();
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

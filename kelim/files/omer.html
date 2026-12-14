@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ספירת העומר - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 84px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start}
+  .big{font:900 clamp(48px,7vw,96px) "Frank Ruhl Libre",serif;color:var(--brown-d);line-height:1}
+  .nusach{font:900 clamp(22px,2.6vw,36px) "Frank Ruhl Libre",serif;color:var(--brown);text-align:center;max-width:1000px;line-height:1.35}
+  .sef{font:800 clamp(22px,2.6vw,32px) Assistant,Arial,sans-serif;color:var(--gold-d,#8a6414)}
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(720px,100%)}
+  .grid button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:3px 0;font:700 17px Assistant,Arial,sans-serif;cursor:pointer;color:var(--brown-d)}
+  .grid button.done{background:#f3e6c8}
+  .grid button.cur{background:var(--gold);color:#fff;transform:scale(1.08)}
+  .grid button.lag{outline:3px solid #e67e22}
+  .wk{grid-column:1/-1;font:800 15px Assistant,Arial,sans-serif;color:var(--muted);margin-top:4px}
+  .set{display:flex;flex-direction:column;gap:8px}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+  @media print{ .k-head,.k-side,.noprint{display:none!important} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🌾 ספירת העומר</h1>
+  <button class="btn ghost sm" id="togglePanel">הסתרת ההגדרות</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="muted" id="when"></div>
+    <div class="big" id="big"></div>
+    <div class="nusach" id="nusach"></div>
+    <div class="sef" id="sef"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside class="k-side set" id="panel">
+    <h2 class="k-h">איזה יום?</h2>
+    <label class="chk"><input type="checkbox" id="night"> כבר לילה (סופרים את היום של מחר)</label>
+    <p class="small muted" style="margin:0">היום נקבע לפי התאריך העברי. אפשר גם ללחוץ על יום בלוח.</p>
+    <button class="btn ghost" id="auto">↺ חזרה ליום של היום</button>
+    <button class="btn ghost" id="print">🖨️ הדפסה</button>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script src="ivri.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $ } = K;
+  const SEF = ['חסד', 'גבורה', 'תפארת', 'נצח', 'הוד', 'יסוד', 'מלכות'];
+  const ONE = ['', 'אחד', 'שנים', 'שלשה', 'ארבעה', 'חמשה', 'ששה', 'שבעה', 'שמנה', 'תשעה'];
+  const TEN = ['', 'עשרה', 'עשרים', 'שלשים', 'ארבעים'];
+  const SMALL = ['', 'יום אחד', 'שני ימים', 'שלשה ימים', 'ארבעה ימים', 'חמשה ימים', 'ששה ימים', 'שבעה ימים', 'שמנה ימים', 'תשעה ימים', 'עשרה ימים'];
+  const WEEKS = ['', 'שבוע אחד', 'שני שבועות', 'שלשה שבועות', 'ארבעה שבועות', 'חמשה שבועות', 'ששה שבועות', 'שבעה שבועות'];
+  const REST = ['', 'ויום אחד', 'ושני ימים', 'ושלשה ימים', 'וארבעה ימים', 'וחמשה ימים', 'וששה ימים'];
+  function count(n) {
+    if (n <= 10) return SMALL[n];
+    const t = Math.floor(n / 10), o = n % 10;
+    if (n < 20) return ONE[o] + ' עשר יום';
+    return (o ? ONE[o] + ' ו' : '') + TEN[t] + ' יום';
+  }
+  // נוסח חב"ד: "היום ... לעומר"
+  function nusach(n) {
+    const w = Math.floor(n / 7), r = n % 7;
+    return 'היום ' + count(n) + (w ? ' שהם ' + WEEKS[w] + (r ? ' ' + REST[r] : '') : '') + ' לעומר';
+  }
+  const sefira = n => SEF[(n - 1) % 7] + ' שב' + SEF[Math.floor((n - 1) / 7)];
+  // היום בספירה לפי התאריך העברי: ט"ז בניסן = יום 1
+  function autoDay() {
+    const t = K.$('night').checked ? IVRI.addDays(IVRI.today(), 1) : IVRI.today();
+    for (let i = 0; i < 60; i++) { const p = IVRI.parts(IVRI.addDays(t, -i)); if (p && p.month === 'ניסן' && p.day === 16) return i + 1; }
+    return 0;
+  }
+  let manual = 0;
+  function render() {
+    const auto = autoDay(), n = manual || auto;
+    $('when').textContent = 'היום: ' + IVRI.text(IVRI.today());
+    if (n >= 1 && n <= 49) {
+      $('big').textContent = n;
+      $('nusach').textContent = nusach(n);
+      $('sef').textContent = sefira(n) + (n === 33 ? ' · ל"ג בעומר!' : '');
+    } else {
+      $('big').textContent = '🌾';
+      $('nusach').textContent = 'עכשיו לא ימי ספירת העומר. סופרים מליל ט"ז בניסן עד ערב שבועות.';
+      $('sef').textContent = 'אפשר ללחוץ על יום בלוח כדי ללמוד.';
+    }
+    let h = '';
+    for (let i = 1; i <= 49; i++) {
+      if ((i - 1) % 7 === 0) h += `<div class="wk">שבוע ${Math.ceil(i / 7)} · ${SEF[Math.floor((i - 1) / 7)]}</div>`;
+      h += `<button data-d="${i}" class="${i === n ? 'cur' : i < n ? 'done' : ''}${i === 33 ? ' lag' : ''}" title="${sefira(i)}">${i}</button>`;
+    }
+    $('grid').innerHTML = h;
+  }
+  $('grid').onclick = e => { const b = e.target.closest('button'); if (b) { manual = +b.dataset.d; render(); } };
+  $('night').onchange = () => { manual = 0; render(); };
+  $('auto').onclick = () => { manual = 0; render(); };
+  $('print').onclick = () => print();
+  K.sideToggle($('togglePanel'), $('panel'));
+  render();
+})();
+</script>
+</body>
+</html>

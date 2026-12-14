@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>טיימר תחנות - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 84px;display:flex;flex-direction:column;gap:14px;align-items:center;position:relative}
+  .top{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .round{font:900 clamp(22px,2.6vw,32px) "Frank Ruhl Libre",serif;color:var(--brown)}
+  .time{font:800 clamp(64px,11vw,150px) Assistant,Arial,sans-serif;color:var(--brown-d);line-height:1;direction:ltr;letter-spacing:2px}
+  .time.low{color:#c0392b}
+  .bar{width:min(900px,100%);height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--brown));width:100%;transition:width .9s linear}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;width:min(1100px,100%)}
+  .st{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;border-top:8px solid var(--c);box-shadow:0 6px 14px rgba(52,28,8,.07)}
+  .st h3{margin:0;font:900 22px "Frank Ruhl Libre",serif;color:var(--c)}
+  .st .g{font:800 21px Assistant,Arial,sans-serif;margin-top:4px}
+  .st .m{color:var(--muted);font-size:15px;line-height:1.35}
+  .ov{position:absolute;inset:0;background:rgba(20,10,2,.6);display:grid;place-items:center;z-index:5}
+  .ov div{background:var(--paper);border:4px solid var(--gold);border-radius:24px;padding:24px 40px;text-align:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  .ov h2{margin:0 0 10px;font:900 44px "Frank Ruhl Libre",serif;color:var(--brown-d)}
+  @keyframes pop{from{transform:scale(.7);opacity:0}}
+  .set{display:flex;flex-direction:column;gap:8px}
+  .set textarea{width:100%;min-height:140px;resize:vertical;line-height:1.6}
+  .num{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+  .num b{min-width:36px;text-align:center;font-size:22px;color:var(--brown-d)}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🔄 טיימר תחנות</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת ההגדרות</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <p class="muted small" style="margin:0;text-align:center">עבודה בקבוצות: כל קבוצה נמצאת בתחנה אחרת. כשהזמן נגמר נשמע צלצול, וכל קבוצה עוברת לתחנה הבאה.</p>
+    <div class="top"><span class="round" id="round"></span><span class="time" id="time">00:00</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="btns">
+      <button class="btn gold big" id="play">▶ התחלה</button>
+      <button class="btn ghost" id="next">⏭ לתחנה הבאה</button>
+      <button class="btn ghost" id="restart">↺ מההתחלה</button>
+    </div>
+    <div class="map" id="map"></div>
+  </section>
+  <aside class="k-side set" id="panel">
+    <h2 class="k-h">התחנות</h2>
+    <p class="small muted" style="margin:0">תחנה בכל שורה. אפשר להוסיף הסבר אחרי =</p>
+    <textarea id="st" spellcheck="false"></textarea>
+    <h2 class="k-h">זמן בכל תחנה</h2>
+    <span class="num"><button class="btn ghost ico sm" data-m="-1">−</button><b id="min">8</b> דקות<button class="btn ghost ico sm" data-m="1">+</button></span>
+    <h2 class="k-h">הקבוצות</h2>
+    <label class="chk"><input type="checkbox" id="fromK"> הקבוצות מ"חלוקה לקבוצות"</label>
+    <p class="small muted" style="margin:0" id="kInfo"></p>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, snd } = K;
+  const KEY = 'otzar_tachanot_v1';
+  const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50'];
+  const S = Object.assign({ st: 'קריאה = קוראים יחד את הקטע\nשאלות = עונים על דף השאלות\nמשחק = משחק זיכרון על המחשב\nציור = מציירים את הסיפור', min: 8, fromK: false }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  let round = 0, left = S.min * 60, timer = null, endAt = 0;
+
+  const stations = () => S.st.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).map(l => { const m = /^(.+?)\s*=\s*(.+)$/.exec(l); return m ? { n: m[1], d: m[2] } : { n: l, d: '' }; });
+  function groups() {
+    const st = stations();
+    if (S.fromK) {
+      const kv = store.get('otzar_kvutzot_v1', {}), R = store.get('otzar_reshimot_v1', {}), G = kv.last && R && kv.last[R.current];
+      if (G && G.length) return G.map(g => g.name + (g.members.length ? ' (' + g.members.slice(0, 4).join(', ') + (g.members.length > 4 ? '…' : '') + ')' : ''));
+    }
+    return st.map((_, i) => 'קבוצה ' + (i + 1));
+  }
+  const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  function render() {
+    const st = stations(), G = groups(), n = st.length;
+    $('round').textContent = n ? 'סבב ' + (round + 1) + ' מתוך ' + n : '';
+    $('time').textContent = fmt(left); $('time').classList.toggle('low', left <= 30 && left > 0);
+    $('bar').style.width = (left / (S.min * 60) * 100) + '%';
+    $('min').textContent = S.min;
+    $('play').textContent = timer ? '⏸ עצירה' : (left < S.min * 60 && left > 0 ? '▶ המשך' : '▶ התחלה');
+    // בכל סבב, קבוצה g נמצאת בתחנה (g + סבב) מודולו n
+    $('map').innerHTML = n ? st.map((s, i) => { const gs = G.map((g, gi) => ((gi + round) % n === i ? g : null)).filter(Boolean);
+      return `<div class="st" style="--c:${COLORS[i % COLORS.length]}"><h3>${i + 1}. ${esc(s.n)}</h3>${s.d ? `<div class="m">${esc(s.d)}</div>` : ''}<div class="g">${gs.length ? gs.map(esc).join('<br>') : '<span class="muted">אין קבוצה</span>'}</div></div>`; }).join('')
+      : '<p class="muted">כותבים את התחנות בצד</p>';
+    const kv = store.get('otzar_kvutzot_v1', {}), R = store.get('otzar_reshimot_v1', {});
+    $('kInfo').textContent = S.fromK ? (kv.last && R && kv.last[R.current] ? 'נלקחו ' + kv.last[R.current].length + ' קבוצות מהחלוקה האחרונה.' : 'עדיין לא חילקתם לקבוצות בכלי "חלוקה לקבוצות".') : 'בלי סימון: קבוצה 1, קבוצה 2 וכו\'.';
+  }
+  function stop() { clearInterval(timer); timer = null; }
+  function start() {
+    if (left <= 0) left = S.min * 60;
+    endAt = Date.now() + left * 1000;
+    timer = setInterval(() => {
+      const l = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+      if (l !== left) { left = l; if (l <= 5 && l > 0) snd.tick(); render(); }
+      if (l <= 0) { stop(); snd.bell(); change(); }
+    }, 250);
+    render();
+  }
+  function change() {
+    const n = stations().length;
+    const last = round + 1 >= n;
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div><h2>${last ? '🎉 סיימנו את כל התחנות!' : '🔔 מחליפים תחנה!'}</h2>${last ? '' : '<button class="btn gold big" data-go>▶ התחלת הסבב הבא</button> '}<button class="btn ghost" data-x>סגירה</button></div>`;
+    $('stage').appendChild(ov);
+    ov.querySelector('[data-x]').onclick = () => { ov.remove(); if (!last) { round++; left = S.min * 60; render(); } };
+    const g = ov.querySelector('[data-go]'); if (g) g.onclick = () => { ov.remove(); round++; left = S.min * 60; start(); };
+  }
+  $('play').onclick = () => { if (timer) { stop(); render(); } else start(); };
+  $('next').onclick = () => { stop(); round = (round + 1) % Math.max(1, stations().length); left = S.min * 60; snd.up(); render(); };
+  $('restart').onclick = () => { stop(); round = 0; left = S.min * 60; render(); };
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.min = Math.max(1, Math.min(60, S.min + +b.dataset.m)); save(); if (!timer) left = S.min * 60; render(); });
+  $('st').value = S.st;
+  $('st').addEventListener('input', () => { S.st = $('st').value; save(); render(); });
+  $('fromK').checked = S.fromK;
+  $('fromK').onchange = () => { S.fromK = $('fromK').checked; save(); render(); };
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'), () => { $('togglePanel').textContent = $('panel').classList.contains('hidden') ? 'הצגת ההגדרות' : 'הסתרת ההגדרות'; });
+  render();
+})();
+</script>
+</body>
+</html>
