@@ -227,8 +227,11 @@ window.Olamot = (function () {
   const byId = id => W.find(w => w.id === id) || W[0];
 
   // ציור של חפץ במקום שלו
-  function object(kind, x, y, scale, attrs) {
-    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${(O[kind] || O.teiva)()}</g>`;
+  // חפץ משלי: תמונה קטנה שהמלמד העלה (בלי דמויות אדם, לפי כללי נטפרי)
+  const ownOk = s => typeof s === 'string' && s.length < 400000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
+  function object(kind, x, y, scale, attrs, img) {
+    const body = kind === 'own' && ownOk(img) ? `<image href="${img}" x="-100" y="-104" width="200" height="180" preserveAspectRatio="xMidYMid meet"/>` : (O[kind] || O.teiva)();
+    return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${body}</g>`;
   }
 
   // רמזים מוכנים במצב חיפוש: חידה שמובילה אל החפץ בלי לכתוב את שמו. לכל חפץ שלוש רמות: קל (א-ב), בינוני (ג-ה), קשה (ו-ח)
@@ -278,5 +281,5 @@ window.Olamot = (function () {
     around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
   };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, KINDS, KIND_NAMES, RIDDLES, riddleFor, levelOf, decoyOk, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, KINDS, KIND_NAMES, RIDDLES, riddleFor, levelOf, decoyOk, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
 })();

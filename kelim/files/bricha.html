@@ -446,10 +446,12 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       // מיקום שהמלמד קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
       const used = [];
       const puzzles = src.map((p, i) => {
-        let kind = Olamot.KINDS.includes(p.kind) ? p.kind : kinds[i % kinds.length], where = p.where;
+        // חפץ משלי: תמונה שהמלמד העלה. אם התמונה לא תקינה, חפץ רגיל (והרמז שנכתב לתמונה כבר לא מתאים)
+        const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
+        let kind = own ? 'own' : Olamot.KINDS.includes(p.kind) ? p.kind : kinds[i % kinds.length], where = p.kind === 'own' && !own ? '' : p.where;
         // במצב חיפוש אסור שיהיו שני חפצים זהים: הרמז צריך להוביל לחפץ אחד
-        if (hunt && used.includes(kind)) { kind = kinds.concat(Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
-        used.push(kind);
+        if (hunt && !own && used.includes(kind)) { kind = kinds.concat(Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
+        if (!own) used.push(kind);
         const at = !bank && num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i];
         if (free && !where) where = 'חפשו בתמונה את המקום שמסתתרת בו החידה.';
         // חידה נעולה: נפתחת רק אחרי חידה קודמת (after), או רק עם חפץ מהתיק (needs)
@@ -490,7 +492,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   /* ---------- ציור החדר ---------- */
   const next = r => r.solved.indexOf(false);
   const things = r => r.puzzles.concat(r.decoys);
-  const kindName = p => Olamot.KIND_NAMES[p.kind] || 'חפץ';
+  const kindName = p => p.kind === 'own' ? String(p.oname || '').trim() || 'חפץ' : Olamot.KIND_NAMES[p.kind] || 'חפץ';
   const plain = p => kindName(p).replace(/\s*נעולה$/, '');   // "קופסה נעולה" בהודעות על מנעול
   const needKey = r => r.lockI >= 0 && !r.hasKey && !r.unlocked;
   // החפץ הנעול מסומן במנעול. במצב חיפוש רק אחרי שמצאו אותו, כדי לא לגלות מראש איפה הוא
@@ -540,7 +542,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         if (hidden(i)) return;
         const [x, y] = p.pos;
         const sc = y < 520 ? .85 : 1, done = r.solved[i], tag = !r.hunt || done, ring = r.hunt ? glow === i : !done;
-        s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(kindName(p))}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc)}
+        s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(kindName(p))}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc, '', p.oimg)}
           ${tag ? tagSvg(x + 70 * sc, y - 70 * sc, done ? '✓' : i + 1, done ? '#2f7a3a' : '#b8892f') : ''}
           ${!done && (i === lk || (!r.hunt && blocked(r, i))) ? lockSvg(x - 74 * sc, y - 50 * sc, sc) : ''}
           ${ring ? `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="${r.hunt ? 7 : 4}" opacity=".7"/>` : ''}</g>`;
@@ -578,7 +580,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 
   /* ---------- לאן עכשיו: רמז לחפץ הבא, ועזרה רק אחרי זמן ---------- */
   // הרמז לחפץ: מה שהמלמד כתב, או חידה מוכנה לפי הגיל
-  const riddle = p => p.where || Olamot.riddleFor(p.kind, Olamot.levelOf(D)) || 'חפשו בחדר.';
+  const riddle = p => p.where || (p.kind === 'own' ? (p.oname ? 'חפשו בחדר: ' + p.oname : 'חפשו בחדר את החפץ שנראה אחרת מכל השאר.') : Olamot.riddleFor(p.kind, Olamot.levelOf(D))) || 'חפשו בחדר.';
   // המקום שהתלמיד צריך להגיע אליו עכשיו (מספר חפץ, או -1 = הדלת)
   function aim(r) {
     const t = next(r); if (t < 0) return -1;

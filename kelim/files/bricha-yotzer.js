@@ -581,8 +581,10 @@
     if (m.after > 0) p.after = m.after;
     if (smap && Olamot.AREA.ok(m.area)) p.area = m.area;
     if (smap && m.needs >= 0 && smap[m.needs] != null) p.needs = smap[m.needs];
-    const kind = m.kind || P[i].kind || (j != null ? objOf(S.assign[i], j) : '');
+    const own = m.kind === 'own' && Olamot.ownOk(m.oimg);
+    const kind = own ? 'own' : (m.kind !== 'own' && m.kind) || P[i].kind || (j != null ? objOf(S.assign[i], j) : '');
     if (kind) p.kind = kind;
+    if (own) { p.oimg = m.oimg; const on = String(m.oname || '').trim(); if (on) p.oname = on; }
     const wh = String(m.where || P[i].where || '').trim(); if (wh) p.where = wh;
     if (m.x != null) { p.x = Math.round(m.x); p.y = Math.round(m.y); }
     return p;
@@ -617,7 +619,7 @@
     S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {},
       r.free ? { free: true, img: /^data:image\//.test(r.img || '') ? r.img : undefined, doorArea: Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: (r.spots || []).filter(sp => sp && Olamot.AREA.ok(sp.a) && SPOT[sp.act]).slice(0, 12).map(sp => Object.assign({}, sp)) } : {})) : [newRoom(0)];
     S.meta = [];
-    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : {}, p.where ? { where: String(p.where) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
+    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? { kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) } : {}, p.where ? { where: String(p.where) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
       p.after > 0 ? { after: +p.after } : {}, Olamot.AREA.ok(p.area) ? { area: p.area } : {}, p.needs >= 0 ? { needs: +p.needs } : {})); }));
     Object.assign(S, extra || {});
     reparse(false);
@@ -807,7 +809,7 @@
     const list = () => inRoom(k).slice(0, MAXB);
     // מאגר חידות: בכל משחק נבחרות חלק מהחידות, והחפצים עומדים במקומות הקבועים
     const per = () => pickOf(room(), list().length), isBank = () => per() < list().length;
-    const kindOf = (i, j) => S.meta[i].kind || P[i].kind || objOf(k, j) || Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length];
+    const kindOf = (i, j) => (S.meta[i].kind === 'own' && !Olamot.ownOk(S.meta[i].oimg) ? '' : S.meta[i].kind) || P[i].kind || objOf(k, j) || Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length];
     const posOf = (i, j) => S.meta[i].x != null ? [S.meta[i].x, S.meta[i].y] : world().slots[j];
     const clampXY = (x, y) => [Math.round(Math.max(80, Math.min(1520, x))), Math.round(Math.max(180, Math.min(840, y)))];
     const short = q => { q = String(q || ''); return q.length > 46 ? q.slice(0, 44) + '…' : q; };
@@ -888,7 +890,7 @@
       if (isBank()) {
         list().slice(0, per()).forEach((i, j) => {
           const [x, y] = world().slots[j], sc = y < 520 ? .85 : 1;
-          s += `<g class="ed-fix" opacity=".75">${Olamot.object(kindOf(i, j), x, y, sc)}
+          s += `<g class="ed-fix" opacity=".75">${Olamot.object(kindOf(i, j), x, y, sc, '', S.meta[i].oimg)}
             <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="#7b5cd6" stroke="#fff" stroke-width="4"/>
             <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">🎲</text></g>`;
         });
@@ -896,7 +898,7 @@
       }
       list().forEach((i, j) => {
         const [x, y] = posOf(i, j), sc = y < 520 ? .85 : 1;
-        s += `<g class="ed-obj" data-i="${i}">${Olamot.object(kindOf(i, j), x, y, sc)}
+        s += `<g class="ed-obj" data-i="${i}">${Olamot.object(kindOf(i, j), x, y, sc, '', S.meta[i].oimg)}
           <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="#b8892f" stroke="#fff" stroke-width="4"/>
           <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${j + 1}</text>
           ${sel === i ? `<circle cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#4fc3ff" stroke-width="6" stroke-dasharray="14 10"/>` : ''}</g>`;
@@ -909,12 +911,13 @@
       $('redSide').innerHTML = `
         <label class="check"><input type="checkbox" id="redSeq"${r.seq ? ' checked' : ''}> ✨ חפץ אחרי חפץ</label>
         <small>${S.mode === 'easy' ? 'בהתחלה התלמיד רואה רק את החפץ הראשון. כל חידה שפותרים מגלה את החפץ הבא, לפי הסדר כאן.' : 'במצב חיפוש זה לא צריך: ממילא כל חידה מובילה לחפץ הבא, לפי הסדר כאן.'}</small>
-        ${S.mode === 'easy' ? '' : '<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🔎 מצב חיפוש: לכל חפץ כתבו "רמז למקום". אם לא תכתבו, יופיע רמז מוכן שמתאר את החפץ.</p>'}
+        ${S.mode === 'easy' ? '' : '<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🔎 מצב חיפוש: לכל חפץ כתבו "רמז למקום". אם לא תכתבו, יופיע רמז מוכן לפי הגיל. לחפץ משלכם כדאי תמיד לכתוב רמז.</p>'}
         ${isBank() ? `<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🎲 מאגר חידות: בכל משחק נבחרות ${per()} מתוך ${L.length} החידות באקראי, והחפצים עומדים במקומות הקבועים. אפשר לגרור את הדלת, ולבחור לכל חידה חפץ ורמז.</p>` : '<p class="tip">✋ גוררים חפץ או את הדלת למקום אחר בחדר.<br>👆 לוחצים על חפץ כדי לבחור אותו.</p>'}
         <div class="red-list">${L.map((i, j) => `<div class="red-it${sel === i ? ' sel' : ''}" data-pick="${i}">
           <div><b>${j + 1}.</b> ${esc(short(P[i].p.q || TYPE[tOf(P[i].p)]))}</div>
-          <div class="red-row"><select data-kind="${i}" aria-label="איזה חפץ">${Olamot.KINDS.map(x => `<option value="${x}"${x === kindOf(i, j) ? ' selected' : ''}>${esc(Olamot.KIND_NAMES[x] || x)}</option>`).join('')}</select>
+          <div class="red-row"><select data-kind="${i}" aria-label="איזה חפץ">${Olamot.KINDS.map(x => `<option value="${x}"${x === kindOf(i, j) ? ' selected' : ''}>${esc(Olamot.KIND_NAMES[x] || x)}</option>`).join('')}<option value="own"${kindOf(i, j) === 'own' ? ' selected' : ''}>🖼️ חפץ משלי (תמונה)</option></select>
           <button type="button" data-up="${i}" aria-label="קודם"${j ? '' : ' disabled'}>▲</button><button type="button" data-down="${i}" aria-label="אחר כך"${j < L.length - 1 ? '' : ' disabled'}>▼</button></div>
+          ${kindOf(i, j) === 'own' ? `<div class="red-row own-row"><img src="${S.meta[i].oimg}" alt=""><input type="text" data-oname="${i}" maxlength="30" value="${esc(S.meta[i].oname || '')}" placeholder="שם החפץ, למשל: שופר" aria-label="שם החפץ"><button type="button" data-oimg="${i}">🔄 תמונה אחרת</button></div>` : ''}
           ${j && S.mode === 'easy' && !isBank() ? `<div class="red-row"><label>🔒 נפתחת רק אחרי: <select data-after="${i}"><option value="0">—</option>${L.slice(0, j).map((x, m) => `<option value="${m + 1}"${S.meta[i].after === m + 1 ? ' selected' : ''}>חידה ${m + 1}</option>`).join('')}</select></label></div>` : ''}
           <input type="text" class="red-where" data-where="${i}" maxlength="160" value="${esc(S.meta[i].where || P[i].where || '')}" placeholder="📜 רמז למקום: ${esc(Olamot.riddleFor(kindOf(i, j), Olamot.levelOf(S)) || '')}" aria-label="רמז למקום"></div>`).join('')}</div>
         <button type="button" class="btn small ghost" id="redReset">↺ להחזיר את החפצים והדלת למקום הרגיל</button>`;
@@ -943,6 +946,35 @@
       im.src = url;
     }
     const imgIn = document.createElement('input'); imgIn.type = 'file'; imgIn.accept = 'image/*';
+    // חפץ משלי: תמונה קטנה (עד 360 פיקסלים). PNG שומר על רקע שקוף
+    const kindOfNow = i => { const j = list().indexOf(i); return kindOf(i, j < 0 ? 0 : j); };
+    let ownFor = -1;
+    const ownIn = document.createElement('input'); ownIn.type = 'file'; ownIn.accept = 'image/*';
+    function pickOwn(i) { ownFor = i; ownIn.click(); }
+    ownIn.onchange = () => {
+      const f = ownIn.files[0], i = ownFor; ownIn.value = ''; if (!f || i < 0) return;
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => {
+        const cv = document.createElement('canvas'), x = cv.getContext('2d');
+        let side = 360, out = '';
+        for (let t = 0; t < 4; t++) {
+          const sc = Math.min(1, side / Math.max(im.width, im.height));
+          cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc));
+          x.clearRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+          out = cv.toDataURL('image/png');
+          if (out.length < 200000) break;
+          side = Math.round(side * .75);
+        }
+        URL.revokeObjectURL(url);
+        if (!Olamot.ownOk(out)) { toast('התמונה גדולה מדי. נסו תמונה אחרת.'); return; }
+        const m = S.meta[i]; m.kind = 'own'; m.oimg = out;
+        if (!m.oname) m.oname = f.name.replace(/\.[^.]+$/, '').replace(/[_\-]+/g, ' ').replace(/[^\u0590-\u05FF ]/g, '').trim().slice(0, 30);
+        both(); draft();
+        toast('✓ החפץ שלכם נכנס לחדר. כתבו לו שם ורמז. זכרו: רק תמונה של חפץ, בלי דמויות אדם (כללי נטפרי).', 5500);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); toast('לא הצלחתי לפתוח את התמונה'); };
+      im.src = url;
+    };
     imgIn.onchange = () => { const f = imgIn.files[0]; imgIn.value = ''; if (f) loadImg(f); };
 
     $('redDone').onclick = close;
@@ -950,12 +982,18 @@
     $('redSide').addEventListener('input', e => {
       const t = e.target;
       if (t.dataset.where != null) { S.meta[+t.dataset.where].where = t.value; draft(); }
+      else if (t.dataset.oname != null) { S.meta[+t.dataset.oname].oname = t.value; draft(); }
       else if (t.dataset.sf && t.tagName !== 'SELECT') { const sp = spots()[+t.dataset.j]; if (sp) { sp[t.dataset.sf] = t.value; if (t.dataset.sf === 'icon') drawFree(); draft(); } }
     });
     $('redSide').addEventListener('change', e => {
       const t = e.target;
       if (t.id === 'redSeq') room().seq = t.checked;
-      else if (t.dataset.kind != null) { S.meta[+t.dataset.kind].kind = t.value; both(); }
+      else if (t.dataset.kind != null) {
+        const i = +t.dataset.kind;
+        // חפץ משלי: בוחרים תמונה. עד שיש תמונה, נשאר החפץ הקודם
+        if (t.value === 'own' && !Olamot.ownOk(S.meta[i].oimg)) { t.value = kindOfNow(i); pickOwn(i); return; }
+        S.meta[i].kind = t.value; both();
+      }
       else if (t.dataset.after != null) S.meta[+t.dataset.after].after = +t.value || 0;
       else if (t.dataset.needs != null) S.meta[+t.dataset.needs].needs = +t.value;
       else if (t.dataset.act != null) { spots()[+t.dataset.act].act = t.value; both(); }
@@ -969,6 +1007,7 @@
       if (b && b.id === 'redReset') { inRoom(k).forEach(i => { delete S.meta[i].x; delete S.meta[i].y; }); delete room().door; both(); draft(); return; }
       if (b && b.dataset.tool) { tool = b.dataset.tool; side(); return; }
       if (b && b.id === 'feImg') { imgIn.click(); return; }
+      if (b && b.dataset.oimg != null) { pickOwn(+b.dataset.oimg); return; }
       if (b && b.id === 'feImgX') { delete room().img; bg(); both(); draft(); return; }
       if (b && b.dataset.clear) { setArea(b.dataset.clear, undefined); sel = b.dataset.clear; both(); draft(); return; }
       if (b && b.id === 'feAdd' && spots().length >= 12) { toast('אפשר עד 12 מקומות נוספים בחדר'); return; }

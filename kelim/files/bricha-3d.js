@@ -295,6 +295,20 @@ window.Bricha3D = (function () {
     return .75;
   }
 
+  // חפץ משלי: התמונה שהמלמד העלה, עומדת על הבסיס
+  function ownObj(g, src) {
+    const S = .62, pl = mesh(new T.PlaneGeometry(S, S), B({ transparent: true, alphaTest: .05, side: T.DoubleSide, toneMapped: false }), g, 0, S / 2 + .02, 0);
+    const im = new Image();
+    im.onload = () => {
+      const t = new T.Texture(im); t.needsUpdate = true; t.anisotropy = 4;
+      pl.material.map = t; pl.material.needsUpdate = true;
+      const a = im.width / im.height;
+      if (a >= 1) { pl.scale.set(1, 1 / a, 1); pl.position.y = S / a / 2 + .02; } else pl.scale.set(a, 1, 1);
+    };
+    im.src = src;
+    return S + .02;
+  }
+
   /* ---------- דלתות ---------- */
   function archShape(w, h) { const s = new T.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); s.lineTo(-r, 0); return s; }
   function buildDoor(type, g) {
@@ -471,9 +485,10 @@ window.Bricha3D = (function () {
       const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
       const inner = add(new T.Group(), g);
       let base = 0;
-      if (SMALL.includes(p.kind)) base = pedestal(inner, spec.stoneBase);
+      const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
+      if (own || SMALL.includes(p.kind)) base = pedestal(inner, spec.stoneBase);
       const obj = add(new T.Group(), inner); obj.position.y = base;
-      const h = (OBJ[p.kind] || OBJ.teiva)(obj) || .6;
+      const h = own ? ownObj(obj, p.oimg) : (OBJ[p.kind] || OBJ.teiva)(obj) || .6;
       inner.scale.setScalar(1.3);
       const top = (base + h) * 1.3;
       const ring = mesh(new T.RingGeometry(.62, .78, 40), B({ color: 0xffd35a, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), g, 0, .03, 0); ring.rotation.x = -Math.PI / 2;
