@@ -162,7 +162,21 @@ window.Bricha3D = (function () {
   let glowTex = null;
 
   /* ---------- חפצים ---------- */
-  const SMALL = ['sefer', 'ner', 'megila', 'mapa', 'kufsa', 'shaon', 'pach'];
+  const SMALL = ['sefer', 'ner', 'megila', 'mapa', 'kufsa', 'shaon', 'pach', 'chanukia'];
+  // מוט ישר בין שתי נקודות
+  function rod(g, a, b, r, m) {
+    const d = new T.Vector3().subVectors(b, a), L = d.length();
+    const o = mesh(new T.CylinderGeometry(r, r, L, 10), m, g); o.position.copy(a).addScaledVector(d, .5);
+    o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return o;
+  }
+  // קנים ישרים באלכסון, וכל הנרות בשורה אחת ובאותו גובה (כשיטת חב"ד, לפי ציור הרמב"ם)
+  function lamps(g, xs, top, r, m, shaftTop) {
+    rod(g, new T.Vector3(0, 0, 0), new T.Vector3(0, shaftTop || top, 0), r * 1.4, m);
+    xs.forEach(x => {
+      if (Math.abs(x) > 1e-6) rod(g, new T.Vector3(0, top - Math.abs(x), 0), new T.Vector3(x, top, 0), r, m);
+      mesh(new T.CylinderGeometry(r * 2.2, r * 1.3, r * 2.4, 12), m, g, x, top + r * 1.1, 0);
+    });
+  }
   const gold = () => M({ color: 0xd4a640, metalness: .7, roughness: .35 });
   const OBJ = {
     kad: g => {
@@ -225,16 +239,35 @@ window.Bricha3D = (function () {
       mesh(new T.BoxGeometry(.05, .2, .05), M({ color: 0x5a3414 }), g, 0, .1, .12);
       return .38;
     },
+    // לוחות הברית מרובעים, בלי קשת למעלה (כשיטת חב"ד)
     luach: g => {
       const sm = M({ color: 0x9c968c, roughness: .95 });
-      const shape = new T.Shape(); shape.moveTo(-.16, 0); shape.lineTo(.16, 0); shape.lineTo(.16, .42); shape.absarc(0, .42, .16, 0, Math.PI, false); shape.lineTo(-.16, 0);
-      const geo = new T.ExtrudeGeometry(shape, { depth: .07, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 2, curveSegments: 16 });
       [-.175, .175].forEach(x => {
-        const t = mesh(geo, sm, g, x, .12, -.05); t.rotation.x = -.12;
-        for (let i = 0; i < 5; i++) mesh(new T.BoxGeometry(.2, .018, .01), M({ color: 0x4a463f }), t, 0, .12 + i * .075, .09);
+        const t = mesh(new T.BoxGeometry(.32, .58, .08), sm, g, x, .41, -.05); t.rotation.x = -.12;
+        for (let i = 0; i < 5; i++) mesh(new T.BoxGeometry(.22, .018, .01), M({ color: 0x4a463f }), t, 0, -.2 + i * .09, .045);
       });
       mesh(new T.BoxGeometry(.8, .12, .3), M({ color: 0x6e5d4a, roughness: 1 }), g, 0, .06, 0);
       return .8;
+    },
+    // חנוכייה: קנים ישרים באלכסון, שמונה הנרות בשורה אחת ובאותו גובה, והשמש באמצע ומעליהם
+    chanukia: g => {
+      const m = gold(), top = .42, xs = [-3.5, -2.5, -1.5, -.5, .5, 1.5, 2.5, 3.5].map(i => i * .09);
+      mesh(new T.CylinderGeometry(.08, .12, .04, 20), m, g, 0, .02, 0);
+      lamps(g, xs, top, .012, m, top + .12);
+      mesh(new T.CylinderGeometry(.026, .016, .03, 12), m, g, 0, top + .135, 0);
+      flame(g, 0, top + .15, 0, .55, .5);
+      xs.forEach(x => flame(g, x, top + .03, 0, .45));
+      return .62;
+    },
+    // מנורה: שבעה קנים ישרים באלכסון (לפי ציור הרמב"ם), וכל הנרות באותו גובה
+    menora: g => {
+      const m = gold(), top = 1.05, xs = [-3, -2, -1, 0, 1, 2, 3].map(i => i * .14);
+      mesh(new T.BoxGeometry(.34, .06, .34), m, g, 0, .03, 0);
+      mesh(new T.CylinderGeometry(.04, .07, .12, 14), m, g, 0, .12, 0);
+      lamps(g, xs, top, .02, m);
+      [.45, .62, .8].forEach(y => mesh(new T.SphereGeometry(.035, 12, 10), m, g, 0, y, 0));
+      xs.forEach((x, k) => flame(g, x, top + .05, 0, .6, k === 3 ? .6 : 0));
+      return 1.2;
     },
     shaon: g => {
       const wood = M({ color: 0x5e3b1e });

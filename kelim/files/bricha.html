@@ -464,7 +464,9 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         const taken = puzzles.map(p => p.pos);
         const far = pt => taken.every(t => Math.hypot(t[0] - pt[0], t[1] - pt[1]) > 170) && Math.hypot(door[0] - pt[0], door[1] - pt[1]) > 240;
         const spots = shuffle(Olamot.EXTRA.concat(w.slots));
-        shuffle(Olamot.KINDS.filter(k => !used.includes(k))).slice(0, 4).forEach(kind => {
+        // כמה שפחות חידות בחדר, יותר חפצים שרק מבלבלים (4 עד 6)
+        const nd = Math.max(4, Math.min(6, 10 - puzzles.length));
+        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id))).slice(0, nd).forEach(kind => {
           const pt = spots.find(far); if (!pt) return;
           taken.push(pt); decoys.push({ kind, pos: pt });
         });
@@ -575,7 +577,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
 
   /* ---------- לאן עכשיו: רמז לחפץ הבא, ועזרה רק אחרי זמן ---------- */
-  const riddle = p => p.where || Olamot.RIDDLES[p.kind] || 'חפשו בחדר.';
+  // הרמז לחפץ: מה שהמלמד כתב, או חידה מוכנה לפי הגיל
+  const riddle = p => p.where || Olamot.riddleFor(p.kind, Olamot.levelOf(D)) || 'חפשו בחדר.';
   // המקום שהתלמיד צריך להגיע אליו עכשיו (מספר חפץ, או -1 = הדלת)
   function aim(r) {
     const t = next(r); if (t < 0) return -1;

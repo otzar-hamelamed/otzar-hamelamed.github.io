@@ -70,6 +70,13 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .ai-box ol{margin:6px 0;padding-inline-start:22px}
 .ai-box li{margin:2px 0}
 .mine{display:grid;gap:6px}
+.tmpl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tmpl-card{background:#fff;border:2px solid var(--lgold);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.tmpl-card .ic{font-size:34px;line-height:1}
+.tmpl-card b{font-size:20px;color:var(--brown)}
+.tmpl-card small{color:#6b5641}
+.tmpl-card .tg{display:inline-block;background:#f3e6c4;border-radius:999px;padding:0 10px;font-weight:800;font-size:14px;color:var(--brown);width:max-content}
+.tmpl-card .btn{margin-top:auto}
 .mine .it{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 10px}
 .mine .it b{flex:1;min-width:140px}
 .mine .it small{color:#6b5641}
@@ -136,8 +143,13 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <div class="mine" id="mine"></div>
     <div class="actions">
       <button class="btn gold" id="newBtn">➕ חדר חדש</button>
+      <button class="btn gold" id="tmplBtn">🧩 חדר מתבנית מוכנה</button>
       <button class="btn ghost" id="fileBtn">📂 פתיחת קובץ חדר</button>
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+    <div id="tmpl" hidden>
+      <p class="sub" style="margin:10px 0 6px">בוחרים תבנית, ומקבלים סיפור פתיחה, חדרים, מנעולים וחפצים מוכנים. אחר כך רק מדביקים את השאלות שלכם בשלב 2, והן מתחלקות לבד בין החדרים. אפשר לשנות הכל.</p>
+      <div class="tmpl-list" id="tmplList"></div>
     </div>
     <label for="linkIn">קיבלתם קישור לחדר? הדביקו אותו כאן כדי לפתוח ולערוך:</label>
     <div style="display:flex;gap:6px"><input type="text" id="linkIn" dir="ltr" placeholder="https://..."><button class="btn ghost" id="linkBtn">פתיחה</button></div>
@@ -160,7 +172,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     </div>
     <label>סגנון החיפוש</label>
     <div class="chips" id="f-mode"><button type="button" class="chip" data-m="hunt">🔎 חיפוש: מגלים לפי רמזים על מה ללחוץ</button><button type="button" class="chip" data-m="easy">🔢 קל: החפצים מסומנים במספרים</button></div>
-    <small>במצב חיפוש יש בחדר גם חפצים לקישוט, ורק אחד מהם מסתיר את החידה הבאה. כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
+    <small>במצב חיפוש יש בחדר עוד 4 עד 6 חפצים שרק מבלבלים, ורק חפץ אחד מסתיר את החידה הבאה. הרמז אליו הוא חידה לפי הגיל (לפי הכיתות או רמת הקושי שבחרתם), ואפשר לכתוב רמז משלכם בעריכת החדר. לחיצה על חפץ אחר: "לא מצאתם כלום". כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
     <label>איך החדר נראה</label>
     <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
     <small>בתלת־מימד התלמיד מסתובב בחדר וגורר כדי להסתכל מסביב. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
@@ -274,6 +286,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 <div class="toast" id="toast"></div>
 
 <script src="bricha-olamot.js"></script>
+<script src="bricha-tavniot.js"></script>
 <script src="bricha-yotzer.js"></script>
 </body>
 </html>
