@@ -141,6 +141,17 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 #slots i.f{border-style:solid;background:#fff3c9;animation:pop .4s}
 #slots .gap{width:22px}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cph{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 10px}
+.cph i{min-width:52px;padding:4px 6px;border:3px solid var(--gold);border-radius:12px;background:#fffaf0;font-style:normal;display:flex;flex-direction:column;align-items:center;color:var(--brown)}
+.cph i span{font:800 34px 'Frank Ruhl Libre',serif;line-height:1.1}
+.cph i.num span{font:800 26px Assistant;direction:ltr}
+.cph i small{font:800 22px 'Frank Ruhl Libre',serif;color:#2c7a3a;border-top:2px dashed #e0c98d;width:100%;text-align:center;margin-top:2px}
+.cph .gap{width:22px}
+.ckey{background:#fbf4e2;border-radius:12px;padding:6px 10px;margin:0 0 10px}
+.ckey summary{font:800 18px Assistant;cursor:pointer;color:var(--brown)}
+.ckey div{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:4px;margin-top:6px}
+.ckey div.g{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+.ckey span{background:#fff;border:1px solid #e0c98d;border-radius:8px;text-align:center;font:700 19px Assistant;padding:2px 0}
 .tile{width:58px;height:62px;border:3px solid var(--lgold);border-radius:12px;background:#fffaf0;font:800 36px 'Frank Ruhl Libre',serif;color:var(--dark);cursor:pointer;box-shadow:0 3px 0 #b8892f}
 .tile.used{visibility:hidden}
 /* קבוצות */
@@ -278,6 +289,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   const ARROWS = { u: '↑', d: '↓', l: '←', r: '→' };
   const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
   const lettersOf = s => Array.from(String(s || '').replace(/[֑-ׇ]/g, '')).map(c => FINALS[c] || c).filter(c => /[א-ת]/.test(c));
+  // לחידת צופן: סדר האותיות והגימטריה שלהן
+  const ALEF = 'אבגדהוזחטיכלמנסעפצקרשת', GEM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];
   function makeCode(lock, n, word) {
     // במנעול אותיות המלמד יכול לבחור מילה. אם האורך לא מתאים למספר החידות, האותיות אקראיות
     if (lock === 'letters') { const w = lettersOf(word); if (w.length === n) return { code: w, word: true }; }
@@ -399,10 +412,13 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     const txt = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
     return JSON.parse(txt);
   }
+  const TASK = new URLSearchParams(location.search).get('task') === '1';   // תלמיד שפתח את החדר כמשימה באזור התלמיד
   async function load() {
     if (window.BRICHA_DATA) return window.BRICHA_DATA;   // קובץ שיוצא מהיוצר: החדר בתוך הקובץ
     const qs = new URLSearchParams(location.search), h = /[#&]d=([^&]+)/.exec(location.hash);
     if (h) return fromHash(h[1]);
+    // משימה באזור התלמיד: החדר כולו בתוך הכתובת (?d=), כי שם החלק שאחרי # לא עובר
+    const dq = qs.get('d'); if (dq && /^[\w\-]+$/.test(dq)) return fromHash(dq);
     if (qs.get('preview')) { const s = localStorage.getItem('otzar_bricha_preview'); if (s) return JSON.parse(s); throw new Error('אין חדר לתצוגה'); }
     const room = qs.get('room');
     if (room) {
@@ -711,6 +727,33 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       const put = b => { slots[at].textContent = b.textContent; slots[at].classList.add('f'); b.disabled = true; b.classList.add('used'); at++; sTap(); if (at === idx.length) setTimeout(done, 500); };
       c.querySelectorAll('.tile').forEach(b => b.onclick = () => { if (at >= idx.length) return; if (b.textContent === chars[idx[at]]) put(b); else bad(); });
       $('hBtn').onclick = () => { if (at >= idx.length) return; const b = [...c.querySelectorAll('.tile:not([disabled])')].find(x => x.textContent === chars[idx[at]]); if (b) { useHint(); put(b); } };
+    } else if (p.t === 'cipher') {
+      // צופן: אתב"ש (א⇄ת, ב⇄ש...) או גימטריה (א=1, ב=2...). מפענחים בעזרת הטבלה וכותבים את התשובה
+      const word = String(p.ans[0] || '').split('/')[0].replace(/[֑-ׇ]/g, '').trim(), gem = p.c === 'gem';
+      const parts = Array.from(word).map(ch => ch === ' ' ? null : FINALS[ch] || ch).filter(ch => ch === null || ALEF.includes(ch));
+      const coded = ch => gem ? GEM[ALEF.indexOf(ch)] : ALEF[21 - ALEF.indexOf(ch)];
+      let shown = 0;
+      const tiles = () => parts.map((ch, k) => ch === null ? '<b class="gap"></b>' : `<i class="${gem ? 'num' : ''}"><span>${coded(ch)}</span><small>${k < shown ? ch : '?'}</small></i>`).join('');
+      const table = gem ? ALEF.split('').map((a, k) => `<span>${a} = ${GEM[k]}</span>`).join('') : ALEF.slice(0, 11).split('').map((a, k) => `<span>${a} ⇄ ${ALEF[21 - k]}</span>`).join('');
+      c.innerHTML = `${head}<div class="kindTag">🔐 צופן ${gem ? 'גימטריה' : 'אתב"ש'}</div><div class="q">${qHtml(p.q || 'פענחו את הצופן')}</div>
+        <div class="cph" id="cph">${tiles()}</div>
+        <details class="ckey" open><summary>🔑 ${gem ? 'טבלת הגימטריה: כל מספר הוא אות' : 'טבלת אתב"ש: כל אות מתחלפת באות שמולה'}</summary><div class="${gem ? 'g' : ''}">${table}</div></details>
+        <input class="inp" id="ans" autocomplete="off" placeholder="כתבו כאן את מה שפענחתם"><div class="center"><button class="btn gold" id="chk">בדיקה ✓</button></div>${foot}`;
+      const good = lettersOf(word).join('');
+      const check = () => {
+        const v = lettersOf($('ans').value).join(''); if (!v) return;
+        if (v === good) { done(); return; }
+        bad(wrong >= 1 ? 'לא נכון. אפשר לבקש רמז' : 'לא נכון, נסו שוב');
+        if (wrong >= 3) { $('fb').innerHTML = `התשובה: <b>${esc(word)}</b>`; $('chk').textContent = 'הבנתי ←'; $('chk').onclick = done; }
+      };
+      $('chk').onclick = check; $('ans').onkeydown = e => { if (e.key === 'Enter') check(); }; setTimeout(() => $('ans').focus(), 50);
+      // רמז: מגלה עוד אות אחת בצופן
+      $('hBtn').onclick = () => {
+        useHint(); shown++;
+        while (shown < parts.length && parts[shown - 1] === null) shown++;
+        $('cph').innerHTML = tiles();
+        if (!parts.slice(shown).some(x => x !== null)) $('hBtn').disabled = true;
+      };
     } else if (p.t === 'match') {
       const pairs = p.pairs.slice(0, 8), right = shuffle(pairs.map((x, k) => k));
       let pick = null, cnt = 0;
@@ -924,7 +967,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         <div>💡 ${d.mode === 'hunt' ? 'אחרי דקה של חיפוש אפשר לבקש רמז נוסף. בכל חידה יש גם כפתור רמז.' : 'נתקעתם? בכל חידה יש כפתור רמז.'}</div>
       </div>
       <p class="center" style="font:700 19px Assistant">${R.length > 1 ? `${R.length} חדרים, ` : ''}${total} חידות${d.minutes ? `, ${d.minutes} דקות` : ''}${LEVELS[d.level] ? ` · רמה: ${LEVELS[d.level]}` : ''}</p>
-      <div class="center"><button class="btn gold" id="goBtn">מתחילים ←</button><button class="btn soft" id="teamBtn">👥 משחק בקבוצות</button></div>
+      <div class="center"><button class="btn gold" id="goBtn">מתחילים ←</button>${TASK ? '' : '<button class="btn soft" id="teamBtn">👥 משחק בקבוצות</button>'}</div>
       <div id="teamSet">
         <div style="font:800 19px Assistant;text-align:center">כמה קבוצות?</div>
         <div class="chips" id="teamNum">${[2, 3, 4].map(n => `<button type="button" class="chip" data-n="${n}">${n}</button>`).join('')}</div>
@@ -933,7 +976,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         <div class="center"><button class="btn gold" id="teamGo">מתחילים בקבוצות ←</button></div>
       </div>`;
     $('goBtn').onclick = () => start();
-    $('teamBtn').onclick = () => { $('teamSet').classList.toggle('on'); teamForm(); };
+    if ($('teamBtn')) $('teamBtn').onclick = () => { $('teamSet').classList.toggle('on'); teamForm(); };
     $('teamNum').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { teamN = +b.dataset.n; teamForm(); } };
     $('teamGo').onclick = () => start([...document.querySelectorAll('#teamNames input')].map((x, k) => ({ name: x.value.trim() || 'קבוצה ' + 'אבגד'[k], color: TCOL[k], pts: 0 })));
     cur = 0; draw();

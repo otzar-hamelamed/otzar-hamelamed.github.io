@@ -171,8 +171,8 @@
   // MAXP = חידות בכל משחק, MAXB = חידות במאגר של חדר (בכל משחק נבחרות חלק מהן באקראי)
   const LS = 'otzar_bricha_v1', DRAFT = 'otzar_bricha_draft', MAXP = 6, MAXB = 12, MAXR = 6;
   const W = Olamot.list;
-  const ICON = { mc: '🔘', short: '✏️', match: '🔗', order: '🔢', scramble: '🔤', tf: '✔️', cloze: '✍️' };
-  const TYPE = { mc: 'בחירה', short: 'תשובה קצרה', match: 'התאמה', order: 'סידור', scramble: 'מילה מבולבלת', tf: 'נכון או לא', cloze: 'השלמה' };
+  const ICON = { mc: '🔘', short: '✏️', match: '🔗', order: '🔢', scramble: '🔤', tf: '✔️', cloze: '✍️', cipher: '🔐' };
+  const TYPE = { mc: 'בחירה', short: 'תשובה קצרה', match: 'התאמה', order: 'סידור', scramble: 'מילה מבולבלת', tf: 'נכון או לא', cloze: 'השלמה', cipher: 'צופן' };
   const isTF = p => p.t === 'mc' && p.ans.length === 2 && p.ans[0] === 'נכון' && p.ans[1] === 'לא נכון';
   const tOf = p => isTF(p) ? 'tf' : p.t === 'short' && /_{3,}|\.{4,}/.test(p.q) ? 'cloze' : p.t;
   // מנעולים לדלת
@@ -223,6 +223,10 @@
 השלמה (קו תחתון ___ במקום המילה החסרה):
 השלמה: משפט עם ___ במקום המילה
 ✓: המילה החסרה
+
+צופן (התלמיד מפענח מילה בעזרת טבלה. "צופן:" = אתב"ש, "צופן גימטריה:" = כל אות היא מספר):
+צופן: רמז קצר למילה
+✓: המילה (מילה אחת או שתיים, רק אותיות)
 
 כללים:
 - השתמש רק במה שכתוב בחומר שלי. אל תוסיף מידע, מקורות או ציטוטים משלך.
@@ -297,6 +301,10 @@
 השלמה: משפט מתוך החומר עם ___ במקום מילה חשובה
 ✓: המילה החסרה
 
+חפץ: ...
+צופן: רמז קצר למילה (התלמיד מפענח אותה בצופן אתב"ש. לצופן מספרים כותבים "צופן גימטריה:")
+✓: המילה (מילה אחת או שתיים, רק אותיות)
+
 חדר: שם החדר השני
 עולם: ...
 (וכך הלאה)
@@ -304,7 +312,7 @@
 כללים:
 - 2 עד 4 חדרים, לפי אורך החומר. בכל חדר 3 עד 6 חידות. כל חדר בעולם אחר שמתאים לסיפור.
 - החידות רק מתוך החומר שלי. אל תוסיף מידע, מקורות או ציטוטים שלא כתובים בו.
-- גוון בין סוגי החידות (בחירה, תשובה קצרה, התאמה, סידור, מילה מבולבלת, נכון או לא, השלמה). בהתאמה 3 עד 6 זוגות, ובסידור 3 עד 6 שורות בסדר הנכון.
+- גוון בין סוגי החידות (בחירה, תשובה קצרה, התאמה, סידור, מילה מבולבלת, נכון או לא, השלמה, צופן). צופן אחד או שניים בכל החדר, למילה חשובה מהחומר. בהתאמה 3 עד 6 זוגות, ובסידור 3 עד 6 שורות בסדר הנכון.
 - גוון גם בין המנעולים: בכל חדר מנעול אחר. במנעול אותיות, מילת הקוד קשורה לחומר, ומספר האותיות שלה שווה בדיוק למספר החידות בחדר.
 - בחדר אחד או שניים כתוב "מפתח: כן".
 - בחר לכל חידה חפץ שמתאים לה ולסיפור, ואל תחזור על אותו חפץ באותו חדר.
@@ -373,10 +381,11 @@
         if (/^(רמה|רמת הקושי לתלמידים)$/.test(k)) { H.level = /קש/.test(v) ? 3 : /בינו/.test(v) ? 2 : /קל/.test(v) ? 1 : 0; return; }
         if (/^(צלילי רקע|צלילים)$/.test(k)) { H.ambient = !/^(לא|בלי|אין)/.test(clean(v)); return; }
         // סוגי חידות נוספים: מילה מבולבלת, נכון או לא, השלמה
-        const TQ = /^(אותיות|מילה מבולבלת|ערבוב אותיות)$/.test(k) ? 'scramble' : /^(נכון או לא|נכון או לא נכון)$/.test(k) ? 'tf' : /^(השלמה|השלם|השלימו|השלמת משפט)$/.test(k) ? 'cloze' : '';
+        const CG = /^(צופן גימטריה|צופן מספרים|גימטריה)$/.test(k);
+        const TQ = /^(אותיות|מילה מבולבלת|ערבוב אותיות)$/.test(k) ? 'scramble' : /^(נכון או לא|נכון או לא נכון)$/.test(k) ? 'tf' : /^(השלמה|השלם|השלימו|השלמת משפט)$/.test(k) ? 'cloze' : CG || /^(צופן|צופן אתבש|אתבש)$/.test(k) ? 'cipher' : '';
         if (TQ) {
-          seenQ = true; marks.push({ kind: pend, where: pendW, t: TQ }); pend = pendW = '';
-          out.push(`ש: ⟦${marks.length - 1}⟧ ${v || (TQ === 'scramble' ? 'סדרו את האותיות למילה הנכונה' : '')}`); return;
+          seenQ = true; marks.push({ kind: pend, where: pendW, t: TQ, c: CG ? 'gem' : '' }); pend = pendW = '';
+          out.push(`ש: ⟦${marks.length - 1}⟧ ${v || (TQ === 'scramble' ? 'סדרו את האותיות למילה הנכונה' : TQ === 'cipher' ? 'פענחו את הצופן' : '')}`); return;
         }
       }
       if (QSTART.test(l)) {
@@ -429,7 +438,7 @@
   }
 
   // "נכון או לא" = בחירה בין נכון ללא נכון. "אותיות" = מילה מבולבלת
-  function retype(c, t) {
+  function retype(c, t, how) {
     const p = c.p;
     if (t === 'tf' && (p.t === 'short' || p.t === 'mc')) {
       const a = p.t === 'mc' ? p.ans[p.ok] : String(p.ans[0]).split('/')[0];
@@ -438,6 +447,12 @@
       const w = String(p.ans[0]).split('/')[0].replace(/[֑-ׇ]/g, '').trim(), n = lettersOf(w).length;
       if (n < 2 || n > 14 || !/^[א-ת ]+$/.test(w)) { c.p = null; c.why = 'במילה מבולבלת צריך מילה בעברית, של 2 עד 14 אותיות'; return; }
       c.p = { t: 'scramble', q: p.q, ans: [w] };
+    } else if (t === 'cipher' && p.t === 'short') {
+      // צופן: אתב"ש, או גימטריה (how = 'gem')
+      const w = String(p.ans[0]).split('/')[0].replace(/[֑-ׇ]/g, '').replace(/["'״׳]/g, '').trim(), n = lettersOf(w).length;
+      if (n < 2 || n > 16 || !/^[א-ת ]+$/.test(w)) { c.p = null; c.why = 'בצופן צריך מילה בעברית (או שתיים), של 2 עד 16 אותיות'; return; }
+      c.p = { t: 'cipher', q: p.q, ans: [w] };
+      if (how === 'gem') c.p.c = 'gem';
     }
   }
 
@@ -459,7 +474,7 @@
     P = []; skipped = [];
     parseQuestions(h.body).forEach(q => {
       const mk = h.marks[+((/⟦(\d+)⟧/.exec(q.q) || [])[1])] || {}, kind = mk.kind || '', c = conv(q);
-      if (c.p && mk.t) retype(c, mk.t);
+      if (c.p && mk.t) retype(c, mk.t, mk.c);
       if (c.p) P.push({ p: c.p, stage: q.stage || '', kind: Olamot.KINDS.includes(kind) ? kind : '', where: mk.where || '' });
       else skipped.push({ q: String(q.q || '').replace(/⟦\w+⟧\s*/g, ''), why: c.why });
     });
@@ -544,6 +559,7 @@
         if (isTF(p)) out.push('נכון או לא: ' + p.q, '✓: ' + p.ans[p.ok]);
         else if (p.t === 'mc') out.push('ש: ' + p.q, ...p.ans.map((a, j) => (j === p.ok ? '✓: ' : '✗: ') + a));
         else if (p.t === 'scramble') out.push('אותיות: ' + (p.q || ''), '✓: ' + p.ans[0]);
+        else if (p.t === 'cipher') out.push((p.c === 'gem' ? 'צופן גימטריה: ' : 'צופן: ') + (p.q || ''), '✓: ' + p.ans[0]);
         else if (p.t === 'short') out.push('ש: ' + p.q, '✓: ' + p.ans[0]);
         else if (p.t === 'match') out.push('התאמה: ' + (p.q || ''), ...p.pairs.map(x => x[0] + ' = ' + x[1]));
         else if (p.t === 'order') out.push('סדר: ' + (p.q || ''), ...p.items);
@@ -634,7 +650,7 @@
   }
   function pzRow(i, k, j, n) {
     const p = P[i].p, t = tOf(p);
-    const a = t === 'tf' ? '✓ ' + p.ans[p.ok] : p.t === 'mc' ? '✓ ' + p.ans[p.ok] + ' · ' + (p.ans.length - 1) + ' שגויות' : p.t === 'short' || p.t === 'scramble' ? '✓ ' + p.ans[0] : p.t === 'match' ? p.pairs.length + ' זוגות' : p.items.length + ' שורות';
+    const a = t === 'tf' ? '✓ ' + p.ans[p.ok] : p.t === 'mc' ? '✓ ' + p.ans[p.ok] + ' · ' + (p.ans.length - 1) + ' שגויות' : p.t === 'short' || p.t === 'scramble' || p.t === 'cipher' ? '✓ ' + p.ans[0] + (p.t === 'cipher' ? (p.c === 'gem' ? ' · גימטריה' : ' · אתב"ש') : '') : p.t === 'match' ? p.pairs.length + ' זוגות' : p.items.length + ' שורות';
     const moveTo = S.rooms.length > 1 ? `<select data-i="${i}" aria-label="להעביר לחדר">${S.rooms.map((r, j) => `<option value="${j}"${j === k ? ' selected' : ''}>חדר ${j + 1}</option>`).join('')}</select>` : '';
     const up = `<span class="ud"><button type="button" data-up="${i}" aria-label="למעלה"${j ? '' : ' disabled'}>▲</button><button type="button" data-down="${i}" aria-label="למטה"${j < n - 1 ? '' : ' disabled'}>▼</button></span>`;
     return `<div class="pz">${up}<span class="ic" title="${TYPE[t]}">${ICON[t]}</span><div><div class="q">${j + 1}. ${esc(p.q || TYPE[t])}</div><div class="a">${TYPE[t]} · ${esc(a)}${j >= MAXB ? ' · <b style="color:#a8322a">לא תיכנס (יותר מ-12)</b>' : ''}</div></div>${moveTo}</div>`;
@@ -1079,6 +1095,24 @@
     const ok = await copy(u);
     const long = u.length > 60000 ? '<br>⚠️ בחדר יש תמונה, ולכן הקישור ארוך מאוד ולא כל תוכנה תצליח לשלוח אותו. עדיף "ייצוא לקובץ אחד" או שמירה באתר.' : '';
     say('saveMsg', (ok ? '✓ הקישור הועתק. אפשר להדביק אותו לתלמידים, או במשימה. החדר כולו נמצא בתוך הקישור, אז הוא עובד גם בלי שמירה באתר.' : 'זה הקישור: ' + esc(u.slice(0, 300)) + (u.length > 300 ? '…' : '')) + long, ok ? 'ok' : '');
+  };
+  // משימה באזור התלמיד: החדר כולו בתוך הקישור של המשימה. חדר עם תמונה גדול מדי, ולכן הוא צריך להיות שמור באתר
+  async function taskStep(d) {
+    const z = await pack(d);
+    if (z.length <= 30000) return '/kelim/yotzer-chadrei-bricha/?cheder=1&task=1&d=' + z;
+    if (S.site && /^[\w\-]+$/.test(S.site.slug || '')) return `/kelim/bricha-${S.site.slug}/?task=1`;
+    return '';
+  }
+  if (API) $('taskBtn').hidden = false;
+  $('taskBtn').onclick = async () => {
+    const d = ready(); if (!d) return;
+    const step = await taskStep(d);
+    if (!step) { say('saveMsg', 'בחדר יש תמונה, ולכן הוא גדול מדי בשביל משימה. שמרו אותו קודם באתר (למטה, "🌐 שמירה באתר"), ואז לחצו שוב "משימה באזור התלמיד".', 'bad'); return; }
+    if (/\/bricha-/.test(step)) toast('החדר הזה נלקח מהשמירה באתר. אם שיניתם בו משהו אחרי השמירה, שמרו שוב באתר.', 6000);
+    const url = '/talmid/more/?step=' + encodeURIComponent(step) + '&shem=' + encodeURIComponent('חדר בריחה: ' + (d.title || 'חדר בריחה'));
+    const w = window.open(url, '_blank');
+    if (!w) { (window.top || window).location.href = url; return; }
+    say('saveMsg', '✓ נפתח דף "כניסת מורה", והחדר כבר בתוך משימה חדשה. בוחרים כיתה ולוחצים "שמירה ושליחה לתלמידים".<br>💡 אפשר להוסיף שם גם שאלות ביקורת, שהתלמיד יענה עליהן אחרי שיצא מהחדר. האתר מזהה לבד כשהתלמיד יצא מהחדר.', 'ok');
   };
   function download(text, name, type) {
     const a = document.createElement('a');

@@ -6,6 +6,7 @@ permalink: /kelim/files/bricha-yotzer.html
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>/* חדר בריחה שניתן כמשימה באזור התלמיד: עוברים ישר למשחק */ if (/[?&]cheder=1(&|$)/.test(location.search)) location.replace('bricha.html' + location.search);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="otzar-api" content="{{ site.data.hagdarot.ezor_talmid | default: '' | strip }}">
 <meta name="otzar-tofes" content="{{ site.data.hagdarot.tofes_bakashot | default: '' | strip }}">
@@ -186,6 +187,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
         <li><b>מילה מבולבלת:</b> "אותיות:" ורמז קצר, ואחריה "✓:" והמילה. התלמיד מסדר את האותיות שלה.</li>
         <li><b>נכון או לא:</b> "נכון או לא:" ומשפט, ואחריה "✓: נכון" או "✓: לא נכון".</li>
         <li><b>השלמה:</b> "השלמה:" ומשפט עם ___ במקום המילה החסרה, ואחריה "✓:" והמילה. אם מוסיפים "✗:" זו שאלה עם תשובות לבחירה.</li>
+        <li><b>צופן:</b> "צופן:" ורמז קצר, ואחריה "✓:" והמילה. התלמיד מקבל את המילה בצופן אתב"ש (א⇄ת, ב⇄ש...) עם טבלה, ומפענח אותה. "צופן גימטריה:" = כל אות היא מספר (א=1, ב=2... ת=400).</li>
         <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. בכל משחק עד 6 חידות בחדר.</li>
         <li><b>מאגר חידות:</b> אפשר עד 12 חידות בחדר. בכל משחק נבחרות 6 מהן באקראי (או מספר אחר שבוחרים בשלב 3), כך שכל פעם החדר קצת אחר.</li>
         <li><b>ציור חופשי:</b> בשלב 3 בוחרים לחדר "✏️ ציור חופשי על תמונה", מעלים תמונה (או משתמשים בציור של העולם), ומסמנים עליה מקומות שקופים: מלבן, עיגול או קו חופשי. לכל מקום מחברים חידה, את הדלת, מידע, סרטון קצר, חפץ לתיק או מעבר לחדר אחר.</li>
@@ -246,6 +248,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
       <button class="btn gold" id="prevBtn">👁️ לנסות את החדר</button>
       <button class="btn" id="saveBtn">💾 שמירה במחשב הזה</button>
       <button class="btn ghost" id="shareBtn">🔗 העתקת קישור לתלמידים</button>
+      <button class="btn ghost" id="taskBtn" hidden>📝 משימה באזור התלמיד</button>
       <button class="btn ghost" id="expBtn">📦 ייצוא לקובץ אחד (נפתח בכל מחשב)</button>
       <button class="btn ghost" id="dlBtn">⬇️ קובץ לעריכה בהמשך</button>
     </div>
