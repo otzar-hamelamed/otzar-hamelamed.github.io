@@ -1,5 +1,6 @@
 // חדרי בריחה בתלת־מימד: אותו חדר ואותן חידות של bricha.html, מצוירים עם three.js.
 // מסתובבים בגרירה (עכבר או אצבע), מתקרבים בגלגלת או בצביטה, לוחצים על חפץ או על הדלת.
+// הולכים בחדר: לוחצים על הרצפה, או בחצים (במקלדת ובכפתורים על המסך), כדי לראות גם חפץ שמסתתר מאחורי חפץ אחר.
 // הכל מצויר בקוד, בלי תמונות ובלי דמויות של אנשים.
 window.Bricha3D = (function () {
   'use strict';
@@ -9,6 +10,9 @@ window.Bricha3D = (function () {
   let room = null, on = false, raf = 0, last = 0, clock = 0;
   let yaw = 0, pitch = -.1, fov = 70, tYaw = 0, tPitch = -.1, tFov = 70, BASE = 70;
   let items = [], door = null, flames = [], anims = [], arrowEl = null, st = {}, hs = { arrow: false, glow: -1, hunt: false }, nP = 0;
+  // הליכה בחדר: איפה עומדים (px, pz), לאן הולכים בלחיצה על הרצפה (goal), ואילו חצים לחוצים (keys)
+  const EYE = 1.55, WALL = R - 1.2, BODY = .85, SPEED = 1.8, TURN = 1.8;
+  let px = 0, pz = 0, goal = null, keys = { f: 0, b: 0, l: 0, r: 0 }, padEl = null, floorM = null;
 
   /* ---------- טעינה ---------- */
   function supported() {
@@ -287,6 +291,286 @@ window.Bricha3D = (function () {
       return .38;
     }
   };
+  /* ---------- עוד 30 חפצים (14.12) ---------- */
+  const silver = () => M({ color: 0xd0d0d8, metalness: .75, roughness: .3 });
+  const copper = () => M({ color: 0xc27a3e, metalness: .55, roughness: .4 });
+  const woodM = c => M({ color: c || 0x8a5a2a, roughness: .8 });
+  // משטח עם כתב או ציור (צדקה, דבש, אותיות הסביבון, פני המצפן)
+  function textTex(text, bg, fg, w, h, size) {
+    return tex(w || 256, h || 128, (x, W, H) => {
+      x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      x.fillStyle = fg; x.font = `800 ${size || 64}px Assistant, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+      x.fillText(text, W / 2, H / 2 + 4);
+    });
+  }
+  // צינור שמתרחב לאורכו (שופר, פעמון של חצוצרה)
+  function horn(g, pts, r0, r1, m) {
+    const curve = new T.CatmullRomCurve3(pts.map(p => V(p[0], p[1], p[2] || 0))), seg = 40, rs = 14;
+    const geo = new T.TubeGeometry(curve, seg, 1, rs, false), pos = geo.attributes.position;
+    for (let i = 0; i <= seg; i++) {
+      const c = curve.getPointAt(i / seg), r = r0 + (r1 - r0) * Math.pow(i / seg, 1.6);
+      for (let k = 0; k <= rs; k++) { const n = i * (rs + 1) + k; pos.setXYZ(n, c.x + (pos.getX(n) - c.x) * r, c.y + (pos.getY(n) - c.y) * r, c.z + (pos.getZ(n) - c.z) * r); }
+    }
+    geo.computeVertexNormals();
+    m.side = T.DoubleSide;
+    return mesh(geo, m, g);
+  }
+  Object.assign(OBJ, {
+    shofar: g => {
+      horn(g, [[-.32, .05], [-.12, .06], [.08, .1], [.22, .2], [.28, .36]], .018, .075, M({ color: 0xe2c597, roughness: .5 }));
+      return .4;
+    },
+    gavia: g => {
+      const m = silver(); m.side = T.DoubleSide;
+      add(lathe([[0, 0], [.09, 0], [.09, .012], [.03, .03], [.018, .1], [.03, .12], [.018, .14], [.03, .16], [.08, .2], [.09, .32], [.085, .32]], m), g);
+      mesh(new T.CircleGeometry(.084, 24), M({ color: 0x6b1530, roughness: .3 }), g, 0, .3, 0).rotation.x = -Math.PI / 2;
+      return .33;
+    },
+    pamotim: g => {
+      const m = silver();
+      [-.13, .13].forEach(x => {
+        const c = add(lathe([[0, 0], [.08, 0], [.08, .015], [.03, .035], [.02, .14], [.035, .16], [.02, .18], [.022, .26], [.05, .275], [.05, .29], [0, .29]], m), g); c.position.x = x;
+        mesh(new T.CylinderGeometry(.02, .02, .16, 12), M({ color: 0xfffbe8, roughness: .6 }), g, x, .37, 0);
+        flame(g, x, .45, 0, .6, x < 0 ? .5 : 0);
+      });
+      return .52;
+    },
+    besamim: g => {
+      const m = silver();
+      add(lathe([[0, 0], [.08, 0], [.07, .02], [.025, .05], [.025, .1]], m), g);
+      const b = mesh(new T.BoxGeometry(.15, .17, .15), [m, m, m, m, m, m], g, 0, .185, 0);
+      const dots = M({ color: 0x3a3a44 });
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) [[0, .076], [.076, 0]].forEach(([a, z], s) => { const d = mesh(new T.BoxGeometry(s ? .005 : .025, .025, s ? .025 : .005), dots, b, s ? a : -.045 + c * .045, -.05 + r * .05, s ? -.045 + c * .045 : z); });
+      const roof = mesh(new T.ConeGeometry(.12, .13, 4), m, g, 0, .335, 0); roof.rotation.y = Math.PI / 4;
+      mesh(new T.CylinderGeometry(.006, .006, .1, 6), m, g, 0, .45, 0);
+      mesh(new T.BoxGeometry(.06, .035, .005), gold(), g, .03, .48, 0);
+      return .5;
+    },
+    havdala: g => {
+      const m = silver();
+      add(lathe([[0, 0], [.1, 0], [.1, .015], [.05, .03], [.045, .07], [0, .07]], m), g);
+      mesh(new T.CylinderGeometry(.04, .04, .32, 16), M({ color: 0xfbf6ea }), g, 0, .23, 0);
+      const blue = M({ color: 0x3b6fb0 });
+      [0, Math.PI].forEach(o => { const pts = []; for (let t = 0; t <= 1; t += .05) { const a = o + t * Math.PI * 6; pts.push(V(Math.cos(a) * .041, .08 + t * .3, Math.sin(a) * .041)); } mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .012, 6, false), blue, g); });
+      flame(g, 0, .39, 0, 1.4, .7);
+      return .52;
+    },
+    netla: g => {
+      const m = M({ color: 0xc0c0c8, metalness: .7, roughness: .35, side: T.DoubleSide });
+      add(lathe([[0, 0], [.1, 0], [.105, .02], [.12, .26], [.115, .26]], m), g);
+      mesh(new T.CircleGeometry(.112, 24), M({ color: 0x7fb0dc, roughness: .2 }), g, 0, .23, 0).rotation.x = -Math.PI / 2;
+      [-1, 1].forEach(sd => { const h = mesh(new T.TorusGeometry(.055, .012, 8, 16, Math.PI), m, g, sd * .12, .15, 0); h.rotation.z = sd > 0 ? -Math.PI / 2 : Math.PI / 2; });
+      return .27;
+    },
+    tzedaka: g => {
+      const m = M({ color: 0x2f6b3a, roughness: .5, metalness: .2 });
+      const face = M({ map: tex(256, 320, (x, W, H) => { x.fillStyle = '#2f6b3a'; x.fillRect(0, 0, W, H); x.fillStyle = '#e6cc85'; x.fillRect(30, 110, 196, 100); x.fillStyle = '#2f4a1f'; x.font = '800 64px Assistant, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText('צדקה', 128, 164); }) });
+      mesh(new T.BoxGeometry(.22, .28, .15), [m, m, m, m, face, m], g, 0, .14, 0);
+      mesh(new T.BoxGeometry(.1, .01, .02), M({ color: 0x111111 }), g, 0, .285, 0);
+      const coin = mesh(new T.CylinderGeometry(.03, .03, .008, 20), gold(), g, 0, .31, 0); coin.rotation.x = Math.PI / 2;
+      return .34;
+    },
+    sevivon: g => {
+      const sg = add(new T.Group(), g); sg.rotation.z = .12;
+      const side = l => M({ map: textTex(l, '#3b6fb0', '#ffd86b', 128, 128, 96) }), plain = M({ color: 0x3b6fb0 });
+      mesh(new T.BoxGeometry(.16, .16, .16), [side('נ'), side('ג'), plain, plain, side('ה'), side('ש')], sg, 0, .17, 0);
+      const tip = mesh(new T.ConeGeometry(.113, .09, 4), plain, sg, 0, .045, 0); tip.rotation.x = Math.PI; tip.rotation.y = Math.PI / 4;
+      mesh(new T.CylinderGeometry(.018, .018, .09, 10), woodM(), sg, 0, .29, 0);
+      return .34;
+    },
+    raashan: g => {
+      mesh(new T.CylinderGeometry(.018, .018, .22, 10), woodM(0x7a4a22), g, 0, .11, 0);
+      mesh(new T.CylinderGeometry(.045, .045, .04, 12), M({ color: 0xe6cc85 }), g, 0, .24, 0).rotation.x = Math.PI / 2;
+      const arm = mesh(new T.BoxGeometry(.26, .08, .06), M({ color: 0xc0392b }), g, .1, .26, 0);
+      mesh(new T.BoxGeometry(.2, .02, .062), M({ color: 0xffd86b }), arm, 0, 0, 0);
+      return .32;
+    },
+    etrog: g => {
+      const e = mesh(new T.SphereGeometry(.1, 24, 16), M({ color: 0xf2cf2a, roughness: .7 }), g, 0, .085, 0); e.scale.set(1.45, .85, .95);
+      mesh(new T.ConeGeometry(.012, .05, 8), M({ color: 0x6b4a2a }), g, .16, .095, 0).rotation.z = -Math.PI / 2;
+      mesh(new T.CylinderGeometry(.01, .01, .03, 8), M({ color: 0x5a7a2a }), g, -.155, .085, 0).rotation.z = Math.PI / 2;
+      const pad = mesh(new T.CylinderGeometry(.2, .2, .012, 24), M({ color: 0x2f6b3a, roughness: 1 }), g, 0, .006, 0);
+      return .18;
+    },
+    rimon: g => {
+      const m = M({ color: 0xb3202a, roughness: .5 });
+      const b = mesh(new T.SphereGeometry(.12, 24, 16), m, g, 0, .12, 0); b.scale.y = .92;
+      add(lathe([[.03, 0], [.04, .02], [.025, .04], [.035, .06], [.03, .06]], M({ color: 0x8e1a22, side: T.DoubleSide })), g).position.y = .22;
+      return .29;
+    },
+    dvash: g => {
+      const jar = M({ color: 0xf0a91e, roughness: .25, transparent: true, opacity: .92 });
+      const label = M({ map: textTex('דבש', '#fff3c4', '#8a4a0a', 256, 128, 72), transparent: true, opacity: .97 });
+      mesh(new T.CylinderGeometry(.09, .09, .2, 24), jar, g, 0, .1, 0);
+      const l = mesh(new T.CylinderGeometry(.0915, .0915, .08, 24, 1, true, -.7, 1.4), label, g, 0, .1, 0);
+      mesh(new T.CylinderGeometry(.097, .097, .04, 24), M({ color: 0xc0392b }), g, 0, .22, 0);
+      return .25;
+    },
+    kaara: g => {
+      const m = silver();
+      add(lathe([[0, 0], [.2, 0], [.26, .02], [.3, .05], [.29, .05], [.24, .025], [0, .025]], m), g);
+      const cols = [0x6aa84f, 0xf3efe4, 0xe8e0c8, 0x7a4a22, 0x6aa84f, 0xc9a06a];
+      cols.forEach((c, k) => { const a = k * Math.PI / 3; const d = mesh(new T.CylinderGeometry(.045, .045, .02, 16), M({ color: c }), g, Math.cos(a) * .16, .04, Math.sin(a) * .16); });
+      const egg = mesh(new T.SphereGeometry(.03, 14, 10), M({ color: 0xfffdf6 }), g, 0, .06, 0); egg.scale.y = 1.3;
+      return .1;
+    },
+    kinor: g => {
+      const w = woodM(0x8a5a2a);
+      mesh(new T.BoxGeometry(.5, .14, .12), woodM(0x7a4a22), g, 0, .07, 0);
+      [-1, 1].forEach(sd => mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V(sd * .2, .12, 0), V(sd * .3, .4, 0), V(sd * .24, .62, 0), V(sd * .28, .74, 0)]), 20, .025, 8, false), w, g));
+      rod(g, V(-.32, .66, 0), V(.32, .66, 0), .022, woodM(0x6b4423));
+      const str = M({ color: 0xe6cc85, metalness: .5 });
+      [-.15, -.075, 0, .075, .15].forEach(x => rod(g, V(x, .14, .03), V(x * 1.2, .66, .03), .004, str));
+      return .76;
+    },
+    chatzotzra: g => {
+      const m = silver();
+      [-.07, .07].forEach((z, k) => {
+        const t = add(new T.Group(), g); t.position.set(0, .05, z); t.rotation.y = k ? .18 : -.18;
+        rod(t, V(-.34, 0, 0), V(.22, 0, 0), .014, m);
+        const bell = mesh(new T.CylinderGeometry(.075, .016, .16, 18, 1, true), m, t, .3, 0, 0); bell.rotation.z = Math.PI / 2; bell.material.side = T.DoubleSide;
+        mesh(new T.CylinderGeometry(.02, .016, .04, 10), m, t, -.36, 0, 0).rotation.z = Math.PI / 2;
+        [-.15, .05].forEach(x => mesh(new T.CylinderGeometry(.02, .02, .025, 10), m, t, x, 0, 0).rotation.z = Math.PI / 2);
+      });
+      return .13;
+    },
+    kanan: g => {
+      const m = copper(); m.side = T.DoubleSide;
+      add(lathe([[0, 0], [.11, 0], [.14, .08], [.14, .17], [.1, .26], [.065, .32], [.075, .37], [.07, .37]], m), g);
+      const sp = mesh(new T.ConeGeometry(.03, .14, 10, 1, true), m, g, -.1, .33, 0); sp.rotation.z = Math.PI / 2 + .6;
+      const h = mesh(new T.TorusGeometry(.09, .016, 8, 16, Math.PI), m, g, .13, .22, 0); h.rotation.z = -Math.PI / 2;
+      mesh(new T.TorusGeometry(.141, .008, 6, 30), gold(), g, 0, .13, 0).rotation.x = Math.PI / 2;
+      return .4;
+    },
+    chavit: g => {
+      const w = M({ map: TX.planks('#9a6230', '#8a5628', 8, true), roughness: .85 });
+      add(lathe([[0, 0], [.27, 0], [.31, .15], [.33, .32], [.31, .49], [.27, .64], [0, .64]], w, 24), g);
+      const iron = M({ color: 0x4a4a4a, metalness: .6, roughness: .5 });
+      [[.08, .29], [.56, .29], [.2, .325], [.44, .325]].forEach(([y, r]) => mesh(new T.TorusGeometry(r, .012, 6, 36), iron, g, 0, y, 0).rotation.x = Math.PI / 2);
+      return .64;
+    },
+    paamon: g => {
+      const m = gold(); m.side = T.DoubleSide;
+      add(lathe([[.16, 0], [.15, .02], [.12, .07], [.09, .16], [.07, .22], [0, .235]], m), g);
+      mesh(new T.SphereGeometry(.03, 12, 10), M({ color: 0x8a6a1e, metalness: .6 }), g, 0, .03, 0);
+      mesh(new T.CylinderGeometry(.02, .025, .14, 10), woodM(0x7a4a22), g, 0, .3, 0);
+      mesh(new T.SphereGeometry(.035, 12, 10), woodM(0x7a4a22), g, 0, .38, 0);
+      return .42;
+    },
+    moznayim: g => {
+      const m = gold();
+      mesh(new T.BoxGeometry(.22, .03, .16), m, g, 0, .015, 0);
+      rod(g, V(0, .03, 0), V(0, .5, 0), .012, m);
+      rod(g, V(-.26, .5, 0), V(.26, .5, 0), .01, m);
+      mesh(new T.SphereGeometry(.022, 10, 8), m, g, 0, .5, 0);
+      [-.24, .24].forEach(x => {
+        [0, 2.09, 4.19].forEach(a => rod(g, V(x, .5, 0), V(x + Math.cos(a) * .08, .2, Math.sin(a) * .08), .003, m));
+        mesh(new T.CylinderGeometry(.095, .07, .025, 20), m, g, x, .19, 0);
+      });
+      return .52;
+    },
+    matzpen: g => {
+      const m = M({ color: 0xc9962a, metalness: .6, roughness: .35 });
+      mesh(new T.CylinderGeometry(.15, .15, .045, 32), m, g, 0, .0225, 0);
+      const faceT = tex(256, 256, (x, w, h) => {
+        x.fillStyle = '#f3efe4'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill();
+        x.strokeStyle = '#6b5420'; x.lineWidth = 3; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; x.beginPath(); x.moveTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); x.lineTo(128 + Math.cos(a) * (i % 4 ? 104 : 92), 128 + Math.sin(a) * (i % 4 ? 104 : 92)); x.stroke(); }
+        x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(128, 28); x.lineTo(146, 128); x.lineTo(110, 128); x.fill();
+        x.fillStyle = '#34495e'; x.beginPath(); x.moveTo(128, 228); x.lineTo(146, 128); x.lineTo(110, 128); x.fill();
+        x.fillStyle = '#6b5420'; x.beginPath(); x.arc(128, 128, 10, 0, 7); x.fill();
+      });
+      mesh(new T.CircleGeometry(.13, 32), M({ map: faceT }), g, 0, .046, 0).rotation.x = -Math.PI / 2;
+      mesh(new T.TorusGeometry(.03, .008, 6, 16), m, g, 0, .03, -.17);
+      return .06;
+    },
+    zchuchit: g => {
+      const sg = add(new T.Group(), g); sg.position.y = .33; sg.rotation.x = -.35;
+      mesh(new T.TorusGeometry(.11, .016, 10, 36), M({ color: 0x2c3e50, metalness: .4, roughness: .4 }), sg, 0, 0, 0);
+      mesh(new T.CircleGeometry(.105, 32), new T.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: .35, roughness: .05, metalness: .2, side: T.DoubleSide }), sg);
+      rod(sg, V(0, -.12, 0), V(0, -.3, 0), .02, woodM(0x5a3414));
+      return .45;
+    },
+    kolmus: g => {
+      add(lathe([[0, 0], [.08, 0], [.09, .04], [.075, .08], [.035, .095], [.035, .12], [0, .12]], M({ color: 0x1d2530, roughness: .2, metalness: .3 })), g);
+      const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.06, .18, .02, .36); s.quadraticCurveTo(-.03, .18, 0, 0);
+      const f = add(new T.Group(), g); f.position.set(0, .11, 0); f.rotation.z = -.4;
+      mesh(new T.ShapeGeometry(s, 12), M({ color: 0xf7f3ea, side: T.DoubleSide }), f);
+      rod(f, V(0, -.04, 0), V(.02, .36, 0), .004, M({ color: 0xa5a5b0 }));
+      return .44;
+    },
+    globus: g => {
+      const w = woodM(0x6b4423);
+      mesh(new T.CylinderGeometry(.09, .11, .03, 20), w, g, 0, .015, 0);
+      rod(g, V(0, .03, 0), V(0, .12, 0), .015, w);
+      const earth = tex(256, 128, (x, W, H) => {
+        x.fillStyle = '#3b7dc4'; x.fillRect(0, 0, W, H); x.fillStyle = '#6aa84f';
+        [[40, 40, 28, 18], [70, 80, 16, 26], [130, 36, 34, 16], [150, 78, 22, 20], [210, 50, 26, 22], [200, 100, 18, 10]].forEach(([a, b, c, d]) => { x.beginPath(); x.ellipse(a, b, c, d, .4, 0, 7); x.fill(); });
+      });
+      const ball = mesh(new T.SphereGeometry(.16, 28, 20), M({ map: earth, roughness: .6 }), g, 0, .3, 0); ball.rotation.z = .4;
+      const mer = mesh(new T.TorusGeometry(.18, .008, 6, 40, Math.PI * 1.2), gold(), g, 0, .3, 0); mer.rotation.set(0, Math.PI / 2, .4 + Math.PI * .9);
+      return .48;
+    },
+    panas: g => {
+      const d = M({ color: 0x2f2f2f, metalness: .5, roughness: .5 });
+      mesh(new T.BoxGeometry(.2, .03, .2), d, g, 0, .015, 0);
+      mesh(new T.BoxGeometry(.17, .22, .17), new T.MeshStandardMaterial({ color: 0xfff0c0, transparent: true, opacity: .3, roughness: .1 }), g, 0, .14, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => mesh(new T.BoxGeometry(.015, .22, .015), d, g, a * .085, .14, b * .085));
+      const roof = mesh(new T.ConeGeometry(.15, .1, 4), d, g, 0, .3, 0); roof.rotation.y = Math.PI / 4;
+      mesh(new T.TorusGeometry(.035, .008, 6, 16), d, g, 0, .38, 0);
+      flame(g, 0, .08, 0, .9, .9);
+      return .42;
+    },
+    ilkut: g => {
+      const b = M({ color: 0x2a6bb0, roughness: .7 }), b2 = M({ color: 0x3b82cc, roughness: .7 });
+      mesh(new T.BoxGeometry(.38, .46, .16), b, g, 0, .23, 0);
+      const flap = mesh(new T.BoxGeometry(.39, .2, .02), b2, g, 0, .36, .085);
+      mesh(new T.BoxGeometry(.06, .05, .01), M({ color: 0xe6cc85, metalness: .5 }), g, 0, .27, .098);
+      mesh(new T.BoxGeometry(.26, .12, .05), b2, g, 0, .1, .1);
+      const h = mesh(new T.TorusGeometry(.06, .012, 8, 16, Math.PI), M({ color: 0x173f6b }), g, 0, .46, 0);
+      return .52;
+    },
+    kadur: g => {
+      const t = tex(256, 128, (x, W, H) => { x.fillStyle = '#e74c3c'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffffff'; x.fillRect(0, 54, W, 20); x.fillStyle = '#f1c40f'; [32, 96, 160, 224].forEach(a => x.fillRect(a - 8, 0, 16, H)); });
+      mesh(new T.SphereGeometry(.17, 28, 20), M({ map: t, roughness: .45 }), g, 0, .17, 0).rotation.z = .5;
+      return .34;
+    },
+    atzits: g => {
+      const pot = M({ color: 0xc0643a, roughness: .9, side: T.DoubleSide });
+      add(lathe([[0, 0], [.13, 0], [.17, .26], [.19, .27], [.19, .31], [.165, .31], [.16, .29]], pot), g);
+      mesh(new T.CircleGeometry(.16, 24), M({ color: 0x4a3020 }), g, 0, .28, 0).rotation.x = -Math.PI / 2;
+      const leaf = M({ color: 0x3f8f3a, roughness: .7, side: T.DoubleSide }), stem = M({ color: 0x255a22 });
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, h = .45 + (i % 3) * .14, r = .06 + (i % 2) * .05;
+        rod(g, V(0, .28, 0), V(Math.cos(a) * r, h, Math.sin(a) * r), .008, stem);
+        const l = mesh(new T.SphereGeometry(.07, 12, 8), leaf, g, Math.cos(a) * (r + .04), h + .03, Math.sin(a) * (r + .04)); l.scale.set(.45, 1.2, .12); l.rotation.set(Math.sin(a) * .6, -a, Math.cos(a) * .6);
+      }
+      return .82;
+    },
+    sulam: g => {
+      const w = woodM(0x8a5a2a), w2 = woodM(0xa06a35);
+      [-1, 1].forEach(sd => { rod(g, V(sd * .26, 0, .3), V(sd * .17, 1.4, 0), .025, w); rod(g, V(sd * .26, 0, -.3), V(sd * .17, 1.4, 0), .025, w); });
+      for (let i = 0; i < 5; i++) { const t = (i + .7) / 6, x = .26 - .09 * t; rod(g, V(-x, t * 1.4, .3 - .3 * t), V(x, t * 1.4, .3 - .3 * t), .018, w2); }
+      mesh(new T.BoxGeometry(.4, .04, .12), w2, g, 0, 1.42, 0);
+      return 1.45;
+    },
+    dli: g => {
+      const m = M({ color: 0x9aa8b3, metalness: .25, roughness: .5, side: T.DoubleSide });
+      add(lathe([[0, 0], [.14, 0], [.18, .32], [.175, .32]], m), g);
+      mesh(new T.CircleGeometry(.17, 24), M({ color: 0x5d8fc4, roughness: .15 }), g, 0, .28, 0).rotation.x = -Math.PI / 2;
+      [.08, .24].forEach(y => mesh(new T.TorusGeometry(.15 + y * .12, .008, 6, 30), M({ color: 0x4a5560, metalness: .6 }), g, 0, y, 0).rotation.x = Math.PI / 2);
+      const h = mesh(new T.TorusGeometry(.18, .008, 6, 30, Math.PI), M({ color: 0x4a5560, metalness: .6 }), g, 0, .32, 0); h.rotation.y = .4;
+      return .5;
+    },
+    shida: g => {
+      const w = woodM(0x8a5a2a), f = woodM(0xa06a35), knob = M({ color: 0xe6cc85, metalness: .6 });
+      mesh(new T.BoxGeometry(.8, .62, .4), w, g, 0, .37, 0);
+      mesh(new T.BoxGeometry(.86, .04, .44), f, g, 0, .7, 0);
+      [.18, .37, .56].forEach(y => { mesh(new T.BoxGeometry(.72, .16, .02), f, g, 0, y, .205); [-.18, .18].forEach(x => mesh(new T.SphereGeometry(.02, 10, 8), knob, g, x, y, .225)); });
+      [[-.36, -.17], [.36, -.17], [-.36, .17], [.36, .17]].forEach(([x, z]) => mesh(new T.BoxGeometry(.05, .06, .05), w, g, x, .03, z));
+      return .72;
+    }
+  });
+  SMALL.push('shofar', 'gavia', 'pamotim', 'besamim', 'havdala', 'netla', 'tzedaka', 'sevivon', 'raashan', 'etrog', 'rimon', 'dvash', 'kaara', 'chatzotzra', 'kanan', 'paamon', 'moznayim', 'matzpen', 'zchuchit', 'kolmus', 'globus', 'panas');
   function pedestal(g, stone) {
     if (stone) { mesh(new T.CylinderGeometry(.34, .4, .74, 18), M({ map: TX.stone('#8a7861', '#76664f', 3) }), g, 0, .37, 0); return .74; }
     const wood = M({ map: TX.planks('#7a4a22', '#6b4423', 2) });
@@ -298,11 +582,18 @@ window.Bricha3D = (function () {
   // חפץ משלי: התמונה שהמלמד העלה, עומדת על הבסיס
   function ownObj(g, src) {
     const S = .62, pl = mesh(new T.PlaneGeometry(S, S), B({ transparent: true, alphaTest: .05, side: T.DoubleSide, toneMapped: false }), g, 0, S / 2 + .02, 0);
+    pl.visible = false;   // עד שהתמונה נטענת
     const im = new Image();
     im.onload = () => {
-      const t = new T.Texture(im); t.needsUpdate = true; t.anisotropy = 4;
+      // מציירים קודם על משטח רגיל: כך גם ציור SVG (בלי גודל משלו) נכנס כמו תמונה
+      const svg = /^data:image\/svg/.test(src), w0 = svg ? 512 : im.naturalWidth || 512, h0 = svg ? 512 : im.naturalHeight || 512, k = Math.min(1, 512 / Math.max(w0, h0));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      const x = c.getContext('2d');
+      try { x.drawImage(im, 0, 0, c.width, c.height); x.getImageData(0, 0, 1, 1); } catch (e) { pl.material.color.set(0xd4a640); pl.visible = true; return; }
+      pl.visible = true;
+      const t = new T.CanvasTexture(c); t.anisotropy = 4;
       pl.material.map = t; pl.material.needsUpdate = true;
-      const a = im.width / im.height;
+      const a = c.width / c.height;
       if (a >= 1) { pl.scale.set(1, 1 / a, 1); pl.position.y = S / a / 2 + .02; } else pl.scale.set(a, 1, 1);
     };
     im.src = src;
@@ -476,7 +767,7 @@ window.Bricha3D = (function () {
     const w = r.w, spec = (WORLD3[w.id] || WORLD3.lishka)(w) || {};
     // הדלת
     const da = azOf(r.door[0]), dg = add(new T.Group()); dg.position.set(Math.sin(da) * (R - .14), 0, -Math.cos(da) * (R - .14)); dg.rotation.y = -da;
-    door = buildDoor(spec.door || 'wood', dg); door.az = da;
+    door = buildDoor(spec.door || 'wood', dg); door.az = da; door.x = dg.position.x; door.z = dg.position.z;
     const dh = mesh(new T.BoxGeometry(1.9, 2.9, .6), B({ visible: false }), dg, 0, 1.45, .2); dh.userData.door = true; door.hit = dh;
     // החפצים
     nP = r.puzzles.length;
@@ -496,14 +787,18 @@ window.Bricha3D = (function () {
       g.updateMatrixWorld(true); // בלי זה המשטח ללחיצה נבנה במרכז החדר ולא על החפץ
       const box = new T.Box3().setFromObject(inner).expandByScalar(.15), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
       const hit = mesh(new T.BoxGeometry(sz.x, sz.y + .3, sz.z), B({ visible: false }), null, c.x, c.y + .15, c.z); hit.userData.i = i;
-      items.push({ i, g, inner, ring, tag, hit, az: a, top, shown: true, solved: false, pop: 1, real: i < nP });
+      items.push({ i, g, inner, ring, tag, hit, az: a, x: g.position.x, z: g.position.z, top, shown: true, solved: false, pop: 1, real: i < nP });
     });
     // אבק באוויר
     const n = 260, pa = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) { const a = rnd() * 6.28, rr = 1.5 + rnd() * (R - 2); pa[k * 3] = Math.sin(a) * rr; pa[k * 3 + 1] = .3 + rnd() * 3.4; pa[k * 3 + 2] = -Math.cos(a) * rr; }
     const dgeo = new T.BufferGeometry(); dgeo.setAttribute('position', new T.BufferAttribute(pa, 3));
     add(new T.Points(dgeo, new T.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: .05, transparent: true, opacity: .45, depthWrite: false, blending: T.AdditiveBlending })));
+    // משטח שקוף על הרצפה: לוחצים עליו כדי ללכת לשם
+    floorM = mesh(new T.CircleGeometry(R, 32), B({ visible: false }), null, 0, .02, 0); floorM.rotation.x = -Math.PI / 2; floorM.userData.floor = true;
+    floorM.updateMatrixWorld(true);
     yaw = tYaw = 0; pitch = tPitch = -.08;
+    px = pz = 0; goal = null; camera.position.set(0, EYE, 0);
   }
 
   function show(r, s) {
@@ -540,9 +835,63 @@ window.Bricha3D = (function () {
   function pick(cx, cy) {
     const rc = canvas.getBoundingClientRect(), nd = new T.Vector2((cx - rc.left) / rc.width * 2 - 1, -(cy - rc.top) / rc.height * 2 + 1);
     const rr = ray(); rr.setFromCamera(nd, camera);
-    const list = items.filter(it => it.shown).map(it => it.hit).concat(door ? [door.hit] : []);
+    const list = items.filter(it => it.shown).map(it => it.hit).concat(door ? [door.hit] : [], floorM ? [floorM] : []);
     const h = rr.intersectObjects(list, false)[0];
-    return h ? h.object.userData : null;
+    return h ? Object.assign({ p: h.point }, h.object.userData) : null;
+  }
+  /* ---------- הליכה ---------- */
+  // לאן מסתכלים כדי לראות נקודה (x, z) מהמקום שעומדים בו
+  const angTo = (x, z) => -Math.atan2(x - px, -(z - pz));
+  // לא נכנסים לקיר ולא לתוך חפץ
+  function free(x, z) {
+    const d = Math.hypot(x, z);
+    if (d > WALL) { x *= WALL / d; z *= WALL / d; }
+    items.forEach(it => {
+      if (!it.shown) return;
+      const dx = x - it.x, dz = z - it.z, e = Math.hypot(dx, dz);
+      if (e < BODY) { const k = e < 1e-4 ? 1 : BODY / e; x = it.x + (e < 1e-4 ? BODY : dx * k); z = it.z + (e < 1e-4 ? 0 : dz * k); }
+    });
+    return [x, z];
+  }
+  function walk(dt) {
+    let moved = false;
+    if (keys.l || keys.r) { tYaw += (keys.l - keys.r) * TURN * dt; goal = null; }
+    const f = keys.f - keys.b;
+    let dx = 0, dz = 0;
+    if (f) { dx = -Math.sin(yaw) * f * SPEED * dt; dz = -Math.cos(yaw) * f * SPEED * dt; goal = null; }
+    else if (goal) {
+      const gx = goal[0] - px, gz = goal[1] - pz, d = Math.hypot(gx, gz);
+      if (d < .08) goal = null;
+      else { const k = Math.min(d, SPEED * dt * Math.min(1, d + .3)) / d; dx = gx * k; dz = gz * k; }
+    }
+    if (dx || dz) {
+      const n = free(px + dx, pz + dz);
+      if (goal && Math.hypot(n[0] - px, n[1] - pz) < Math.hypot(dx, dz) * .3) goal = null;   // נתקע בחפץ: עוצרים
+      moved = n[0] !== px || n[1] !== pz; px = n[0]; pz = n[1];
+    }
+    camera.position.set(px, EYE + (moved ? Math.sin(clock * 9) * .015 : 0), pz);
+  }
+  function goTo(p) {
+    // הולכים עד קצת לפני הנקודה, ומסתובבים אליה
+    const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz);
+    if (d < .3) return;
+    const k = Math.max(0, d - .4) / d, t = free(px + dx * k, pz + dz * k);
+    goal = t; tYaw = yaw + wrap(angTo(p.x, p.z) - yaw);
+  }
+  function home() { goal = [0, 0]; }
+  function pad() {
+    padEl = document.createElement('div'); padEl.id = 'walk3'; padEl.hidden = true;
+    padEl.innerHTML = `<button type="button" data-k="f" aria-label="ללכת קדימה" title="קדימה">▲</button>
+      <button type="button" data-k="l" aria-label="להסתובב שמאלה" title="להסתובב שמאלה">◀</button><button type="button" data-k="b" aria-label="ללכת אחורה" title="אחורה">▼</button><button type="button" data-k="r" aria-label="להסתובב ימינה" title="להסתובב ימינה">▶</button>
+      <button type="button" data-k="h" aria-label="לחזור לאמצע החדר" title="לאמצע החדר">⌂</button>`;
+    padEl.querySelectorAll('button').forEach(b => {
+      const k = b.dataset.k;
+      if (k === 'h') { b.onclick = home; return; }
+      const on = e => { e.preventDefault(); keys[k] = 1; b.classList.add('on'); }, off = () => { keys[k] = 0; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    });
+    document.body.appendChild(padEl);
   }
   function bind() {
     canvas.addEventListener('pointerdown', e => {
@@ -559,7 +908,7 @@ window.Bricha3D = (function () {
         const k = .0045 * (fov / 70); tYaw += dx * k; tPitch = Math.max(-1.1, Math.min(1, tPitch + dy * k));
         return;
       }
-      if (e.pointerType === 'mouse') { const u = pick(e.clientX, e.clientY); canvas.style.cursor = u && (u.door || u.i != null) ? 'pointer' : 'grab'; }
+      if (e.pointerType === 'mouse') { const u = pick(e.clientX, e.clientY); canvas.style.cursor = u && (u.door || u.i != null) ? 'pointer' : u && u.floor ? 'crosshair' : 'grab'; }
     });
     const up = e => {
       ptrs.delete(e.pointerId);
@@ -567,30 +916,36 @@ window.Bricha3D = (function () {
         const u = pick(e.clientX, e.clientY);
         if (u && u.door) H.onDoor && H.onDoor();
         else if (u && u.i != null) { lookItem(u.i); H.onObj && H.onObj(u.i); }
+        else if (u && u.floor) goTo(u.p);
       }
       if (ptrs.size === 0) drag = null;
     };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; });
     canvas.addEventListener('wheel', e => { e.preventDefault(); tFov = Math.max(35, Math.min(BASE + 8, tFov + e.deltaY * .03)); }, { passive: false });
+    // מקלדת: חצים או WASD. למעלה ולמטה הולכים, ימינה ושמאלה מסתובבים
+    const KEY = { ArrowUp: 'f', w: 'f', W: 'f', 'ו': 'f', ArrowDown: 'b', s: 'b', S: 'b', 'ד': 'b', ArrowLeft: 'l', a: 'l', A: 'l', 'ש': 'l', ArrowRight: 'r', d: 'r', D: 'r', 'ג': 'r' };
     document.addEventListener('keydown', e => {
-      if (!on || document.querySelector('.ov:not([hidden])')) return;
-      if (e.key === 'ArrowLeft') tYaw += .35; else if (e.key === 'ArrowRight') tYaw -= .35;
-      else if (e.key === 'ArrowUp') tPitch = Math.min(1, tPitch + .2); else if (e.key === 'ArrowDown') tPitch = Math.max(-1.1, tPitch - .2);
+      if (!on || document.querySelector('.ov:not([hidden])') || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+      const k = KEY[e.key]; if (!k) return;
+      e.preventDefault(); keys[k] = 1;
     });
+    document.addEventListener('keyup', e => { const k = KEY[e.key]; if (k) keys[k] = 0; });
+    addEventListener('blur', () => { keys = { f: 0, b: 0, l: 0, r: 0 }; });
     addEventListener('resize', resize);
     arrowEl = document.createElement('button');
     arrowEl.id = 'arrow3'; arrowEl.type = 'button'; arrowEl.setAttribute('aria-label', 'להסתובב אל החפץ הבא'); arrowEl.textContent = '➤'; arrowEl.hidden = true;
     arrowEl.onclick = () => { const t = target(); if (t != null) tYaw = yaw + wrap(t - yaw); };
     document.body.appendChild(arrowEl);
+    pad();
   }
-  function lookItem(i) { const it = items[i]; if (!it) return; tYaw = yaw + wrap(-it.az - yaw); tPitch = -.22; }
+  function lookItem(i) { const it = items[i]; if (!it) return; tYaw = yaw + wrap(angTo(it.x, it.z) - yaw); tPitch = -.22; }
   // לאן כדאי להסתכל: החפץ הבא שלא נפתר, ואם כולם נפתרו - הדלת
   function target() {
     if (!room) return null;
-    if (typeof hs.target === 'number') { const t = hs.target >= 0 ? items[hs.target] : null; if (t && t.shown) return -t.az; if (hs.target < 0 && door) return -door.az; }
+    if (typeof hs.target === 'number') { const t = hs.target >= 0 ? items[hs.target] : null; if (t && t.shown) return angTo(t.x, t.z); if (hs.target < 0 && door) return angTo(door.x, door.z); }
     const it = items.find(x => x.real && x.shown && !x.solved);
-    return it ? -it.az : door ? -door.az : null;
+    return it ? angTo(it.x, it.z) : door ? angTo(door.x, door.z) : null;
   }
   function resize() {
     if (!renderer) return;
@@ -606,6 +961,9 @@ window.Bricha3D = (function () {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; clock += dt;
     const s = Math.min(1, dt * 8);
+    const ov = !!document.querySelector('.ov:not([hidden])');
+    if (ov) { keys = { f: 0, b: 0, l: 0, r: 0 }; goal = null; }
+    walk(dt);
     yaw += (tYaw - yaw) * s; pitch += (tPitch - pitch) * s; fov += (tFov - fov) * Math.min(1, dt * 6);
     camera.rotation.set(pitch, yaw, 0);
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -642,6 +1000,8 @@ window.Bricha3D = (function () {
   function active(v) {
     on = !!v;
     if (arrowEl && !on) arrowEl.hidden = true;
+    if (padEl) padEl.hidden = !on;
+    if (!on) keys = { f: 0, b: 0, l: 0, r: 0 };
     if (on && !raf) { last = 0; resize(); raf = requestAnimationFrame(frame); }
   }
   function focus(i) { lookItem(i); }
