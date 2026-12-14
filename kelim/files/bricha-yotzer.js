@@ -277,9 +277,9 @@
 סיפור: סיפור פתיחה מרתק של 4 עד 6 משפטים, בשורה אחת (ההוראות למטה, ב"סיפור הפתיחה")
 מוזיקה: אחת מאלה: שקטה / מסתורית / שמחה / מתח
 זמן: מספר הדקות לכל החדר (בין 10 ל-40)
-תצוגה: ${draw && S.view !== '3d' ? 'דו מימד' : 'תלת מימד'}
-קושי: חיפוש
-רמה: אחת מאלה: קל / בינוני / קשה (לפי הגיל והחומר)
+תצוגה: ${S.view === '3d' ? 'תלת מימד' : 'דו מימד'}
+קושי: ${S.mode === 'easy' ? 'קל' : 'חיפוש'}
+רמה: ${S.level >= 1 && S.level <= 3 ? ['קל', 'בינוני', 'קשה'][S.level - 1] : 'אחת מאלה: קל / בינוני / קשה (לפי הגיל והחומר)'}
 סיום: 2 עד 3 משפטים חגיגיים בשורה אחת, שסוגרים את הסיפור
 
 חדר: שם החדר הראשון
@@ -639,7 +639,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   // הנתונים שהנגן (bricha.html) מקבל
   function data() {
     return {
-      v: 1, title: S.title.trim() || 'חדר בריחה', nose: S.nose, parasha: tagList(S.parasha, PARASHOT).length ? tagList(S.parasha, PARASHOT) : undefined, moed: tagList(S.moed, MOADIM).length ? tagList(S.moed, MOADIM) : undefined, level: S.level >= 1 && S.level <= 3 ? S.level : undefined, video: ytOk(S.video) ? S.video.trim() : undefined, kitot: S.kitot, story: S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: musicVal(S.music), view: S.view === '3d' ? '3d' : '2d', mode: S.mode === 'easy' ? 'easy' : 'hunt', end: String(S.end || '').trim(), ambient: S.ambient === false ? false : undefined,
+      v: 1, title: S.title.trim() || 'חדר בריחה', nose: S.nose, parasha: tagList(S.parasha, PARASHOT).length ? tagList(S.parasha, PARASHOT) : undefined, moed: tagList(S.moed, MOADIM).length ? tagList(S.moed, MOADIM) : undefined, level: S.level >= 1 && S.level <= 3 ? S.level : undefined, video: ytOk(S.video) ? S.video.trim() : undefined, kitot: S.kitot, story: S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: musicVal(S.music), view: S.view === '3d' ? '3d' : '2d', mode: S.mode === 'easy' ? 'easy' : 'hunt', end: String(S.end || '').trim(), ambient: S.ambient === false ? false : undefined, viewLock: S.viewLock ? true : undefined,
       rooms: S.rooms.map((r, k) => {
         const list = inRoom(k).slice(0, MAXB), pick = pickOf(r, list.length), lock = LOCKS.some(x => x[0] === r.lock) && r.lock !== 'digits' ? r.lock : undefined;
         // ציור חופשי: רק מקומות שסומנו נכנסים. smap = המספר החדש של כל מקום (בשביל "צריך חפץ")
@@ -709,7 +709,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   function loadData(d, extra) {
     if (!d || !Array.isArray(d.rooms)) throw new Error('זה לא קובץ של חדר בריחה');
     S = blank();
-    Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', mode: d.mode === 'hunt' ? 'hunt' : 'easy', end: String(d.end || ''), ambient: d.ambient !== false, video: String(d.video || ''), level: +d.level || 0, parasha: tagList(d.parasha, PARASHOT), moed: tagList(d.moed, MOADIM) });
+    Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', mode: d.mode === 'hunt' ? 'hunt' : 'easy', end: String(d.end || ''), ambient: d.ambient !== false, video: String(d.video || ''), level: +d.level || 0, viewLock: !!d.viewLock, parasha: tagList(d.parasha, PARASHOT), moed: tagList(d.moed, MOADIM) });
     const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && r.puzzles.length).slice(0, MAXR).map(r => Object.assign({}, r, { puzzles: r.puzzles.slice(0, MAXB) }));
     S.text = serialize({ rooms });
     S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {}, Olamot.bgOk(r.bg) ? { bg: r.bg } : {},
@@ -730,6 +730,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     $('f-view').querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === '3d' ? '3d' : '2d')));
     $('f-mode').querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === (S.mode === 'easy' ? 'easy' : 'hunt')));
     $('f-amb').checked = S.ambient !== false;
+    $('f-vlock').checked = !!S.viewLock;
     $('f-video').value = S.video || '';
     $('f-level').querySelectorAll('[data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === (+S.level || 0)));
     kitot(); tags();
@@ -1217,6 +1218,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   $('f-music').onchange = e => { S.music = e.target.value; draft(); };
   $('f-end').oninput = e => { S.end = e.target.value; draft(); };
   $('f-amb').onchange = e => { S.ambient = e.target.checked; draft(); };
+  $('f-vlock').onchange = e => { S.viewLock = e.target.checked; draft(); };
   $('f-video').oninput = e => { S.video = e.target.value; $('f-video-msg').textContent = !e.target.value.trim() || ytOk(e.target.value) ? '' : 'זה לא נראה כמו קישור ליוטיוב'; draft(); };
   $('f-level').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; S.level = +b.dataset.l === +S.level ? 0 : +b.dataset.l; fillFields(); draft(); };
   $('f-mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.mode = b.dataset.m; fillFields(); draft(); };

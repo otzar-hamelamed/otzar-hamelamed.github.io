@@ -1018,7 +1018,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     $('teamNum').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { teamN = +b.dataset.n; teamForm(); } };
     $('teamGo').onclick = () => start([...document.querySelectorAll('#teamNames input')].map((x, k) => ({ name: x.value.trim() || 'קבוצה ' + 'אבגד'[k], color: TCOL[k], pts: 0 })));
     cur = 0; draw();
-    if (Bricha3D.supported()) $('viewBtn').hidden = false;
+    // המלמד יכול לנעול את התצוגה: אז אין כפתור החלפה
+    if (Bricha3D.supported() && !d.viewLock) $('viewBtn').hidden = false;
     if (d.view === '3d' && Bricha3D.supported()) set3D(true);
   }).catch(e => { $('startCard').innerHTML = `<div id="err" style="color:var(--dark)">${esc(e.message)}</div>`; });
 })();
