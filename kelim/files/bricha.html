@@ -13,6 +13,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0805;color:var(--dark);font-family:Assistant,Arial,sans-serif;-webkit-user-select:none;user-select:none}
 body.big{--fs:28px}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c3{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#0d0805}
+#c3[hidden]{display:none}
+#arrow3{position:fixed;top:50%;z-index:4;background:#2a1608cc;border:3px solid var(--lgold);color:#ffd35a;border-radius:50%;width:64px;height:64px;font-size:34px;cursor:pointer;animation:arr 1s ease-in-out infinite alternate}
+#arrow3[hidden]{display:none}
+#arrow3.left{left:10px;transform:translateY(-50%) scaleX(-1)}
+#arrow3.right{right:10px;transform:translateY(-50%)}
+@keyframes arr{to{box-shadow:0 0 22px #ffd35a}}
 #scene .obj{cursor:pointer}
 #scene .obj:hover>g,#scene .obj:focus>g{filter:drop-shadow(0 0 14px #ffd35a)}
 #scene .obj.done>g{filter:drop-shadow(0 0 10px #7fd47f)}
@@ -45,6 +52,14 @@ header h2{color:#fff;margin:0;font-size:20px;flex:1;text-shadow:0 2px 6px #000;w
 #nav{display:flex;gap:6px}
 #nav button{background:#2a1608e6;color:#fff;border:2px solid var(--lgold);border-radius:12px;font:800 18px Assistant;min-height:50px;padding:4px 14px;cursor:pointer}
 #nav button[hidden]{display:none}
+#clue{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:5;width:min(720px,94vw);background:#fffaf0f2;border:3px solid var(--lgold);border-radius:16px;padding:8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0008}
+#clue[hidden]{display:none}
+#clueTxt{flex:1;font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) - 2px);font-weight:700;line-height:1.45}
+#clueTxt b{color:var(--brown)}
+#clueTxt .more{display:block;color:var(--ok);font-family:Assistant;font-weight:800;font-size:19px}
+#clueBtn{background:#e9f1e2;color:var(--ok);border:2px solid var(--ok);border-radius:12px;font:800 16px Assistant;min-height:44px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+#clueBtn[disabled]{opacity:.6;cursor:default}
+#clue.pop{animation:pop .6s}
 #list{position:fixed;left:8px;right:8px;bottom:84px;z-index:5;display:none;flex-wrap:wrap;gap:6px;justify-content:center}
 #list button{background:#fffaf0f0;border:3px solid var(--lgold);border-radius:12px;font:800 17px Assistant;min-height:46px;padding:4px 10px;color:var(--dark);cursor:pointer}
 #list button.done{border-color:var(--ok);background:#e3f3e2}
@@ -62,6 +77,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 .btn.gold{background:var(--gold);color:var(--dark)}
 .btn.soft{background:#e9f1e2;color:var(--ok);border:2px solid var(--ok)}
 .btn[disabled]{opacity:.5;cursor:default}
+.btn[hidden]{display:none}
 .center{text-align:center}
 .q{font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 2px);font-weight:700;margin-bottom:12px;white-space:pre-line}
 .found{font:800 18px Assistant;color:#7a5a2a;margin-bottom:6px}
@@ -90,30 +106,130 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 #stars{font-size:60px;margin:10px 0}
 #winScreen button{background:var(--gold);color:var(--dark);border:0;border-radius:14px;font:800 24px Assistant;min-height:56px;padding:8px 26px;cursor:pointer}
 #err{color:#fff;font:700 22px Assistant;text-align:center;padding:30px}
+/* ציור חופשי: אזורים שקופים על תמונה */
+#scene .area{cursor:pointer}
+#scene .area .hot{fill:rgba(255,255,255,0);stroke:none}
+#scene:not(.hunt) .area:hover .hot,#scene:not(.hunt) .area:focus .hot{fill:rgba(255,211,90,.22);stroke:#ffd35a;stroke-width:5}
+#scene:not(.hunt) .area.ring .hot{stroke:#ffd35a;stroke-width:4;stroke-dasharray:14 10;animation:pu 1.6s ease-in-out infinite}
+#scene .area.glow .hot{stroke:#ffd35a;stroke-width:8;fill:rgba(255,211,90,.18);animation:pu 1.2s ease-in-out infinite}
+#scene:not(.hunt) .area.spot .hot{stroke:#b9a4ff;stroke-width:3;stroke-dasharray:8 8}
+#scene .area.done .hot{fill:rgba(47,122,58,.18);stroke:#7fd47f;stroke-width:4}
+#scene.hunt .miss{cursor:pointer}
+#prog{font:800 17px Assistant;color:#fff;text-shadow:0 2px 6px #000;white-space:nowrap}
+.vid{position:relative;width:100%;aspect-ratio:16/9;margin:0 0 10px;border-radius:14px;overflow:hidden;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* מנעולים: אותיות, צבעים, חיצים */
+.clr{display:inline-block;width:26px;height:26px;border-radius:50%;border:3px solid #0003;vertical-align:middle}
+.dg .clr{width:58px;height:58px;margin:6px}
+#padCode .clr{width:40px;height:40px}
+#pad.letters{grid-template-columns:repeat(6,minmax(40px,56px));gap:6px;direction:rtl}
+#pad.colors button{display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 15px Assistant;gap:2px;min-height:76px}
+#pad.colors .clr{width:40px;height:40px}
+#pad.arrows button{font-size:36px}
+#pad span{display:block}
+.word{font:700 18px Assistant;color:var(--ok);text-align:center;margin:4px 0 0}
+/* מפתח */
+#bag{font-size:34px;line-height:1;filter:drop-shadow(0 0 6px #ffd35a);animation:pop .6s}
+#bag[hidden]{display:none}
+/* סוגי חידות */
+.blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--brown);margin:0 4px}
+.kindTag{display:inline-block;background:#efe4ff;color:#5b3fb3;border-radius:20px;padding:2px 12px;font:800 17px Assistant;margin-bottom:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts.two .opt{text-align:center;font-weight:700}
+#slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:64px;margin:6px 0 12px}
+#slots i{width:52px;height:60px;border:3px dashed var(--gold);border-radius:12px;background:#fff;font:800 36px 'Frank Ruhl Libre',serif;font-style:normal;display:flex;align-items:center;justify-content:center;color:var(--brown)}
+#slots i.f{border-style:solid;background:#fff3c9;animation:pop .4s}
+#slots .gap{width:22px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cph{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 10px}
+.cph i{min-width:52px;padding:4px 6px;border:3px solid var(--gold);border-radius:12px;background:#fffaf0;font-style:normal;display:flex;flex-direction:column;align-items:center;color:var(--brown)}
+.cph i span{font:800 34px 'Frank Ruhl Libre',serif;line-height:1.1}
+.cph i.num span{font:800 26px Assistant;direction:ltr}
+.cph i small{font:800 22px 'Frank Ruhl Libre',serif;color:#2c7a3a;border-top:2px dashed #e0c98d;width:100%;text-align:center;margin-top:2px}
+.cph .gap{width:22px}
+.ckey{background:#fbf4e2;border-radius:12px;padding:6px 10px;margin:0 0 10px}
+.ckey summary{font:800 18px Assistant;cursor:pointer;color:var(--brown)}
+.ckey div{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:4px;margin-top:6px}
+.ckey div.g{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+.ckey span{background:#fff;border:1px solid #e0c98d;border-radius:8px;text-align:center;font:700 19px Assistant;padding:2px 0}
+.tile{width:58px;height:62px;border:3px solid var(--lgold);border-radius:12px;background:#fffaf0;font:800 36px 'Frank Ruhl Libre',serif;color:var(--dark);cursor:pointer;box-shadow:0 3px 0 #b8892f}
+.tile.used{visibility:hidden}
+/* קבוצות */
+#teams{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#teams[hidden]{display:none}
+#teams span{background:#fffaf0ee;border:3px solid var(--c);border-radius:14px;padding:4px 12px;font:800 18px Assistant;color:var(--dark);min-height:50px;display:flex;align-items:center;gap:6px}
+#teams span b{background:var(--c);color:#fff;border-radius:10px;padding:0 8px;min-width:34px;text-align:center}
+#teams span.on{box-shadow:0 0 0 4px #ffd35a,0 0 18px #ffd35a;transform:scale(1.06)}
+.turn{border-radius:12px;color:#fff;font:800 19px Assistant;padding:4px 12px;margin-bottom:8px;display:inline-block}
+.pts{font:800 22px Assistant;color:var(--ok);margin:4px 0}
+#teamSet{display:none;background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:8px 14px;margin:8px 0}
+#teamSet.on{display:block}
+#teamSet .chips{display:flex;gap:6px;justify-content:center;margin:6px 0}
+#teamSet .chip{border:2px solid var(--lgold);background:#fff;border-radius:20px;min-width:48px;min-height:44px;font:800 20px Assistant;cursor:pointer}
+#teamSet .chip.on{background:var(--brown);border-color:var(--brown);color:#fff}
+#teamNames{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#teamNames input{font:700 19px Assistant;padding:8px 10px;border:3px solid var(--c);border-radius:12px;width:100%}
+#winTeams{font:800 24px Assistant;color:#fff;margin:4px 0 8px}
+#winTeams .row{font-size:19px;font-weight:700;opacity:.9}
+/* תעודה */
+#certRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0}
+#certRow input{font:700 20px Assistant;padding:10px 14px;border:3px solid var(--lgold);border-radius:14px;min-width:220px}
+#winScreen #certBtn{background:#fffaf0;color:var(--brown);border:3px solid var(--lgold)}
+#cert{position:fixed;inset:0;z-index:60;background:#6b5641;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px}
+#cert[hidden]{display:none}
+.cert-page{background:#fffdf6;width:min(1000px,96vw);aspect-ratio:1.414;padding:18px;box-shadow:0 10px 40px #0008;color:var(--dark)}
+.cert-in{height:100%;border:6px double var(--gold);outline:2px solid var(--lgold);outline-offset:-16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#fffdf6 55%,#f6ecd6)}
+.cert-in .c-top{font-size:64px;line-height:1}
+.cert-in h1{font-size:clamp(30px,5.5vw,58px);margin:4px 0;color:var(--brown)}
+.cert-in .c-to{font:700 clamp(17px,2.2vw,24px) Assistant;margin:0}
+.cert-in .c-name{font:900 clamp(30px,5vw,54px) 'Frank Ruhl Libre',serif;color:var(--dark);border-bottom:3px solid var(--gold);padding:0 30px;margin:4px 0 10px}
+.cert-in .c-txt{font:700 clamp(17px,2.2vw,24px) 'Frank Ruhl Libre',serif;margin:0}
+.cert-in h2{font:900 clamp(22px,3.4vw,36px) 'Frank Ruhl Libre',serif;color:var(--brown);margin:4px 0}
+.cert-in .c-stars{font-size:clamp(30px,4vw,46px);margin:4px 0}
+.cert-in .c-meta{font:700 clamp(15px,1.8vw,19px) Assistant;color:#6b5641;margin:0}
+.cert-in .c-foot{display:flex;justify-content:space-between;width:80%;margin-top:auto;font:800 clamp(15px,1.8vw,20px) 'Frank Ruhl Libre',serif;color:var(--brown);border-top:2px solid var(--lgold);padding-top:8px}
+.cert-act{display:flex;gap:10px}
+.cert-act button{background:var(--gold);color:var(--dark);border:0;border-radius:14px;font:800 22px Assistant;min-height:54px;padding:8px 22px;cursor:pointer}
+.cert-act button+button{background:#fffaf0}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ html,body{overflow:visible;height:auto;background:#fff}
+ body>*:not(#cert){display:none!important}
+ #cert{position:static;background:#fff;padding:0;display:block;overflow:visible}
+ .cert-page{width:100%;height:186mm;aspect-ratio:auto;box-shadow:none;padding:0;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .noprint{display:none!important}
+}
 @media (max-width:760px),(orientation:portrait){
  header h2{font-size:16px}.hb .tx{display:none}
  #list{display:flex}
  #code i{width:32px;height:40px;font-size:22px}
  #pad{grid-template-columns:repeat(3,62px)}h1{font-size:28px}
  .mt{grid-template-columns:1fr}
+ #slots i{width:40px;height:50px;font-size:28px}.tile{width:48px;height:54px;font-size:30px}
+ #teams span{font-size:15px;padding:2px 8px;min-height:40px}
 }
 </style>
 </head>
 <body>
 <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="החדר"></svg>
+<canvas id="c3" hidden aria-label="החדר בתלת־מימד"></canvas>
 <header>
   <h2 id="title">🗝️ חדר בריחה</h2>
   <span id="roomLbl"></span>
   <span id="timer">0:00</span>
+  <span id="prog" title="חידות שנפתרו"></span>
   <button class="hb" id="bigBtn" title="קריאה קלה">🔍<span class="tx"> קריאה קלה</span></button>
+  <button class="hb" id="viewBtn" hidden title="תלת־מימד">🧊</button>
   <button class="hb off" id="musicBtn" title="מוזיקה">🎵</button>
   <button class="hb" id="muteBtn" title="צלילים">🔊</button>
   <button class="hb" id="fullBtn" title="מסך מלא">⛶</button>
 </header>
+<div id="clue" hidden><div id="clueTxt"></div><button id="clueBtn" disabled>💡 רמז נוסף</button></div>
 <div id="list"></div>
 <div id="bar" hidden>
-  <div id="inv"><b>🔐 הקוד של הדלת:</b><div id="code"></div></div>
-  <div id="nav"><button id="prevBtn" hidden>→ לחדר הקודם</button><button id="nextBtn" hidden>לחדר הבא ←</button></div>
+  <div id="inv"><b>🔐 הקוד של הדלת:</b><div id="code"></div><span id="bag" hidden title="מפתח">🗝️</span></div>
+  <div id="teams" hidden></div>
+  <div id="nav"><button id="doorBtn" hidden>🚪 הדלת</button><button id="prevBtn" hidden>→ לחדר הקודם</button><button id="nextBtn" hidden>לחדר הבא ←</button></div>
 </div>
 <div id="msg"></div>
 
@@ -122,11 +238,29 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 <div id="winScreen" hidden>
   <h1>🎉 יצאתם מהחדר!</h1>
   <div id="stars"></div>
+  <div id="winTeams"></div>
+  <p id="winEnd"></p>
   <p id="winSum"></p>
+  <div id="certRow"><input id="certName" maxlength="40" placeholder="השם שלכם, לתעודה" aria-label="שם לתעודה"><button id="certBtn">🏅 תעודה להדפסה</button></div>
   <button id="againBtn">משחקים שוב ↺</button>
+</div>
+<div id="cert" hidden>
+  <div class="cert-page"><div class="cert-in">
+    <div class="c-top">🏅</div>
+    <h1>תעודת הצטיינות</h1>
+    <p class="c-to">מוענקת ל</p>
+    <div class="c-name" id="cName"></div>
+    <p class="c-txt">על יציאה בהצלחה מחדר הבריחה</p>
+    <h2 id="cRoom"></h2>
+    <div class="c-stars" id="cStars"></div>
+    <p class="c-meta" id="cMeta"></p>
+    <div class="c-foot"><span id="cDate"></span><span>אוצר המלמד</span></div>
+  </div></div>
+  <div class="cert-act noprint"><button id="printBtn">🖨️ הדפסה</button><button id="certX">✕ חזרה</button></div>
 </div>
 
 <script src="bricha-olamot.js"></script>
+<script src="bricha-3d.js"></script>
 <script>
 (function () {
   'use strict';
@@ -137,8 +271,36 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   // השוואה סלחנית: בלי ניקוד, סימני פיסוק ורווחים כפולים
   const norm = s => String(s || '').replace(/[֑-ׇ]/g, '').replace(/["'״׳`.,;:!?()\[\]\-–—־]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const answersOf = s => String(s || '').split(/\s*\/\s*/).map(norm).filter(Boolean);
+  // שאלת השלמה: ___ או .... הופכים לקו ריק
+  const BLANK = /_{3,}|\.{4,}|…{2,}/;
+  const qHtml = s => esc(s).replace(new RegExp(BLANK.source, 'g'), '<span class="blank"></span>');
 
-  let D = null, R = [], cur = 0, t0 = 0, timerId = 0, mistakes = 0, hints = 0, late = false, won = false;
+  let D = null, R = [], cur = 0, t0 = 0, endS = 0, timerId = 0, mistakes = 0, hints = 0, searches = 0, late = false, won = false;
+  const HINT_AT = 60, GLOW_AT = 120;   // שניות של חיפוש עד רמז נוסף, ועד שהחפץ מאיר והחץ מופיע
+
+  /* ---------- מנעולים: ספרות, אותיות, צבעים או חיצים ---------- */
+  const LOCKS = {
+    digits: { name: 'ספרות', one: 'ספרה', fem: true, icon: '🔢', keys: '1234567890'.split('') },
+    letters: { name: 'אותיות', one: 'אות', fem: true, icon: '🔤', keys: 'אבגדהוזחטיכלמנסעפצקרשת'.split('') },
+    colors: { name: 'צבעים', one: 'צבע', fem: false, icon: '🎨', keys: 'rbgypo'.split('') },
+    arrows: { name: 'חיצים', one: 'חץ', fem: false, icon: '🧭', keys: 'udlr'.split('') }
+  };
+  const COLORS = { r: ['#d8352a', 'אדום'], b: ['#2a6ad8', 'כחול'], g: ['#2c9a3c', 'ירוק'], y: ['#f4c62c', 'צהוב'], p: ['#8a3fc0', 'סגול'], o: ['#f08524', 'כתום'] };
+  const ARROWS = { u: '↑', d: '↓', l: '←', r: '→' };
+  const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+  const lettersOf = s => Array.from(String(s || '').replace(/[֑-ׇ]/g, '')).map(c => FINALS[c] || c).filter(c => /[א-ת]/.test(c));
+  // לחידת צופן: סדר האותיות והגימטריה שלהן
+  const ALEF = 'אבגדהוזחטיכלמנסעפצקרשת', GEM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];
+  function makeCode(lock, n, word) {
+    // במנעול אותיות המלמד יכול לבחור מילה. אם האורך לא מתאים למספר החידות, האותיות אקראיות
+    if (lock === 'letters') { const w = lettersOf(word); if (w.length === n) return { code: w, word: true }; }
+    const K = LOCKS[lock].keys;
+    return { code: Array.from({ length: n }, () => K[Math.floor(Math.random() * K.length)]), word: false };
+  }
+  const symHtml = (lock, k) => lock === 'colors' ? `<span class="clr" style="background:${COLORS[k][0]}" title="${COLORS[k][1]}"></span>` : lock === 'arrows' ? ARROWS[k] : esc(k);
+  const symText = (lock, k) => lock === 'colors' ? COLORS[k][1] : lock === 'arrows' ? ARROWS[k] : k;
+  const L = r => LOCKS[r.lock];
+  const secret = r => `${L(r).one} ${L(r).fem ? 'סודית' : 'סודי'}`;
 
   /* ---------- צלילים ומוזיקה ---------- */
   let ac = null, soundOn = true, musicOn = false, musicTimer = 0;
@@ -152,22 +314,91 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
   const sOk = () => soundOn && [523, 659, 784].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .09));
   const sBad = () => soundOn && tone(170, .3, 'sawtooth', .07);
+  const sTap = () => soundOn && tone(880, .08, 'triangle', .08);
   const sDoor = () => soundOn && [196, 247, 294, 392].forEach((f, i) => tone(f, .5, 'triangle', .13, i * .13));
   const sWin = () => soundOn && [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .15, i * .14));
-  // מנגינת רקע שקטה (מנגינה מקורית, בלי הקלטות)
-  const MEL = [62, 65, 69, 70, 69, 65, 62, 0, 64, 65, 67, 69, 67, 64, 62, 0, 69, 70, 72, 74, 72, 70, 69, 0, 67, 65, 64, 65, 62, 0, 0, 0];
-  const BASS = [38, 38, 41, 41, 43, 43, 45, 45];
+  // מנגינות רקע מקוריות (נכתבו כאן בקוד, בלי הקלטות). המלמד בוחר אחת
+  const TUNES = {
+    shaket: { step: .34, wave: 'triangle', mel: [62, 65, 69, 70, 69, 65, 62, 0, 64, 65, 67, 69, 67, 64, 62, 0, 69, 70, 72, 74, 72, 70, 69, 0, 67, 65, 64, 65, 62, 0, 0, 0], bass: [38, 38, 41, 41, 43, 43, 45, 45] },
+    mistori: { step: .44, wave: 'sine', mel: [62, 0, 63, 0, 66, 63, 62, 0, 58, 0, 62, 0, 60, 58, 57, 0, 62, 0, 66, 0, 67, 66, 63, 62, 60, 0, 58, 0, 57, 0, 0, 0], bass: [38, 38, 34, 34, 36, 36, 33, 33] },
+    sameach: { step: .2, wave: 'triangle', mel: [62, 66, 69, 66, 67, 66, 63, 62, 62, 66, 69, 72, 70, 69, 67, 66, 67, 69, 70, 69, 67, 66, 63, 66, 62, 63, 66, 67, 66, 63, 62, 0], bass: [38, 45, 38, 45, 43, 38, 45, 38] },
+    metach: { step: .26, wave: 'square', vol: .018, mel: [57, 0, 57, 58, 57, 0, 57, 60, 57, 0, 57, 58, 56, 0, 56, 0, 57, 0, 57, 58, 57, 0, 60, 62, 63, 62, 60, 58, 57, 0, 0, 0], bass: [33, 33, 33, 33, 32, 32, 33, 33] }
+  };
+  const tuneOf = v => TUNES[v] ? v : 'shaket';
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   function musicLoop() {
     if (!musicOn) return;
-    const step = .34;
-    MEL.forEach((m, i) => { if (m) tone(hz(m), step * 1.6, 'triangle', .035, i * step); });
-    BASS.forEach((m, i) => tone(hz(m), step * 4, 'sine', .04, i * step * 4));
-    musicTimer = setTimeout(musicLoop, MEL.length * step * 1000);
+    const T = TUNES[tuneOf(D && D.music)], step = T.step;
+    T.mel.forEach((m, i) => { if (m) tone(hz(m), step * 1.6, T.wave, T.vol || .035, i * step); });
+    T.bass.forEach((m, i) => tone(hz(m), step * 4, 'sine', .04, i * step * 4));
+    musicTimer = setTimeout(musicLoop, T.mel.length * step * 1000);
   }
   function setMusic(on) {
     musicOn = on; $('musicBtn').classList.toggle('off', !on); clearTimeout(musicTimer);
     if (on) { audio(); musicLoop(); }
+  }
+
+  /* ---------- צלילי רקע לכל עולם: רוח, גשם, טפטוף, אש, שעון (נוצרים בקוד, בלי הקלטות) ---------- */
+  let amb = null, noiseB = null;
+  function ambStop() {
+    if (!amb) return;
+    const A = amb; amb = null;
+    A.timers.forEach(clearTimeout);
+    try { A.out.gain.setTargetAtTime(0.0001, A.ctx.currentTime, .15); } catch (e) {}
+    setTimeout(() => { A.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { A.out.disconnect(); } catch (e) {} }, 800);
+  }
+  function ambStart() {
+    ambStop();
+    const r = R[cur];
+    if (!soundOn || !r || won || !t0 || D.ambient === false) return;
+    const a = audio(); if (!a) return;
+    if (!noiseB) { const n = a.sampleRate * 2; noiseB = a.createBuffer(1, n, a.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    const out = a.createGain(); out.gain.value = 0.0001; out.connect(a.destination); out.gain.setTargetAtTime(1, a.currentTime, .8);
+    const A = amb = { ctx: a, out, nodes: [], timers: [] };
+    const noise = (type, f, q, vol) => { const s = a.createBufferSource(); s.buffer = noiseB; s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = a.createGain(); g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(out); s.start(0, Math.random() * 1.5); A.nodes.push(s); return { fl, g }; };
+    const lfo = (param, rate, depth) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); A.nodes.push(o); };
+    const every = (min, max, fn) => { const go = () => { if (amb !== A) return; fn(); A.timers.push(setTimeout(go, min + Math.random() * (max - min))); }; A.timers.push(setTimeout(go, min + Math.random() * (max - min))); };
+    const blip = (f0, f1, d, vol, type, dest) => { const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + d + .05); };
+    const burst = (type, f, d, vol) => { const t = a.currentTime, s = a.createBufferSource(); s.buffer = noiseB; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.max(.004, Math.min(.4, d / 3))); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + d + .05); };
+    const clock = () => { let hi = false; every(1000, 1000, () => { hi = !hi; blip(hi ? 2600 : 2000, hi ? 2200 : 1700, .035, .025, 'square'); }); };
+    switch (r.w.id) {
+      case 'ohel': { // רוח במדבר
+        const w = noise('bandpass', 450, .8, .05); lfo(w.g.gain, .08, .035); lfo(w.fl.frequency, .05, 220);
+        every(9000, 18000, () => burst('bandpass', 700, 3, .05)); break;
+      }
+      case 'teiva': { // גשם על התיבה, ורעם רחוק
+        noise('highpass', 2200, .4, .028); noise('lowpass', 500, .6, .03);
+        every(70, 260, () => blip(1800 + Math.random() * 1600, 900, .04, .01));
+        every(20000, 40000, () => burst('lowpass', 90, 3.2, .16)); break;
+      }
+      case 'meara': { // טיפות מים עם הד במערה
+        noise('lowpass', 130, .7, .04);
+        const dl = a.createDelay(1), fb = a.createGain(), wet = a.createGain(); dl.delayTime.value = .33; fb.gain.value = .38; wet.gain.value = .6;
+        dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
+        every(1300, 4200, () => { const f = 1100 + Math.random() * 700; blip(f, f * .45, .09, .05); blip(f, f * .45, .09, .05, 'sine', dl); }); break;
+      }
+      case 'lishka': { // אש בלפידים
+        const f = noise('lowpass', 320, .5, .035); lfo(f.g.gain, .3, .012);
+        every(40, 320, () => burst('highpass', 2400 + Math.random() * 2000, .012 + Math.random() * .03, .03 + Math.random() * .05)); break;
+      }
+      case 'sifriya': noise('lowpass', 180, .7, .02); clock(); break;   // ספרייה שקטה ושעון
+      default: { // בית המדרש: שעון, וציפורים מבחוץ
+        noise('lowpass', 200, .7, .018); clock();
+        every(6000, 15000, () => { const k = 2 + Math.floor(Math.random() * 2); for (let j = 0; j < k; j++) A.timers.push(setTimeout(() => amb === A && blip(2800 + Math.random() * 600, 3800 + Math.random() * 500, .09, .025), j * 140)); });
+      }
+    }
+  }
+
+  /* ---------- תלת־מימד ---------- */
+  let V3 = false;
+  async function set3D(want) {
+    if (want) {
+      try { await Bricha3D.load(); Bricha3D.init($('c3'), { onObj: openPuzzle, onDoor: openDoor }); }
+      catch (e) { want = false; msg('התלת־מימד לא נטען במחשב הזה. ממשיכים בדו־מימד.', 4000); }
+    }
+    V3 = want;
+    $('viewBtn').textContent = want ? '🖼️' : '🧊'; $('viewBtn').title = want ? 'מעבר לדו־מימד' : 'מעבר לתלת־מימד';
+    if (R.length) { draw(); if (want && R[cur].free) msg('החדר הזה הוא תמונה, ולכן הוא בדו־מימד.'); }
   }
 
   function msg(t, ms) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2600); }
@@ -181,9 +412,13 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     const txt = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
     return JSON.parse(txt);
   }
+  const TASK = new URLSearchParams(location.search).get('task') === '1';   // תלמיד שפתח את החדר כמשימה באזור התלמיד
   async function load() {
+    if (window.BRICHA_DATA) return window.BRICHA_DATA;   // קובץ שיוצא מהיוצר: החדר בתוך הקובץ
     const qs = new URLSearchParams(location.search), h = /[#&]d=([^&]+)/.exec(location.hash);
     if (h) return fromHash(h[1]);
+    // משימה באזור התלמיד: החדר כולו בתוך הכתובת (?d=), כי שם החלק שאחרי # לא עובר
+    const dq = qs.get('d'); if (dq && /^[\w\-]+$/.test(dq)) return fromHash(dq);
     if (qs.get('preview')) { const s = localStorage.getItem('otzar_bricha_preview'); if (s) return JSON.parse(s); throw new Error('אין חדר לתצוגה'); }
     const room = qs.get('room');
     if (room) {
@@ -198,116 +433,378 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     if (!rooms.length) throw new Error('בחדר הזה אין עדיין חידות');
     const num = v => typeof v === 'number' && isFinite(v);
     const pos = (x, y) => [Math.max(80, Math.min(1520, x)), Math.max(180, Math.min(840, y))];
+    const hunt = d.mode === 'hunt', A = Olamot.AREA;
     return rooms.map(r => {
       const w = Olamot.byId(r.world), kinds = Olamot.kindsFor(w.id);
-      // מיקום שהמלמד קבע (x, y), או המקום הרגיל בעולם
-      const puzzles = r.puzzles.slice(0, 6).map((p, i) => Object.assign({}, p, {
-        kind: Olamot.KINDS.includes(p.kind) ? p.kind : kinds[i % kinds.length], n: i + 1,
-        pos: num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i]
-      }));
+      // ציור חופשי: תמונה (או העולם המצויר) עם אזורים שקופים במקום חפצים
+      const free = !!r.free, img = free && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(r.img || '') ? r.img : '';
+      const spots = free ? (r.spots || []).filter(sp => sp && A.ok(sp.a) && SPOT[sp.act]).slice(0, 12) : [];
+      // מאגר חידות: בחדר יכולות להיות עד 12 חידות, ובכל משחק נבחרות כמה מהן באקראי (לפי הסדר של המלמד)
+      let src = r.puzzles.slice(0, 12);
+      const k = Math.max(1, Math.min(6, src.length, +r.pick || 6)), bank = k < src.length;
+      if (bank) src = shuffle(src.map((p, i) => i)).slice(0, k).sort((a, b) => a - b).map(i => src[i]);
+      // מיקום שהמלמד קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
+      const used = [];
+      const puzzles = src.map((p, i) => {
+        let kind = Olamot.KINDS.includes(p.kind) ? p.kind : kinds[i % kinds.length], where = p.where;
+        // במצב חיפוש אסור שיהיו שני חפצים זהים: הרמז צריך להוביל לחפץ אחד
+        if (hunt && used.includes(kind)) { kind = kinds.concat(Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
+        used.push(kind);
+        const at = !bank && num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i];
+        if (free && !where) where = 'חפשו בתמונה את המקום שמסתתרת בו החידה.';
+        // חידה נעולה: נפתחת רק אחרי חידה קודמת (after), או רק עם חפץ מהתיק (needs)
+        const after = !bank && !hunt && p.after >= 1 && p.after <= i ? p.after : 0;
+        const needs = !bank && free && spots[p.needs] && spots[p.needs].act === 'item' ? p.needs : -1;
+        return Object.assign({}, p, { kind, where, n: i + 1, pos: at, area: free ? (!bank && A.ok(p.area) ? p.area : A.around(at[0], at[1])) : null, after, needs });
+      });
       const door = Array.isArray(r.door) && num(r.door[0]) && num(r.door[1]) ? pos(r.door[0], r.door[1]) : w.doorAt;
-      return { name: r.name || w.name, text: r.text || '', w, door, seq: !!r.seq, puzzles, digits: puzzles.map(() => Math.floor(Math.random() * 10)), solved: puzzles.map(() => false), open: false };
+      // מצב חיפוש: עוד חפצים בחדר רק לקישוט, כדי שיהיה צריך לגלות לפי הרמז על מה ללחוץ
+      const decoys = [];
+      if (hunt && !free) {
+        const taken = puzzles.map(p => p.pos);
+        const far = pt => taken.every(t => Math.hypot(t[0] - pt[0], t[1] - pt[1]) > 170) && Math.hypot(door[0] - pt[0], door[1] - pt[1]) > 240;
+        const spots = shuffle(Olamot.EXTRA.concat(w.slots));
+        shuffle(Olamot.KINDS.filter(k => !used.includes(k))).slice(0, 4).forEach(kind => {
+          const pt = spots.find(far); if (!pt) return;
+          taken.push(pt); decoys.push({ kind, pos: pt });
+        });
+      }
+      const n = puzzles.length;
+      // מפתח: החפץ האחרון בחדר נעול. במצב חיפוש המפתח מסתתר באחד מחפצי הקישוט, ובמצב קל בתוך אחת החידות
+      const key = !!r.key && n >= 2, lockI = key ? n - 1 : -1;
+      const keyIn = key && hunt && decoys.length ? n + Math.floor(Math.random() * decoys.length) : -1;
+      const keyFrom = key && keyIn < 0 ? (hunt ? n - 2 : Math.floor(Math.random() * (n - 1))) : -1;
+      const lock = LOCKS[r.lock] ? r.lock : 'digits', mc = makeCode(lock, n, r.word);
+      const all = puzzles.map((p, i) => i).concat(decoys.map((x, j) => n + j));
+      return {
+        name: r.name || w.name, text: r.text || '', w, door, hunt, seq: !hunt && !!r.seq, puzzles, decoys, order: shuffle(all),
+        lvl: 0, helpT: 0, more: false, lock, code: mc.code, isWord: mc.word, lockLabel: `${n} ${LOCKS[lock].name}`,
+        lockI, keyIn, keyFrom, hasKey: false, unlocked: false, lockSeen: false, solved: puzzles.map(() => false), open: false,
+        free, img, spots, doorArea: free && A.ok(r.doorArea) ? r.doorArea : null, items: []
+      };
     });
   }
 
   /* ---------- ציור החדר ---------- */
+  const next = r => r.solved.indexOf(false);
+  const things = r => r.puzzles.concat(r.decoys);
+  const kindName = p => Olamot.KIND_NAMES[p.kind] || 'חפץ';
+  const plain = p => kindName(p).replace(/\s*נעולה$/, '');   // "קופסה נעולה" בהודעות על מנעול
+  const needKey = r => r.lockI >= 0 && !r.hasKey && !r.unlocked;
+  // החפץ הנעול מסומן במנעול. במצב חיפוש רק אחרי שמצאו אותו, כדי לא לגלות מראש איפה הוא
+  const showLock = r => r.lockI >= 0 && !r.unlocked && !r.solved[r.lockI] && (!r.hunt || r.lockSeen) ? r.lockI : -1;
+  // נקודות לחיצה נוספות בציור חופשי
+  const SPOT = { info: ['ℹ️', 'מידע'], video: ['▶️', 'סרטון'], item: ['🎒', 'חפץ לתיק'], room: ['🚪', 'מעבר לחדר'] };
+  const spotIcon = sp => sp.act === 'item' ? (sp.icon || '🎒') : SPOT[sp.act][0];
+  // חידה נעולה: מפתח, חידה קודמת או חפץ מהתיק
+  const blocked = (r, i) => { const p = r.puzzles[i]; return !!p && !r.solved[i] && ((i === r.lockI && needKey(r)) || (p.after > 0 && !r.solved[p.after - 1]) || (p.needs >= 0 && !r.items.includes(p.needs))); };
+  const tagSvg = (x, y, t, col) => `<circle cx="${x}" cy="${y}" r="26" fill="${col}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${t}</text>`;
+  const lockSvg = (x, y, sc) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${Math.round(56 * (sc || 1))}">🔒</text>`;
+  const doorLbl = (x, y, r) => r.open ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="44" font-family="Assistant" font-weight="800" fill="#bff5bf" stroke="#1d3d1d" stroke-width="6" paint-order="stroke">🔓 הדלת פתוחה</text>`
+    : `<text x="${x}" y="${y}" text-anchor="middle" font-size="40" font-family="Assistant" font-weight="800" fill="#ffe7a0" stroke="#341c08" stroke-width="6" paint-order="stroke">🔒 ${esc(r.lockLabel)}</text>`;
+  function drawFree(r, hidden) {
+    const A = Olamot.AREA, glow = glowOf(r);
+    let s = r.img ? `<image href="${r.img}" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>` : r.w.bg();
+    s += '<rect class="miss" x="0" y="0" width="1600" height="900" fill="transparent"/>';
+    r.spots.forEach((sp, j) => {
+      const b = A.box(sp.a), got = sp.act === 'item' && r.items.includes(j);
+      s += `<g class="area spot${got ? ' done' : ''}" data-s="${j}" tabindex="0" role="button" aria-label="${esc(sp.title || sp.name || SPOT[sp.act][1])}">${A.svg(sp.a, 'hot')}${r.hunt ? '' : tagSvg((b[0] + b[2]) / 2, Math.max(36, b[1]), got ? '✓' : spotIcon(sp), got ? '#2f7a3a' : '#7b5cd6')}</g>`;
+    });
+    r.puzzles.forEach((p, i) => {
+      if (hidden(i)) return;
+      const b = A.box(p.area), done = r.solved[i], cx = (b[0] + b[2]) / 2, top = Math.max(36, b[1]);
+      const cls = (done ? ' done' : '') + (r.hunt ? (glow === i ? ' glow' : '') : done ? '' : ' ring');
+      s += `<g class="area obj${cls}" data-i="${i}" tabindex="0" role="button" aria-label="חידה${r.hunt ? '' : ' ' + (i + 1)}">${A.svg(p.area, 'hot')}${!r.hunt || done ? tagSvg(cx, top, done ? '✓' : i + 1, done ? '#2f7a3a' : '#b8892f') : ''}${!done && (i === showLock(r) || (!r.hunt && blocked(r, i))) ? lockSvg(cx - 56, top + 18, .8) : ''}</g>`;
+    });
+    if (r.doorArea) { const b = A.box(r.doorArea); s += `<g class="area door${r.hunt ? '' : ' ring'}" id="door" tabindex="0" role="button" aria-label="הדלת">${A.svg(r.doorArea, 'hot')}${doorLbl((b[0] + b[2]) / 2, Math.max(50, b[1] - 16), r)}</g>`; }
+    return s;
+  }
   function draw() {
     const r = R[cur], w = r.w, dA = r.door;
     // "חפץ אחרי חפץ": רואים רק את החפצים שנפתרו ואת הבא בתור
-    const next = r.solved.indexOf(false), hidden = i => r.seq && next >= 0 && i > next;
-    let s = w.bg();
-    s += `<g class="door" id="door" tabindex="0" role="button" aria-label="הדלת">${Olamot.door(w.door, dA[0], dA[1])}${r.open ? '' : `<text x="${dA[0]}" y="${dA[1] - 250}" text-anchor="middle" font-size="40" font-family="Assistant" font-weight="800" fill="#ffe7a0" stroke="#341c08" stroke-width="6" paint-order="stroke">🔒 ${r.puzzles.length} ספרות</text>`}</g>`;
-    if (r.open) s += `<text x="${dA[0]}" y="${dA[1] - 250}" text-anchor="middle" font-size="44" font-family="Assistant" font-weight="800" fill="#bff5bf" stroke="#1d3d1d" stroke-width="6" paint-order="stroke">🔓 הדלת פתוחה</text>`;
-    r.puzzles.forEach((p, i) => {
-      if (hidden(i)) return;
-      const [x, y] = p.pos;
-      const sc = y < 520 ? .85 : 1;
-      s += `<g class="obj${r.solved[i] ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')} ${i + 1}">${Olamot.object(p.kind, x, y, sc)}
-        <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="${r.solved[i] ? '#2f7a3a' : '#b8892f'}" stroke="#fff" stroke-width="4"/>
-        <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${r.solved[i] ? '✓' : i + 1}</text>
-        ${r.solved[i] ? '' : `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="4" opacity=".7"/>`}</g>`;
-    });
+    const nx = next(r), hidden = i => r.seq && nx >= 0 && i > nx, lk = showLock(r);
+    // חדר בציור חופשי הוא תמונה, ולכן תמיד בדו־מימד
+    const use3 = V3 && !r.free;
+    $('c3').hidden = !use3; $('scene').style.display = use3 ? 'none' : ''; if (Bricha3D.ready) Bricha3D.active(use3);
+    $('scene').classList.toggle('hunt', r.hunt);
+    let s;
+    if (r.free) s = drawFree(r, hidden);
+    else {
+      s = w.bg();
+      s += `<g class="door" id="door" tabindex="0" role="button" aria-label="הדלת">${Olamot.door(w.door, dA[0], dA[1])}${r.open ? '' : doorLbl(dA[0], dA[1] - 250, r)}</g>`;
+      if (r.open) s += doorLbl(dA[0], dA[1] - 250, r);
+      const glow = glowOf(r);
+      things(r).forEach((p, i) => {
+        if (hidden(i)) return;
+        const [x, y] = p.pos;
+        const sc = y < 520 ? .85 : 1, done = r.solved[i], tag = !r.hunt || done, ring = r.hunt ? glow === i : !done;
+        s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(kindName(p))}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc)}
+          ${tag ? tagSvg(x + 70 * sc, y - 70 * sc, done ? '✓' : i + 1, done ? '#2f7a3a' : '#b8892f') : ''}
+          ${!done && (i === lk || (!r.hunt && blocked(r, i))) ? lockSvg(x - 74 * sc, y - 50 * sc, sc) : ''}
+          ${ring ? `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="${r.hunt ? 7 : 4}" opacity=".7"/>` : ''}</g>`;
+      });
+    }
+    if (use3) { Bricha3D.show(r, { hidden, lock: lk }); Bricha3D.help(helpState(r)); }
+    else $('scene').innerHTML = s;
     r.reveal = -1;
-    $('scene').innerHTML = s;
-    $('scene').querySelectorAll('.obj').forEach(g => { g.onclick = () => openPuzzle(+g.dataset.i); g.onkeydown = e => { if (e.key === 'Enter') openPuzzle(+g.dataset.i); }; });
-    const door = $('door'); door.onclick = openDoor; door.onkeydown = e => { if (e.key === 'Enter') openDoor(); };
-    // רשימת החפצים (בטלפון)
-    $('list').innerHTML = r.puzzles.map((p, i) => hidden(i) ? '' : `<button data-i="${i}" class="${r.solved[i] ? 'done' : ''}">${r.solved[i] ? '✓' : i + 1}. ${esc(Olamot.KIND_NAMES[p.kind] || 'חפץ')}</button>`).join('') + `<button class="door" id="listDoor">🚪 הדלת</button>`;
-    $('list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => openPuzzle(+b.dataset.i));
-    $('listDoor').onclick = openDoor;
+    const on = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.key === 'Enter') fn(); }; };
+    $('scene').querySelectorAll('.obj').forEach(g => on(g, () => openPuzzle(+g.dataset.i)));
+    $('scene').querySelectorAll('.spot').forEach(g => on(g, () => openSpot(+g.dataset.s)));
+    const miss = $('scene').querySelector('.miss'); if (miss) miss.onclick = () => { if (r.hunt) wrongSpot(); };
+    const door = $('door'); if (door) on(door, openDoor);
+    $('doorBtn').hidden = !(r.free && !r.doorArea);
+    // רשימת החפצים (בטלפון). בציור חופשי במצב חיפוש אין רשימה: מחפשים בתמונה
+    const T = things(r), ids = r.hunt ? r.order : r.puzzles.map((p, i) => i);
+    const nameOf = i => r.free ? 'חידה' : kindName(T[i]);
+    $('list').innerHTML = r.free && r.hunt ? '' : ids.map(i => hidden(i) ? '' : `<button data-i="${i}" class="${r.solved[i] ? 'done' : ''}">${r.solved[i] ? '✓ ' : i === lk || (!r.hunt && blocked(r, i)) ? '🔒 ' : r.hunt ? '' : i + 1 + '. '}${esc(nameOf(i))}</button>`).join('')
+      + r.spots.map((sp, j) => `<button data-s="${j}">${spotIcon(sp)} ${esc(sp.title || sp.name || SPOT[sp.act][1])}</button>`).join('') + `<button class="door" id="listDoor">🚪 הדלת</button>`;
+    $('list').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (use3) { Bricha3D.focus(+b.dataset.i); setTimeout(() => openPuzzle(+b.dataset.i), 350); } else openPuzzle(+b.dataset.i); });
+    $('list').querySelectorAll('[data-s]').forEach(b => b.onclick = () => openSpot(+b.dataset.s));
+    if ($('listDoor')) $('listDoor').onclick = openDoor;
     $('roomLbl').textContent = R.length > 1 ? `${r.name} · חדר ${cur + 1} מתוך ${R.length}` : r.name;
-    $('code').innerHTML = r.puzzles.map((p, i) => `<i class="${r.solved[i] ? 'f' : ''}"><span>${r.solved[i] ? r.digits[i] : ''}</span><small>${i + 1}</small></i>`).join('');
+    $('code').innerHTML = r.puzzles.map((p, i) => `<i class="${r.solved[i] ? 'f' : ''}"><span>${r.solved[i] ? symHtml(r.lock, r.code[i]) : ''}</span><small>${i + 1}</small></i>`).join('');
+    // התיק: מפתח וחפצים שמצאו
+    const bag = (r.hasKey && !r.unlocked ? ['🗝️ מפתח'] : []).concat(r.items.map(j => `${r.spots[j].icon || '🎒'} ${r.spots[j].name || 'חפץ'}`));
+    $('bag').hidden = !bag.length; $('bag').textContent = bag.map(x => x.split(' ')[0]).join(''); $('bag').title = bag.join(', ');
+    // מד התקדמות: כמה חידות נפתרו מתוך כולן
+    const all = R.reduce((a, x) => a + x.puzzles.length, 0), got = R.reduce((a, x) => a + x.solved.filter(Boolean).length, 0);
+    $('prog').textContent = `🧩 ${got}/${all}`;
     $('prevBtn').hidden = cur === 0;
     $('nextBtn').hidden = !(r.open && cur < R.length - 1);
+    clue();
   }
 
+  /* ---------- לאן עכשיו: רמז לחפץ הבא, ועזרה רק אחרי זמן ---------- */
+  const riddle = p => p.where || Olamot.RIDDLES[p.kind] || 'חפשו בחדר.';
+  // המקום שהתלמיד צריך להגיע אליו עכשיו (מספר חפץ, או -1 = הדלת)
+  function aim(r) {
+    const t = next(r); if (t < 0) return -1;
+    if (r.hunt) return t === r.lockI && needKey(r) && r.lockSeen && r.keyIn >= 0 ? r.keyIn : t;
+    const k = r.puzzles.findIndex((p, i) => !r.solved[i] && !(r.seq && i > t) && !blocked(r, i));
+    return k >= 0 ? k : t;
+  }
+  // בציור חופשי, "רמז נוסף" מאיר את המקום בתמונה
+  const glowOf = r => r.hunt && (r.lvl >= 2 || (r.free && r.more)) ? aim(r) : -1;
+  // החץ הזהוב (בתלת־מימד) מופיע רק אחרי חיפוש: דקה במצב הרגיל, שתי דקות במצב חיפוש
+  const helpState = r => ({ arrow: r.hunt ? r.lvl >= 2 : r.lvl >= 1, glow: glowOf(r), hunt: r.hunt, target: aim(r) });
+  function clue() {
+    const r = R[cur], box = $('clue');
+    if (!r || !r.hunt || won) { box.hidden = true; return; }
+    const a = aim(r);
+    box.hidden = false;
+    if (a < 0) { $('clueTxt').innerHTML = r.open ? '🔓 הדלת פתוחה! לוחצים עליה וממשיכים.' : `🚪 יש לכם את כל ה${L(r).name}! עכשיו מחפשים את הדלת ומכניסים את הקוד.`; $('clueBtn').hidden = true; return; }
+    const p = things(r)[a];
+    let t;
+    if (a === r.keyIn) t = `🔒 <b>על ה${esc(plain(r.puzzles[r.lockI]))} יש מנעול!</b> צריך מפתח. 🗝️ <b>הרמז למפתח:</b> ${esc(riddle(p))}`;
+    else if (a === r.lockI && r.lockSeen && !needKey(r)) t = `🗝️ <b>יש לכם מפתח!</b> חזרו אל ה${esc(plain(p))} ופתחו את המנעול.`;
+    else t = `📜 <b>הרמז:</b> ${esc(riddle(p))}`;
+    $('clueTxt').innerHTML = t + (r.more ? `<span class="more">💡 ${r.free ? 'המקום מאיר עכשיו בתמונה!' : `זה ה${esc(kindName(p))}!`}</span>` : '');
+    $('clueBtn').hidden = r.more;
+    clueBtnState();
+  }
+  function clueBtnState() {
+    const r = R[cur]; if (!r || !r.hunt) return;
+    const wait = Math.ceil(HINT_AT - (performance.now() - r.helpT) / 1000);
+    $('clueBtn').disabled = wait > 0;
+    $('clueBtn').textContent = wait > 0 ? `💡 רמז נוסף בעוד ${fmt(wait)}` : '💡 רמז נוסף';
+  }
+  function resetHelp(r) { r.helpT = performance.now(); r.lvl = 0; r.more = false; }
+  function helpTick() {
+    const r = R[cur]; if (!r || won || !t0) return;
+    const since = (performance.now() - r.helpT) / 1000;
+    const lvl = since >= GLOW_AT ? 2 : since >= HINT_AT ? 1 : 0;
+    if (lvl !== r.lvl) { r.lvl = lvl; if (V3) Bricha3D.help(helpState(r)); else if (r.hunt && lvl === 2) draw(); }
+    clueBtnState();
+  }
+  const popClue = () => { const c = $('clue'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); };
+  function wrongSpot() {
+    searches++; sBad();
+    const t = passTurn();
+    msg('🔍 חיפשתם כאן, אבל לא מצאתם כלום. קראו שוב את הרמז.' + (t ? `\n👥 התור עובר אל: ${t.name}` : ''), 2800);
+    popClue();
+  }
+
+  /* ---------- משחק בקבוצות (ללוח החכם) ---------- */
+  const TCOL = ['#c0392b', '#2a6ad8', '#2c9a3c', '#8a3fc0'];
+  let teams = null, turn = 0;
+  function renderTeams() {
+    const el = $('teams'); el.hidden = !teams; if (!teams) return;
+    el.innerHTML = teams.map((t, k) => `<span class="${k === turn ? 'on' : ''}" style="--c:${t.color}">${k === turn ? '👉 ' : ''}${esc(t.name)} <b>${t.pts}</b></span>`).join('');
+  }
+  const turnTag = () => teams ? `<div class="turn" style="background:${teams[turn].color}">👥 התור של: ${esc(teams[turn].name)}</div>` : '';
+  function score(n) { if (!teams) return ''; teams[turn].pts += n; renderTeams(); return `<div class="pts">⭐ +${n} נקודות ל${esc(teams[turn].name)}</div>`; }
+  function passTurn() { if (!teams) return null; turn = (turn + 1) % teams.length; renderTeams(); return teams[turn]; }
+
   /* ---------- חידה ---------- */
-  function closeQ() { $('qOv').hidden = true; }
+  function closeQ() { $('qOv').hidden = true; $('qCard').querySelectorAll('iframe').forEach(f => f.remove()); }
+  // קישור ליוטיוב: מזהה הסרטון (מוצג דרך youtube-nocookie, בלי עוגיות)
+  const ytId = u => (/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/.exec(String(u || '')) || [])[1] || '';
+  const ytFrame = id => `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="סרטון"></iframe></div>`;
+  let maxRoom = 0;
+  /* ---------- ציור חופשי: מידע, סרטון, חפץ לתיק, מעבר לחדר ---------- */
+  function openSpot(j) {
+    const r = R[cur], sp = r.spots[j], c = $('qCard'); if (!sp) return;
+    if (sp.act === 'room') {
+      const to = (+sp.to || 1) - 1;
+      if (to === cur || !R[to]) return;
+      if (!(to <= maxRoom || (to === cur + 1 && r.open))) { sBad(); msg('🚪 הדרך לשם עדיין סגורה.'); return; }
+      go(to); return;
+    }
+    if (sp.act === 'item') {
+      if (r.items.includes(j)) { msg(`${sp.icon || '🎒'} את זה כבר לקחתם. זה בתיק.`); return; }
+      r.items.push(j); sOk();
+      c.innerHTML = `<div class="reward"><div class="big">${esc(sp.icon || '🎒')}</div><h1>מצאתם ${esc(sp.name || 'חפץ')}!</h1>${score(2)}${sp.text ? `<p>${esc(sp.text)}</p>` : ''}<p style="font:700 19px Assistant">זה נכנס לתיק, למטה.</p><button class="btn gold" id="okBtn">ממשיכים ←</button></div>`;
+      draw();
+    } else if (sp.act === 'video') {
+      const id = ytId(sp.url);
+      c.innerHTML = `<h3>${esc(sp.title || '▶️ סרטון')}</h3>${id ? ytFrame(id) : '<p>הסרטון לא נמצא.</p>'}${sp.text ? `<p>${esc(sp.text)}</p>` : ''}<div class="center"><button class="btn gold" id="okBtn">סגירה</button></div>`;
+    } else {
+      c.innerHTML = `<h3>${esc(sp.title || 'ℹ️ מידע')}</h3><p>${esc(sp.text || '')}</p><div class="center"><button class="btn gold" id="okBtn">סגירה</button></div>`;
+    }
+    $('okBtn').onclick = closeQ;
+    $('qOv').hidden = false;
+  }
   function openPuzzle(i) {
     const r = R[cur], p = r.puzzles[i];
-    if (r.solved[i]) { msg(`את החידה הזאת כבר פתרתם. הספרה: ${r.digits[i]}`); return; }
-    const where = `🔍 ב${Olamot.KIND_NAMES[p.kind] || 'חפץ'} (מספר ${i + 1}) מצאתם פתק:`;
+    if (r.hunt) {
+      if (i === r.keyIn && aim(r) === i) { gotKey(); return; }
+      if (!p || (!r.solved[i] && i !== next(r))) { wrongSpot(); return; }
+    } else if (!p) return;
+    if (r.solved[i]) { msg(`את החידה הזאת כבר פתרתם. ה${L(r).one}: ${symText(r.lock, r.code[i])}`); return; }
+    if (i === r.lockI && !r.unlocked) {
+      if (!r.hasKey) {
+        sBad();
+        if (r.hunt) { if (!r.lockSeen) { r.lockSeen = true; resetHelp(r); draw(); } msg(`🔒 מצאתם! אבל על ה${plain(p)} יש מנעול.\nצריך למצוא מפתח. קראו את הרמז למעלה.`, 4500); popClue(); }
+        else msg(`🔒 על ה${plain(p)} יש מנעול.\nצריך מפתח: הוא מסתתר באחת החידות האחרות.`, 4000);
+        return;
+      }
+      r.unlocked = true; sDoor(); draw(); msg('🗝️ פתחתם את המנעול עם המפתח!', 2200);
+    }
+    if (p.after > 0 && !r.solved[p.after - 1]) { sBad(); msg(`🔒 החידה הזאת נפתחת רק אחרי שפותרים את חידה מספר ${p.after}.`, 3500); return; }
+    if (p.needs >= 0 && !r.items.includes(p.needs)) { const sp = r.spots[p.needs]; sBad(); msg(`🔒 כדי לפתוח את זה צריך: ${sp.icon || '🎒'} ${sp.name || 'חפץ'}.\nחפשו אותו בחדר.`, 4000); return; }
+    const where = r.free ? (r.hunt ? '🔍 מצאתם! כאן הסתתר פתק:' : `🔍 חידה מספר ${i + 1}:`) : r.hunt ? `🔍 מצאתם! ב${kindName(p)} היה פתק:` : `🔍 ב${kindName(p)} (מספר ${i + 1}) מצאתם פתק:`;
+    const head = `${turnTag()}<div class="found">${where}</div>`;
     const c = $('qCard');
     let wrong = 0, usedHint = 0;
-    const hintBtn = `<button class="btn soft" id="hBtn">💡 רמז</button>`;
-    const foot = `<div class="fb" id="fb"></div><div class="center">${hintBtn}<button class="btn" id="xBtn">סגירה</button></div>`;
+    const foot = `<div class="fb" id="fb"></div><div class="center"><button class="btn soft" id="hBtn">💡 רמז</button><button class="btn" id="xBtn">סגירה</button></div>`;
     const bad = (t) => { mistakes++; wrong++; sBad(); const f = $('fb'); f.className = 'fb bad'; f.textContent = t || 'לא נכון, נסו שוב'; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); };
     const useHint = () => { hints++; usedHint++; };
+    const done = () => solved(i, wrong, usedHint);
 
     if (p.t === 'mc') {
-      const opts = shuffle(p.ans.map((a, k) => ({ a, ok: k === p.ok })));
-      c.innerHTML = `<div class="found">${where}</div><div class="q">${esc(p.q)}</div><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.a)}</button>`).join('')}</div>${foot}`;
+      // "נכון או לא נכון": שתי תשובות קבועות, בלי לערבב
+      const tf = p.ans.length === 2 && norm(p.ans[0]) === 'נכון' && norm(p.ans[1]) === 'לא נכון';
+      const opts = tf ? p.ans.map((a, k) => ({ a, ok: k === p.ok })) : shuffle(p.ans.map((a, k) => ({ a, ok: k === p.ok })));
+      c.innerHTML = `${head}${tf ? '<div class="kindTag">✔️ נכון או לא נכון?</div>' : ''}<div class="q">${qHtml(p.q)}</div><div class="opts${tf ? ' two' : ''}">${opts.map((o, k) => `<button class="opt" data-k="${k}">${tf ? (k ? '❌ ' : '✅ ') : ''}${esc(o.a)}</button>`).join('')}</div>${foot}`;
       c.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const o = opts[+b.dataset.k];
-        if (o.ok) { b.classList.add('ok'); solved(i); } else { b.classList.add('bad'); b.disabled = true; bad(); }
+        if (o.ok) { b.classList.add('ok'); done(); } else { b.classList.add('bad'); b.disabled = true; bad(); }
       });
-      $('hBtn').onclick = () => { const w = [...c.querySelectorAll('.opt:not([disabled])')].filter(b => !opts[+b.dataset.k].ok); if (w.length) { w[0].classList.add('bad'); w[0].disabled = true; useHint(); } if (w.length <= 1) $('hBtn').disabled = true; };
+      if (tf) $('hBtn').hidden = true;
+      else $('hBtn').onclick = () => { const w = [...c.querySelectorAll('.opt:not([disabled])')].filter(b => !opts[+b.dataset.k].ok); if (w.length) { w[0].classList.add('bad'); w[0].disabled = true; useHint(); } if (w.length <= 1) $('hBtn').disabled = true; };
     } else if (p.t === 'short') {
       const good = answersOf(p.ans[0]);
-      c.innerHTML = `<div class="found">${where}</div><div class="q">${esc(p.q)}</div><input class="inp" id="ans" autocomplete="off" placeholder="כתבו כאן את התשובה"><div class="center"><button class="btn gold" id="chk">בדיקה ✓</button></div>${foot}`;
+      c.innerHTML = `${head}${BLANK.test(p.q) ? '<div class="kindTag">✏️ השלימו את מה שחסר</div>' : ''}<div class="q">${qHtml(p.q)}</div><input class="inp" id="ans" autocomplete="off" placeholder="כתבו כאן את התשובה"><div class="center"><button class="btn gold" id="chk">בדיקה ✓</button></div>${foot}`;
       const check = () => {
         const v = norm($('ans').value); if (!v) return;
-        if (good.includes(v)) { solved(i); return; }
+        if (good.includes(v)) { done(); return; }
         bad(wrong >= 1 ? 'לא נכון. אפשר לבקש רמז' : 'לא נכון, נסו שוב');
-        if (wrong >= 3) { $('fb').innerHTML = `התשובה: <b>${esc(p.ans[0])}</b>`; $('chk').textContent = 'הבנתי ←'; $('chk').onclick = () => solved(i); }
+        if (wrong >= 3) { $('fb').innerHTML = `התשובה: <b>${esc(p.ans[0])}</b>`; $('chk').textContent = 'הבנתי ←'; $('chk').onclick = done; }
       };
       $('chk').onclick = check; $('ans').onkeydown = e => { if (e.key === 'Enter') check(); }; setTimeout(() => $('ans').focus(), 50);
-      $('hBtn').onclick = () => { const a = String(p.ans[0]).split('/')[0].trim(); usedHint++; hints++; const n = Math.min(a.length, usedHint * 2); $('fb').className = 'fb'; $('fb').textContent = 'מתחיל ב: ' + a.slice(0, n) + (n < a.length ? '...' : ''); if (n >= a.length) $('hBtn').disabled = true; };
+      $('hBtn').onclick = () => { const a = String(p.ans[0]).split('/')[0].trim(); useHint(); const n = Math.min(a.length, usedHint * 2); $('fb').className = 'fb'; $('fb').textContent = 'מתחיל ב: ' + a.slice(0, n) + (n < a.length ? '...' : ''); if (n >= a.length) $('hBtn').disabled = true; };
+    } else if (p.t === 'scramble') {
+      // מילה מבולבלת: לוחצים על האותיות לפי הסדר
+      const chars = Array.from(String(p.ans[0] || '').split('/')[0].replace(/[֑-ׇ]/g, '').trim());
+      const idx = chars.map((ch, k) => k).filter(k => chars[k] !== ' ');
+      let pool = shuffle(idx);
+      for (let t = 0; t < 8 && idx.length > 1 && pool.every((k, j) => chars[k] === chars[idx[j]]); t++) pool = shuffle(idx);
+      let at = 0;
+      c.innerHTML = `${head}<div class="kindTag">🔤 מילה מבולבלת</div><div class="q">${qHtml(p.q || 'סדרו את האותיות למילה הנכונה')}</div><p style="font:700 18px Assistant">לוחצים על האותיות לפי הסדר, מהאות הראשונה (מימין).</p>
+        <div id="slots">${chars.map(ch => ch === ' ' ? '<b class="gap"></b>' : '<i></i>').join('')}</div>
+        <div class="tiles">${pool.map(k => `<button class="tile" data-k="${k}">${esc(chars[k])}</button>`).join('')}</div>${foot}`;
+      const slots = [...c.querySelectorAll('#slots i')];
+      const put = b => { slots[at].textContent = b.textContent; slots[at].classList.add('f'); b.disabled = true; b.classList.add('used'); at++; sTap(); if (at === idx.length) setTimeout(done, 500); };
+      c.querySelectorAll('.tile').forEach(b => b.onclick = () => { if (at >= idx.length) return; if (b.textContent === chars[idx[at]]) put(b); else bad(); });
+      $('hBtn').onclick = () => { if (at >= idx.length) return; const b = [...c.querySelectorAll('.tile:not([disabled])')].find(x => x.textContent === chars[idx[at]]); if (b) { useHint(); put(b); } };
+    } else if (p.t === 'cipher') {
+      // צופן: אתב"ש (א⇄ת, ב⇄ש...) או גימטריה (א=1, ב=2...). מפענחים בעזרת הטבלה וכותבים את התשובה
+      const word = String(p.ans[0] || '').split('/')[0].replace(/[֑-ׇ]/g, '').trim(), gem = p.c === 'gem';
+      const parts = Array.from(word).map(ch => ch === ' ' ? null : FINALS[ch] || ch).filter(ch => ch === null || ALEF.includes(ch));
+      const coded = ch => gem ? GEM[ALEF.indexOf(ch)] : ALEF[21 - ALEF.indexOf(ch)];
+      let shown = 0;
+      const tiles = () => parts.map((ch, k) => ch === null ? '<b class="gap"></b>' : `<i class="${gem ? 'num' : ''}"><span>${coded(ch)}</span><small>${k < shown ? ch : '?'}</small></i>`).join('');
+      const table = gem ? ALEF.split('').map((a, k) => `<span>${a} = ${GEM[k]}</span>`).join('') : ALEF.slice(0, 11).split('').map((a, k) => `<span>${a} ⇄ ${ALEF[21 - k]}</span>`).join('');
+      c.innerHTML = `${head}<div class="kindTag">🔐 צופן ${gem ? 'גימטריה' : 'אתב"ש'}</div><div class="q">${qHtml(p.q || 'פענחו את הצופן')}</div>
+        <div class="cph" id="cph">${tiles()}</div>
+        <details class="ckey" open><summary>🔑 ${gem ? 'טבלת הגימטריה: כל מספר הוא אות' : 'טבלת אתב"ש: כל אות מתחלפת באות שמולה'}</summary><div class="${gem ? 'g' : ''}">${table}</div></details>
+        <input class="inp" id="ans" autocomplete="off" placeholder="כתבו כאן את מה שפענחתם"><div class="center"><button class="btn gold" id="chk">בדיקה ✓</button></div>${foot}`;
+      const good = lettersOf(word).join('');
+      const check = () => {
+        const v = lettersOf($('ans').value).join(''); if (!v) return;
+        if (v === good) { done(); return; }
+        bad(wrong >= 1 ? 'לא נכון. אפשר לבקש רמז' : 'לא נכון, נסו שוב');
+        if (wrong >= 3) { $('fb').innerHTML = `התשובה: <b>${esc(word)}</b>`; $('chk').textContent = 'הבנתי ←'; $('chk').onclick = done; }
+      };
+      $('chk').onclick = check; $('ans').onkeydown = e => { if (e.key === 'Enter') check(); }; setTimeout(() => $('ans').focus(), 50);
+      // רמז: מגלה עוד אות אחת בצופן
+      $('hBtn').onclick = () => {
+        useHint(); shown++;
+        while (shown < parts.length && parts[shown - 1] === null) shown++;
+        $('cph').innerHTML = tiles();
+        if (!parts.slice(shown).some(x => x !== null)) $('hBtn').disabled = true;
+      };
     } else if (p.t === 'match') {
       const pairs = p.pairs.slice(0, 8), right = shuffle(pairs.map((x, k) => k));
-      let pick = null, done = 0;
-      c.innerHTML = `<div class="found">${where}</div><div class="q">${esc(p.q || 'התאימו בין שני הטורים')}</div><p style="font:700 18px Assistant">לוחצים על מילה מימין, ואז על מה שמתאים לה משמאל.</p>
+      let pick = null, cnt = 0;
+      c.innerHTML = `${head}<div class="q">${qHtml(p.q || 'התאימו בין שני הטורים')}</div><p style="font:700 18px Assistant">לוחצים על מילה מימין, ואז על מה שמתאים לה משמאל.</p>
         <div class="mt"><div>${pairs.map((x, k) => `<button class="opt" data-l="${k}">${esc(x[0])}</button>`).join('')}</div><div>${right.map(k => `<button class="opt" data-r="${k}">${esc(pairs[k][1])}</button>`).join('')}</div></div>${foot}`;
-      const L = k => c.querySelector(`[data-l="${k}"]`), Rr = k => c.querySelector(`[data-r="${k}"]`);
-      const pair = k => { L(k).classList.add('ok'); Rr(k).classList.add('ok'); L(k).disabled = Rr(k).disabled = true; done++; sOk(); if (done === pairs.length) setTimeout(() => solved(i), 500); };
+      const Lb = k => c.querySelector(`[data-l="${k}"]`), Rb = k => c.querySelector(`[data-r="${k}"]`);
+      const pair = k => { Lb(k).classList.add('ok'); Rb(k).classList.add('ok'); Lb(k).disabled = Rb(k).disabled = true; cnt++; sOk(); if (cnt === pairs.length) setTimeout(done, 500); };
       c.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { c.querySelectorAll('[data-l]').forEach(x => x.style.outline = ''); pick = +b.dataset.l; b.style.outline = '4px solid #b8892f'; });
       c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
         if (pick == null) { msg('קודם בוחרים מילה מימין'); return; }
-        if (+b.dataset.r === pick) { L(pick).style.outline = ''; pair(pick); pick = null; } else bad();
+        if (+b.dataset.r === pick) { Lb(pick).style.outline = ''; pair(pick); pick = null; } else bad();
       });
-      $('hBtn').onclick = () => { const k = pairs.findIndex((x, k) => !L(k).disabled); if (k >= 0) { useHint(); pair(k); } };
+      $('hBtn').onclick = () => { const k = pairs.findIndex((x, k) => !Lb(k).disabled); if (k >= 0) { useHint(); pair(k); } };
     } else if (p.t === 'order') {
       const items = p.items.slice(0, 10), pool = shuffle(items.map((x, k) => k));
-      let next = 0;
-      c.innerHTML = `<div class="found">${where}</div><div class="q">${esc(p.q || 'סדרו לפי הסדר הנכון')}</div><p style="font:700 18px Assistant">לוחצים על השורות לפי הסדר: קודם הראשונה, אחר כך השנייה...</p>
+      let nx = 0;
+      c.innerHTML = `${head}<div class="q">${qHtml(p.q || 'סדרו לפי הסדר הנכון')}</div><p style="font:700 18px Assistant">לוחצים על השורות לפי הסדר: קודם הראשונה, אחר כך השנייה...</p>
         <div class="seq" id="seq"></div><div class="opts">${pool.map(k => `<button class="opt" data-o="${k}">${esc(items[k])}</button>`).join('')}</div>${foot}`;
-      const place = k => { const b = c.querySelector(`[data-o="${k}"]`); b.remove(); $('seq').insertAdjacentHTML('beforeend', `<span>${next + 1}. ${esc(items[k])}</span>`); next++; if (next === items.length) setTimeout(() => solved(i), 400); };
-      c.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (+b.dataset.o === next) { sOk(); place(next); } else bad(); });
-      $('hBtn').onclick = () => { if (next < items.length) { useHint(); place(next); } };
+      const place = k => { const b = c.querySelector(`[data-o="${k}"]`); b.remove(); $('seq').insertAdjacentHTML('beforeend', `<span>${nx + 1}. ${esc(items[k])}</span>`); nx++; if (nx === items.length) setTimeout(done, 400); };
+      c.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (+b.dataset.o === nx) { sOk(); place(nx); } else bad(); });
+      $('hBtn').onclick = () => { if (nx < items.length) { useHint(); place(nx); } };
     }
     $('xBtn').onclick = closeQ;
     $('qOv').hidden = false;
   }
 
-  function solved(i) {
-    const r = R[cur]; r.solved[i] = true; sOk();
+  function solved(i, wrong, used) {
+    const r = R[cur]; r.solved[i] = true; sOk(); resetHelp(r);
     const left = r.solved.filter(x => !x).length;
-    if (r.seq && left) r.reveal = r.solved.indexOf(false);
-    $('qCard').innerHTML = `<div class="reward"><div class="big">🎉</div><h1>נכון!</h1>
-      <p>מצאתם ספרה סודית של הדלת:</p><div class="dg">${r.digits[i]}</div><p style="font:700 19px Assistant">היא נכנסה למקום מספר ${i + 1} בקוד, למטה.</p>
-      <p>${left ? (r.seq ? `✨ התגלה חפץ חדש בחדר! חפשו אותו. נשארו עוד ${left} חידות.` : `נשארו עוד ${left} חידות בחדר.`) : 'פתרתם את כל החידות בחדר! עכשיו לוחצים על הדלת ומקלידים את הקוד.'}</p>
+    if (r.seq && left) r.reveal = next(r);
+    let extra = '';
+    if (i === r.keyFrom) { r.hasKey = true; extra = '<div class="how"><div>🗝️ <b>בתוך החפץ היה גם מפתח!</b> הוא נכנס לתיק, למטה. הוא פותח את החפץ הנעול.</div></div>'; }
+    // בקבוצות: חידה בלי טעויות ובלי רמזים = 10 נקודות, ופחות על כל טעות ורמז
+    const pts = score(Math.max(2, 10 - 3 * (wrong || 0) - 2 * (used || 0))), tn = passTurn();
+    const a = aim(r);
+    const nx = r.hunt && left && a >= 0 ? `<div class="how"><div>📜 <b>הרמז לחפץ הבא:</b> ${esc(riddle(things(r)[a]))}</div></div>` : '';
+    $('qCard').innerHTML = `<div class="reward"><div class="big">🎉</div><h1>נכון!</h1>${pts}
+      <p>מצאתם ${secret(r)} של הדלת:</p><div class="dg">${symHtml(r.lock, r.code[i])}</div>${r.lock === 'colors' ? `<p style="font:800 20px Assistant;margin:0">${COLORS[r.code[i]][1]}</p>` : ''}
+      <p style="font:700 19px Assistant">${L(r).fem ? 'היא נכנסה' : 'הוא נכנס'} למקום מספר ${i + 1} בקוד, למטה.</p>
+      ${extra}${nx || `<p>${left ? (r.seq ? `✨ התגלה חפץ חדש בחדר! חפשו אותו. ${left === 1 ? 'נשארה עוד חידה אחת.' : `נשארו עוד ${left} חידות.`}` : left === 1 ? 'נשארה עוד חידה אחת בחדר.' : `נשארו עוד ${left} חידות בחדר.`) : 'פתרתם את כל החידות בחדר! עכשיו לוחצים על הדלת ומכניסים את הקוד.'}</p>`}
+      ${tn ? `<div class="turn" style="background:${tn.color}">👥 עכשיו התור של: ${esc(tn.name)}</div><br>` : ''}
       <button class="btn gold" id="okBtn">ממשיכים ←</button></div>`;
     $('okBtn').onclick = closeQ;
+    draw();
+  }
+
+  function gotKey() {
+    const r = R[cur]; r.hasKey = true; sOk(); resetHelp(r);
+    $('qCard').innerHTML = `<div class="reward"><div class="big">🗝️</div><h1>מצאתם מפתח!</h1>${score(3)}<p>המפתח נכנס לתיק, למטה.</p>
+      <div class="how"><div>🔒 עכשיו חזרו אל ה${esc(plain(r.puzzles[r.lockI]))} ופתחו את המנעול.</div></div><button class="btn gold" id="okBtn">ממשיכים ←</button></div>`;
+    $('okBtn').onclick = closeQ; $('qOv').hidden = false;
     draw();
   }
 
@@ -316,40 +813,55 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     const r = R[cur];
     if (r.open) { if (cur < R.length - 1) go(cur + 1); else win(); return; }
     const left = r.solved.filter(x => !x).length;
-    if (left) { msg(`הדלת נעולה. עוד ${left} חידות, ואז יהיו לכם כל הספרות.`); return; }
-    let typed = '';
-    const n = r.digits.length, c = $('qCard');
-    c.innerHTML = `<h1>🔐 המנעול של הדלת</h1><p class="center">הקלידו את ${n} הספרות לפי הסדר: מספר 1, מספר 2...</p>
-      <div id="padCode">${r.digits.map(() => '<i></i>').join('')}</div>
-      <div id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}">${d}</button>`).join('')}<button data-d="del">⌫</button><button data-d="0">0</button><button data-d="x">✕</button></div><div class="fb" id="fb"></div>`;
-    const show = () => c.querySelectorAll('#padCode i').forEach((el, k) => el.textContent = typed[k] || '');
+    if (left) { msg(`הדלת נעולה. עוד ${left === 1 ? 'חידה אחת' : left + ' חידות'}, ואז יהיו לכם כל ה${L(r).name}.`); return; }
+    const n = r.code.length, c = $('qCard'), lk = r.lock;
+    let typed = [];
+    const keys = lk === 'digits' ? '1 2 3 4 5 6 7 8 9 del 0 x'.split(' ') : lk === 'arrows' ? ['', 'u', '', 'l', '', 'r', 'del', 'd', 'x'] : LOCKS[lk].keys.concat(['del', 'x']);
+    const label = k => k === 'del' ? '⌫' : k === 'x' ? '✕' : lk === 'colors' ? `${symHtml(lk, k)}<small>${COLORS[k][1]}</small>` : symHtml(lk, k);
+    c.innerHTML = `${turnTag()}<h1>🔐 המנעול של הדלת</h1><p class="center">${lk === 'digits' ? 'הקלידו' : 'לחצו על'} ${n} ה${L(r).name} לפי הסדר: מספר 1, מספר 2...</p>${r.isWord ? '<div class="word">💡 האותיות יוצרות מילה!</div>' : ''}
+      <div id="padCode">${r.code.map(() => '<i></i>').join('')}</div>
+      <div id="pad" class="${lk}">${keys.map(k => k ? `<button data-d="${k}" aria-label="${k === 'del' ? 'מחיקה' : k === 'x' ? 'סגירה' : esc(symText(lk, k))}">${label(k)}</button>` : '<span></span>').join('')}</div><div class="fb" id="fb"></div>`;
+    const show = () => c.querySelectorAll('#padCode i').forEach((el, k) => { el.innerHTML = typed[k] != null ? symHtml(lk, typed[k]) : ''; });
     c.querySelectorAll('#pad button').forEach(b => b.onclick = () => {
       const d = b.dataset.d;
       if (d === 'x') { closeQ(); return; }
-      if (d === 'del') { typed = typed.slice(0, -1); show(); return; }
+      if (d === 'del') { typed.pop(); show(); return; }
       if (typed.length >= n) return;
-      typed += d; show();
+      typed.push(d); show(); sTap();
       if (typed.length === n) {
-        if (typed === r.digits.join('')) { r.open = true; sDoor(); closeQ(); draw(); setTimeout(() => cur < R.length - 1 ? between() : win(), 600); }
-        else { mistakes++; sBad(); $('fb').className = 'fb bad'; $('fb').textContent = 'הקוד לא נכון. בדקו את הספרות למטה לפי המספרים.'; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); typed = ''; setTimeout(show, 500); }
+        if (typed.join('|') === r.code.join('|')) {
+          r.open = true; sDoor(); closeQ();
+          const pts = score(5); passTurn();
+          draw(); setTimeout(() => cur < R.length - 1 ? between(pts) : win(), 600);
+        } else {
+          mistakes++; sBad(); $('fb').className = 'fb bad'; $('fb').textContent = `הקוד לא נכון. בדקו את ה${L(r).name} למטה לפי המספרים.`;
+          c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); typed = []; setTimeout(show, 500);
+        }
       }
     });
     $('qOv').hidden = false;
   }
-  function between() {
+  function between(pts) {
     const nx = R[cur + 1];
-    $('qCard').innerHTML = `<div class="reward"><div class="big">🚪✨</div><h1>הדלת נפתחה!</h1><p>ממשיכים לחדר הבא: <b>${esc(nx.name)}</b></p>${nx.text ? `<p>${esc(nx.text)}</p>` : ''}<button class="btn gold" id="okBtn">נכנסים ←</button></div>`;
+    $('qCard').innerHTML = `<div class="reward"><div class="big">🚪✨</div><h1>הדלת נפתחה!</h1>${pts || ''}<p>ממשיכים לחדר הבא: <b>${esc(nx.name)}</b></p>${nx.text ? `<p>${esc(nx.text)}</p>` : ''}<button class="btn gold" id="okBtn">נכנסים ←</button></div>`;
     $('okBtn').onclick = () => { closeQ(); go(cur + 1); };
     $('qOv').hidden = false;
   }
   function go(k) {
-    cur = k; draw();
+    const was = R[cur] && R[cur].w.id;
+    cur = k; maxRoom = Math.max(maxRoom, k); resetHelp(R[cur]); draw();
     const r = R[cur];
-    if (!r.seen) { r.seen = true; const t = [r.text, r.seq ? 'בחדר הזה החפצים מתגלים אחד אחרי השני: כל חידה שפותרים מגלה את החפץ הבא.' : ''].filter(Boolean).join('\n'); if (t) msg(t, 6000); }
+    if (!amb || was !== r.w.id) ambStart();
+    if (!r.seen) {
+      r.seen = true;
+      const t = [r.text, r.seq ? 'בחדר הזה החפצים מתגלים אחד אחרי השני: כל חידה שפותרים מגלה את החפץ הבא.' : '', r.lockI >= 0 ? '🗝️ באחד החפצים בחדר הזה יש מנעול. תצטרכו למצוא מפתח.' : ''].filter(Boolean).join('\n');
+      if (t) msg(t, 6000);
+    }
   }
 
   /* ---------- זמן וסיום ---------- */
   function tick() {
+    helpTick();
     const s = (performance.now() - t0) / 1000, lim = (D.minutes || 0) * 60;
     if (lim) {
       const left = lim - s; $('timer').textContent = fmt(Math.abs(left)); $('timer').classList.toggle('late', left < 0);
@@ -357,25 +869,76 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     } else $('timer').textContent = fmt(s);
   }
   function win() {
-    if (won) return; won = true; clearInterval(timerId); sWin();
-    const total = R.reduce((a, r) => a + r.puzzles.length, 0), pen = mistakes + hints * .5;
+    if (won) return; won = true; clearInterval(timerId); sWin(); ambStop();
+    endS = (performance.now() - t0) / 1000;
+    $('clue').hidden = true;
+    const total = R.reduce((a, r) => a + r.puzzles.length, 0), pen = mistakes + hints * .5 + searches * .25;
     let n = pen <= total * .34 ? 3 : pen <= total ? 2 : 1;
     if (late && n > 1) n--;
     $('stars').textContent = '⭐'.repeat(n) + '☆'.repeat(3 - n);
-    $('winSum').textContent = `⏱️ ${fmt((performance.now() - t0) / 1000)}   ✏️ טעויות: ${mistakes}   💡 רמזים: ${hints}`;
+    if (teams) {
+      const best = Math.max(...teams.map(t => t.pts)), top = teams.filter(t => t.pts === best);
+      $('winTeams').innerHTML = (top.length > 1 ? `🏆 תיקו! ${top.map(t => esc(t.name)).join(' ו')}` : `🏆 המנצחים: ${esc(top[0].name)}`) + ` (${best} נקודות)` +
+        `<div class="row">${teams.slice().sort((a, b) => b.pts - a.pts).map(t => `${esc(t.name)}: ${t.pts}`).join(' · ')}</div>`;
+      $('certName').value = top.map(t => t.name).join(' ו');
+    }
+    $('winEnd').textContent = D.end || '';
+    $('winSum').textContent = `⏱️ ${fmt(endS)}   ✏️ טעויות: ${mistakes}   💡 רמזים: ${hints}${D.mode === 'hunt' ? `   🔍 חיפושים: ${searches}` : ''}`;
     $('winScreen').hidden = false;
   }
 
-  function start() {
+  /* ---------- תעודה להדפסה ---------- */
+  const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], HUND = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
+  function gim(n) {
+    let s = HUND[Math.floor(n / 100) % 10] + TENS[Math.floor(n / 10) % 10] + ONES[n % 10];
+    s = s.replace('יה', 'טו').replace('יו', 'טז');
+    return s.length === 1 ? s + "'" : s.slice(0, -1) + '"' + s.slice(-1);
+  }
+  function hebDate(d) {
+    try {
+      const p = {}; new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
+      const day = parseInt(p.day, 10), year = parseInt(p.year, 10);
+      if (!day || !year) return '';
+      return gim(day) + ' ' + (p.month || '').replace(/׳/g, "'") + ' ' + gim(year % 1000);
+    } catch (e) { return ''; }
+  }
+  function cert() {
+    const inp = $('certName'), name = inp.value.trim();
+    if (!name) { inp.focus(); inp.style.borderColor = '#ff9a8a'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
+    $('cName').textContent = name;
+    $('cRoom').textContent = '״' + (D.title || 'חדר בריחה') + '״';
+    $('cStars').textContent = $('stars').textContent;
+    $('cMeta').textContent = `⏱️ זמן: ${fmt(endS)}` + (R.length > 1 ? `   🚪 ${R.length} חדרים` : '') + `   🧩 ${R.reduce((a, r) => a + r.puzzles.length, 0)} חידות`;
+    $('cDate').textContent = hebDate(new Date()) || new Date().toLocaleDateString('he-IL');
+    $('cert').hidden = false;
+  }
+  $('certBtn').onclick = cert;
+  $('certName').onkeydown = e => { if (e.key === 'Enter') cert(); };
+  $('printBtn').onclick = () => window.print();
+  $('certX').onclick = () => { $('cert').hidden = true; };
+
+  /* ---------- התחלה ---------- */
+  function start(tm) {
+    $('startCard').querySelectorAll('iframe').forEach(f => f.remove());   // עוצרים את סרטון הפתיחה
+    teams = tm || null; turn = 0; renderTeams();
     $('startOv').hidden = true; $('bar').hidden = false;
     t0 = performance.now(); timerId = setInterval(tick, 500); tick();
     if (D.music) setMusic(true);
     go(0);
   }
+  let teamN = 2;
+  function teamForm() {
+    const old = [...document.querySelectorAll('#teamNames input')].map(x => x.value);
+    $('teamNum').querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === teamN));
+    $('teamNames').innerHTML = Array.from({ length: teamN }, (x, k) => `<input style="--c:${TCOL[k]}" maxlength="24" value="${esc(old[k] || 'קבוצה ' + 'אבגד'[k])}" aria-label="שם קבוצה ${k + 1}">`).join('');
+  }
 
   $('bigBtn').onclick = () => document.body.classList.toggle('big');
-  $('muteBtn').onclick = () => { soundOn = !soundOn; $('muteBtn').textContent = soundOn ? '🔊' : '🔇'; };
+  $('muteBtn').onclick = () => { soundOn = !soundOn; $('muteBtn').textContent = soundOn ? '🔊' : '🔇'; if (soundOn) ambStart(); else ambStop(); };
   $('musicBtn').onclick = () => setMusic(!musicOn);
+  $('viewBtn').onclick = () => set3D(!V3);
+  $('clueBtn').onclick = () => { const r = R[cur]; if (!r || r.more) return; r.more = true; hints++; if (r.free) draw(); else clue(); };
+  $('doorBtn').onclick = () => openDoor();
   $('fullBtn').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); };
   $('prevBtn').onclick = () => go(cur - 1);
   $('nextBtn').onclick = () => go(cur + 1);
@@ -387,19 +950,38 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     document.title = (d.title || 'חדר בריחה') + ' - חדר בריחה';
     $('title').textContent = '🗝️ ' + (d.title || 'חדר בריחה');
     const total = R.reduce((a, r) => a + r.puzzles.length, 0);
+    const locks = [...new Set(R.map(r => r.lock))], one = LOCKS[locks[0]];
+    const codeLine = locks.length === 1 ? `${one.icon} כל חידה נותנת ${one.one} ${one.fem ? 'סודית' : 'סודי'} לקוד של הדלת.` : '🔐 כל חידה נותנת חלק מהקוד של הדלת: ספרה, אות, צבע או חץ.';
+    const LEVELS = { 1: '🟢 קל', 2: '🟡 בינוני', 3: '🔴 קשה' }, vid = ytId(d.video);
     $('startCard').innerHTML = `<h1>🗝️ ${esc(d.title || 'חדר בריחה')}</h1>
+      ${vid ? ytFrame(vid) : ''}
       <p>${esc(d.story || R[0].w.story)}</p>
       <div class="how">
-        <div>🔍 לוחצים על חפץ בחדר, ופותרים את החידה שמסתתרת בו.</div>
-        <div>🔢 כל חידה נותנת ספרה סודית לקוד של הדלת.</div>
-        <div>🚪 כשיש את כל הספרות, לוחצים על הדלת ומקלידים את הקוד.</div>
-        <div>💡 נתקעתם? בכל חידה יש כפתור רמז.</div>
+        ${d.view === '3d' ? '<div>🔄 גוררים את המסך כדי להסתובב ולהסתכל מסביב.</div>' : ''}
+        ${d.mode === 'hunt' ? `<div>🔎 בחדר יש הרבה חפצים, אבל החידה מסתתרת רק באחד מהם. קראו את הרמז למעלה וגלו באיזה.</div>
+        <div>🔗 כל חידה שפותרים נותנת רמז לחפץ הבא. אי אפשר לדלג.</div>` : '<div>🔍 לוחצים על חפץ בחדר, ופותרים את החידה שמסתתרת בו.</div>'}
+        ${R.some(r => r.free) ? '<div>🖼️ בחדר שהוא תמונה, מחפשים בתמונה את המקומות שאפשר ללחוץ עליהם.</div>' : ''}
+        <div>${codeLine}</div>
+        ${R.some(r => r.lockI >= 0) ? '<div>🗝️ יש חפץ נעול: צריך למצוא בשבילו מפתח.</div>' : ''}
+        <div>🚪 כשיש את כל הקוד, לוחצים על הדלת ומכניסים אותו.</div>
+        <div>💡 ${d.mode === 'hunt' ? 'אחרי דקה של חיפוש אפשר לבקש רמז נוסף. בכל חידה יש גם כפתור רמז.' : 'נתקעתם? בכל חידה יש כפתור רמז.'}</div>
       </div>
-      <p class="center" style="font:700 19px Assistant">${R.length > 1 ? `${R.length} חדרים, ` : ''}${total} חידות${d.minutes ? `, ${d.minutes} דקות` : ''}</p>
-      <div class="center"><button class="btn gold" id="goBtn">מתחילים ←</button></div>`;
-    $('goBtn').onclick = start;
-    R.forEach(r => r.w.bg);
+      <p class="center" style="font:700 19px Assistant">${R.length > 1 ? `${R.length} חדרים, ` : ''}${total} חידות${d.minutes ? `, ${d.minutes} דקות` : ''}${LEVELS[d.level] ? ` · רמה: ${LEVELS[d.level]}` : ''}</p>
+      <div class="center"><button class="btn gold" id="goBtn">מתחילים ←</button>${TASK ? '' : '<button class="btn soft" id="teamBtn">👥 משחק בקבוצות</button>'}</div>
+      <div id="teamSet">
+        <div style="font:800 19px Assistant;text-align:center">כמה קבוצות?</div>
+        <div class="chips" id="teamNum">${[2, 3, 4].map(n => `<button type="button" class="chip" data-n="${n}">${n}</button>`).join('')}</div>
+        <div id="teamNames"></div>
+        <p style="font:700 17px Assistant;text-align:center;margin:8px 0 0">כל קבוצה פותרת חידה בתורה. חידה בלי טעויות ובלי רמזים = 10 נקודות. פתיחת הדלת = 5 נקודות.</p>
+        <div class="center"><button class="btn gold" id="teamGo">מתחילים בקבוצות ←</button></div>
+      </div>`;
+    $('goBtn').onclick = () => start();
+    if ($('teamBtn')) $('teamBtn').onclick = () => { $('teamSet').classList.toggle('on'); teamForm(); };
+    $('teamNum').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { teamN = +b.dataset.n; teamForm(); } };
+    $('teamGo').onclick = () => start([...document.querySelectorAll('#teamNames input')].map((x, k) => ({ name: x.value.trim() || 'קבוצה ' + 'אבגד'[k], color: TCOL[k], pts: 0 })));
     cur = 0; draw();
+    if (Bricha3D.supported()) $('viewBtn').hidden = false;
+    if (d.view === '3d' && Bricha3D.supported()) set3D(true);
   }).catch(e => { $('startCard').innerHTML = `<div id="err" style="color:var(--dark)">${esc(e.message)}</div>`; });
 })();
 </script>

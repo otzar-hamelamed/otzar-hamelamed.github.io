@@ -658,7 +658,7 @@
     if (/^\/sifriya\//.test(base)) return base + '?embed=1';
     return path;
   }
-  const stepTitle = p => (window.EZ_STEPS || {})[p.split('?')[0].replace(/\/?$/, '/')] || 'שלב';
+  const stepTitle = p => /[?&]cheder=1(&|$)/.test(p) ? 'חדר בריחה' : (window.EZ_STEPS || {})[p.split('?')[0].replace(/\/?$/, '/')] || 'שלב';   // cheder=1: חדר מיוצר חדרי הבריחה
   const isView = p => /^\/sifriya\//.test(p);   // מצגת, סרטון או דף: אין מה לזהות, רק "צפיתי"
 
   function toolTask(t) {

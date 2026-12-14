@@ -570,7 +570,7 @@
       if (PRE) { B.steps = [(() => { try { return decodeURIComponent(PRE); } catch (e) { return PRE; } })()]; B.shem = PRE_SHEM; PRE = ''; PRE_SHEM = ''; history.replaceState(null, '', location.pathname); }
     }
     const tools = window.EZ_TOOLS || [];
-    const titleOf = u => (tools.find(t => t.url === u) || tools.find(t => t.url === u.split('?')[0]) || { title: u }).title;
+    const titleOf = u => /[?&]cheder=1(&|$)/.test(u) ? '🗝️ חדר בריחה (מיוצר חדרי הבריחה)' : (tools.find(t => t.url === u) || tools.find(t => t.url === u.split('?')[0]) || { title: u }).title;
     const topics = [...new Set(D.tasks.map(t => t.nose).filter(Boolean))];
     const box = document.getElementById('ez-builder');
     const warnOf = q => {
@@ -977,7 +977,7 @@
   function taskStats(kod) {
     const t = D.tasks.find(x => x.kod === kod);
     if (t.tool && !t.qcount) {
-      panel(`<h3>🎮 ${esc(t.shem)}</h3><p>משימה בתוכנה: <a href="${esc(t.tool)}" target="_blank" rel="noopener">${esc(t.tool)}</a></p>
+      panel(`<h3>🎮 ${esc(t.shem)}</h3><p>משימה בתוכנה: <a href="${esc(t.tool)}" target="_blank" rel="noopener">${esc(t.tool.length > 90 ? t.tool.slice(0, 90) + '…' : t.tool)}</a></p>
         <p class="muted small">בחדרי הבריחה, במשחק הארמית, בהיכל המשנה ובהיכל הגמרא האתר מזהה לבד כשהתלמיד מסיים. ${t.manual ? 'אפשר גם ללחוץ "סיימתי".' : 'במשימה הזאת אי אפשר ללחוץ "סיימתי".'} כדי לבדוק שבאמת למד, אפשר להוסיף שאלות ביקורת עם אותו קוד משימה.</p>`);
       return;
     }
