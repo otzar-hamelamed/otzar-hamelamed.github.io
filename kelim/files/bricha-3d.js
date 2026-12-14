@@ -600,6 +600,22 @@ window.Bricha3D = (function () {
     return S + .02;
   }
 
+  // חפץ מדגם של צורות פשוטות (מהבינה המלאכותית): בונים, ומקטינים כך שייכנס למקום של חפץ רגיל
+  function modelObj(g, m) {
+    const h = new T.Group(), D2R = Math.PI / 180;   // נבנה לבד, כדי שהמידות יחושבו בלי המקום שלו בחדר
+    m.forEach(x => {
+      const D = Olamot.dims(x), mat = M({ color: x.c, metalness: x.m ? .65 : 0, roughness: x.m ? .35 : .75 });
+      const geo = x.s === 'b' ? new T.BoxGeometry(D.w, D.h, D.dp) : x.s === 'c' ? new T.CylinderGeometry(D.rt, D.rb, D.h, 28) : x.s === 'k' ? new T.ConeGeometry(D.rb, D.h, 28) : x.s === 's' ? new T.SphereGeometry(D.r, 24, 16) : new T.TorusGeometry(D.R, D.t, 12, 36);
+      const o = mesh(geo, mat, h, x.p[0], x.p[1], x.p[2]);
+      if (x.r) o.rotation.set(x.r[0] * D2R, x.r[1] * D2R, x.r[2] * D2R);
+    });
+    h.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(h), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
+    const k = Math.min(1, .95 / Math.max(.01, sz.x, sz.z), 1.5 / Math.max(.01, sz.y));
+    h.scale.setScalar(k); h.position.set(-c.x * k, -box.min.y * k, -c.z * k); g.add(h);
+    return sz.y * k;
+  }
+
   /* ---------- דלתות ---------- */
   function archShape(w, h) { const s = new T.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); s.lineTo(-r, 0); return s; }
   function buildDoor(type, g) {
@@ -749,6 +765,37 @@ window.Bricha3D = (function () {
     }
   };
 
+  // חדר שהבינה המלאכותית ציירה: הציור עוטף את הקירות. החצי שמלפנים כמו בציור, והחצי שמאחור כמו במראה,
+  // כדי שלא יהיה תפר. הרצפה והתקרה בצבעים שלוקחים מהציור עצמו
+  function drawnWorld(src) {
+    const WH = 4.6;
+    const half = front => mesh(new T.CylinderGeometry(R, R, WH, 48, 1, true, front ? Math.PI / 2 : Math.PI * 1.5, Math.PI), B({ color: 0x8a7a66, side: T.BackSide, toneMapped: false }), null, 0, WH / 2, 0);
+    const fw = half(true), bw = half(false);
+    const fl = M({ color: 0x6b5d4e, roughness: .95 }), cl = M({ color: 0x2a2018 });
+    floor(fl); ceil(cl, WH);
+    lights(.75, 0xfff4e0, 0x6a5040); hangingLamp(3.6, 1.6);
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = 1600; c.height = 900;
+      const x = c.getContext('2d');
+      try { x.drawImage(im, 0, 0, 1600, 900); x.getImageData(0, 0, 1, 1); } catch (e) { return; }
+      // צבע ממוצע של פס בציור
+      const avg = (y0, y1) => { const d = x.getImageData(0, y0, 1600, y1 - y0).data; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 64) { if (d[i + 3] < 128) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return n ? new T.Color(r / n / 255, g / n / 255, b / n / 255) : null; };
+      const w = document.createElement('canvas'); w.width = 1600; w.height = 610;
+      w.getContext('2d').drawImage(c, 0, 0, 1600, 610, 0, 0, 1600, 610);
+      [fw, bw].forEach((m, i) => {
+        const t = new T.CanvasTexture(w); t.anisotropy = 4;
+        if (!i) { t.wrapS = T.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }   // מלפנים: שמאל הציור משמאל
+        m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true;
+      });
+      const f = avg(700, 900), top = avg(0, 40);
+      if (f) fl.color.copy(f);
+      if (top) cl.color.copy(top).multiplyScalar(.6);
+    };
+    im.src = src;
+    return { door: 'wood' };
+  }
+
   /* ---------- בניית החדר ---------- */
   const azOf = x => (x - 800) / 720 * 2.6;
   const distOf = y => 2.3 + Math.max(0, Math.min(1, (840 - y) / 660)) * 2.5;
@@ -764,7 +811,7 @@ window.Bricha3D = (function () {
     scene = new T.Scene(); scene.background = new T.Color(0x0d0805);
     items = []; flames = []; anims = []; seed = 11;
     glowTex = glowTex || TX.glow();
-    const w = r.w, spec = (WORLD3[w.id] || WORLD3.lishka)(w) || {};
+    const w = r.w, spec = (r.bg ? drawnWorld(r.bg) : (WORLD3[w.id] || WORLD3.lishka)(w)) || {};
     // הדלת
     const da = azOf(r.door[0]), dg = add(new T.Group()); dg.position.set(Math.sin(da) * (R - .14), 0, -Math.cos(da) * (R - .14)); dg.rotation.y = -da;
     door = buildDoor(spec.door || 'wood', dg); door.az = da; door.x = dg.position.x; door.z = dg.position.z;
@@ -776,10 +823,13 @@ window.Bricha3D = (function () {
       const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
       const inner = add(new T.Group(), g);
       let base = 0;
-      const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
-      if (own || SMALL.includes(p.kind)) base = pedestal(inner, spec.stoneBase);
-      const obj = add(new T.Group(), inner); obj.position.y = base;
-      const h = own ? ownObj(obj, p.oimg) : (OBJ[p.kind] || OBJ.teiva)(obj) || .6;
+      const own = p.kind === 'own' && Olamot.ownOk(p.oimg), model = own && Olamot.modelOk(p.omodel);
+      const obj = add(new T.Group(), inner);
+      // דגם נמוך עומד על בסיס, ודגם גבוה על הרצפה
+      let h = model ? modelObj(obj, model) : 0;
+      if (model ? h < .6 : own || SMALL.includes(p.kind)) base = pedestal(inner, spec.stoneBase);
+      obj.position.y = base;
+      if (!model) h = own ? ownObj(obj, p.oimg) : (OBJ[p.kind] || OBJ.teiva)(obj) || .6;
       inner.scale.setScalar(1.3);
       const top = (base + h) * 1.3;
       const ring = mesh(new T.RingGeometry(.62, .78, 40), B({ color: 0xffd35a, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), g, 0, .03, 0); ring.rotation.x = -Math.PI / 2;

@@ -398,6 +398,80 @@ window.Olamot = (function () {
       return u.length < 400000 ? u : '';
     } catch (e) { return ''; }
   }
+  /* ---------- דגם בתלת־מימד מצורות פשוטות (מהבינה המלאכותית) ----------
+     כל צורה: s = סוג (b תיבה, c גליל, k חרוט, s כדור, t טבעת), p = מקום [x,y,z] במטרים,
+     d = מידות, c = צבע, r = סיבוב במעלות, m = מבריק (מתכת). אין בזה קוד: רק מספרים וצבעים */
+  const SHAPES = { 'תיבה': 'b', 'קופסה': 'b', 'קוביה': 'b', 'גליל': 'c', 'עמוד': 'c', 'חרוט': 'k', 'פירמידה': 'k', 'כדור': 's', 'טבעת': 't' };
+  const COLORS = { 'אדום': '#c0392b', 'כתום': '#e67e22', 'צהוב': '#f1c40f', 'ירוק': '#27ae60', 'ירוק כהה': '#1e6b3a', 'כחול': '#2c62b0', 'כחול כהה': '#1d3a6e', 'תכלת': '#5dade2', 'סגול': '#8e44ad', 'ורוד': '#e88aa8', 'חום': '#7a4a22', 'חום בהיר': '#b07a45', 'חום כהה': '#4a2c12', 'עץ': '#9a6532', 'לבן': '#f2f0ea', 'שחור': '#222222', 'אפור': '#8a8a8a', 'אבן': '#9a8c78', 'חול': '#d8c08a', 'זהב': '#d4a640', 'כסף': '#c8ccd0', 'נחושת': '#b8733a', 'שמנת': '#efe3c2', 'קלף': '#e8d9b0', 'זכוכית': '#a8d8e8' };
+  const METAL = /זהב|כסף|נחושת|מתכת|מבריק|ברזל|פליז/;
+  const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  const hex = c => /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : /^#[0-9a-f]{3}$/i.test(c) ? ('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]).toLowerCase() : '';
+  // שורה אחת: "גליל | 0 0.3 0 | 0.2 0.6 | חום | 0 0 90"
+  function modelLine(line) {
+    const f = String(line || '').replace(/^\s*[-•*]\s*/, '').split('|').map(s => s.trim());
+    const s = SHAPES[f[0]]; if (!s || f.length < 3) return null;
+    const nums = t => (String(t || '').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const p = nums(f[1]), d = nums(f[2]), col = (f[3] || '').trim(), r = nums(f[4]);
+    if (p.length < 3 || !d.length) return null;
+    const c = hex(col) || COLORS[col.replace(/[^א-ת ]/g, '').trim()] || COLORS[Object.keys(COLORS).find(k => col.includes(k))] || '#9a6532';
+    const o = { s, p: p.slice(0, 3), d: d.slice(0, 3), c };
+    if (r.length) o.r = [r[0] || 0, r[1] || 0, r[2] || 0];
+    if (METAL.test(col + ' ' + (f[5] || ''))) o.m = 1;
+    return o;
+  }
+  // בודקים דגם (גם כזה שהגיע מקובץ או מקישור), ומחזירים עותק נקי, או null
+  function modelOk(m) {
+    if (!Array.isArray(m) || !m.length) return null;
+    const out = m.slice(0, 16).map(x => {
+      if (!x || !['b', 'c', 'k', 's', 't'].includes(x.s) || !Array.isArray(x.p) || !Array.isArray(x.d) || !x.d.length) return null;
+      const o = { s: x.s, p: [0, 1, 2].map(i => num(x.p[i], -2, 3, 0)), d: x.d.slice(0, 3).map(v => num(v, .005, 2, .1)), c: hex(x.c) || '#9a6532' };
+      if (Array.isArray(x.r)) o.r = [0, 1, 2].map(i => num(x.r[i], -360, 360, 0));
+      if (x.m) o.m = 1;
+      return o;
+    }).filter(Boolean);
+    return out.length ? out : null;
+  }
+  // המידות של כל צורה, בשמות ברורים (גם לציור וגם לתלת־מימד)
+  function dims(x) {
+    const d = x.d, g = (i, v) => d.length > i ? d[i] : v;
+    if (x.s === 'b') return { w: g(0, .3), h: g(1, g(0, .3)), dp: g(2, g(0, .3)) };
+    if (x.s === 'c') return d.length >= 3 ? { rt: d[0], rb: d[1], h: d[2] } : { rt: d[0], rb: d[0], h: g(1, .3) };
+    if (x.s === 'k') return { rt: 0, rb: d[0], h: g(1, .3) };
+    if (x.s === 's') return { r: d[0] };
+    return { R: d[0], t: g(1, d[0] / 5) };
+  }
+  // ציור מלפנים של הדגם (בשביל התצוגה הרגילה, כשאין ציור של החפץ)
+  function modelSvg(m) {
+    m = modelOk(m); if (!m) return '';
+    const dark = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.substr(i, 2), 16) * .55).toString(16).padStart(2, '0')).join('');
+    const near90 = v => Math.abs(Math.abs(v) - 90) < 30;
+    const parts = m.map(x => {
+      const D = dims(x), rx = x.r ? x.r[0] : 0, rz = x.r ? x.r[2] : 0;
+      let w, h, el;
+      if (x.s === 'b') { w = near90(rz) ? D.h : D.w; h = near90(rz) ? D.w : near90(rx) ? D.dp : D.h; el = (X, Y, k) => `<rect x="${X - w * k / 2}" y="${Y - h * k / 2}" width="${w * k}" height="${h * k}"/>`; }
+      else if (x.s === 'c' || x.s === 'k') {
+        const R = Math.max(D.rt, D.rb);
+        if (near90(rz)) { w = D.h; h = R * 2; el = (X, Y, k) => `<rect x="${X - w * k / 2}" y="${Y - h * k / 2}" width="${w * k}" height="${h * k}" rx="${Math.min(w, h) * k / 4}"/>`; }
+        else if (near90(rx)) { w = h = R * 2; el = (X, Y, k) => `<circle cx="${X}" cy="${Y}" r="${R * k}"/>`; }
+        else { w = R * 2; h = D.h; el = (X, Y, k) => `<path d="M${X - D.rt * k} ${Y - h * k / 2} L${X + D.rt * k} ${Y - h * k / 2} L${X + D.rb * k} ${Y + h * k / 2} L${X - D.rb * k} ${Y + h * k / 2} Z"/>${D.rt ? `<ellipse cx="${X}" cy="${Y - h * k / 2}" rx="${D.rt * k}" ry="${D.rt * k * .3}"/>` : ''}`; }
+      } else if (x.s === 's') { w = h = D.r * 2; el = (X, Y, k) => `<circle cx="${X}" cy="${Y}" r="${D.r * k}"/>`; }
+      else {
+        w = (D.R + D.t) * 2; const flat = near90(rx); h = flat ? w * .3 : w;
+        // טבעת: קו מתאר כהה, ועליו הטבעת בצבע שלה
+        const ring = (X, Y, k, col, sw) => flat ? `<ellipse cx="${X}" cy="${Y}" rx="${D.R * k}" ry="${D.R * k * .3}" stroke="${col}" stroke-width="${sw}"/>` : `<circle cx="${X}" cy="${Y}" r="${D.R * k}" stroke="${col}" stroke-width="${sw}"/>`;
+        el = (X, Y, k) => ring(X, Y, k, dark(x.c), D.t * k * 2 + 6) + ring(X, Y, k, x.c, D.t * k * 2);
+      }
+      return { x: x.p[0], y: x.p[1], z: x.p[2], w, h, el, c: x.c, ring: x.s === 't' };
+    });
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    parts.forEach(q => { x0 = Math.min(x0, q.x - q.w / 2); x1 = Math.max(x1, q.x + q.w / 2); y0 = Math.min(y0, q.y - q.h / 2); y1 = Math.max(y1, q.y + q.h / 2); });
+    const k = 170 / Math.max(.05, x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const f = v => Math.round(v * 10) / 10;
+    // מאחור קודם, ואז מה שקרוב יותר
+    const body = parts.sort((a, b) => a.z - b.z).map(q => `<g fill="${q.ring ? 'none' : q.c}" stroke="${dark(q.c)}" stroke-width="3" stroke-linejoin="round">${q.el(f((q.x - cx) * k), f(-(q.y - cy) * k), k)}</g>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">${body}</svg>`;
+  }
+
   function object(kind, x, y, scale, attrs, img) {
     const body = kind === 'own' && ownOk(img) ? `<image href="${img}" x="-100" y="-104" width="200" height="180" preserveAspectRatio="xMidYMid meet"/>` : (O[kind] || O.teiva)();
     // משטח שקוף: לוחצים בכל מקום בתוך החפץ, גם ברווח שבתוך שופר או סולם
@@ -481,5 +555,5 @@ window.Olamot = (function () {
     around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
   };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, modelLine, modelOk, modelSvg, dims, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
 })();
