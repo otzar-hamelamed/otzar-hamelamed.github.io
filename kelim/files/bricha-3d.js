@@ -782,7 +782,10 @@ window.Bricha3D = (function () {
       // צבע ממוצע של פס בציור
       const avg = (y0, y1) => { const d = x.getImageData(0, y0, 1600, y1 - y0).data; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 64) { if (d[i + 3] < 128) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return n ? new T.Color(r / n / 255, g / n / 255, b / n / 255) : null; };
       const w = document.createElement('canvas'); w.width = 1600; w.height = 610;
-      w.getContext('2d').drawImage(c, 0, 0, 1600, 610, 0, 0, 1600, 610);
+      // ציור חשוך מאוד (מרתף, מערה) מבהירים קצת, כדי שיהיה אפשר לראות את החדר בתלת־מימד
+      const wa = avg(0, 600), lum = wa ? .3 * wa.r + .59 * wa.g + .11 * wa.b : 1, wx = w.getContext('2d');
+      if (lum < .32 && 'filter' in wx) wx.filter = `brightness(${Math.min(1.9, .36 / Math.max(.05, lum)).toFixed(2)})`;
+      wx.drawImage(c, 0, 0, 1600, 610, 0, 0, 1600, 610);
       [fw, bw].forEach((m, i) => {
         const t = new T.CanvasTexture(w); t.anisotropy = 4;
         if (!i) { t.wrapS = T.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }   // מלפנים: שמאל הציור משמאל
