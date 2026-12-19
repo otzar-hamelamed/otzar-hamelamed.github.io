@@ -14,7 +14,8 @@ var DEFAULT_PW = 'להחליף';
 var P_RIGHT = 10;      // תשובה נכונה
 var P_STAR = 5;        // כל כוכב
 var P_FIX = 5;         // שאלה שתוקנה בתרגול הטעויות
-var P_TOOL = 30;       // סיום משימה בתוכנה מהאתר
+var P_TOOL = 30;       // סיום משימה בתוכנה מהאתר (כשהאתר זיהה סיום, או משימת צפייה במצגת/סרטון)
+var P_MANUAL = 10;     // התלמיד לחץ "סיימתי" בעצמו בתוכנה, בלי שהאתר זיהה סיום
 var P_KITA = 10;       // כל נקודה ב"לוח הנקודות" שבכלים למלמד
 var STAGE_SIZE = 5;    // כשלא כתוב שלב: כל 5 שאלות הן שלב
 
@@ -169,7 +170,7 @@ var ACTIONS = {
       if (!req.auto && !task.manual && !questions(task.kod).length) throw new Error('במשימה הזאת צריך לסיים את התוכנה עד הסוף');
       type = T_TOOL;
       stars = clamp(Math.round(Number(req.stars) || 0), 0, 3);
-      points = P_TOOL + P_STAR * stars;
+      points = req.auto ? P_TOOL + P_STAR * stars : (req.view ? P_TOOL : P_MANUAL);
       correct = 1; of = 1;
       var done = (req.done || []).slice(0, 20).map(function (x) { return String(x).slice(0, 60); }).join(', ');
       var note = req.auto ? 'זוהה סיום' + (done ? ': ' + done : '') : (task.manual ? 'סימן שסיים' : 'עבר לשאלות');

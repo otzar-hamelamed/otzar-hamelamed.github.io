@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מי עונה? - כלי למלמד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<style>
+  main{flex:1;display:flex;min-height:0}
+  .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 84px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  html.mini .stage{padding:10px 10px 70px;gap:10px}
+  .who{width:min(640px,100%);min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#fff;border:3px solid var(--gold);
+    border-radius:22px;box-shadow:0 8px 24px rgba(52,28,8,.12);padding:14px;text-align:center}
+  .who .nm{font:900 clamp(34px,7vw,72px)/1.1 "Frank Ruhl Libre",serif;color:var(--brown-d);word-break:break-word}
+  html.mini .who .nm{font-size:clamp(28px,9vw,48px)}
+  .who .nm.spin{color:var(--muted)}
+  .who .nm.in{animation:in .5s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes in{from{transform:scale(.5);opacity:0}}
+  .who .pts{color:var(--muted);font-size:17px}
+  .who .pts b{color:var(--brown)}
+  .who .hint{color:var(--muted);font-size:20px}
+  .go{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .btn.ok{background:#1d7a3a;border-color:#1d7a3a;color:#fff}
+  .btn.ok:hover{background:#155c2b}
+  .btn.no{background:#fff;border-color:#a8322a;color:#a8322a}
+  .btn.no:hover{background:#fbe9e7}
+  [hidden]{display:none!important}
+  .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;color:var(--muted);font-size:15px}
+  .hist{width:min(640px,100%);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:15px}
+  .hist h3{margin:0 0 4px;font:700 17px "Frank Ruhl Libre",serif;color:var(--brown-d)}
+  .hist .h{display:flex;gap:8px;align-items:center;border-bottom:1px dashed var(--line);padding:3px 0}
+  .hist .h:last-child{border:0}
+  .hist .h span:first-child{flex:1;font-weight:700}
+  .flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#27ae6055,transparent 60%);animation:fl .7s forwards}
+  @keyframes fl{to{opacity:0}}
+  .sync{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
+  .sync.bad b{color:#a12a1a}
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+</style>
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>🙋 מי עונה?</h1>
+  <button class="btn ghost sm ico" id="sound"></button>
+  <button class="btn ghost sm" id="togglePanel">הסתרת הרשימה</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="who" id="who" aria-live="polite"><div class="hint">לוחצים "מי עונה?" והאתר בוחר תלמיד</div></div>
+    <div class="go">
+      <button class="btn gold big" id="pick">🎲 מי עונה?</button>
+    </div>
+    <div class="go" id="after" hidden>
+      <button class="btn ok big" id="yes" title="נקודה ללוח הנקודות">✓ נכון! +1</button>
+      <button class="btn no" id="no">✗ לא נכון</button>
+      <button class="btn ghost" id="other">↻ מישהו אחר</button>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="norep"> כל אחד פעם אחת (עד שכולם ענו)</label>
+      <span id="left"></span>
+      <button class="btn ghost sm" id="again">↺ סבב חדש</button>
+    </div>
+    <div class="hist" id="hist" hidden></div>
+  </section>
+  <aside class="k-side" id="panel">
+    <h2 class="k-h">התלמידים</h2>
+    <div id="lists"></div>
+    <p class="small muted">כל "נכון" מוסיף לתלמיד נקודה בלוח הנקודות. כיתה שהובאה מאזור התלמיד מקבלת את הנקודות גם שם.</p>
+    <div class="sync" id="sync" hidden></div>
+  </aside>
+</main>
+<script src="klei.js"></script>
+<script>
+(function(){
+  'use strict';
+  const { $, esc, store, snd, lists, shuffle } = K, P = K.points;
+  const KEY = 'otzar_mi_oneh_v1';
+  const S = Object.assign({ norep: true, left: {} }, store.get(KEY, {}));
+  const save = () => store.set(KEY, S);
+  let cur = null, hist = [], rolling = false;
+
+  // מי עוד לא נבחר בסבב הזה (רק שמות שעדיין ברשימה)
+  function pool() {
+    const names = lists.names;
+    if (!S.norep) return names.slice();
+    let l = (S.left[lists.name] || []).filter(n => names.includes(n));
+    if (!l.length) l = names.slice();
+    return l;
+  }
+  function drawLeft() {
+    const n = lists.names.length;
+    $('left').textContent = S.norep && n ? 'נשארו ' + (S.left[lists.name] ? pool().length : n) + ' מתוך ' + n : '';
+    $('again').hidden = !S.norep;
+  }
+  function show(name, cls) {
+    $('who').innerHTML = `<div class="nm ${cls || ''}">${esc(name)}</div>` + (cls === 'in' ? `<div class="pts">בלוח הנקודות: <b>${P.get(name)}</b></div>` : '');
+  }
+  function pick(skip) {
+    if (rolling) return;
+    const names = lists.names;
+    if (!names.length) { K.toast('קודם מקלידים את שמות התלמידים ברשימה'); return; }
+    let p = pool();
+    if (skip && p.length > 1) p = p.filter(n => n !== skip);
+    const chosen = p[Math.floor(K.rnd() * p.length)];
+    if (S.norep) { S.left[lists.name] = pool().filter(n => n !== chosen); save(); }
+    rolling = true; $('after').hidden = true;
+    const order = shuffle(names);
+    let i = 0, t = 50;
+    const step = () => {
+      show(order[i++ % order.length], 'spin'); snd.tick();
+      t *= 1.13;
+      if (t < 260) setTimeout(step, t);
+      else { rolling = false; cur = chosen; show(chosen, 'in'); snd.win(); $('after').hidden = false; drawLeft(); $('yes').focus(); }
+    };
+    step();
+  }
+  function log(ok) {
+    hist.unshift({ name: cur, ok });
+    hist = hist.slice(0, 8);
+    $('hist').hidden = false;
+    $('hist').innerHTML = '<h3>מי ענה</h3>' + hist.map(h => `<div class="h"><span>${esc(h.name)}</span><span>${h.ok ? '✓ +1' : '✗'}</span></div>`).join('');
+  }
+  $('pick').onclick = () => pick();
+  $('other').onclick = () => {
+    // מי שלא ענה חוזר לסבב
+    if (cur && S.norep) { const l = S.left[lists.name] || []; if (!l.includes(cur)) l.push(cur); S.left[lists.name] = l; save(); }
+    pick(cur);
+  };
+  $('yes').onclick = () => {
+    if (!cur) return;
+    P.add(cur, 1); snd.up(); log(true);
+    const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 800);
+    show(cur, 'in'); $('after').hidden = true; cur = null;
+  };
+  $('no').onclick = () => { if (!cur) return; snd.down(); log(false); $('after').hidden = true; cur = null; };
+  $('again').onclick = () => { delete S.left[lists.name]; save(); drawLeft(); K.toast('סבב חדש: כולם שוב ברשימה'); };
+  $('norep').checked = S.norep;
+  $('norep').onchange = () => { S.norep = $('norep').checked; save(); drawLeft(); };
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea,select')) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('after').hidden && e.key === 'Enter') $('yes').click(); else pick(); }
+  });
+
+  function renderSync() {
+    const box = $('sync');
+    box.hidden = !lists.cur.users || !P.all().sync;
+    if (box.hidden) return;
+    const st = P.state;
+    box.className = 'sync' + (/^(pw|err|old)$/.test(st) ? ' bad' : '');
+    box.innerHTML = { ok: '✓ נשמר באזור התלמיד.', wait: '⏳ שומר באזור התלמיד...', pw: '<b>כדי לשמור באזור התלמיד צריך סיסמת מורה.</b> <button class="btn sm" id="pwBtn">הקלדת סיסמה</button>',
+      err: '<b>אין חיבור לאזור התלמיד.</b> הנקודות יישלחו אחר כך.', old: '<b>הקוד בגיליון עוד לא עודכן.</b>' }[st] || 'הנקודות נשמרות גם באזור התלמיד.';
+    if ($('pwBtn')) $('pwBtn').onclick = async () => { if (await K.askPw('כדי לשמור את הנקודות באזור התלמיד')) P.flush(); };
+  }
+  K.mountLists($('lists'));
+  lists.on(() => { cur = null; $('after').hidden = true; drawLeft(); renderSync(); });
+  P.on(renderSync);
+  K.soundButton($('sound'));
+  K.sideToggle($('togglePanel'), $('panel'));
+  drawLeft(); renderSync();
+})();
+</script>
+</body>
+</html>

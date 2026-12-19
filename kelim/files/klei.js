@@ -237,5 +237,61 @@ window.K = (function () {
     set(store.get(key, mini));
   }
 
-  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle };
+  /* ---------- נקודות לתלמידים: משותף ללוח הנקודות, ל"מי עונה?" ולהיכלות ----------
+   * נשמר ב-otzar_nekudot_v1 (S.s[רשימה][שם] = נקודות). ברשימה שהגיעה מאזור התלמיד, כל נקודה נשלחת גם לשם
+   * (otzar_nekudot_pending עד שנשלח). כל הכלים הפתוחים מתעדכנים יחד (אירוע storage).
+   */
+  const NK = 'otzar_nekudot_v1', PK = 'otzar_nekudot_pending';
+  const pts = {
+    state: '', subs: [],
+    all() { return Object.assign({ mode: 's', s: {}, g: {}, sync: true }, store.get(NK, {})); },
+    save(S) { store.set(NK, S); },
+    get(name, list) { const S = pts.all(); return ((S.s[list || lists.name] || {})[name]) || 0; },
+    // נקודה לתלמיד ברשימה הפתוחה (d = 1 או -1). מחזיר false אם אין מה להוריד
+    add(name, d) {
+      const S = pts.all(), L = lists.name, sc = S.s[L] = S.s[L] || {};
+      if (d < 0 && !(sc[name] > 0)) return false;
+      sc[name] = (sc[name] || 0) + d; pts.save(S);
+      const u = lists.user(name); if (u) pts.queue(u, d);
+      pts.fire();
+      return true;
+    },
+    queue(u, d) {
+      if (!pts.all().sync) return;
+      const pending = store.get(PK, {});
+      pending[u] = (pending[u] || 0) + d; if (!pending[u]) delete pending[u];
+      store.set(PK, pending);
+      clearTimeout(pts._t); pts._t = setTimeout(pts.flush, 2500);
+      pts.setState('wait');
+    },
+    pending() { return Object.keys(store.get(PK, {})).length; },
+    async flush() {
+      if (pts.busy) return;
+      const pending = store.get(PK, {});
+      const items = Object.keys(pending).map(u => ({ u, n: pending[u] }));
+      if (!items.length) return pts.setState('ok');
+      const pw = teacherPw();
+      if (!pw) return pts.setState('pw');
+      pts.busy = true; pts.setState('wait');
+      try {
+        await ezor('nekudot', { pw, items, from: document.title.split(' - ')[0] || 'לוח נקודות' });
+        const now = store.get(PK, {});
+        items.forEach(x => { now[x.u] = (now[x.u] || 0) - x.n; if (!now[x.u]) delete now[x.u]; });
+        store.set(PK, now); pts.busy = false; pts.setState('ok');
+        if (Object.keys(now).length) pts.flush();
+      } catch (e) {
+        pts.busy = false;
+        const st = /פעולה לא מוכרת/.test(e.message) ? 'old' : /סיסמה/.test(e.message) ? 'pw' : 'err';
+        if (st === 'pw') sess.del(PW_KEY);
+        pts.setState(st);
+      }
+    },
+    setState(st) { pts.state = st; pts.fire(); },
+    on(fn) { pts.subs.push(fn); },
+    fire() { pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
+  };
+  window.addEventListener('storage', e => { if (e.key === NK || e.key === PK) pts.fire(); if (e.key === RK) { const v = store.get(RK, null); if (v && v.lists) { Object.assign(R, v); if (!R.lists[R.current]) R.current = Object.keys(R.lists)[0]; fire(); } } });
+  window.addEventListener('pagehide', () => { if (pts.pending()) pts.flush(); });
+
+  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts };
 })();
