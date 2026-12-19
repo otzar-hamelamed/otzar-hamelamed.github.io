@@ -1,13 +1,13 @@
 // גלגל שאלות: מסובבים את הגלגל, הוא נעצר על שאלה מהרשימה. על הלוח - בקבוצות. במשימה - התלמיד בוחר תשובה מארבע.
 (function () {
   'use strict';
-  const { esc, rng, shuffle, uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText } = M;
+  const { esc, rng, shuffle, uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, mm } = M;
   const COUNT = { 1: 8, 2: 12, 3: 16 };
   const COLS = ['#e0901a', '#2f80c9', '#d1495b', '#2f9e6e', '#8e5bb5', '#1597a0', '#c2571a', '#b8892f'];
 
   function build(ctx) {
     const r = rng(ctx.seed), all = uniq(ctx.L.items).filter(x => x.c);
-    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, c: x.c, o: choices(x, all, r, 4) }));
+    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, c: x.c, m: x.m || '', o: choices(x, all, r, 4) }));
     return { qs };
   }
 
@@ -85,7 +85,7 @@
       cur = i; used.add(i); draw(); bar();
       const x = st.qs[i];
       const who = teams > 1 ? `<div class="qz-turn" style="--tc:${TEAMS[turn][1]}">התור של ${TEAMS[turn][0]}</div>` : '';
-      q.innerHTML = `${who}<div class="qz-num">שאלה ${i + 1}</div><div class="qz-q">${esc(x.c)}</div>` +
+      q.innerHTML = `${who}<div class="qz-num">שאלה ${i + 1}</div><div class="qz-q">${esc(x.c)}</div>${mm(x.m)}` +
         (ctx.task ? `<div class="qz-opts">${x.o.map(o => `<button class="qz-opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`
           : `<div class="qz-ans" hidden>${esc(x.w)}</div><div class="row qz-btns"><button class="btn gold" data-a="show">👁️ התשובה</button></div>`);
     }
@@ -134,9 +134,9 @@
   function print(ctx, st, kind) {
     if (kind === 'cards') return { title: 'גלגל שאלות - ' + ctx.L.t, noName: true,
       html: `<p class="pr-note">גוזרים את הכרטיסים. מגרילים מספר (או מסובבים את הגלגל על הלוח) וקוראים את השאלה.</p>
-        <div class="pr-qc">${st.qs.map((x, i) => `<div><b>${i + 1}</b><span>${esc(x.c)}</span><small>תשובה: ${esc(x.w)}</small></div>`).join('')}</div>` };
+        <div class="pr-qc">${st.qs.map((x, i) => `<div><b>${i + 1}</b><span>${esc(x.c)}${mm(x.m)}</span><small>תשובה: ${esc(x.w)}</small></div>`).join('')}</div>` };
     return { title: 'גלגל שאלות - ' + ctx.L.t + ' (למורה)', noName: true,
-      html: `<table class="pr-tbl"><tr><th>#</th><th>שאלה</th><th>תשובה</th></tr>${st.qs.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.c)}</td><td><b>${esc(x.w)}</b></td></tr>`).join('')}</table>` };
+      html: `<table class="pr-tbl"><tr><th>#</th><th>שאלה</th><th>תשובה</th></tr>${st.qs.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.c)}${mm(x.m)}</td><td><b>${esc(x.w)}</b></td></tr>`).join('')}</table>` };
   }
 
   M.add({

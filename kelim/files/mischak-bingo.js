@@ -1,7 +1,7 @@
 // בינגו: מדפיסים כרטיסים לתלמידים, והמלמד מגריל על הלוח הסבר (או מילה). אפשר לבדוק כרטיס לפי המספר שלו.
 (function () {
   'use strict';
-  const { esc, letters, rng, shuffle, hash } = M;
+  const { esc, letters, rng, shuffle, hash, mm } = M;
 
   function words(L) { const seen = {}; return L.items.filter(x => !seen[letters(x.w)] && (seen[letters(x.w)] = 1)); }
   function build(ctx) {
@@ -45,14 +45,26 @@
           <div class="bg-count" id="bg-count">כרטיסים של ${st.n}×${st.n} · ${st.all.length} מילים</div>
         </div>
         <aside class="bg-side">
-          <h3>מה כבר יצא</h3><div class="bg-drawn" id="bg-drawn"><span class="muted small">עדיין כלום</span></div>
+          <div class="bg-drawnbox" id="bg-drawnbox"><h3>מה כבר יצא</h3><div class="bg-drawn" id="bg-drawn"><span class="muted small">עדיין כלום</span></div></div>
+          <div class="bg-hidden muted small" id="bg-hidden" hidden>🙈 הרשימה של מה שכבר יצא מוסתרת, כדי שהתלמידים לא יראו את התשובות.</div>
           <h3>בדיקת כרטיס</h3>
           <div class="row"><input type="number" id="bg-k" min="1" max="999" placeholder="מספר כרטיס" style="width:130px"><button class="btn sm" id="bg-check">בדיקה</button></div>
           <div id="bg-res"></div>
         </aside>
       </div>`;
     ctx.tools.innerHTML = (hasC ? `<span class="seg" id="bg-say"><button data-s="c">קוראים הסבר</button><button data-s="w">קוראים מילה</button></span>` : '') +
-      `<button class="btn ghost sm" id="bg-reset">🔄 מתחילים מחדש</button>`;
+      `<button class="btn ghost sm" id="bg-hide"></button><button class="btn ghost sm" id="bg-reset">🔄 מתחילים מחדש</button>`;
+    // הסתרת "מה כבר יצא": כשהמלמד קורא הסברים, הרשימה בצד מגלה לתלמידים את התשובות. נשמר לפעם הבאה
+    let hide = localStorage.getItem('mk_bg_hide') === '1';
+    const hideBtn = document.getElementById('bg-hide');
+    const setHide = () => {
+      hideBtn.textContent = hide ? '👁️ להראות מה שיצא' : '🙈 להסתיר מה שיצא';
+      hideBtn.title = hide ? 'להראות שוב את הרשימה של מה שכבר יצא' : 'להסתיר את הרשימה של מה שכבר יצא, כדי שהתלמידים לא יראו את התשובות';
+      hideBtn.classList.toggle('on', hide);
+      stage.querySelector('#bg-drawnbox').hidden = hide; stage.querySelector('#bg-hidden').hidden = !hide;
+    };
+    hideBtn.onclick = () => { hide = !hide; try { localStorage.setItem('mk_bg_hide', hide ? '1' : ''); } catch (e) { /* */ } setHide(); };
+    setHide();
     const sayEl = document.getElementById('bg-say');
     const setSay = () => { if (sayEl) sayEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === say)); };
     if (sayEl) sayEl.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; say = b.dataset.s; sessionStorage.setItem('mk_bg_say', say); setSay(); show(); });
@@ -63,7 +75,7 @@
       const ball = $s('bg-ball'), ans = $s('bg-ans');
       if (pos < 0) return;
       const x = st.all[st.order[pos]];
-      ball.innerHTML = `<span class="bg-num">${pos + 1}</span><span class="bg-txt ${say === 'c' ? 'c' : 'w'}">${esc(say === 'c' ? x.c : x.w)}</span>`;
+      ball.innerHTML = `<span class="bg-num">${pos + 1}</span><span class="bg-txt ${say === 'c' ? 'c' : 'w'}">${esc(say === 'c' ? x.c : x.w)}</span>${say === 'c' ? mm(x.m) : ''}`;
       ans.hidden = !(say === 'c' && shown); ans.textContent = x.w;
       $s('bg-show').hidden = say !== 'c' || shown;
       $s('bg-drawn').innerHTML = [...st.order.slice(0, pos + 1)].reverse().map((i, k) => `<span class="${k === 0 ? 'new' : ''}">${esc(st.all[i].w)}</span>`).join('');
@@ -92,7 +104,7 @@
     if (kind === 'list') {
       const hasC = st.all.every(x => x.c);
       return { title: 'בינגו - ' + ctx.L.t + ' - רשימה למלמד', noName: true,
-        html: `<ol class="pr-clues">${st.all.map(x => `<li><b>${esc(x.w)}</b>${hasC ? ' - ' + esc(x.c) : ''} <span class="pr-box"></span></li>`).join('')}</ol>` };
+        html: `<ol class="pr-clues">${st.all.map(x => `<li><b>${esc(x.w)}</b>${hasC ? ' - ' + esc(x.c) + mm(x.m) : ''} <span class="pr-box"></span></li>`).join('')}</ol>` };
     }
     const cnt = Math.max(1, Math.min(60, Math.floor(+(o && o.n) || 30)));
     let html = '';
@@ -114,6 +126,7 @@
       <li>מדפיסים כרטיסים (🖨️) ומחלקים לכל תלמיד כרטיס. בכל כרטיס מספר משלו, והמילים בסדר אחר.</li>
       <li>על הלוח לוחצים "🎱 הבא" (או רווח). מופיע הסבר, והתלמידים מסמנים בכרטיס את המילה שמתאימה לו.</li>
       <li>"קוראים מילה": מופיעה המילה עצמה, מתאים לקטנים.</li>
+      <li>"🙈 להסתיר מה שיצא": כשקוראים הסברים, הרשימה בצד מגלה את התשובות. אפשר להסתיר אותה, והבדיקה של כרטיס עדיין עובדת.</li>
       <li>מי שמילא שורה, טור או אלכסון קורא "בינגו!". כותבים את מספר הכרטיס שלו ב"בדיקת כרטיס", ורואים אם הוא צודק.</li>
       <li>ברמה קלה הכרטיס 3×3, בבינונית 4×4, ובקשה 5×5 (אם יש מספיק מילים). כרטיסים של אותה רשימה ואותה רמה תמיד יוצאים אותו דבר, כך שאפשר להדפיס היום ולשחק מחר.</li>
     </ul>`
