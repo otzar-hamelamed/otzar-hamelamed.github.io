@@ -559,5 +559,30 @@ window.Olamot = (function () {
     around: (x, y) => ({ s: 'r', x: x - 90, y: y - 90, w: 180, h: 180 })
   };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, modelLine, modelOk, modelSvg, dims, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS };
+  /* ---------- עוד חפצים ועולמות (bricha-tosafot.js) ----------
+     חפץ חדש בנוי מצורות פשוטות (דגם): מאותו דגם מציירים אותו בדו־מימד, ובונים אותו בתלת־מימד */
+  const MODELS = {};
+  const modelBody = m => modelSvg(m).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  function add(o) {
+    (o.kinds || []).forEach(x => {
+      if (O[x.id]) return;
+      const m = modelOk(x.model); if (!m) return;
+      MODELS[x.id] = m; let body = '';
+      O[x.id] = () => body || (body = modelBody(m));
+      KINDS.push(x.id); KIND_NAMES[x.id] = x.name;
+      if (x.rid) { RID[x.id] = x.rid; RIDDLES[x.id] = x.rid[1]; }
+      if (x.season) SEASON[x.id] = x.season;
+      (x.worlds || []).forEach(w => { (POOL[w] = POOL[w] || []).push(x.id); });
+      let c = CATS.find(c => c[0] === x.cat); if (!c) CATS.push(c = [x.cat, []]); c[1].push(x.id);
+    });
+    (o.worlds || []).forEach(w => {
+      if (W.some(x => x.id === w.id)) return;
+      w.extra = true; W.push(w);
+      POOL[w.id] = [...new Set((w.pool || []).concat(POOL[w.id] || []))].filter(k => O[k]);
+      ORDER[w.id] = (w.order || POOL[w.id]).filter(k => O[k]).slice(0, 6);
+    });
+  }
+  const H = { rect, stones, planks, glow, torch, stars, mix, rnd };
+
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, modelLine, modelOk, modelSvg, dims, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS, add, MODELS, H };
 })();
