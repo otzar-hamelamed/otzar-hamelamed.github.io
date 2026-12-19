@@ -311,7 +311,7 @@
               <div><b>${esc(x.fname)}</b> <small class="muted">· ${esc(x.date)}</small></div>
               <div class="small">${x.who ? 'תלמיד: ' + esc(x.who) : `${esc(x.sender)} · <span dir="ltr">${esc(x.phone)}</span>`}</div>
               ${x.note ? `<div class="small">${esc(x.note)}</div>` : ''}
-              <p class="ez-actions" style="margin:4px 0 0"><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">פתיחה בדרייב</a>
+              <p class="ez-actions" style="margin:4px 0 0">${x.link && x.link.indexOf(location.origin + '/') === 0 ? `<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener" title="פותח את היצירה באתר, בלי להוריד">▶️ פתיחה באתר</a>` : ''}<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">פתיחה בדרייב</a>
                 <button class="btn ${x.done ? 'ghost' : 'gold'} sm" data-done="${esc(x.id)}">${x.done ? '↩️ להחזיר לחדשים' : '✓ טופל'}</button></p></div>`).join('')
             : `<p class="muted">${showAll ? 'עוד לא נשלחו קבצים.' : 'אין קבצים חדשים.'}</p>`}
         </section>`;

@@ -77,6 +77,8 @@
   #ai-win .ai-btn.rec{background:#a8322a;color:#fff}
   #ai-win .ai-btn[disabled]{opacity:.45;pointer-events:none}
   #ai-win .ai-sm{font-size:14.5px;color:#6b5641}
+  #ai-win .ai-model{background:#eef5ff;border:1px solid #b9cfee;border-radius:10px;padding:8px 12px;color:#2b3a52}
+  #ai-win .ai-hd{all:unset;cursor:pointer;font-weight:700;color:#5a3414;border:1px solid #b8892f;border-radius:8px;padding:1px 8px;margin-inline-start:4px;background:#fff}
   #ai-win .ai-msg{min-height:1.2em;font-weight:700}
   #ai-win .ai-msg.bad{color:#a8322a}#ai-win .ai-msg.ok{color:#1d7a3a}
   #ai-win .ai-recbox{border:1px dashed #b8892f;border-radius:12px;padding:10px 12px;background:#fffdf7}
@@ -155,6 +157,16 @@
     return String(t || '').replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
   }
 
+  // הדרכה של החלון (פעם ראשונה בכל דפדפן): מנוע ההדרכה של האתר, בדף העליון
+  function tour(force) {
+    let T = window; try { if (window.top.Hadracha) T = window.top; } catch (e) {}
+    const go = () => { if (!T.Hadracha || !T.HADRACHOT) return; if (force) T.Hadracha.run('ai'); else T.Hadracha.auto('ai', 10); };
+    if (T.Hadracha && T.HADRACHOT) return go();
+    let n = 0; [['Hadracha', '/assets/js/hadracha.js'], ['HADRACHOT', '/assets/js/hadracha-tochniot.js']].filter(x => !T[x[0]]).forEach((x, i, a) => {
+      const sc = T.document.createElement('script'); sc.src = x[1]; sc.onload = () => { if (++n === a.length) go(); }; T.document.head.appendChild(sc);
+    });
+  }
+
   /* ---------- החלון ---------- */
   function open(o) {
     css();
@@ -167,6 +179,7 @@
           <li><b>ה-AI טועה לפעמים</b>: ממציא, משנה מילים, מתבלבל בדינים ובשמות. בגמרא ובמשנה זה קורה הרבה.</li>
           <li><b>חובה לעבור על כל מה שהוא כותב ולתקן</b>, לפני שנותנים לתלמידים.</li>
           <li>לא לכתוב ולא להקליט שמות של תלמידים או פרטים אישיים.</li></ul></div>
+        <div class="ai-model ai-sm">🤖 ה-AI באתר הוא <b>ג'ימני פלאש</b> (Gemini Flash) של גוגל: מהיר וחינמי, אבל לא החזק ביותר. בנושא מורכב, או אם התוצאה לא מספיק טובה, אפשר להעתיק את ההנחיה (בתחתית החלון) ל-AI חזק יותר, כמו קלוד, ולהדביק כאן את התשובה. <button type="button" class="ai-hd" data-a="hd">🧭 הדרכה</button></div>
         <div class="ai-cred">⏳ בודק כמה יצירות נשארו לך היום...</div>
         <div class="ai-kod" hidden></div>
         <div><label class="ai-l" for="ai-txt">${esc(o.ask || 'מה החומר?')}</label>
@@ -196,8 +209,9 @@
     sh.addEventListener('click', e => {
       if ((e.target === sh || e.target.closest('.ai-x')) && !running) return close();
       const b = e.target.closest('[data-a]'); if (!b) return;
-      ({ rec: toggleRec, go, copy, del: delRec, kod: connect })[b.dataset.a]();
+      ({ rec: toggleRec, go, copy, del: delRec, kod: connect, hd: () => tour(true) })[b.dataset.a]();
     });
+    setTimeout(() => tour(false), 600);
 
     function cred(j) {
       const c = $('.ai-cred');

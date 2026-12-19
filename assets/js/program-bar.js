@@ -59,6 +59,8 @@
   #ob-msg{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:2147483002;background:#341c08;color:#f5e8c4;border:1px solid #b8892f;
     padding:10px 20px;border-radius:10px;font:600 17px Assistant,Arial,sans-serif;direction:rtl;opacity:0;transition:opacity .25s;pointer-events:none}
   #ob-msg.on{opacity:1}
+  #ob-bar.kafuy>:not(.ob-fold){display:none!important}
+  #ob-bar .ob-fold{padding:6px 12px}
   #ob-bar .ob-cloud{position:relative}
   #ob-bar .ob-cloud i{position:absolute;top:5px;left:5px;width:9px;height:9px;border-radius:50%;background:#9a8a70}
   #ob-bar .ob-cloud.ok i{background:#4ade80}#ob-bar .ob-cloud.busy i{background:#fbbf24}#ob-bar .ob-cloud.bad i{background:#f87171}
@@ -79,6 +81,21 @@
   const idOf = p => (p.file || '').split('/').pop().replace(/\.json$/i, '');
   // סמל האתר בפינת הסרגל, בכל תוכנה ומשחק
   const LOGO = `<a class="ob-logo" href="/" title="אוצר המלמד - לדף הבית"><span class="ob-mark">א</span><span class="ob-t">אוצר המלמד</span></a>`;
+  // קיפול כל הכפתורים לכפתור אחד, כדי שלא יסתירו את המשחק (נזכר בכל התוכנות)
+  const FOLD_KEY = 'otzar_bar_kafuy';
+  function foldable(bar) {
+    const b = document.createElement('button'); b.className = 'ob-b ob-fold'; b.dataset.a = 'fold';
+    bar.appendChild(b);
+    const set = k => {
+      bar.classList.toggle('kafuy', k);
+      b.innerHTML = k ? '☰<span class="ob-t">כפתורים</span>' : '⇲';
+      b.title = k ? 'הצגת כל הכפתורים' : 'קיפול הכפתורים לכפתור אחד, כדי שלא יסתירו את המסך';
+      b.setAttribute('aria-expanded', String(!k));
+    };
+    let k = false; try { k = localStorage.getItem(FOLD_KEY) === '1'; } catch (e) {}
+    set(k);
+    return () => { k = !bar.classList.contains('kafuy'); set(k); try { localStorage.setItem(FOLD_KEY, k ? '1' : '0'); } catch (e) {} };
+  }
   const linkOf = id => location.origin + location.pathname + '?perek=' + encodeURIComponent(id);
   function msg(t) {
     let el = document.getElementById('ob-msg');
@@ -173,6 +190,9 @@
     return { open, start };
   })();
 
+  // לשימוש מתוך התוכנות (shmira.js): פתיחת חלון השמירה בענן והודעה קצרה
+  window.OtzarBar = { cloud: () => Cloud.open(), msg };
+
   // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
   if (IS_TOOL) {
     const bar = document.createElement('div'); bar.id = 'ob-bar';
@@ -187,8 +207,10 @@
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
       ${LOGO}`;
     document.body.appendChild(bar);
+    const fold = foldable(bar);
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'fold') return fold();
       if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
       if (b.dataset.a === 'cloud') { Cloud.open(); return; }
       if (b.dataset.a === 'hadracha') { tour(); return; }
@@ -312,8 +334,10 @@
     <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>
     ${LOGO}`;
   document.body.appendChild(bar);
+  const fold = foldable(bar);
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'fold') return fold();
     if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
     if (b.dataset.a === 'cloud') return Cloud.open();
     if (b.dataset.a === 'hadracha') return tour();

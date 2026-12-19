@@ -1,7 +1,7 @@
 // הדרכה עם "זרקור": מחשיכים את כל המסך חוץ מהמקום שעליו מסבירים (כמו ההדרכה של התלמידים).
 // Hadracha.run(id) - מריץ את ההדרכה של התוכנה id מתוך window.HADRACHOT (בקובץ hadracha-tochniot.js)
 // Hadracha.auto(id) - מריץ פעם אחת בכל דפדפן (לא בתוך משימה של תלמיד)
-// צעד = [בורר, כותרת, הסבר]. בורר שמתחיל ב-^ מחפש בדף העליון (סרגל האתר), אחר כך בתוך התוכנה.
+// צעד = [בורר, כותרת, הסבר, הערה מודגשת (לא חובה)]. **מילים** בהסבר מוצגות מודגשות. בורר שמתחיל ב-^ מחפש בדף העליון (סרגל האתר), אחר כך בתוך התוכנה.
 // צעד שהבורר שלו לא נמצא על המסך - מדלגים עליו. בורר null = הסבר באמצע המסך.
 (function () {
   if (window.Hadracha) return;
@@ -18,8 +18,11 @@
   .hd-nav button{all:unset;cursor:pointer;box-sizing:border-box;padding:7px 16px;border-radius:10px;font:700 16px Assistant,Arial,sans-serif;border:1px solid #b8892f;color:#5a3414;background:#fff}
   .hd-nav button.go{background:#5a3414;color:#f5e8c4;border-color:#5a3414;padding:8px 20px}
   .hd-nav button:focus-visible{outline:3px solid #f0a92e;outline-offset:2px}
-  .hd-nav .n{margin-inline-start:auto;color:#6b5641;font-size:14px}`;
+  .hd-nav .n{margin-inline-start:auto;color:#6b5641;font-size:14px}
+  .hd-card .hd-note{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff3c4;border:2px solid #f0a92e;font-size:17px;line-height:1.5}
+  .hd-card b{color:#7a3a10}`;
   function css(doc) { if (doc.getElementById('hd-css')) return; const s = doc.createElement('style'); s.id = 'hd-css'; s.textContent = CSS; doc.head.appendChild(s); }
+  const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // התוכנה שבתוך המסגרת (בדפי "תוכנות לכיתה"), או הדף עצמו
@@ -48,9 +51,9 @@
 
   let live = null;
   function run(id, opt) {
-    const all = (window.HADRACHOT || {})[id];
-    if (!all || live) return false;
     opt = opt || {};
+    const all = opt.steps || (window.HADRACHOT || {})[id];   // opt.steps: צעדים ישירות, בלי רשומה בקובץ ההדרכות
+    if (!all || live) return false;
     css(document);
     try { localStorage.setItem('otzar_hadracha_' + id, '1'); } catch (e) {}
     const steps = all.filter(s => !s[0] || find(s[0]));
@@ -71,8 +74,8 @@
       card.className = 'hd-card ' + (r.top + r.height / 2 > H / 2 ? 'top' : 'bottom');
     }
     function show() {
-      const [sel, h, t] = steps[i], el = find(sel);
-      card.innerHTML = `<h3>🧭 ${esc(h)}</h3><p>${esc(t)}</p>
+      const [sel, h, t, note] = steps[i], el = find(sel);
+      card.innerHTML = `<h3>🧭 ${esc(h)}</h3><p>${rich(t)}</p>${note ? `<div class="hd-note">${rich(note)}</div>` : ''}
         <div class="hd-nav">${i ? '<button data-t="-1">→ הקודם</button>' : ''}
           <button class="go" data-t="1">${i === steps.length - 1 ? 'סיום ✓' : 'הבא ←'}</button>
           ${i < steps.length - 1 ? '<button data-t="0">דילוג על ההדרכה</button>' : ''}

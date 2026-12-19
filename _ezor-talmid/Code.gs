@@ -1275,7 +1275,7 @@ ACTIONS.sentFiles = function (req) {
   var sh = SpreadsheetApp.getActive().getSheetByName('קבצים שנשלחו');
   if (!sh) return { ok: true, list: [] };
   return { ok: true, list: rows('קבצים שנשלחו').map(function (r) {
-    return { id: r[0], date: r[1], sender: r[2], phone: r[3], who: r[4], note: r[5], fname: r[6], url: r[7], done: norm(r[8]) === 'כן' };
+    return { id: r[0], date: r[1], sender: r[2], phone: r[3], who: r[4], note: r[5], fname: r[6], url: r[7], done: norm(r[8]) === 'כן', link: r[9] || '' };
   }).reverse().slice(0, 200) };
 };
 
@@ -1301,6 +1301,40 @@ ACTIONS.sendCode = function (req) {
   return { ok: true, code: row < 0 ? '' : v[row][1] };
 };
 
+
+/* ---------- "שלח למנהל": מלמד שולח יצירה (חדר בריחה, משחק, פרק...) מתוך היוצרים באתר ----------
+ * בלי קוד שליחה, אבל עם שם ופרטי קשר. היצירה נשמרת כקובץ בתיקייה הפרטית של הקבצים שנשלחו,
+ * ומופיעה בכניסת המורה בלשונית הבקשות, ב"קבצים שנשלחו אליך". שום דבר לא עולה לאתר לבד.
+ */
+var MAX_SHLICHA = 8 * 1024 * 1024;
+ACTIONS.shlichaLamenahel = function (req) {
+  var name = String(req.name || '').trim().slice(0, 60), kesher = String(req.kesher || '').trim().slice(0, 80);
+  if (name.length < 2) throw new Error('צריך לכתוב שם');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(kesher) && kesher.replace(/\D/g, '').length < 9) throw new Error('צריך לכתוב טלפון או מייל');
+  var data = String(req.data || '');
+  if (!data) throw new Error('אין מה לשלוח');
+  if (data.length > MAX_SHLICHA) throw new Error('היצירה גדולה מדי לשליחה');
+  // הגבלה: עד 30 שליחות בשעה (יחד עם שליחת קבצים), כדי שלא יציפו
+  var cache = CacheService.getScriptCache(), cnt = Number(cache.get('send_count') || 0);
+  if (cnt >= 30) throw new Error('נשלחו הרבה יצירות בשעה האחרונה. אפשר לנסות שוב מאוחר יותר');
+  cache.put('send_count', String(cnt + 1), 3600);
+  var cut = function (x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
+  var sug = cut(req.sug, 40) || 'יצירה', title = cut(req.title, 120);
+  var fname = (sug + (title ? ' - ' + title : '') + ' - ' + name).replace(/[\\\/:*?"<>|]+/g, '_').slice(0, 150) + '.json';
+  var file = privateFolder('SENT_FOLDER', 'אוצר המלמד - קבצים שנשלחו').createFile(Utilities.newBlob(data, 'application/json', fname));
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('קבצים שנשלחו');
+  if (!sh) {
+    sh = ss.insertSheet('קבצים שנשלחו');
+    sh.appendRow(['מזהה', 'תאריך', 'שם', 'טלפון', 'מי', 'הערה', 'קובץ', 'קישור', 'טופל', 'קישור פתיחה']);
+    sh.getRange('A:J').setNumberFormat('@');
+  }
+  var link = String(req.link || '');
+  if (!/^https:\/\/[^\s]+$/.test(link) || link.length > 40000) link = '';
+  var id = Utilities.getUuid().slice(0, 8);
+  sh.appendRow([id, Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'), name, kesher, '',
+    ('📨 ' + sug + (title ? ': ' + title : '') + (req.note ? ' · ' + cut(req.note, 500) : '')).slice(0, 700), fname, file.getUrl(), '', link]);
+  return { ok: true };
+};
 
 /* ---------- עריכת משימה שכבר נשלחה ---------- */
 
