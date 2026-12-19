@@ -278,6 +278,35 @@ window.M = (function () {
     });
   }
 
+  /* ---------- שמירה במחשב, פתיחה מהמחשב ו"שלח למנהל" (assets/js/shmira.js) ---------- */
+  const SUG = 'יוצר המשחקים';
+  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(g ? { game: g.id, lvl } : {}) });
+  function saveFile(Lx, g, lvl) {
+    if (!window.Shmira) return K.toast('השמירה במחשב לא נטענה. רעננו את הדף.');
+    if (window.Ai && !Ai.guard('mischakim')) return;
+    Shmira.download(listData(Lx, g, lvl), { sug: SUG, title: (g ? g.name + ': ' : '') + (Lx.t || 'רשימה שלי') });
+  }
+  async function openFile() {
+    if (!window.Shmira) return K.toast('הפתיחה מהמחשב לא נטענה. רעננו את הדף.');
+    const d = await Shmira.upload({ sug: SUG });
+    if (!d) return;
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 40).map(x => {
+      const it = { w: String(x && x.w || ''), c: String(x && x.c || '') }; if (x && x.m) it.m = cleanSrc(x.m); return it;
+    }).filter(x => letters(x.w).length >= 2);
+    if (!items.length) return K.toast('לא מצאתי רשימת מילים בקובץ הזה.');
+    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, lvl: 2, d: Date.now() };
+    S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine'; save();
+    if (d.game && G[d.game]) { const g = G[d.game], lvl = +d.lvl || 2; return play(g, makeCtx(g, L, lvl, seedFor(g, L, lvl))); }
+    maker(); K.toast('✓ הרשימה נפתחה ונשמרה ברשימות שלי.');
+  }
+  async function sendAdmin(g, ctx) {
+    if (!window.Shmira) return K.toast('"שלח למנהל" לא נטען. רעננו את הדף.');
+    if (window.Ai && !Ai.guard('mischakim')) return;
+    let link = '';
+    try { link = location.origin + await playLink(g, ctx, false); } catch (e) { link = ''; }
+    Shmira.send({ sug: SUG, title: g.name + ': ' + (ctx.L.t || 'רשימה שלי'), data: listData(ctx.L, g, ctx.lvl), link });
+  }
+
   /* ---------- הוראה לבינה מלאכותית ---------- */
   function aiPrompt(topic) {
     return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
@@ -420,8 +449,9 @@ window.M = (function () {
 
   function mineView(box) {
     if (!S.lists.length) {
-      box.innerHTML = `<div class="mk-empty">עדיין אין רשימות שלכם.<br><button class="btn gold" id="mk-go-new">✏️ לכתוב רשימה חדשה</button></div>`;
+      box.innerHTML = `<div class="mk-empty">עדיין אין רשימות שלכם.<br><button class="btn gold" id="mk-go-new">✏️ לכתוב רשימה חדשה</button> <button class="btn ghost" id="mk-open">📂 פתיחה מהמחשב</button></div>`;
       $('mk-go-new').onclick = () => { S.tab = 'new'; save(); srcView(); };
+      $('mk-open').onclick = openFile;
       return;
     }
     const selId = L && L.src && L.src.id;
@@ -429,14 +459,18 @@ window.M = (function () {
       <div class="mk-row${m.id === selId ? ' on' : ''}" data-id="${m.id}">
         <button class="mk-rowmain" data-a="sel"><b>${esc(m.t || 'רשימה בלי שם')}</b><small>${countTxt(m.items.length)} · ${new Date(m.d || Date.now()).toLocaleDateString('he-IL')}</small></button>
         <button class="btn ghost sm ico" data-a="edit" title="עריכה">✏️</button>
+        <button class="btn ghost sm ico" data-a="file" title="שמירה כקובץ במחשב">💾</button>
         <button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑️</button>
       </div>`).join('')}</div>
-      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש ברשימה במחשב אחר: פותחים משחק ולוחצים 🔗 קישור.</p>`;
+      <div class="row mk-filebtns"><button class="btn ghost sm" id="mk-open">📂 פתיחה מהמחשב</button></div>
+      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש בהן במחשב אחר: ☁️ שמירה בענן (בסרגל למטה), 💾 שמירה כקובץ, או 🔗 קישור למשחק.</p>`;
+    $('mk-open').onclick = openFile;
     box.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || !a.closest('[data-id]')) return;
       const id = a.closest('[data-id]').dataset.id, m = S.lists.find(x => x.id === id); if (!m) return;
       if (a.dataset.a === 'sel') { selectList(mine(m)); srcView(); }
       else if (a.dataset.a === 'edit') { selectList(mine(m)); S.tab = 'new'; save(); srcView(); }
+      else if (a.dataset.a === 'file') saveFile(mine(m));
       else {
         const d = K.dialog(`<h3>למחוק את הרשימה "${esc(m.t)}"?</h3><div class="row"><button class="btn gold" data-y>כן, למחוק</button><button class="btn ghost" data-n>ביטול</button></div>`);
         d.el.querySelector('[data-n]').onclick = d.close;
@@ -560,7 +594,9 @@ window.M = (function () {
         ${TASK ? '' : `<button class="btn ghost sm ico" id="mk-print" title="הדפסה">🖨️</button>
         <button class="btn ghost sm ico" id="mk-link" title="קישור למשחק הזה">🔗</button>
         ${g.task === false ? '' : '<button class="btn ghost sm" id="mk-task" title="לשלוח לתלמידים כמשימה">📤 משימה</button>'}
-        <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>`}
+        <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>
+        <button class="btn ghost sm ico" id="mk-file" title="שמירה כקובץ במחשב">💾</button>
+        <button class="btn ghost sm ico" id="mk-send" title="שלח למנהל האתר: אולי יעלה לאתר">📨</button>`}
       </header>
       <main class="mk-stage" id="mk-stage"></main>`;
     $('mk-theme').appendChild(themeButton(g.id, () => { if (inst && inst.redraw) inst.redraw(); }));
@@ -576,6 +612,8 @@ window.M = (function () {
       $('mk-link').onclick = () => shareLink(g, ctx);
       if ($('mk-task')) $('mk-task').onclick = () => sendTask(g, ctx);
       $('mk-site').onclick = () => siteSave(g, ctx);
+      $('mk-file').onclick = () => saveFile(ctx.L, g, ctx.lvl);
+      $('mk-send').onclick = () => sendAdmin(g, ctx);
       app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ctx.lvl = +b.dataset.v; ctx.seed = seedFor(g, ctx.L, ctx.lvl); play(g, ctx); });
     }
     ctx.done = stars => {
