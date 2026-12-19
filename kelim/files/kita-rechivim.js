@@ -275,7 +275,7 @@ window.RECHIVIM = (function () {
           `<div style="width:100%;height:14cqh;min-height:8px;background:#eee4cf;border-radius:999px;overflow:hidden;flex:none"><div style="height:100%;width:${p}%;background:var(--c);border-radius:999px;transition:width .6s"></div></div>` +
           F(cur + ' / ' + t + (c.unit ? ' ' + esc(c.unit) : '') + (cur >= t ? ' 🎉' : ''), .4, 'one sans') +
           (c.prize ? F('🎁 ' + esc(c.prize), .3, 'one t-sub') : '') +
-          (ctx.mode === 'free' ? `<div class="wrow"><button class="wbtn on" data-add="1">+${+c.step || 1}</button><button class="wbtn" data-add="-1">−</button></div>` : '');
+          (ctx.mode === 'free' ? `<div class="wrow"><button class="wbtn on" data-add="1"><bdi dir="ltr">+${+c.step || 1}</bdi></button><button class="wbtn" data-add="-1">−</button></div>` : '');
       },
       bind(el, it, ctx) {
         el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {

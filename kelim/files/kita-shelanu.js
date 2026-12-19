@@ -89,7 +89,7 @@
     const title = c.noTitle ? '' : `<div class="wt">${esc(c.title || def.title)}</div>`;
     el.innerHTML = title + (def.raw && def.raw(item) ? `<div class="wb" style="position:relative;padding:${c.noTitle ? '1.5cqh' : '1cqh'} 2cqw 2cqh">${body}</div>` : `<div class="wb"><div class="wi">${body}</div></div>`) +
       `<div class="wtools"><button data-t="set" title="הגדרות">⚙️</button><button data-t="dup" title="שכפול">⧉</button><button data-t="top" title="להביא קדימה">⤒</button><button data-t="del" title="מחיקה">🗑</button></div><div class="rs" title="משיכה להגדלה"></div>` +
-      (!vis ? '<span class="badge">⏰ מוסתר עכשיו</span>' : def.teacher && mode !== 'show' ? '<span class="badge">רק למורה</span>' : '');
+      (!vis ? '<span class="badge">⏰ מוסתר עכשיו</span>' : '');
     if (def.bind) try { def.bind(el, item, ctx); } catch (e) {}
     fit(el);
   }

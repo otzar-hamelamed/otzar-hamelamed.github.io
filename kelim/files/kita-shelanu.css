@@ -153,3 +153,4 @@ html.show .ks-arrow:hover{opacity:.7}
   .ks-arrow{width:24px}
 }
 @keyframes ks-run{from{transform:translateX(0)}to{transform:translateX(100%)}}
+.frm .lst .li input[type=time]{width:auto;flex:none;min-width:120px}
