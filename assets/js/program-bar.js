@@ -198,7 +198,7 @@
     const bar = document.createElement('div'); bar.id = 'ob-bar';
     const frame = document.getElementById('tool');
     const fileKey = (frame && frame.getAttribute('src') || '').split('?')[0].split('/').pop();
-    const CLOUD_FILES = ['aramit.html', 'mischakim.html', 'bricha-yotzer.html'];
+    const CLOUD_FILES = ['aramit.html', 'mischakim.html', 'bricha-yotzer.html', 'kita-shelanu.html'];
     bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
       ${CLOUD_FILES.includes(fileKey) ? CLOUD_BTN : ''}
       ${HD_BTN}
@@ -229,7 +229,7 @@
     if (frame && CLOUD_FILES.includes(fileKey)) {
       const startCloud = () => {
         let w = null; try { w = frame.contentWindow; } catch (e) {}
-        Cloud.start(window.Anan ? window.Anan.keyOfFile(fileKey) : { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1' }[fileKey],
+        Cloud.start(window.Anan ? window.Anan.keyOfFile(fileKey) : { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2' }[fileKey],
           () => { try { frame.contentWindow.location.reload(); } catch (e) { location.reload(); } }, w ? [w] : []);
       };
       if (frame.contentDocument && frame.contentDocument.readyState === 'complete') startCloud(); else frame.addEventListener('load', startCloud, { once: true });
