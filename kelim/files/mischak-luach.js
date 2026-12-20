@@ -32,15 +32,17 @@
       const start = (ci * rows) % Math.max(1, pool.length);
       let pick = pool.slice(start, start + rows); if (pick.length < rows) pick = pick.concat(pool.slice(0, rows - pick.length));
       if (cat.id === 'm' || cat.id === 'h') pick = pick.filter(x => letters(x.w).length >= 3).concat(pick.filter(x => letters(x.w).length < 3));
-      return { cat, cells: byLvl(pick).map((x, ri) => {
-        const pts = (ri + 1) * 100;
-        if (cat.id === 'q') return { pts, q: x.c, a: x.w };
-        if (cat.id === 'm') return { pts, q: '<span class="lc-big">' + esc(mix(x.w, r)) + '</span><small>' + esc(x.c) + '</small>', html: true, a: x.w };
-        if (cat.id === 'h') return { pts, q: '<span class="lc-big">' + esc(hole(x.w, r)) + '</span><small>' + esc(x.c) + '</small>', html: true, a: x.w };
-        const t = r() < 0.5, other = shuffle(all.filter(y => letters(y.w) !== letters(x.w)), r)[0];
-        return { pts, q: esc(x.c) + '<div class="nc-s">התשובה: <b>' + esc(t || !other ? x.w : other.w) + '</b></div><small>נכון או לא נכון?</small>', html: true, a: t || !other ? 'נכון' : 'לא נכון. התשובה: ' + x.w };
-      }) };
+      return { cat, cells: byLvl(pick).map((x, ri) => Object.assign(cellOf(cat, x, ri), { m: x.m || '' })) };
     });
+    // משבצת בלוח: שאלה לפי סוג הטור
+    function cellOf(cat, x, ri) {
+      const pts = (ri + 1) * 100;
+      if (cat.id === 'q') return { pts, q: x.c, a: x.w };
+      if (cat.id === 'm') return { pts, q: '<span class="lc-big">' + esc(mix(x.w, r)) + '</span><small>' + esc(x.c) + '</small>', html: true, a: x.w };
+      if (cat.id === 'h') return { pts, q: '<span class="lc-big">' + esc(hole(x.w, r)) + '</span><small>' + esc(x.c) + '</small>', html: true, a: x.w };
+      const t = r() < 0.5, other = shuffle(all.filter(y => letters(y.w) !== letters(x.w)), r)[0];
+      return { pts, q: esc(x.c) + '<div class="nc-s">התשובה: <b>' + esc(t || !other ? x.w : other.w) + '</b></div><small>נכון או לא נכון?</small>', html: true, a: t || !other ? 'נכון' : 'לא נכון. התשובה: ' + x.w };
+    }
     return { board, rows, cols };
   }
 
@@ -72,7 +74,7 @@
       const ov = document.createElement('div'); ov.className = 'lc-ov';
       ov.innerHTML = `<div class="qz-card lc-q" style="--cc:${['#2f80c9', '#8e5bb5', '#2f9e6e', '#e0901a'][ci]}">
         <div class="lc-qh"><span>${cat.ico} ${cat.name}</span><b>${cell.pts}</b></div>
-        <div class="qz-q">${cell.html ? cell.q : esc(cell.q)}</div>
+        <div class="qz-q">${cell.html ? cell.q : esc(cell.q)}</div>${M.mm(cell.m)}
         <div class="qz-ans" hidden>${esc(cell.a)}</div>
         <div class="row qz-btns"><button class="btn gold" data-a="show">👁️ התשובה</button><button class="btn ghost" data-a="back">חזרה ללוח</button></div></div>`;
       stage.appendChild(ov);
@@ -98,7 +100,7 @@
   function print(ctx, st) {
     return { title: 'לוח חידון - ' + ctx.L.t + ' (למורה)', noName: true,
       html: st.board.map(c => `<h3 class="pr-h3">${c.cat.ico} ${c.cat.name}</h3><table class="pr-tbl"><tr><th>נקודות</th><th>שאלה</th><th>תשובה</th></tr>
-        ${c.cells.map(x => `<tr><td>${x.pts}</td><td>${x.html ? x.q.replace(/<div class="nc-s">/g, ' · ').replace(/<small>/g, ' · ') : esc(x.q)}</td><td><b>${esc(x.a)}</b></td></tr>`).join('')}</table>`).join('') };
+        ${c.cells.map(x => `<tr><td>${x.pts}</td><td>${x.html ? x.q.replace(/<div class="nc-s">/g, ' · ').replace(/<small>/g, ' · ') : esc(x.q)}${M.mm(x.m)}</td><td><b>${esc(x.a)}</b></td></tr>`).join('')}</table>`).join('') };
   }
 
   M.add({

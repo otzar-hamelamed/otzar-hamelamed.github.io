@@ -401,3 +401,28 @@ body{overflow:hidden}
   .pr-tzs div{border:1px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14pt;display:flex;gap:10px;align-items:center}
   .pr-tzs .pr-box{width:30px;height:30px;margin:0}
 }
+
+/* ---------- מראה מקום ---------- */
+.mk-mm{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;padding:1px 9px;border-radius:20px;background:var(--gold-xl);border:1px solid var(--gold-l);color:var(--brown-d);font:600 .82em Assistant,Arial,sans-serif;white-space:nowrap;vertical-align:middle}
+.qz-card>.mk-mm,.ma-card>.mk-mm,.lc-q>.mk-mm{display:flex;width:max-content;max-width:100%;margin:6px auto 0;font-size:17px;white-space:normal}
+.bg-ball .mk-mm{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:15px;margin:0}
+.mk-mmhead{font-size:14px;opacity:1}
+@media (max-width:820px){
+  .mk-head h1{flex-wrap:wrap;row-gap:2px}
+  .mk-head h1 small.has-mm{display:block;font-size:0}
+  .mk-head h1 small.has-mm .mk-mmhead{font-size:13px;margin:0}
+}
+.mm-off .mk-mm{display:none!important}
+#mk-mmbtn:not(.on){opacity:.55}
+.mk-mmtip{margin:-2px 0 10px;line-height:1.5}
+.mk-mmtip span{background:var(--gold-xl);border-radius:6px;padding:0 6px;white-space:nowrap}
+.mk-mmline{margin:6px 0}
+.mk-topts .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:10px 14px}
+.mk-topts .btn small{font-weight:400;opacity:.85}
+.bg-hidden{margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+#bg-hide.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+@media print{
+  .mk-mm{background:none;border:1px solid #999;color:#333;font-size:.8em}
+  .pr-mm{font-weight:700;margin:0 0 6px}
+}
+.mk-filebtns{margin-top:10px}

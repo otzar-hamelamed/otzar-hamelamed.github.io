@@ -36,25 +36,40 @@ window.M = (function () {
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 
   /* ---------- קריאת רשימה מטקסט ---------- */
+  // מראה מקום בסוף שורה: [בראשית לז, ג] או (מקור: ...) או "מקור: ..."
+  function cutSrc(l) {
+    let m;
+    if ((m = /^(.*?)\s*\[\s*([^\[\]]+?)\s*\]\s*$/.exec(l))) return [m[1], m[2]];
+    if ((m = /^(.*?)\s*\(\s*(?:מקור|מראה\s*מקום|מ["״]מ)\s*[:：]?\s*([^()]+?)\s*\)\s*$/.exec(l))) return [m[1], m[2]];
+    if ((m = /^(.+?)[\s,;.]+(?:מקור|מראה\s*מקום)\s*[:：]\s*(.+)$/.exec(l))) return [m[1], m[2]];
+    return [l, ''];
+  }
+  const cleanSrc = s => String(s || '').replace(/[\[\]<>]/g, '').trim().slice(0, 80);
   function parse(text) {
-    const out = { t: '', p: '', items: [] };
+    const out = { t: '', p: '', m: '', items: [] };
     String(text || '').split(/\r?\n/).forEach(raw => {
       let l = raw.replace(NIQ, '').replace(/\*\*/g, '').trim();
       if (!l) return;
       let m;
       if ((m = /^(?:כותרת|נושא)\s*[:：]\s*(.+)$/.exec(l))) { out.t = m[1].trim(); return; }
       if ((m = /^(?:מילת\s*ה?פתרון|פתרון)\s*[:：=]\s*(.+)$/.exec(l))) { out.p = m[1].trim(); return; }
+      if ((m = /^(?:מקור|מראה\s*מקום)(?:\s*לכל\s*הרשימה)?\s*[:：]\s*(.+)$/.exec(l))) { out.m = cleanSrc(m[1]); return; }
+      const cs = cutSrc(l); l = cs[0];
       l = l.replace(/^(?:[-•*·]\s*|\d+\s*[.)]\s*|[א-ת]['׳]?\s*[.)]\s+)/, '');
       let w = l, c = '';
       if ((m = /^(.+?)(?:\s*=\s*|\t+|\s+[-–—]\s+|\s*[:：]\s+)(.+)$/.exec(l))) { w = m[1].trim(); c = m[2].trim(); }
       if (/[?？]$/.test(w) && c && letters(c).length <= 14) { const x = w; w = c; c = x; }   // "שאלה? = תשובה"
       w = w.replace(/^["'״׳]+|["'״׳.,;]+$/g, '').trim();
       if (letters(w).length < 2 || out.items.length >= 40) return;
-      out.items.push({ w, c });
+      const it = { w, c }; if (cleanSrc(cs[1])) it.m = cleanSrc(cs[1]);
+      out.items.push(it);
     });
     return out;
   }
-  const toText = L => L.items.map(x => x.c ? x.w + ' = ' + x.c : x.w).join('\n');
+  const toText = L => L.items.map(x => (x.c ? x.w + ' = ' + x.c : x.w) + (x.m ? ' [' + x.m + ']' : '')).join('\n');
+  // תגית "מראה מקום" ליד שאלה (נעלמת כשמסתירים מראי מקום)
+  const mm = m => m ? `<span class="mk-mm" title="מראה מקום: כאן אפשר לחפש את התשובה">📖 ${esc(m)}</span>` : '';
+  const hasMM = Lx => !!(Lx && (Lx.m || Lx.items.some(x => x.m)));
 
   /* ---------- המאגר ---------- */
   const B = window.MAAGAR || { ramot: [], kvutzot: [], reshimot: {} };
@@ -63,12 +78,14 @@ window.M = (function () {
     lvl = Math.min(3, Math.max(1, +lvl || 1));
     const items = [];
     r.s.trim().split('\n').forEach(line => {
-      const m = /^([123])\s+(\S+)\s*=\s*(.+)$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
+      const m = /^([123])\s+(\S+)\s*=\s*(.+?)(?:\s*\[([^\[\]]+)\])?$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
       const parts = m[3].split('|').map(s => s.trim());
-      items.push({ w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] });
+      const it = { w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] };
+      if (m[4]) it.m = m[4].trim();
+      items.push(it);
     });
     const z = (B.sdarim || {})[id];
-    return { t: r.t, items, p: r.p || '', lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
+    return { t: r.t, items, p: r.p || '', m: r.m || '', lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
   }
 
   /* ---------- שמירה ---------- */
@@ -87,13 +104,13 @@ window.M = (function () {
     const m = S.lists.find(x => x.id === s.id);
     return m ? mine(m) : null;
   }
-  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', lvl: m.lvl || 2, z: !!m.z, src: { id: m.id } });
+  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', m: m.m || '', lvl: m.lvl || 2, z: !!m.z, src: { id: m.id } });
 
   /* ---------- קישור עם הרשימה בתוכו ---------- */
   const b64 = bytes => { let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
   async function pack(Lx) {
-    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.z ? { z: 1 } : {}) });
+    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.m ? [x.w, x.c || '', x.m] : x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.m ? { m: Lx.m } : {}), ...(Lx.z ? { z: 1 } : {}) });
     const bytes = new TextEncoder().encode(json);
     if (window.CompressionStream) {
       try { return 'z' + b64(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); } catch (e) { /* בלי דחיסה */ }
@@ -104,14 +121,15 @@ window.M = (function () {
     const bytes = unb64(d.slice(1));
     const txt = d[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(bytes);
     const o = JSON.parse(txt);
-    return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => ({ w: String(a[0] || ''), c: String(a[1] || '') })).filter(x => letters(x.w).length >= 2), p: String(o.p || ''), lvl: 2, z: !!o.z, src: { d } };
+    return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => { const x = { w: String(a[0] || ''), c: String(a[1] || '') }; if (a[2]) x.m = cleanSrc(a[2]); return x; }).filter(x => letters(x.w).length >= 2),
+      p: String(o.p || ''), m: cleanSrc(o.m), lvl: 2, z: !!o.z, src: { d } };
   }
   async function listQuery(Lx) {
     if (Lx.src && Lx.src.b) return 'b=' + Lx.src.b + '&l=' + Lx.src.l;
     return 'd=' + await pack(Lx);
   }
-  async function playLink(g, ctx, task) {
-    const q = 'play=' + g.id + '&' + await listQuery(ctx.L) + '&v=' + ctx.lvl + '&s=' + ctx.seed + (task ? '&task=1' : '');
+  async function playLink(g, ctx, task, extra) {
+    const q = 'play=' + g.id + '&' + await listQuery(ctx.L) + '&v=' + ctx.lvl + '&s=' + ctx.seed + (task ? '&task=1' : '') + (extra || '');
     return URLS[g.id] + '?' + q;
   }
 
@@ -174,6 +192,7 @@ window.M = (function () {
   function printDialog(g, ctx, state) {
     const opts = g.printOpts || [['student', 'דף לתלמיד'], ['teacher', 'דף עם פתרון למורה']];
     const d = K.dialog(`<h3>🖨️ הדפסה - ${esc(g.name)}</h3>${g.printForm ? g.printForm(ctx) : ''}
+      ${hasMM(ctx.L) && g.mm !== false ? '<label class="chk"><input type="checkbox" data-o="mm" checked> 📖 עם מראי מקום</label>' : ''}
       <div class="mk-plist">${opts.map(([k, l]) => `<button class="btn${k === opts[0][0] ? ' gold' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
       <p class="small muted" style="margin:10px 0 0">בחלון ההדפסה אפשר גם לשמור כקובץ PDF.</p>`);
     d.el.addEventListener('click', e => {
@@ -182,6 +201,8 @@ window.M = (function () {
       d.close();
       const st = state || g.build(ctx);
       const r = g.print(ctx, st, b.dataset.k, extra);
+      $('print').classList.toggle('mm-off', extra.mm === false);
+      if (r.html && ctx.L.m && extra.mm !== false && g.mm !== false) r.html = `<p class="pr-mm">📖 מראה מקום: ${esc(ctx.L.m)}</p>` + r.html;
       printPage(r.title != null ? r.title : g.name + ' - ' + ctx.L.t, r.html, r);
     });
   }
@@ -195,9 +216,21 @@ window.M = (function () {
   }
 
   /* ---------- שליחה כמשימה ולינק ---------- */
-  async function sendTask(g, ctx) {
+  // לפני שליחה: משחק שיש לו אפשרויות למשימה (למשל תפזורת: רק מילים או רק הסברים) שואל קודם
+  function sendTask(g, ctx) {
     if (window.Ai && !Ai.guard('mischakim')) return;
-    const step = await playLink(g, ctx, true);
+    const opts = g.taskOpts ? g.taskOpts(ctx) : null;
+    if (!opts) return sendTaskNow(g, ctx, '');
+    const d = K.dialog(`<h3>📤 ${esc(g.name)} כמשימה</h3><p>${opts.q}</p>
+      <div class="mk-plist mk-topts">${opts.list.map(([v, l, sub], i) => `<button class="btn${i === 0 ? ' gold' : ' ghost'}" data-v="${v}"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>
+      <p class="small muted" style="margin:10px 0 0">${opts.note || ''}</p>`);
+    d.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      d.close(); sendTaskNow(g, ctx, b.dataset.v ? '&' + opts.key + '=' + b.dataset.v : '');
+    });
+  }
+  async function sendTaskNow(g, ctx, extra) {
+    const step = await playLink(g, ctx, true, extra);
     const url = '/talmid/more/?step=' + encodeURIComponent(step) + '&shem=' + encodeURIComponent(g.name + ': ' + ctx.L.t);
     const w = window.open(url, '_blank');
     if (!w) location.href = url;
@@ -247,6 +280,35 @@ window.M = (function () {
     });
   }
 
+  /* ---------- שמירה במחשב, פתיחה מהמחשב ו"שלח למנהל" (assets/js/shmira.js) ---------- */
+  const SUG = 'יוצר המשחקים';
+  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(g ? { game: g.id, lvl } : {}) });
+  function saveFile(Lx, g, lvl) {
+    if (!window.Shmira) return K.toast('השמירה במחשב לא נטענה. רעננו את הדף.');
+    if (window.Ai && !Ai.guard('mischakim')) return;
+    Shmira.download(listData(Lx, g, lvl), { sug: SUG, title: (g ? g.name + ': ' : '') + (Lx.t || 'רשימה שלי') });
+  }
+  async function openFile() {
+    if (!window.Shmira) return K.toast('הפתיחה מהמחשב לא נטענה. רעננו את הדף.');
+    const d = await Shmira.upload({ sug: SUG });
+    if (!d) return;
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 40).map(x => {
+      const it = { w: String(x && x.w || ''), c: String(x && x.c || '') }; if (x && x.m) it.m = cleanSrc(x.m); return it;
+    }).filter(x => letters(x.w).length >= 2);
+    if (!items.length) return K.toast('לא מצאתי רשימת מילים בקובץ הזה.');
+    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, lvl: 2, d: Date.now() };
+    S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine'; save();
+    if (d.game && G[d.game]) { const g = G[d.game], lvl = +d.lvl || 2; return play(g, makeCtx(g, L, lvl, seedFor(g, L, lvl))); }
+    maker(); K.toast('✓ הרשימה נפתחה ונשמרה ברשימות שלי.');
+  }
+  async function sendAdmin(g, ctx) {
+    if (!window.Shmira) return K.toast('"שלח למנהל" לא נטען. רעננו את הדף.');
+    if (window.Ai && !Ai.guard('mischakim')) return;
+    let link = '';
+    try { link = location.origin + await playLink(g, ctx, false); } catch (e) { link = ''; }
+    Shmira.send({ sug: SUG, title: g.name + ': ' + (ctx.L.t || 'רשימה שלי'), data: listData(ctx.L, g, ctx.lvl), link });
+  }
+
   /* ---------- הוראה לבינה מלאכותית ---------- */
   function aiPrompt(topic) {
     return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
@@ -262,6 +324,7 @@ window.M = (function () {
 - תוכן מדויק, לפי התורה והמסורת, בלשון של כבוד.
 - בשורה הראשונה: כותרת: (שם קצר לרשימה)
 - בשורה האחרונה: פתרון: (מילה אחת של 3 עד 6 אותיות שקשורה לנושא. ממנה תצא "מילת הפתרון" בתשבץ)
+- מראה מקום: רק אם אתה בטוח לגמרי באיזה פסוק, משנה או דף זה כתוב, הוסף אותו בסוף השורה בסוגריים מרובעים, למשל: יוסף = לבש כתונת פסים [בראשית לז, ג]. אם אינך בטוח - אל תכתוב מראה מקום לשורה הזו. אסור להמציא מראה מקום.
 - בלי שום טקסט נוסף לפני הרשימה או אחריה.`;
   }
 
@@ -279,7 +342,7 @@ window.M = (function () {
     theme(themeOf('maker'));
     const only = ONLY && G[ONLY];
     const games = only ? [only] : GAMES;
-    app.className = 'mk-maker';
+    app.className = 'mk-maker';   // גם מוריד את mm-off
     app.innerHTML = header(only ? only.icon + ' ' + esc(only.name) : '🎲 יוצר המשחקים') + `
       <main class="mk-main">
         <ol class="mk-steps">
@@ -342,7 +405,7 @@ window.M = (function () {
     else {
       const withC = L.items.filter(x => x.c).length;
       box.innerHTML = `<div class="mk-cur"><span>📋</span><b>${esc(L.t || 'רשימה בלי שם')}</b>${L.src && L.src.b ? `<span class="mk-pill">${esc((B.ramot[L.lvl - 1] || '').split(' · ')[0])}</span>` : ''}
-        <span class="muted">${countTxt(L.items.length)}${withC && withC < L.items.length ? ' · ' + withC + ' עם הסבר' : ''}</span></div>`;
+        <span class="muted">${countTxt(L.items.length)}${withC && withC < L.items.length ? ' · ' + withC + ' עם הסבר' : ''}${hasMM(L) ? ' · 📖 עם מראה מקום' : ''}</span></div>`;
     }
     app.querySelectorAll('.mk-game').forEach(el => {
       const g = G[el.dataset.g], bad = L && L.items.length ? g.check(L) : '';
@@ -377,10 +440,10 @@ window.M = (function () {
     box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { selectList(bankList(b.dataset.b, S.lvl)); srcView(); });
     if (curB) {
       $('mk-bankprev').innerHTML = `<details class="mk-prev"><summary>מה יש ברשימה? (${countTxt(L.items.length)})</summary>
-        <ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}</li>`).join('')}</ol></details>
+        ${L.m ? `<p class="small mk-mmline">📖 מראה מקום לכל הרשימה: <b>${esc(L.m)}</b></p>` : ''}<ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol></details>
         <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
       $('mk-tomine').onclick = () => {
-        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + (B.ramot[L.lvl - 1] || '').split(' · ')[0] + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', lvl: L.lvl, d: Date.now() };
+        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + (B.ramot[L.lvl - 1] || '').split(' · ')[0] + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', m: L.m || '', lvl: L.lvl, d: Date.now() };
         S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
       };
     }
@@ -388,8 +451,9 @@ window.M = (function () {
 
   function mineView(box) {
     if (!S.lists.length) {
-      box.innerHTML = `<div class="mk-empty">עדיין אין רשימות שלכם.<br><button class="btn gold" id="mk-go-new">✏️ לכתוב רשימה חדשה</button></div>`;
+      box.innerHTML = `<div class="mk-empty">עדיין אין רשימות שלכם.<br><button class="btn gold" id="mk-go-new">✏️ לכתוב רשימה חדשה</button> <button class="btn ghost" id="mk-open">📂 פתיחה מהמחשב</button></div>`;
       $('mk-go-new').onclick = () => { S.tab = 'new'; save(); srcView(); };
+      $('mk-open').onclick = openFile;
       return;
     }
     const selId = L && L.src && L.src.id;
@@ -397,14 +461,18 @@ window.M = (function () {
       <div class="mk-row${m.id === selId ? ' on' : ''}" data-id="${m.id}">
         <button class="mk-rowmain" data-a="sel"><b>${esc(m.t || 'רשימה בלי שם')}</b><small>${countTxt(m.items.length)} · ${new Date(m.d || Date.now()).toLocaleDateString('he-IL')}</small></button>
         <button class="btn ghost sm ico" data-a="edit" title="עריכה">✏️</button>
+        <button class="btn ghost sm ico" data-a="file" title="שמירה כקובץ במחשב">💾</button>
         <button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑️</button>
       </div>`).join('')}</div>
-      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש ברשימה במחשב אחר: פותחים משחק ולוחצים 🔗 קישור.</p>`;
+      <div class="row mk-filebtns"><button class="btn ghost sm" id="mk-open">📂 פתיחה מהמחשב</button></div>
+      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש בהן במחשב אחר: ☁️ שמירה בענן (בסרגל למטה), 💾 שמירה כקובץ, או 🔗 קישור למשחק.</p>`;
+    $('mk-open').onclick = openFile;
     box.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || !a.closest('[data-id]')) return;
       const id = a.closest('[data-id]').dataset.id, m = S.lists.find(x => x.id === id); if (!m) return;
       if (a.dataset.a === 'sel') { selectList(mine(m)); srcView(); }
       else if (a.dataset.a === 'edit') { selectList(mine(m)); S.tab = 'new'; save(); srcView(); }
+      else if (a.dataset.a === 'file') saveFile(mine(m));
       else {
         const d = K.dialog(`<h3>למחוק את הרשימה "${esc(m.t)}"?</h3><div class="row"><button class="btn gold" data-y>כן, למחוק</button><button class="btn ghost" data-n>ביטול</button></div>`);
         d.el.querySelector('[data-n]').onclick = d.close;
@@ -419,10 +487,12 @@ window.M = (function () {
     box.innerHTML = `
       <label class="mk-lbl">שם הרשימה<input type="text" id="mk-t" placeholder="למשל: פרשת וישב - כיתה ד" value="${esc(m ? m.t : '')}"></label>
       <label class="mk-lbl"><span>המילים: בכל שורה <b>מילה = הסבר</b> <span class="muted small">(או שאלה = תשובה)</span></span>
-        <textarea id="mk-txt" rows="9" placeholder="יוסף = לבש כתונת פסים&#10;בור = לתוכו זרקו האחים את יוסף&#10;חלום = יוסף סיפר אותו לאחיו">${esc(m ? toText(m) : '')}</textarea></label>
+        <textarea id="mk-txt" rows="9" placeholder="יוסף = לבש כתונת פסים [בראשית לז, ג]&#10;בור = לתוכו זרקו האחים את יוסף&#10;חלום = יוסף סיפר אותו לאחיו">${esc(m ? toText(m) : '')}</textarea></label>
       <div id="mk-sum" class="mk-sum"></div>
       <label class="mk-chk"><input type="checkbox" id="mk-z"${m && m.z ? ' checked' : ''}> השורות כתובות לפי הסדר <span class="muted small">(בשביל "ציר זמן": כל שורה אירוע, מהראשון לאחרון)</span></label>
       <label class="mk-lbl"><span>מילת הפתרון לתשבץ <span class="muted small">(לא חובה)</span></span><input type="text" id="mk-p" placeholder="מילה קצרה שתצא מהאותיות המסומנות" value="${esc(m ? m.p || '' : '')}"></label>
+      <label class="mk-lbl"><span>📖 מראה מקום לכל הרשימה <span class="muted small">(לא חובה. למשל: בראשית פרק לז)</span></span><input type="text" id="mk-m" maxlength="80" placeholder="איפה התלמיד יכול לחפש את כל התשובות" value="${esc(m ? m.m || '' : '')}"></label>
+      <p class="small muted mk-mmtip">📖 <b>מראה מקום לכל שאלה:</b> כותבים בסוף השורה בסוגריים מרובעים, למשל: <span dir="rtl">יוסף = לבש כתונת פסים [בראשית לז, ג]</span>. התלמיד רואה אותו ליד השאלה, ויכול לחפש בעצמו את התשובה.</p>
       <div class="mk-ai">
         <b>🤖 לא רוצים להקליד? בינה מלאכותית תכין את הרשימה</b>
         <div class="row"><button class="btn gold" id="mk-ainow">✨ בנה לי עם AI</button>
@@ -432,29 +502,30 @@ window.M = (function () {
         <small class="muted">בלי יצירות: מדביקים את ההוראה בצ'אט של קלוד או של כל בינה מלאכותית אחרת, מעתיקים את התשובה, ומדביקים אותה כאן בתיבת המילים.</small>
       </div>
       <div class="row mk-editbtns">${m ? '<span class="muted small">✓ נשמר אוטומטית ברשימות שלי</span>' : ''}<span style="flex:1"></span><button class="btn ghost sm" id="mk-newlist">+ עוד רשימה חדשה</button></div>`;
-    const t = $('mk-t'), txt = $('mk-txt'), p = $('mk-p'), zz = $('mk-z');
+    const t = $('mk-t'), txt = $('mk-txt'), p = $('mk-p'), zz = $('mk-z'), mmIn = $('mk-m');
     let timer = null;
     const sum = () => {
-      const r = parse(txt.value), n = r.items.length, withC = r.items.filter(x => x.c).length;
+      const r = parse(txt.value), n = r.items.length, withC = r.items.filter(x => x.c).length, withM = r.items.filter(x => x.m).length;
       const long = r.items.filter(x => letters(x.w).length > 12).map(x => x.w);
-      $('mk-sum').innerHTML = !txt.value.trim() ? '' : n ? `<span class="due-ok">✓ ${countTxt(n)}</span>${withC < n ? ` · <span class="muted">${n - withC === 1 ? 'למילה אחת' : 'ל-' + (n - withC) + ' מילים'} אין הסבר (בתפזורת ובבינגו זה בסדר, בתשבץ ובזיכרון צריך)</span>` : ''}${long.length ? `<br><span class="muted">ארוכות מדי לתפזורת: ${esc(long.join(', '))}</span>` : ''}` : '<span class="muted">לא מצאתי מילים. כותבים כל מילה בשורה משלה.</span>';
+      $('mk-sum').innerHTML = !txt.value.trim() ? '' : n ? `<span class="due-ok">✓ ${countTxt(n)}</span>${withC < n ? ` · <span class="muted">${n - withC === 1 ? 'למילה אחת' : 'ל-' + (n - withC) + ' מילים'} אין הסבר (בתפזורת ובבינגו זה בסדר, בתשבץ ובזיכרון צריך)</span>` : ''}${withM ? ` · <span class="muted">📖 ${withM === n ? 'לכל השאלות' : withM === 1 ? 'לשאלה אחת' : 'ל-' + withM + ' שאלות'} יש מראה מקום</span>` : ''}${long.length ? `<br><span class="muted">ארוכות מדי לתפזורת: ${esc(long.join(', '))}</span>` : ''}` : '<span class="muted">לא מצאתי מילים. כותבים כל מילה בשורה משלה.</span>';
       return r;
     };
     const store1 = () => {
       const r = parse(txt.value);
       if (r.t && !t.value.trim()) t.value = r.t;
       if (r.p && !p.value.trim()) p.value = r.p;
-      if (/^\s*(כותרת|פתרון|מילת)/m.test(txt.value)) txt.value = toText(r);   // מנקים את השורות המיוחדות מהתיבה
+      if (r.m && !mmIn.value.trim()) mmIn.value = r.m;
+      if (/^\s*(כותרת|פתרון|מילת|מקור|מראה\s*מקום)/m.test(txt.value)) txt.value = toText(r);   // מנקים את השורות המיוחדות מהתיבה
       if (!r.items.length && !m) { curView(); return; }
       if (!m) { m = { id: 'r' + Date.now().toString(36), d: Date.now(), lvl: 2 }; S.lists.unshift(m); }
-      Object.assign(m, { t: t.value.trim() || 'רשימה בלי שם', items: r.items, p: p.value.trim(), z: zz.checked, d: Date.now() });
+      Object.assign(m, { t: t.value.trim() || 'רשימה בלי שם', items: r.items, p: p.value.trim(), m: cleanSrc(mmIn.value), z: zz.checked, d: Date.now() });
       selectList(mine(m)); save();
       const tab = app.querySelector('[data-tab="mine"]'); if (tab) tab.textContent = '⭐ הרשימות שלי (' + S.lists.length + ')';
       const note = box.querySelector('.mk-editbtns'); if (note && !note.querySelector('.muted')) note.insertAdjacentHTML('afterbegin', '<span class="muted small">✓ נשמר אוטומטית ברשימות שלי</span>');
       curView();
     };
     const later = () => { sum(); clearTimeout(timer); timer = setTimeout(store1, 500); };
-    [t, txt, p].forEach(i => i.addEventListener('input', later));
+    [t, txt, p, mmIn].forEach(i => i.addEventListener('input', later));
     zz.addEventListener('change', () => { sum(); store1(); });
     txt.addEventListener('paste', () => setTimeout(() => { sum(); store1(); }, 0));
     $('mk-ai').onclick = async () => { K.toast(await copy(aiPrompt($('mk-topic').value.trim())) ? '✓ ההוראה הועתקה. מדביקים אותה בצ\'אט של הבינה המלאכותית.' : 'ההעתקה לא הצליחה'); };
@@ -472,7 +543,7 @@ window.M = (function () {
           if (!r.items.length) return 'לא מצאתי מילים בתשובה של ה-AI.';
           if (!$('mk-t').value.trim() && r.t) $('mk-t').value = r.t;
           txt.value = text; sum(); store1();
-          K.toast('✓ הרשימה נבנתה. עברו על כל המילים וההסברים, ותקנו לפני שמשחקים.');
+          K.toast(r.items.some(x => x.m) ? '✓ הרשימה נבנתה. עברו על כל המילים, ההסברים ומראי המקום, ובדקו כל מראה מקום בספר לפני שמשחקים.' : '✓ הרשימה נבנתה. עברו על כל המילים וההסברים, ותקנו לפני שמשחקים.');
           return true;
         }
       });
@@ -486,6 +557,7 @@ window.M = (function () {
       <ol class="mk-help">
         <li><b>בוחרים רשימה.</b> מהמאגר המוכן (פרשות וחגים, בשלוש רמות), מהרשימות שלכם, או רשימה חדשה.</li>
         <li><b>רשימה חדשה:</b> כותבים או מדביקים בכל שורה <b>מילה = הסבר</b>. לא רוצים להקליד? כפתור 🤖 מעתיק הוראה לבינה מלאכותית, ואת התשובה מדביקים בתיבה.</li>
+        <li><b>📖 מראה מקום:</b> אפשר לכתוב בסוף כל שורה בסוגריים מרובעים איפה כתובה התשובה, למשל <span>[בראשית לז, ג]</span>, או מראה מקום אחד לכל הרשימה. כך תלמיד שלא למד את החומר יכול לחפש ולמצוא.</li>
         <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד).</li>
       </ol>
       <p class="muted small">אותה רשימה מתאימה לכל המשחקים, והיא נשמרת לפעם הבאה. בכל משחק יש כפתור 🎨 לבחירת צבעים וכפתור ❔ שמסביר איך משחקים.</p>
@@ -497,6 +569,7 @@ window.M = (function () {
      מסך המשחק
      =================================================================== */
   let inst = null;
+  const MMOFF = () => sessionStorage.getItem('mk_mm_off') === '1';
   function stopPlay() { if (inst && inst.stop) inst.stop(); inst = null; document.onkeydown = null; }
   // אותה רשימה ואותו משחק = אותו סידור (כדי שדף התלמיד ודף הפתרון יתאימו), עד שלוחצים "ערבוב"
   const SEEDS = {};
@@ -514,18 +587,26 @@ window.M = (function () {
     app.innerHTML = `
       <header class="k-head mk-head mk-pbar">
         ${TASK ? '' : `<button class="btn ghost sm" id="mk-back" title="חזרה ליוצר המשחקים">→ ${ONLY ? 'לבחירת רשימה' : 'לכל המשחקים'}</button>`}
-        <h1><span>${g.icon} ${esc(g.name)}</span><small>${esc(ctx.L.t || '')}</small></h1>
+        <h1><span>${g.icon} ${esc(g.name)}</span><small${ctx.L.m && g.mm !== false ? ' class="has-mm"' : ''}>${esc(ctx.L.t || '')}${ctx.L.m && g.mm !== false ? `<span class="mk-mm mk-mmhead" title="מראה מקום לכל הרשימה: כאן אפשר לחפש את התשובות">📖 ${esc(ctx.L.m)}</span>` : ''}</small></h1>
         <span class="mk-tools" id="mk-tools"></span>
+        ${!TASK && hasMM(ctx.L) && g.mm !== false ? `<button class="btn ghost sm${MMOFF() ? '' : ' on'}" id="mk-mmbtn" title="להראות או להסתיר את מראי המקום ליד השאלות">📖</button>` : ''}
         ${TASK || g.levels === false ? '' : `<span class="seg mk-lvl">${['קל', 'בינוני', 'קשה'].map((x, i) => `<button data-v="${i + 1}" class="${ctx.lvl === i + 1 ? 'on' : ''}">${x}</button>`).join('')}</span>`}
         <span id="mk-theme"></span>
         <button class="btn ghost sm ico" id="mk-ghelp" title="איך משחקים">❔</button>
         ${TASK ? '' : `<button class="btn ghost sm ico" id="mk-print" title="הדפסה">🖨️</button>
         <button class="btn ghost sm ico" id="mk-link" title="קישור למשחק הזה">🔗</button>
         ${g.task === false ? '' : '<button class="btn ghost sm" id="mk-task" title="לשלוח לתלמידים כמשימה">📤 משימה</button>'}
-        <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>`}
+        <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>
+        <button class="btn ghost sm ico" id="mk-file" title="שמירה כקובץ במחשב">💾</button>
+        <button class="btn ghost sm ico" id="mk-send" title="שלח למנהל האתר: אולי יעלה לאתר">📨</button>`}
       </header>
       <main class="mk-stage" id="mk-stage"></main>`;
     $('mk-theme').appendChild(themeButton(g.id, () => { if (inst && inst.redraw) inst.redraw(); }));
+    app.classList.toggle('mm-off', !TASK && MMOFF());
+    if ($('mk-mmbtn')) $('mk-mmbtn').onclick = () => {
+      const off = !MMOFF(); sessionStorage.setItem('mk_mm_off', off ? '1' : ''); app.classList.toggle('mm-off', off); $('mk-mmbtn').classList.toggle('on', !off);
+      if (inst && inst.redraw) inst.redraw();
+    };
     $('mk-ghelp').onclick = () => { const d = K.dialog(`<h3>❔ ${esc(g.name)}: איך משחקים</h3>${g.help(ctx)}<div class="row"><button class="btn gold" data-x>הבנתי</button></div>`); d.el.querySelector('[data-x]').onclick = d.close; };
     if (!TASK) {
       $('mk-back').onclick = () => { history.replaceState(null, '', location.pathname + (ONLY ? '?game=' + ONLY : '')); maker(); };
@@ -533,6 +614,8 @@ window.M = (function () {
       $('mk-link').onclick = () => shareLink(g, ctx);
       if ($('mk-task')) $('mk-task').onclick = () => sendTask(g, ctx);
       $('mk-site').onclick = () => siteSave(g, ctx);
+      $('mk-file').onclick = () => saveFile(ctx.L, g, ctx.lvl);
+      $('mk-send').onclick = () => sendAdmin(g, ctx);
       app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ctx.lvl = +b.dataset.v; ctx.seed = seedFor(g, ctx.L, ctx.lvl); play(g, ctx); });
     }
     ctx.done = stars => {
@@ -567,13 +650,14 @@ window.M = (function () {
     const pg = G[Q.get('play') || ''];
     if (x && pg) {
       const ctx = makeCtx(pg, x, Q.get('v') || x.lvl, +Q.get('s') || newSeed());
+      ctx.lock = Q.get('k') || '';            // סוג נעול שהמלמד בחר למשימה (למשל בתפזורת: w = רק מילים, c = רק הסברים)
       if (!TASK) L = x;
       return play(pg, ctx);
     }
     if (TASK) { app.innerHTML = '<div class="mk-empty" style="margin:40px auto">לא הצלחתי לפתוח את המשחק. בקשו מהמלמד לשלוח את המשימה שוב.</div>'; return; }
     L = x || restore();
     if (x && x.src && x.src.d && x.items.length) {   // קישור עם רשימה של מישהו אחר: שומרים אותה אצלי
-      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, lvl: 2, d: Date.now() };
+      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', lvl: 2, d: Date.now() };
       S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine';
     }
     if (L && L.src && L.src.b) S.lvl = L.lvl;
@@ -611,5 +695,5 @@ window.M = (function () {
   }
 
   return { add, start, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
-    uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, spread };
+    uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, spread, mm, hasMM };
 })();

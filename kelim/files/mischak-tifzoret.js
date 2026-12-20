@@ -1,7 +1,7 @@
 // תפזורת: מוצאים מילים בטבלת אותיות. על הלוח מסמנים בגרירה (או נגיעה באות הראשונה ובאחרונה).
 (function () {
   'use strict';
-  const { esc, letters, rng, shuffle, ALEF } = M;
+  const { esc, letters, rng, shuffle, ALEF, mm } = M;
   // [שורה, עמודה]. עמודה עולה = משמאל לימין בעברית (מימין לשמאל על המסך)
   const LV = {
     1: { n: 9, max: 8, dirs: [[0, 1], [1, 0]], txt: 'ישר ולמטה' },
@@ -13,7 +13,7 @@
   function build(ctx) {
     const r = rng(ctx.seed), lv = LV[ctx.lvl];
     const seen = {};
-    let words = ctx.L.items.map(x => ({ w: x.w, q: x.c, a: letters(x.w) })).filter(x => x.a.length >= 2 && x.a.length <= 15 && !seen[x.a] && (seen[x.a] = 1));
+    let words = ctx.L.items.map(x => ({ w: x.w, q: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.a.length >= 2 && x.a.length <= 15 && !seen[x.a] && (seen[x.a] = 1));
     words = shuffle(words, r).slice(0, lv.max).sort((x, y) => y.a.length - x.a.length);
     let n = Math.max(lv.n, words.length ? words[0].a.length : 0), best = null;
     for (let t = 0; t < 6; t++, n++) {
@@ -48,7 +48,9 @@
 
   function mount(stage, ctx, st) {
     const hasC = st.placed.every(p => p.q);
-    let mode = hasC && ctx.lvl === 3 && ctx.task ? 'c' : 'w', showSol = false;
+    // המלמד יכול לנעול במשימה: רק מילים (w) או רק הסברים (c). אחרת ברמה קשה במשימה מתחילים בהסברים
+    const lock = ctx.lock === 'c' && hasC ? 'c' : ctx.lock === 'w' ? 'w' : '';
+    let mode = lock || (hasC && ctx.lvl === 3 && ctx.task ? 'c' : 'w'), showSol = false;
     const found = [], t0 = Date.now();
     stage.innerHTML = `
       <div class="tf">
@@ -63,7 +65,7 @@
       </div>`;
     const grid = stage.querySelector('#tf-grid'), board = stage.querySelector('#tf-board'), caps = stage.querySelector('#tf-caps');
     // כפתורים בסרגל
-    ctx.tools.innerHTML = (hasC ? `<button class="btn ghost sm" id="tf-mode"></button>` : '') +
+    ctx.tools.innerHTML = (hasC && !lock ? `<button class="btn ghost sm" id="tf-mode"></button>` : '') +
       (ctx.task ? '' : `<button class="btn ghost sm" id="tf-sol">👁️ פתרון</button><button class="btn ghost sm" id="tf-again">🔄 ערבוב</button>`);
     const modeBtn = stage.ownerDocument.getElementById('tf-mode');
     const setModeTxt = () => { if (modeBtn) modeBtn.textContent = mode === 'w' ? '💡 הסברים במקום מילים' : '🔤 להציג את המילים'; };
@@ -77,7 +79,7 @@
       stage.querySelector('#tf-list').innerHTML = st.placed.map((p, i) => {
         const f = found.indexOf(i);
         const col = f >= 0 ? COLS[f % COLS.length] : '';
-        return `<li class="${f >= 0 ? 'f' : ''}" style="${col ? '--fc:' + col : ''}">${mode === 'c' ? `<span class="tf-cl">${esc(p.q)}</span>${f >= 0 ? ` <b>${esc(p.w)}</b>` : ''}` : `<b>${esc(p.w)}</b>`}</li>`;
+        return `<li class="${f >= 0 ? 'f' : ''}" style="${col ? '--fc:' + col : ''}">${mode === 'c' ? `<span class="tf-cl">${esc(p.q)}</span>${mm(p.m)}${f >= 0 ? ` <b>${esc(p.w)}</b>` : ''}` : `<b>${esc(p.w)}</b>`}</li>`;
       }).join('');
       stage.querySelector('#tf-list').classList.toggle('clues', mode === 'c');
     }
@@ -164,7 +166,7 @@
     const cs = Math.min(1.3, 17 / st.n).toFixed(2);
     const html = `<table class="pr-tf" style="--pcs:${cs}cm;width:${(cs * st.n).toFixed(2)}cm">${st.g.map((row, y) => `<tr>${row.map((ch, x) => `<td class="${on[y + ',' + x] ? 'on' : ''}">${ch}</td>`).join('')}</tr>`).join('')}</table>
       <h3 class="pr-h">${clues ? 'מצאו את התשובות:' : 'מחסן מילים:'}</h3>
-      ${clues ? `<ol class="pr-clues">${st.placed.map(p => `<li>${esc(p.q)} ${teach ? '<b>(' + esc(p.w) + ')</b>' : '<span class="pr-line"></span>'}</li>`).join('')}</ol>`
+      ${clues ? `<ol class="pr-clues">${st.placed.map(p => `<li>${esc(p.q)}${mm(p.m)} ${teach ? '<b>(' + esc(p.w) + ')</b>' : '<span class="pr-line"></span>'}</li>`).join('')}</ol>`
         : `<div class="pr-words">${st.placed.map(p => `<span>${esc(p.w)}</span>`).join('')}</div>`}`;
     return { title: 'תפזורת - ' + ctx.L.t + (teach ? ' (פתרון)' : ''), html, noName: teach };
   }
@@ -174,11 +176,18 @@
     line: 'מחפשים את המילים בטבלת אותיות. על הלוח מסמנים בגרירה.',
     check(L) { return L.items.filter(x => letters(x.w).length >= 2 && letters(x.w).length <= 15).length < 3 ? 'צריך לפחות 3 מילים' : ''; },
     build, mount, print,
+    // משימה: המלמד נועל מה התלמיד רואה, כדי שלא יחליף לבד
+    taskOpts: ctx => ctx.L.items.every(x => x.c) ? {
+      q: 'מה התלמידים יראו ליד הטבלה?', key: 'k',
+      list: [['w', '🔤 רק מילים', 'התלמיד רואה את המילים ומחפש אותן'], ['c', '💡 רק הסברים', 'התלמיד רואה הסברים ומגלה לבד איזו מילה לחפש'], ['', '🔀 התלמיד בוחר', 'כפתור שמחליף בין מילים להסברים']],
+      note: 'כשבוחרים "רק מילים" או "רק הסברים", לתלמיד אין כפתור להחליף.'
+    } : null,
     printForm: ctx => ctx.L.items.every(x => x.c) ? `<label class="chk"><input type="checkbox" data-o="clues"> הסברים במקום מילים (קשה יותר)</label>` : '',
     help: ctx => `<ul class="mk-help">
       <li>מוצאים מילה בטבלה וגוררים עליה מהאות הראשונה עד האחרונה. אפשר גם לגעת באות הראשונה ואחר כך באחרונה.</li>
       <li>המילים כתובות ${esc(LV[ctx.lvl].txt)}. אותיות סופיות כתובות כרגילות (ם כמו מ).</li>
-      <li>"💡 הסברים במקום מילים": רואים רק את ההסבר, וצריך לגלות לבד איזו מילה לחפש.</li>
+      ${ctx.lock ? `<li>${ctx.lock === 'c' ? 'רואים רק את ההסברים, וצריך לגלות לבד איזו מילה לחפש.' : 'רואים את המילים שצריך למצוא.'}</li>` : '<li>"💡 הסברים במקום מילים": רואים רק את ההסבר, וצריך לגלות לבד איזו מילה לחפש.</li>'}
+      ${M.hasMM(ctx.L) ? '<li>📖 ליד הסבר יש מראה מקום: שם אפשר לחפש את התשובה.</li>' : ''}
       ${ctx.task ? '' : '<li>"👁️ פתרון" מראה איפה כל המילים. "🔄 ערבוב" יוצר טבלה חדשה מאותה רשימה.</li><li>המחולל הקודם, עם 10 רמות, עדיין כאן: <a href="tifzoret.html" target="_blank">למחולל הקודם</a>.</li>'}
     </ul>`
   });

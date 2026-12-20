@@ -1,7 +1,7 @@
 // נכון או לא נכון: מופיע הסבר ותשובה. לפעמים התשובה נכונה ולפעמים לא - מחליטים.
 (function () {
   'use strict';
-  const { esc, rng, shuffle, uniq, letters, TEAMS, teamsSeg, teamsBind, winnerText } = M;
+  const { esc, rng, shuffle, uniq, letters, TEAMS, teamsSeg, teamsBind, winnerText, mm } = M;
   const COUNT = { 1: 8, 2: 10, 3: 12 };
 
   function build(ctx) {
@@ -9,10 +9,10 @@
     const pick = shuffle(all, r).slice(0, COUNT[ctx.lvl]);
     const truth = shuffle(pick.map((_, i) => i % 2 === 0), r);
     const qs = pick.map((x, i) => {
-      if (truth[i]) return { c: x.c, s: x.w, w: x.w, t: true };
+      if (truth[i]) return { c: x.c, m: x.m || '', s: x.w, w: x.w, t: true };
       const others = shuffle(all.filter(y => letters(y.w) !== letters(x.w)), r)
         .sort((a, b) => Math.abs(letters(a.w).length - letters(x.w).length) - Math.abs(letters(b.w).length - letters(x.w).length));
-      return { c: x.c, s: others[0].w, w: x.w, t: false };
+      return { c: x.c, m: x.m || '', s: others[0].w, w: x.w, t: false };
     });
     return { qs };
   }
@@ -42,7 +42,7 @@
       const x = st.qs[i]; answered = false;
       dots.forEach((d, k) => d.classList.toggle('cur', k === i));
       card.innerHTML = `${teams > 1 ? `<div class="qz-turn" style="--tc:${TEAMS[turn][1]}">התור של ${TEAMS[turn][0]}</div>` : ''}
-        <div class="qz-num">${i + 1}</div><div class="qz-q">${esc(x.c)}</div>
+        <div class="qz-num">${i + 1}</div><div class="qz-q">${esc(x.c)}</div>${mm(x.m)}
         <div class="nc-s">התשובה: <b>${esc(x.s)}</b></div><div class="nc-ask">נכון או לא נכון?</div>`;
       btns.querySelectorAll('button').forEach(b => { b.disabled = false; b.classList.remove('picked'); });
       bar();
@@ -84,7 +84,7 @@
     return { title: 'נכון או לא נכון - ' + ctx.L.t + (t ? ' (פתרון)' : ''), noName: t,
       html: `${t ? '' : '<p class="pr-note">קוראים כל שורה ומסמנים: נכון או לא נכון. אם לא נכון, כותבים את התשובה הנכונה.</p>'}
       <table class="pr-tbl pr-nc"><tr><th>#</th><th>ההסבר</th><th>התשובה</th><th>נכון</th><th>לא נכון</th>${t ? '<th>התשובה הנכונה</th>' : '<th>התיקון</th>'}</tr>
-      ${st.qs.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.c)}</td><td><b>${esc(x.s)}</b></td><td class="bx">${t && x.t ? '✓' : '☐'}</td><td class="bx">${t && !x.t ? '✓' : '☐'}</td><td>${t && !x.t ? '<b>' + esc(x.w) + '</b>' : ''}</td></tr>`).join('')}</table>` };
+      ${st.qs.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.c)}${mm(x.m)}</td><td><b>${esc(x.s)}</b></td><td class="bx">${t && x.t ? '✓' : '☐'}</td><td class="bx">${t && !x.t ? '✓' : '☐'}</td><td>${t && !x.t ? '<b>' + esc(x.w) + '</b>' : ''}</td></tr>`).join('')}</table>` };
   }
 
   M.add({
