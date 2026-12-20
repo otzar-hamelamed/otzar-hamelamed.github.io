@@ -75,7 +75,7 @@
   }
 
   M.add({
-    id: 'tziur-zman', name: 'ציר זמן', icon: '⏳', color: '#b5461f', theme: 'shkia',
+    id: 'tziur-zman', name: 'ציר זמן', icon: '⏳', color: '#b5461f', theme: 'shkia', mm: false,
     line: 'מסדרים אירועים לפי הסדר שבו קרו, מהראשון לאחרון.',
     check(L) {
       const n = events(L).length;

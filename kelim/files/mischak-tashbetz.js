@@ -1,7 +1,7 @@
 // תשבץ: התשובות משתלבות זו בזו לאורך ולרוחב. מאותיות מסומנות יוצאת "מילת הפתרון".
 (function () {
   'use strict';
-  const { esc, letters, plain, rng, shuffle, keyLetter, TOFIN } = M;
+  const { esc, letters, plain, rng, shuffle, keyLetter, TOFIN, mm } = M;
   const H = { n: 'h', dy: 0, dx: 1 }, V = { n: 'v', dy: 1, dx: 0 };
   const MAX = { 1: 8, 2: 12, 3: 16 };
   const STOP = ['פרשת', 'פרשה', 'כיתה', 'רשימה', 'חזרה', 'משחק', 'תשבץ', 'שאלות'];
@@ -66,7 +66,7 @@
 
   function build(ctx) {
     const r = rng(ctx.seed), seen = {};
-    let words = ctx.L.items.map(x => ({ w: x.w, c: x.c, a: letters(x.w) })).filter(x => x.c && x.a.length >= 2 && x.a.length <= 14 && !seen[x.a] && (seen[x.a] = 1));
+    let words = ctx.L.items.map(x => ({ w: x.w, c: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.c && x.a.length >= 2 && x.a.length <= 14 && !seen[x.a] && (seen[x.a] = 1));
     words = shuffle(words, r).slice(0, MAX[ctx.lvl]);
     // מילת הפתרון שהמלמד בחר (או מהמאגר): מנסים כמה סידורים עד שהאותיות שלה נמצאות בתשבץ
     const teacherP = String(ctx.L.p || '').split(/[,،]/).map(s => s.trim()).filter(Boolean);
@@ -109,7 +109,7 @@
   }
 
   const solIdx = st => { const m = {}; if (st.sol) st.sol.cells.forEach((k, i) => { m[k] = (m[k] || []).concat(i + 1); }); return m; };
-  const clueLine = (p, ans) => `<li data-w="${p.n}${p.d}"><b>${p.n}.</b> ${esc(p.c)} <span class="cw-len">(${p.a.length})</span>${ans ? ` <b class="cw-ans">${esc(p.w)}</b>` : ''}</li>`;
+  const clueLine = (p, ans) => `<li data-w="${p.n}${p.d}"><b>${p.n}.</b> ${esc(p.c)} <span class="cw-len">(${p.a.length})</span>${mm(p.m)}${ans ? ` <b class="cw-ans">${esc(p.w)}</b>` : ''}</li>`;
 
   function mount(stage, ctx, st) {
     const val = {}, si = solIdx(st), t0 = Date.now();
@@ -162,7 +162,7 @@
         el.classList.toggle('cur', !!(sel && sel.k === k));
       });
       stage.querySelectorAll('.cw-clues li').forEach(li => li.classList.toggle('on', !!(sel && li.dataset.w === sel.p.n + sel.p.d)));
-      stage.querySelector('#cw-cur').innerHTML = sel ? `<b>${sel.p.n} ${sel.p.d === 'h' ? 'מאוזן' : 'מאונך'}:</b> ${esc(sel.p.c)} <span class="cw-len">(${sel.p.a.length})</span>` : 'בוחרים משבצת ומתחילים לכתוב';
+      stage.querySelector('#cw-cur').innerHTML = sel ? `<b>${sel.p.n} ${sel.p.d === 'h' ? 'מאוזן' : 'מאונך'}:</b> ${esc(sel.p.c)} <span class="cw-len">(${sel.p.a.length})</span>${mm(sel.p.m)}` : 'בוחרים משבצת ומתחילים לכתוב';
       if (st.sol) stage.querySelectorAll('.cw-sb').forEach(b => { b.querySelector('b').textContent = val[st.sol.cells[+b.dataset.i]] || ''; });
     }
     function choose(k, d) {

@@ -1,7 +1,7 @@
 // "מי אני?": רמז אחרי רמז, עד שמנחשים. ככל שמנחשים מוקדם יותר - מקבלים יותר נקודות.
 (function () {
   'use strict';
-  const { esc, rng, shuffle, uniq, plain, letters, choices, TEAMS, teamsSeg, teamsBind, winnerText } = M;
+  const { esc, rng, shuffle, uniq, plain, letters, choices, TEAMS, teamsSeg, teamsBind, winnerText, mm } = M;
   const COUNT = { 1: 6, 2: 8, 3: 10 };
 
   // הרמזים של מילה: הסברים (במאגר: הקשה ואחריו הקל; ברשימה: אפשר כמה, מופרדים ב-|), ואז רמזי אותיות
@@ -18,7 +18,7 @@
 
   function build(ctx) {
     const r = rng(ctx.seed), all = uniq(ctx.L.items).filter(x => x.c);
-    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, cl: cluesOf(x), o: choices(x, all, r, 4) }));
+    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, m: x.m || '', cl: cluesOf(x), o: choices(x, all, r, 4) }));
     return { qs };
   }
 
@@ -49,6 +49,7 @@
       card.innerHTML = `${teams > 1 && !over ? `<div class="qz-turn" style="--tc:${TEAMS[turn][1]}">התור של ${TEAMS[turn][0]}</div>` : ''}
         <div class="ma-top"><span class="ma-who">מי אני? מה אני?</span>${over ? '' : '<span class="ma-pts">⭐ ' + pts() + ' נקודות</span>'}</div>
         <ol class="ma-clues">${x.cl.slice(0, shown).map((c, k) => `<li class="${c.k === 't' ? '' : 'lt'}${k === shown - 1 && !over ? ' new' : ''}">${esc(c.s)}</li>`).join('')}</ol>
+        ${mm(x.m)}
         ${boxes(x, over)}
         ${over ? `<div class="qz-ans">${esc(x.w)}</div>` : ''}
         ${ctx.task && !over ? `<div class="qz-opts">${x.o.map(o => `<button class="qz-opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
@@ -101,7 +102,7 @@
       html: `${t ? '' : '<p class="pr-note">קוראים את הרמזים וכותבים בתיבות: מי אני? מה אני?</p>'}
       <div class="pr-ma">${st.qs.map((x, k) => {
         const L = plain(x.w).replace(/[^א-ת]/g, '');
-        return `<div><b>${k + 1}.</b> ${x.cl.filter(c => c.k === 't').map(c => esc(c.s)).join(' · ')}
+        return `<div><b>${k + 1}.</b> ${x.cl.filter(c => c.k === 't').map(c => esc(c.s)).join(' · ')}${mm(x.m)}
           <div class="pr-boxes">${L.split('').map((ch, j) => `<span>${t ? ch : j === 0 ? ch : ''}</span>`).join('')}</div></div>`;
       }).join('')}</div>` };
   }

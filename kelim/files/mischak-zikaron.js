@@ -87,7 +87,7 @@
   }
 
   M.add({
-    id: 'zikaron', name: 'משחק זיכרון', icon: '🃏', color: '#2f9e6e', theme: 'yaar',
+    id: 'zikaron', name: 'משחק זיכרון', icon: '🃏', color: '#2f9e6e', theme: 'yaar', mm: false,
     line: 'הופכים שני קלפים ומחפשים זוג: מילה וההסבר שלה. לבד או בקבוצות.',
     check(L) { return L.items.length < 3 ? 'צריך לפחות 3 מילים' : ''; },
     printOpts: [['cards', 'קלפים לגזירה']],
