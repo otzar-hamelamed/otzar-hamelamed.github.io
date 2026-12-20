@@ -78,9 +78,11 @@ window.M = (function () {
     lvl = Math.min(3, Math.max(1, +lvl || 1));
     const items = [];
     r.s.trim().split('\n').forEach(line => {
-      const m = /^([123])\s+(\S+)\s*=\s*(.+)$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
+      const m = /^([123])\s+(\S+)\s*=\s*(.+?)(?:\s*\[([^\[\]]+)\])?$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
       const parts = m[3].split('|').map(s => s.trim());
-      items.push({ w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] });
+      const it = { w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] };
+      if (m[4]) it.m = m[4].trim();
+      items.push(it);
     });
     const z = (B.sdarim || {})[id];
     return { t: r.t, items, p: r.p || '', m: r.m || '', lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
