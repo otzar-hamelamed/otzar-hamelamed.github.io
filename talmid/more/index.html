@@ -11,9 +11,13 @@ description: מעקב אחרי המשימות של התלמידים
 window.EZ_TOOLS = [
   { "title": "היכל המשנה", "url": "/mishna/" },
   { "title": "היכל הגמרא", "url": "/gemara/" }{% for k in site.kelim %},
-  { "title": {{ k.title | jsonify }}, "url": {{ k.url | jsonify }} }{% endfor %}{% for c in site.chomarim %},
-  { "title": {{ c.title | prepend: "📚 " | jsonify }}, "url": {{ c.url | jsonify }}, "sug": {{ c.sug | default: "" | jsonify }} }{% endfor %}
+  { "title": {{ k.title | jsonify }}, "url": {{ k.url | jsonify }}, "nose": {{ k.nose | default: "" | jsonify }} }{% endfor %}{% for c in site.chomarim %},
+  { "title": {{ c.title | prepend: "📚 " | jsonify }}, "url": {{ c.url | jsonify }}, "sug": {{ c.sug | default: "" | jsonify }}, "nose": {{ c.nose | default: "" | jsonify }} }{% endfor %}
 ];
+// משימות ששותפו באתר: שם הקובץ → כתובת
+window.EZ_MESIMOT = { {% for m in site.mesimot %}{{ m.slug | downcase | jsonify }}: {{ m.url | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %} };
+{% assign nosim = site.chomarim | concat: site.kelim | map: "nose" | compact | uniq | sort %}
+window.EZ_NOSIM = {{ nosim | jsonify }};
 </script>
 <script src="/assets/js/ezor.js"></script>
 <script src="/assets/js/ezor-dmut.js"></script>
@@ -23,6 +27,7 @@ window.EZ_TOOLS = [
 <script src="/assets/js/ezor-bakashot.js"></script>
 <script src="/assets/js/ezor-more2.js"></script>
 <script src="/assets/js/ezor-kita.js"></script>
+<script src="/assets/js/ezor-more3.js"></script>
 <script src="/assets/js/ezor-more.js"></script>
 {% else %}
 <div class="panel empty">אזור התלמיד עוד לא חובר לגיליון.</div>

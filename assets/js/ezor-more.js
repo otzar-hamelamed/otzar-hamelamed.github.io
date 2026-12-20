@@ -65,6 +65,8 @@
     const taskOf = k => (D.tasks.find(t => same(t.kod, k)) || { shem: k }).shem;
     const shownP = pend.slice(0, 25);
 
+    // תלמידים שמתקשים: הממוצע שלהם (בפעם הראשונה בכל משימה) נמוך בהרבה מהכיתה
+    const weak = weakStudents(studs);
     // מי עוד לא הגיש משימה שזמנה עבר או קרוב
     const remind = [];
     tasks.forEach(t => {
@@ -120,8 +122,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button></div>
-      ${/^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button><button data-tab="etgarim" class="${tab === 'etgarim' ? 'on' : ''}">🏆 אתגרים ומבצעים</button><button data-tab="sheelot" class="${tab === 'sheelot' ? 'on' : ''}">✉️ שאלות מתלמידים${D.sheelotNew ? ` <span class="ez-badge-n">${D.sheelotNew}</span>` : ''}</button></div>
+      ${tab === 'etgarim' ? '<div id="ez-etgarim"></div>' : tab === 'sheelot' ? '<div id="ez-sheelot"></div>' : /^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${shownP.length ? `<div class="ez-pend"><b>✍️ תשובות לבדיקה (${pend.length})</b>
         <p class="muted small">תשובות לשאלות פתוחות. מה שתסמן נכון מוסיף לתלמיד נקודות.</p>
         ${shownP.map((p, k) => `<div class="ez-pitem">
@@ -131,6 +133,10 @@
           ${p.model ? `<div class="muted small">התשובה לדוגמה שכתבת: ${esc(p.model)}</div>` : ''}
           <div class="ez-pbtns"><button class="btn sm ez-yes" data-mk="${k}" data-ok="1">✓ נכון</button><button class="btn ghost sm ez-no" data-mk="${k}" data-ok="">✗ לא נכון</button></div>
         </div>`).join('')}</div>` : ''}
+      ${weak.length ? `<div class="ez-weak"><b>⚠️ ${weak.length === 1 ? 'תלמיד אחד מתקשה' : weak.length + ' תלמידים מתקשים'} יותר משאר הכיתה</b>
+        <p class="small muted">לפי הפעם הראשונה שפתרו כל משימה. אפשר לתת להם משימות קלות יותר: במשימה בשלוש רמות הם יקבלו את השאלות הקלות.</p>
+        ${weak.map(w => `<div class="ez-weak-row"><span><b>${esc(w.s.name)}</b>${w.s.kita ? ` <small class="muted">כיתה ${esc(w.s.kita)}</small>` : ''}: ${Math.round(w.me * 100)}% <small class="muted">(בכיתה: ${Math.round(w.kita * 100)}%, ${w.n} משימות)</small></span>
+          ${w.s.lvl === 1 ? '<span class="tag">🟢 כבר ברמה קלה</span>' : `<button class="btn ghost sm" data-weak="${esc(w.s.u)}">🟢 לתת לו רמה קלה</button>`}</div>`).join('')}</div>` : ''}
       ${remind.length ? `<div class="ez-remind"><b>⏰ עוד לא הגישו:</b>${remind.map(x => `<div>${esc(x.t.shem)} <span class="ez-due ${x.d.cls}">${esc(x.d.left < 0 ? 'באיחור' : x.d.left === 0 ? 'להגשה היום' : x.d.left === 1 ? 'להגשה מחר' : 'עד ' + heb(x.t.ad))}</span>: ${x.missing.map(s => esc(s.name)).join(', ')}</div>`).join('')}</div>` : ''}
       ${!studs.length ? '<div class="panel empty">אין עדיין תלמידים בגיליון.</div>'
         : !tasks.length ? '<div class="panel empty">אין עדיין משימות לתלמידים האלה.</div>'
@@ -160,6 +166,14 @@
         if (!shownP.some(x => D.pending.includes(x))) setTimeout(() => { const y = window.scrollY; table(); window.scrollTo(0, y); }, 900);
       } catch (err) { item.querySelectorAll('button').forEach(x => x.disabled = false); siteToast(err.message); }
     });
+    if (tab === 'etgarim' && window.EzEtgarim) window.EzEtgarim(document.getElementById('ez-etgarim'), pw, kitot, D);
+    if (tab === 'sheelot' && window.EzSheelot) window.EzSheelot(document.getElementById('ez-sheelot'), pw, n => { D.sheelotNew = n; });
+    root.querySelectorAll('[data-weak]').forEach(b => b.onclick = async () => {
+      const s = D.students.find(x => same(x.u, b.dataset.weak));
+      b.disabled = true;
+      try { await api('ramot', { pw, items: [{ u: s.u, lvl: 1 }] }); s.lvl = 1; siteToast(s.name + ' יקבל מעכשיו את השאלות ברמה הקלה (במשימות עם שלוש רמות)'); table(); }
+      catch (err) { b.disabled = false; siteToast(err.message); }
+    });
     if (tab === 'new') builder(kitot);
     if (tab === 'tasks') tasksList(kitot);
     if (tab === 'kita' && window.EzKita) window.EzKita(document.getElementById('ez-kita'), pw, kitot, D);
@@ -172,6 +186,19 @@
     });
     root.querySelectorAll('.ez-cell').forEach(b => b.onclick = () => student(b.dataset.u, b.dataset.kod));
     root.querySelectorAll('.ez-th').forEach(b => b.onclick = () => taskStats(b.dataset.task));
+  }
+
+  // ממוצע הפעם הראשונה של כל תלמיד, מול הממוצע של הכיתה שלו. מתקשה = לפחות 3 משימות, ו-20% פחות מהכיתה (או פחות מ-50%)
+  function weakStudents(studs) {
+    const tasks = D.tasks.filter(t => t.qcount);
+    const avgOf = u => { const v = tasks.map(t => firstScore(u, t.kod)).filter(x => x != null); return { v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, n: v.length }; };
+    const all = D.students.map(s => Object.assign({ s }, avgOf(s.u)));
+    const byKita = {};
+    all.forEach(x => { if (x.v == null) return; const k = byKita[x.s.kita] = byKita[x.s.kita] || []; k.push(x.v); });
+    return all.filter(x => studs.includes(x.s) && x.v != null && x.n >= 3).map(x => {
+      const k = byKita[x.s.kita], kita = k.length > 1 ? (k.reduce((a, b) => a + b, 0) - x.v) / (k.length - 1) : null;
+      return { s: x.s, me: x.v, n: x.n, kita };
+    }).filter(x => x.kita != null && (x.me < x.kita - 0.2 || (x.me < 0.5 && x.kita >= 0.6))).sort((a, b) => a.me - b.me);
   }
 
   /* ---------- גרפים ---------- */
