@@ -1,7 +1,8 @@
 ---
 # הקובץ עובר דרך Jekyll, כדי לקבל את כתובת השרת של אזור התלמיד מ-_data/hagdarot.yml
 ---
-// שמירה בענן: מה שהמלמד מכין (היכל המשנה, היכל הגמרא, ארמית, יוצר המשחקים, חדרי בריחה, הכיתה שלנו)
+// שמירה בענן: מה שהמלמד מכין (היכל המשנה, היכל הגמרא, ארמית, יוצר המשחקים, חדרי בריחה, הכיתה שלנו,
+// ורשימות התלמידים, סידור הישיבה, הקבוצות והתורנים של הכלים לכיתה)
 // נשמר גם בשרת של האתר, לפי "קוד אישי", ונפתח בכל מחשב שמקלידים בו את אותו הקוד.
 // התוכנות עצמן לא משתנות: הן ממשיכות לשמור בדפדפן, והקובץ הזה מסנכרן את מה שהן שמרו.
 // window.Anan.init({ open: 'mishna_library', reload() }) - open = המפתח של התוכנה שפתוחה עכשיו
@@ -26,6 +27,12 @@
     fromMap(m, raw) { const out = {}; Object.keys(raw && typeof raw === 'object' ? raw : {}).forEach(id => { if (m[id]) out[id] = m[id]; }); Object.keys(m).forEach(id => { out[id] = m[id]; }); return out; }
   };
   const lists = byId(x => x && x.id);
+  // שמירה שבנויה כ"לכל רשימת תלמידים - מה ששייך לה" (raw[k][שם הרשימה]); מה שמחוץ לזה נשאר כמו שהוא
+  const perList = (k, name, fix) => ({
+    name,
+    toMap: raw => obj.toMap(raw && raw[k]),
+    fromMap: (m, raw) => { const out = Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { [k]: obj.fromMap(m, raw && raw[k]) }); return fix ? fix(out) : out; }
+  });
   const STORES = {
     mishna_library: Object.assign({ name: 'היכל המשנה' }, obj),
     sugya_library: Object.assign({ name: 'היכל הגמרא' }, obj),
@@ -45,7 +52,26 @@
         if (!out.kitot[out.cur]) out.cur = Object.keys(out.kitot)[0];
         return out;
       }
-    }
+    },
+    // הכלים לכיתה: רשימות התלמידים, סידור הישיבה, הקבוצות והתורנים (כל רשימה נשמרת בנפרד)
+    otzar_reshimot_v1: perList('lists', 'רשימות התלמידים', out => { if (!out.lists[out.current]) out.current = Object.keys(out.lists)[0]; return out; }),
+    otzar_sidur_yeshiva_v1: {
+      name: 'סידור ישיבה',
+      toMap(raw) {
+        const m = {}; raw = raw && typeof raw === 'object' ? raw : {};
+        Object.keys(raw.seats || {}).forEach(l => { (m[l] = m[l] || {}).s = raw.seats[l]; });
+        Object.keys(raw.free || {}).forEach(l => { (m[l] = m[l] || {}).f = raw.free[l]; });
+        return m;
+      },
+      fromMap(m, raw) {
+        const out = Object.assign({}, raw && typeof raw === 'object' ? raw : {}), seats = {}, free = {};
+        Object.keys(m).forEach(l => { if (m[l] && m[l].s) seats[l] = m[l].s; if (m[l] && m[l].f) free[l] = m[l].f; });
+        out.seats = seats; out.free = free;
+        return out;
+      }
+    },
+    otzar_kvutzot_v1: perList('last', 'קבוצות'),
+    otzar_toranim_v1: perList('byList', 'תורנים')
   };
   // איזו תוכנה פתוחה, לפי הקובץ שלה
   const FILE_KEY = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2' };

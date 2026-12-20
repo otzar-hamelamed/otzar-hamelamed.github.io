@@ -297,5 +297,14 @@ window.K = (function () {
   window.addEventListener('storage', e => { if (e.key === NK || e.key === PK) pts.fire(); if (e.key === RK) { const v = store.get(RK, null); if (v && v.lists) { Object.assign(R, v); if (!R.lists[R.current]) R.current = Object.keys(R.lists)[0]; fire(); } } });
   window.addEventListener('pagehide', () => { if (pts.pending()) pts.flush(); });
 
-  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts };
+  /* ---------- מי חסר היום: לפי הנוכחות שסימנו בלוח "הכיתה שלנו" (בכיתה שמחוברת לרשימה הזאת) ---------- */
+  function absentToday(list) {
+    list = list || lists.name;
+    const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const B = store.get('otzar_kita_shelanu_v2', {}), out = new Set();
+    Object.values((B && B.kitot) || {}).forEach(k => { if (k && k.list === list) (((k.absent || {})[iso]) || []).forEach(n => out.add(n)); });
+    return out;
+  }
+
+  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, absentToday };
 })();
