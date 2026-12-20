@@ -9,7 +9,8 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   </svg>
   <h1>אוצר המלמד</h1>
   <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
-  <p style="margin-top:10px"><button type="button" class="btn ghost" id="hd-atar">🧭 הדרכה: מה יש באתר ואיך משתמשים בו</button></p>
+  <p style="margin-top:10px"><button type="button" class="btn" id="argaz-open" title="גלגל הגרלות, שעון, לוח נקודות, מי עונה ועוד - בסרגל בצד המסך">🧰 כלים למלמד</button>
+    <button type="button" class="btn ghost" id="hd-atar">🧭 הדרכה: מה יש באתר ואיך משתמשים בו</button></p>
 </section>
 
 <div class="luach" id="luach">
@@ -118,6 +119,8 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 <script src="/assets/js/hadracha.js"></script>
 <script src="/assets/js/hadracha-tochniot.js"></script>
 <script>document.getElementById('hd-atar').onclick = () => Hadracha.run('atar');</script>
+<script src="/assets/js/argaz.js" data-float="1"></script>
+<script>document.getElementById('argaz-open').onclick = e => { e.stopPropagation(); if (window.Argaz) Argaz.toggle(); };</script>
 <script>
 // הסתרת הודעות שעבר זמנן
 (function(){const d=new Date().toISOString().slice(0,10);document.querySelectorAll('.hodaa[data-until]').forEach(h=>{if(h.dataset.until&&h.dataset.until<d)h.hidden=true;});})();

@@ -799,6 +799,107 @@ window.Bricha3D = (function () {
     return { door: 'wood' };
   }
 
+  /* ---------- עוד 20 עולמות (bricha-tosafot.js): נבנים מתיאור קצר w.w3 ----------
+     walls = סוג הקיר (או pano = נוף מסביב), floor = הרצפה, top = תקרה, כיפה או שמיים, props = רהיטים וקישוטים לאורך הקיר */
+  const TX2 = {
+    grass: () => tex(512, 512, (x, w, h) => { x.fillStyle = '#5f8f3a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { x.fillStyle = rnd() < .5 ? 'rgba(30,70,20,.35)' : 'rgba(170,210,90,.3)'; x.fillRect(rnd() * w, rnd() * h, 2, 4 + rnd() * 5); } }),
+    tiles: (c1, c2) => tex(512, 512, (x, w, h) => { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { x.fillStyle = (r + c) % 2 ? c1 : c2; x.fillRect(c * 64, r * 64, 64, 64); } x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } noise(x, w, h, 3000, .06); }),
+    marble: (c) => tex(512, 512, (x, w, h) => { x.fillStyle = c || '#e9e4da'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,110,100,.25)'; for (let i = 0; i < 18; i++) { x.lineWidth = 1 + rnd() * 3; x.beginPath(); let px = rnd() * w, py = 0; x.moveTo(px, py); while (py < h) { px += (rnd() - .5) * 60; py += 20 + rnd() * 30; x.lineTo(px, py); } x.stroke(); } }),
+    brick: (c1, c2) => tex(512, 512, (x, w, h) => { x.fillStyle = '#d8cbb4'; x.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -(r % 2) * 32; c < w; c += 64) { x.fillStyle = rnd() < .5 ? c1 : c2; x.fillRect(c + 3, r * 32 + 3, 58, 26); } noise(x, w, h, 4000, .12); }),
+    // נוף מסביב: שמיים, ונוף רחוק בקו האופק (גבעות, ים, עצים, בתים, הרים או דיונות)
+    pano: (o) => tex(2048, 512, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h * .7), night = o.sky === 'night', dusk = o.sky === 'dusk';
+      g.addColorStop(0, night ? '#0a1430' : dusk ? '#4a3a78' : '#7fb8ee'); g.addColorStop(1, night ? '#24365e' : dusk ? '#f0a060' : '#dff0ff');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      if (night) { for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,240,${.3 + rnd() * .7})`; x.fillRect(rnd() * w, rnd() * h * .55, 2, 2); } x.fillStyle = '#fff6d0'; x.beginPath(); x.arc(w * .3, 80, 36, 0, 7); x.fill(); }
+      else if (!dusk) { x.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 9; i++) { const cx = rnd() * w, cy = 40 + rnd() * 110; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(cx + k * 26 - 50, cy + (k % 2) * 8, 40, 20, 0, 0, 7); x.fill(); } } }
+      const base = h * .62, far = o.far || 'hills', fc = o.farc || (night ? '#1c2a40' : '#6f9a5a');
+      x.fillStyle = fc; x.beginPath(); x.moveTo(0, h);
+      if (far === 'sea') { x.fillStyle = night ? '#16294a' : '#3d7fb8'; x.fillRect(0, base, w, h - base); x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 120; i++) x.fillRect(rnd() * w, base + rnd() * (h - base) * .6, 20 + rnd() * 40, 3); }
+      else {
+        for (let X = 0; X <= w; X += 16) {
+          let Y = base;
+          if (far === 'hills') Y = base - 40 - Math.sin(X / 160) * 30 - Math.sin(X / 47) * 10;
+          else if (far === 'mountains') Y = base - 60 - Math.abs(((X / 260) % 2) - 1) * 150 - Math.sin(X / 33) * 8;
+          else if (far === 'dunes') Y = base - 20 - Math.sin(X / 210) * 34;
+          else if (far === 'trees') Y = base - 50 - Math.abs(Math.sin(X / 38)) * 70 - Math.sin(X / 13) * 8;
+          else if (far === 'houses') Y = base - 40 - (Math.floor(X / 120) % 3) * 40 - (X % 120 < 60 ? (X % 120) : 120 - X % 120) * .6;
+          x.lineTo(X, Y);
+        }
+        x.lineTo(w, h); x.closePath(); x.fill();
+        if (far === 'houses') { x.fillStyle = night ? '#ffd56a' : 'rgba(40,30,20,.5)'; for (let i = 0; i < 70; i++) x.fillRect(rnd() * w, base - 20 - rnd() * 90, 10, 14); }
+      }
+      x.fillStyle = o.ground || (night ? '#203018' : '#6a8f40'); x.fillRect(0, base + 30, w, h);
+    })
+  };
+  // רהיטים וקישוטים: נבנים בזווית a (ברדיאנים) ובמרחק d מהמרכז
+  function at(a, d) { const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a; return g; }
+  const PROPS = {
+    barrels(a) { const g = at(a, 5.1), m = M({ map: TX.planks('#7a4a22', '#6b4423', 6, true) }), ring = M({ color: 0x333333, metalness: .5 }); [[-.45, 0], [.45, 0], [0, -.5]].forEach(([x, z]) => { mesh(new T.CylinderGeometry(.36, .36, .95, 18), m, g, x, .48, z); [.2, .76].forEach(y => mesh(new T.TorusGeometry(.365, .025, 6, 24), ring, g, x, y, z).rotation.x = Math.PI / 2); }); },
+    columns(a) { const g = at(a, 5.3), m = M({ map: TX2.marble('#ece6dc') }); mesh(new T.CylinderGeometry(.3, .34, 4.4, 20), m, g, 0, 2.2, 0); mesh(new T.BoxGeometry(.9, .2, .9), m, g, 0, .1, 0); mesh(new T.BoxGeometry(.9, .2, .9), m, g, 0, 4.3, 0); },
+    tree(a) { const g = at(a, 5.2); mesh(new T.CylinderGeometry(.14, .2, 1.6, 10), M({ color: 0x5a3a1a }), g, 0, .8, 0); const lf = M({ color: 0x3f7a2e }); mesh(new T.SphereGeometry(.9, 14, 10), lf, g, 0, 2.1, 0); mesh(new T.SphereGeometry(.6, 12, 8), lf, g, .5, 2.5, .1); mesh(new T.SphereGeometry(.6, 12, 8), lf, g, -.5, 2.4, -.1); },
+    pine(a) { const g = at(a, 5.2); mesh(new T.CylinderGeometry(.1, .14, 1, 8), M({ color: 0x4a2c12 }), g, 0, .5, 0); const lf = M({ color: 0x1f4a2a }); [[1.1, 1.3, 1.2], [.85, 1.1, 2], [.55, .9, 2.7]].forEach(([r, h, y]) => mesh(new T.ConeGeometry(r, h, 12), lf, g, 0, y, 0)); },
+    hay(a) { const g = at(a, 5); const m = M({ color: 0xd9b45a, roughness: 1 }); mesh(new T.BoxGeometry(1.2, .6, .7), m, g, 0, .3, 0); mesh(new T.BoxGeometry(1.2, .6, .7), m, g, .3, .9, 0); },
+    desk(a) { const g = at(a, 4.9), wd = M({ color: 0x8a5a2a }); mesh(new T.BoxGeometry(1.1, .05, .6), wd, g, 0, .74, 0); [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(([x, z]) => mesh(new T.BoxGeometry(.05, .74, .05), wd, g, x, .37, z)); mesh(new T.BoxGeometry(.45, .05, .4), wd, g, 0, .45, .6); },
+    board(a) { const g = at(a, R - .08); mesh(new T.BoxGeometry(2.6, 1.3, .06), M({ color: 0x5a3a1a }), g, 0, 1.8, 0); mesh(new T.PlaneGeometry(2.4, 1.1), M({ color: 0x1f4a32, roughness: .95 }), g, 0, 1.8, .04).rotation.y = Math.PI; },
+    stall(a) { const g = at(a, 5); mesh(new T.BoxGeometry(1.6, .9, .7), M({ map: TX.planks('#8a5a2a', '#7a4a22', 4) }), g, 0, .45, 0); const aw = mesh(new T.BoxGeometry(1.8, .06, 1), M({ map: tex(128, 128, (x) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#c0392b' : '#f2e6c8'; x.fillRect(i * 16, 0, 16, 128); } }) }), g, 0, 2, .2); aw.rotation.x = -.25; [-.8, .8].forEach(x => mesh(new T.CylinderGeometry(.03, .03, 2, 6), M({ color: 0x4a2c12 }), g, x, 1, .55)); [-.4, 0, .4].forEach((x, i) => mesh(new T.SphereGeometry(.13, 10, 8), M({ color: [0xe67e22, 0xc0392b, 0x27ae60][i] }), g, x, 1, 0)); },
+    rail(a) { const g = at(a, R - .4), m = M({ color: 0x6b4423 }); mesh(new T.BoxGeometry(2.4, .08, .08), m, g, 0, 1, 0); for (let i = -2; i <= 2; i++) mesh(new T.BoxGeometry(.07, 1, .07), m, g, i * .55, .5, 0); },
+    mast() { mesh(new T.CylinderGeometry(.16, .2, 7, 12), M({ color: 0x6b4423 }), null, 0, 3.5, 2.2); mesh(new T.PlaneGeometry(2.4, 2.6), M({ color: 0xf2ead6, side: T.DoubleSide }), null, 0, 4.4, 2.05); },
+    table(a, d) { const g = at(a || Math.PI, d || 3.2), wd = M({ color: 0x7a4a22 }); mesh(new T.BoxGeometry(1.8, .06, 1), M({ color: 0xffffff }), g, 0, .78, 0); [[-.8, -.4], [.8, -.4], [-.8, .4], [.8, .4]].forEach(([x, z]) => mesh(new T.BoxGeometry(.06, .76, .06), wd, g, x, .38, z)); [-.25, .25].forEach(x => { mesh(new T.CylinderGeometry(.04, .05, .3, 10), M({ color: 0xd9d9e0, metalness: .6 }), g, x, .96, 0); flame(g, x, 1.16, 0, .7, x < 0 ? .5 : 0); }); },
+    gold(a) { const g = at(a, 4.9), m = M({ color: 0xd4a640, metalness: .8, roughness: .3 }); for (let i = 0; i < 14; i++) mesh(new T.CylinderGeometry(.09, .09, .03, 14), m, g, (rnd() - .5) * 1.2, .02 + Math.floor(i / 5) * .03, (rnd() - .5) * .6); mesh(new T.ConeGeometry(.5, .5, 16), m, g, 0, .25, -.2); },
+    scope() { const g = at(0.0001, 0); g.position.set(1.6, 0, 1.6); const m = M({ color: 0xb8892f, metalness: .6, roughness: .4 }); mesh(new T.CylinderGeometry(.1, .14, 1.6, 14), m, g, 0, 1.6, 0).rotation.x = .9; [0, 2.1, 4.2].forEach(r => { const l = mesh(new T.CylinderGeometry(.03, .03, 1.3, 6), M({ color: 0x4a2c12 }), g, Math.sin(r) * .3, .62, Math.cos(r) * .3); l.rotation.set(Math.cos(r) * .25, 0, -Math.sin(r) * .25); }); },
+    bench(a) { const g = at(a, 5), m = M({ color: 0x7a4a22 }); mesh(new T.BoxGeometry(1.6, .06, .4), m, g, 0, .45, 0); mesh(new T.BoxGeometry(1.6, .4, .05), m, g, 0, .75, -.2); [-.7, .7].forEach(x => mesh(new T.BoxGeometry(.06, .45, .4), m, g, x, .22, 0)); },
+    oven(a) { const g = at(a, R - .6); mesh(new T.BoxGeometry(1.4, 1.2, .9), M({ map: TX2.brick('#a0522d', '#8b4513') }), g, 0, .6, 0); const f = mesh(new T.CircleGeometry(.3, 16, 0, Math.PI), B({ color: 0xff9a3a }), g, 0, .45, .46); flame(g, 0, .5, .4, 1, 1.2); return f; },
+    jars(a) { const g = at(a, R - .3); mesh(new T.BoxGeometry(2, .06, .4), M({ color: 0x6b4423 }), g, 0, 1.6, 0); [-.7, -.35, 0, .35, .7].forEach((x, i) => mesh(new T.CylinderGeometry(.11, .13, .3, 12), M({ color: [0xa8d8e8, 0xb5652f, 0xd4a640, 0x7a9a5a, 0xc0392b][i], transparent: i === 0, opacity: i === 0 ? .7 : 1 }), g, x, 1.78, 0)); },
+    tools(a) { const g = at(a, R - .1); mesh(new T.PlaneGeometry(2.2, 1.2), M({ color: 0x8a6a3a }), g, 0, 1.8, 0).rotation.y = Math.PI; [-.8, -.3, .2, .7].forEach((x, i) => mesh(new T.BoxGeometry(i % 2 ? .08 : .32, i % 2 ? .6 : .08, .05), M({ color: 0x555555, metalness: .6 }), g, x, 1.8, .05)); mesh(new T.BoxGeometry(2.2, .9, .8), M({ map: TX.planks('#8a5a2a', '#7a4a22', 4) }), g, 0, .45, .6); },
+    lamppost(a) { const g = at(a, 5); mesh(new T.CylinderGeometry(.06, .09, 3, 10), M({ color: 0x222222, metalness: .5 }), g, 0, 1.5, 0); const b = mesh(new T.BoxGeometry(.3, .4, .3), M({ color: 0xffe9a8, emissive: 0xffd36a, emissiveIntensity: .8 }), g, 0, 3.1, 0); const L = add(new T.PointLight(0xffd9a0, .7, 7, 1.5), g); L.position.y = 3; return b; },
+    rocks(a) { const g = at(a, 5), m = M({ map: TX.rock('#7a6e60') }); [[0, .5, .6], [.7, .35, .4], [-.6, .3, .35]].forEach(([x, y, r]) => { const k = mesh(new T.SphereGeometry(r, 10, 8), m, g, x, y * .8, 0); k.scale.y = .8; }); },
+    reeds(a) { const g = at(a, 5.3), m = M({ color: 0x6a8a3a }); for (let i = 0; i < 14; i++) { const h = .8 + rnd() * 1; const r = mesh(new T.CylinderGeometry(.015, .02, h, 5), m, g, (rnd() - .5) * 1.4, h / 2, (rnd() - .5) * .4); r.rotation.z = (rnd() - .5) * .3; } },
+    fire() { const g = add(new T.Group()); g.position.set(0, 0, 1.8); const m = M({ color: 0x5a3414 }); [0, 1.05, 2.1].forEach(r => { const l = mesh(new T.CylinderGeometry(.07, .07, .9, 8), m, g, 0, .1, 0); l.rotation.set(Math.PI / 2, r, 0); }); flame(g, 0, .3, 0, 3, 2); },
+    beams() { const m = M({ color: 0x5a3414 }); for (let i = -3; i <= 3; i++) { const b = mesh(new T.BoxGeometry(.2, .2, 12.5), m, null, i * 1.6, 3.3, 0); b.rotation.x = 0; } [-1, 1].forEach(sd => { const r = mesh(new T.BoxGeometry(12.5, .22, .22), m, null, 0, 2.2, sd * 3); r.rotation.z = 0; }); },
+    shelf(a) { const g = at(a, R - .35); mesh(new T.BoxGeometry(2, 2.6, .5), [M({ color: 0x4a2c12 }), M({ color: 0x4a2c12 }), M({ color: 0x4a2c12 }), M({ color: 0x4a2c12 }), M({ map: TX.shelves() }), M({ color: 0x4a2c12 })], g, 0, 1.3, 0); },
+    rug() { mesh(new T.CircleGeometry(2.4, 40), M({ map: TX.rug(), roughness: 1 }), null, 0, .01, 0).rotation.x = -Math.PI / 2; },
+    carpet() { mesh(new T.PlaneGeometry(1.6, 9), M({ color: 0x8a1d1d, roughness: 1 }), null, 0, .012, 0).rotation.x = -Math.PI / 2; },
+    water() { const m = mesh(new T.RingGeometry(R - 1.2, R + 6, 48, 1, Math.PI * .6, Math.PI * .8), M({ color: 0x3d7fb8, roughness: .2, metalness: .3 }), null, 0, .03, 0); m.rotation.x = -Math.PI / 2; }
+  };
+  function specWorld(w) {
+    const o = w.w3, wh = o.wh || 3.6;
+    const ftex = { planks: () => { const t = TX.planks(o.fc ? o.fc[0] : '#8a5a2a', o.fc ? o.fc[1] : '#7a4a22', 8); t.repeat.set(4, 4); return t; }, stone: () => { const t = TX.stone(o.fc ? o.fc[0] : '#7b6a55', o.fc ? o.fc[1] : '#6b5d4e', 4); t.repeat.set(5, 5); return t; },
+      sand: () => TX.sand(), grass: () => { const t = TX2.grass(); t.repeat.set(5, 5); return t; }, tiles: () => { const t = TX2.tiles(o.fc ? o.fc[0] : '#e8e0cc', o.fc ? o.fc[1] : '#9a3a2a'); t.repeat.set(4, 4); return t; },
+      marble: () => { const t = TX2.marble(o.fc ? o.fc[0] : '#efe8dc'); t.repeat.set(3, 3); return t; }, rock: () => { const t = TX.rock(o.fc ? o.fc[0] : '#4b4038'); t.repeat.set(4, 4); return t; } };
+    const wtex = { stone: () => TX.stone(o.wc ? o.wc[0] : '#a8957c', o.wc ? o.wc[1] : '#8f7c65'), planks: () => TX.planks(o.wc ? o.wc[0] : '#7a4a22', o.wc ? o.wc[1] : '#6b4423', 8, !!o.vert), plaster: () => TX.plaster(), fabric: () => TX.fabric(o.wc ? o.wc[0] : '#7a2f1c', o.wc ? o.wc[1] : '#a8572b'),
+      rock: () => TX.rock(o.wc ? o.wc[0] : '#4b4038'), shelves: () => TX.shelves(), brick: () => TX2.brick(o.wc ? o.wc[0] : '#a0522d', o.wc ? o.wc[1] : '#8b4513'), marble: () => TX2.marble(o.wc ? o.wc[0] : '#ece6dc'), tiles: () => TX2.tiles(o.wc ? o.wc[0] : '#e8e0cc', o.wc ? o.wc[1] : '#3a6a8a') };
+    if (o.walls === 'pano') {
+      const t = TX2.pano(o.pano || {}); t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1);
+      const pw = walls(B({ map: t, toneMapped: false }), 9, -1); pw.scale.set(1.6, 1, 1.6);
+      const sky = o.pano && o.pano.sky === 'night' ? 0x0a1430 : o.pano && o.pano.sky === 'dusk' ? 0x4a3a78 : 0x7fb8ee;
+      const d = mesh(new T.SphereGeometry(R * 1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), B({ color: sky, side: T.BackSide }), null, 0, 8, 0); d.scale.y = .5;
+      const gr = mesh(new T.CircleGeometry(R * 1.6, 48), M({ color: o.pano && o.pano.ground || 0x6a8f40, roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -.01;
+    } else {
+      const wm = walls(M({ map: (wtex[o.walls] || wtex.stone)() }), wh); wm.material.map.repeat.set(o.wrep || 7, 1);
+      if (o.lower) walls(M({ map: (wtex[o.lower] || wtex.planks)() }), 1.1).material.map.repeat.set(14, 1);
+    }
+    if (o.floor) floor(M({ map: (ftex[o.floor] || ftex.planks)(), roughness: .95 }));
+    const top = o.top || (o.walls === 'pano' ? 'none' : 'ceil');
+    if (top === 'ceil') ceil(M({ color: o.tc || 0x3a2614 }), wh);
+    else if (top === 'plaster') ceil(M({ map: TX.plaster() }), wh);
+    else if (top === 'dome') dome(M({ color: o.tc || 0x2a2018, side: T.BackSide }), wh, 2.4);
+    else if (top === 'stars') dome(B({ map: TX.sky('stars'), side: T.BackSide }), wh, 3);
+    else if (/^sky/.test(top)) dome(B({ map: TX.sky(top.split(':')[1] || 'day'), side: T.BackSide }), wh, 4);
+    else if (top === 'cone') { const c = mesh(new T.ConeGeometry(R, 2.6, 48, 1, true), M({ color: o.tc || 0x6a3a1a, side: T.BackSide }), null, 0, wh + 1.3, 0); c.material.side = T.BackSide; }
+    else if (top === 'schach') { ceil(M({ color: 0x2f5a22, roughness: 1 }), wh); const m = M({ color: 0x3f7a2e }); for (let i = 0; i < 40; i++) { const b = mesh(new T.CylinderGeometry(.02, .03, 3 + rnd() * 3, 5), m, null, (rnd() - .5) * 9, wh - .08, (rnd() - .5) * 9); b.rotation.set(Math.PI / 2, 0, rnd() * 3); } }
+    else if (top === 'attic') { const m = M({ map: TX.planks('#6b4423', '#5e3b1e', 8) }); [-1, 1].forEach(sd => { const r = mesh(new T.PlaneGeometry(13, 5), m, null, 0, wh + 1.2, sd * 1.8); r.rotation.x = sd * -1.05 + (sd > 0 ? Math.PI : 0); r.material.side = T.DoubleSide; }); }
+    (o.win || []).forEach(x => windowAt(x[0], x[1], x[2], x[3], x[4]));
+    (o.props || []).forEach(x => { const [n, a, d] = Array.isArray(x) ? x : [x]; if (PROPS[n]) PROPS[n](a, d); });
+    const L = o.light || [.6, 0xfff0d8, 0x5a4030];
+    lights(L[0], L[1], L[2]);
+    if (o.lamp === 'hang') hangingLamp(o.lampY || 3, 1.7);
+    (o.torches || []).forEach(a => torchAt(a, 2.1));
+    if (o.sun) { const sl = add(new T.DirectionalLight(0xfff4dc, .9)); sl.position.set(3, 8, 2); }
+    if (o.fog) scene.fog = new T.FogExp2(o.fogc || 0x0a0806, o.fog);
+    return { door: w.door, stoneBase: !!o.stoneBase };
+  }
+
   /* ---------- בניית החדר ---------- */
   const azOf = x => (x - 800) / 720 * 2.6;
   const distOf = y => 2.3 + Math.max(0, Math.min(1, (840 - y) / 660)) * 2.5;
@@ -814,7 +915,7 @@ window.Bricha3D = (function () {
     scene = new T.Scene(); scene.background = new T.Color(0x0d0805);
     items = []; flames = []; anims = []; seed = 11;
     glowTex = glowTex || TX.glow();
-    const w = r.w, spec = (r.bg ? drawnWorld(r.bg) : (WORLD3[w.id] || WORLD3.lishka)(w)) || {};
+    const w = r.w, spec = (r.bg ? drawnWorld(r.bg) : (WORLD3[w.id] || (w.w3 ? specWorld : WORLD3.lishka))(w)) || {};
     // הדלת
     const da = azOf(r.door[0]), dg = add(new T.Group()); dg.position.set(Math.sin(da) * (R - .14), 0, -Math.cos(da) * (R - .14)); dg.rotation.y = -da;
     door = buildDoor(spec.door || 'wood', dg); door.az = da; door.x = dg.position.x; door.z = dg.position.z;
@@ -826,7 +927,8 @@ window.Bricha3D = (function () {
       const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
       const inner = add(new T.Group(), g);
       let base = 0;
-      const own = p.kind === 'own' && Olamot.ownOk(p.oimg), model = own && Olamot.modelOk(p.omodel);
+      // חפץ חדש מהרשימה המורחבת (bricha-tosafot.js) בנוי מדגם, כמו חפץ שה-AI ציירה
+      const own = p.kind === 'own' && Olamot.ownOk(p.oimg), model = own ? Olamot.modelOk(p.omodel) : !OBJ[p.kind] && Olamot.MODELS && Olamot.MODELS[p.kind] || null;
       const obj = add(new T.Group(), inner);
       // דגם נמוך עומד על בסיס, ודגם גבוה על הרצפה
       let h = model ? modelObj(obj, model) : 0;

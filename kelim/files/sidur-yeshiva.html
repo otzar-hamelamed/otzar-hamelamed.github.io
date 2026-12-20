@@ -23,6 +23,25 @@
   .seat.new{animation:in .45s both}
   @keyframes in{from{transform:scale(.6);opacity:0}}
   .tip{text-align:center;color:var(--muted);margin-top:16px;font-size:16px}
+  /* סידור חופשי: שולחנות שגוררים לכל מקום */
+  .free{position:relative;margin:0 auto;width:min(1100px,100%);height:max(480px,calc(100vh - 290px));background:repeating-linear-gradient(0deg,#f1e6cf 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,#f1e6cf 0 1px,transparent 1px 40px),#fbf5e8;border:2px dashed var(--line);border-radius:14px;touch-action:none}
+  html.mini .free{height:max(380px,calc(100vh - 230px))}
+  .free .desk{position:absolute;transform:translate(-50%,-50%);flex-wrap:wrap;justify-content:center;align-content:center}
+  .free .desk.v{flex-direction:column}
+  .free .desk.round{border-radius:50%;padding:16px}
+  .free .desk.square{display:grid;grid-template-columns:1fr 1fr;padding:8px}
+  .free .desk.empty-desk{background:repeating-linear-gradient(45deg,#d9c49a 0 8px,#cdb27f 8px 16px);opacity:.8}
+  .free .desk.picked{outline:4px solid #f0a92e;outline-offset:3px}
+  .free .seat{width:96px;min-height:48px;font-size:16px}
+  .free .desk.round .seat,.free .desk.square .seat{width:84px}
+  .free .grip{white-space:nowrap;z-index:2;position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--brown);color:var(--gold-xl);border-radius:8px;font-size:14px;padding:0 8px;cursor:grab;user-select:none;line-height:22px}
+  .free .desk.empty-desk .lbl{font-weight:800;color:var(--brown-d);padding:10px 16px}
+  .dtools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+  .dtools[hidden],.ctrl[hidden]{display:none}
+  .free .desk.round{width:200px;min-height:200px;height:auto;align-content:center}
+  .free .desk.round .seat{width:74px;min-height:44px;font-size:15px}
+  .free .desk.empty-desk{min-width:130px;min-height:70px}
+  .warn{text-align:center;color:#a12a1a;font-weight:700;margin:8px 0}
   #print{display:none}
   @media print{
     @page{size:A4 landscape;margin:12mm}
@@ -33,6 +52,8 @@
     #print .board{width:50%;margin-bottom:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     #print .seat{width:3.6cm;border:1px solid #777;font-size:13pt}
     #print .desk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #print .free{height:150mm;border:1px solid #bbb;background:#fff}
+    #print .free .seat{width:2.6cm;font-size:11pt}
     #print .foot{text-align:center;margin-top:14px;font:700 10pt "Frank Ruhl Libre",serif;color:#5a3414}
   }
   @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} .seat{width:84px;font-size:15px} }
@@ -48,14 +69,38 @@
 <main>
   <section class="stage">
     <div class="ctrl">
+      <div class="seg" id="kind"><button data-k="grid">שורות וטורים</button><button data-k="free">סידור חופשי</button></div>
+    </div>
+    <div class="ctrl" id="gridCtrl">
       <span class="num">טורים <button class="btn ghost ico sm" data-c="-1">−</button><b id="cols">3</b><button class="btn ghost ico sm" data-c="1">+</button></span>
       <div class="seg" id="per"><button data-p="1">יחיד</button><button data-p="2">זוגות</button><button data-p="3">שלשות</button></div>
+    </div>
+    <div class="ctrl" id="freeCtrl" hidden>
+      <span class="muted small">שולחן חדש:</span>
+      <button class="btn ghost sm" data-add="rect:0:2" title="שולחן לרוחב לשניים">▭ לרוחב</button>
+      <button class="btn ghost sm" data-add="rect:90:2" title="שולחן לאורך לשניים">▯ לאורך</button>
+      <button class="btn ghost sm" data-add="square:0:4" title="שולחן מרובע לארבעה">◻ מרובע</button>
+      <button class="btn ghost sm" data-add="round:0:4" title="שולחן עגול לארבעה">◯ עגול</button>
+      <button class="btn ghost sm" data-add="rect:0:1" title="שולחן ליחיד">▫ יחיד</button>
+      <button class="btn ghost sm" id="fromGrid" title="מתחילים מהסידור בשורות ובטורים, ואז מזיזים">⤵ מהסידור הרגיל</button>
+    </div>
+    <div class="dtools" id="dtools" hidden>
+      <b>השולחן שנבחר:</b>
+      <button class="btn ghost sm" data-d="rot">↻ סיבוב</button>
+      <button class="btn ghost sm" data-d="shape">צורה</button>
+      <span class="num">מקומות <button class="btn ghost ico sm" data-d="n-">−</button><b id="dn">2</b><button class="btn ghost ico sm" data-d="n+">+</button></span>
+      <button class="btn ghost sm" data-d="empty">⬚ שולחן ריק</button>
+      <button class="btn ghost sm" data-d="copy">⧉ עוד אחד כזה</button>
+      <button class="btn ghost sm" data-d="del">🗑 מחיקה</button>
+    </div>
+    <div class="ctrl">
       <button class="btn gold big" id="mix">🔀 סידור חדש</button>
       <button class="btn ghost" id="print1">🖨️ הדפסה</button>
     </div>
     <div class="board">📋 הלוח</div>
     <div class="room" id="room"></div>
-    <p class="tip">רוצים להחליף שני תלמידים? לוחצים על אחד ואחר כך על השני.</p>
+    <div class="warn" id="warn" hidden></div>
+    <p class="tip" id="tip">רוצים להחליף שני תלמידים? לוחצים על אחד ואחר כך על השני.</p>
   </section>
   <aside class="k-side" id="panel">
     <h2 class="k-h">התלמידים</h2>
@@ -69,7 +114,7 @@
   'use strict';
   const { $, esc, store, shuffle, snd, lists } = K;
   const KEY = 'otzar_sidur_yeshiva_v1';
-  const S = Object.assign({ cols: 3, per: 2, seats: {} }, store.get(KEY, {}));
+  const S = Object.assign({ cols: 3, per: 2, seats: {}, kind: 'grid', free: {} }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   let sel = -1;
 
@@ -90,7 +135,77 @@
     return `<div class="room" style="grid-template-columns:repeat(${Math.min(S.cols, desks.length)},auto)">${desks.map((d, di) =>
       `<div class="desk">${d.map((n, k) => { const i = di * per + k; return `<div class="seat${n ? '' : ' empty'}${i === sel ? ' sel' : ''}${anim ? ' new' : ''}" data-i="${i}" style="${anim ? 'animation-delay:' + (i * 0.03) + 's' : ''}">${n ? esc(n) : 'פנוי'}</div>`; }).join('')}</div>`).join('')}</div>`;
   }
+  /* ---------- סידור חופשי ---------- */
+  const F = () => (S.free[lists.name] = S.free[lists.name] || { desks: [], seats: [] });
+  let picked = -1;
+  const slots = d => d.empty ? 0 : d.n;
+  // השמות לפי סדר השולחנות (שולחן ריק לא מקבל תלמידים)
+  function freeSeats() {
+    const f = F(), names = lists.names, total = f.desks.reduce((t, d) => t + slots(d), 0);
+    let a = (f.seats || []).slice(0, total).map(n => n && names.includes(n) ? n : null);
+    while (a.length < total) a.push(null);
+    const missing = names.filter(n => !a.includes(n));
+    missing.forEach(n => { const k = a.indexOf(null); if (k >= 0) a[k] = n; });
+    f.seats = a;
+    return { a, out: names.filter(n => !a.includes(n)) };
+  }
+  function freeHtml(anim, forPrint) {
+    const f = F(), { a } = freeSeats();
+    let k = 0;
+    return `<div class="free${forPrint ? ' pr' : ''}" id="${forPrint ? '' : 'room'}">${f.desks.map((d, di) => {
+      const cls = 'desk' + (d.rot ? ' v' : '') + (d.shape !== 'rect' ? ' ' + d.shape : '') + (d.empty ? ' empty-desk' : '') + (di === picked && !forPrint ? ' picked' : '');
+      const inner = d.empty ? '<span class="lbl">ריק</span>' : Array.from({ length: d.n }, () => { const i = k++, n = a[i]; return `<div class="seat${n ? '' : ' empty'}${i === sel ? ' sel' : ''}${anim ? ' new' : ''}" data-i="${i}">${n ? esc(n) : 'פנוי'}</div>`; }).join('');
+      return `<div class="${cls}" data-d="${di}" style="left:${d.x}%;top:${d.y}%">${forPrint ? '' : '<span class="grip" title="גוררים כדי להזיז. לחיצה בוחרת את השולחן">⠿ הזזה</span>'}${inner}</div>`;
+    }).join('') || (forPrint ? '' : '<p class="muted" style="text-align:center;padding-top:40px">מוסיפים שולחנות בכפתורים למעלה, וגוררים כל שולחן למקום שלו.<br>או לוחצים "⤵ מהסידור הרגיל" ומזיזים משם.</p>')}</div>`;
+  }
+  function addDesk(shape, rot, n, x, y) {
+    const f = F();
+    if (x == null) [x, y] = freeSpot(shape, rot, n);
+    f.desks.push({ shape, rot, n, empty: false, x, y }); picked = f.desks.length - 1; save();
+  }
+  // מקום פנוי לשולחן חדש: המקום שהכי פחות נוגע בשולחנות שכבר בחדר (לפי הגודל האמיתי שלהם)
+  function freeSpot(shape, rot, n) {
+    const room = document.getElementById('room');
+    if (!room) return [50, 50];
+    const w = room.clientWidth, h = room.clientHeight, rr = room.getBoundingClientRect();
+    const boxes = [...room.querySelectorAll('.desk')].map(el => { const r = el.getBoundingClientRect(); return [r.left - rr.left - 8, r.top - rr.top - 18, r.right - rr.left + 8, r.bottom - rr.top + 8]; });
+    let bw = shape === 'round' ? 200 : shape === 'square' ? 190 : n * 100 + 12, bh = shape === 'round' ? 200 : shape === 'square' ? 130 : 62;
+    if (rot && shape === 'rect') [bw, bh] = [bh + 40, bw];
+    let best = [50, 50], bs = 1e12;
+    for (let y = 10; y <= 90; y += 4) for (let x = 6; x <= 94; x += 3) {
+      const cx = x / 100 * w, cy = y / 100 * h, L = cx - bw / 2, T = cy - bh / 2, R = cx + bw / 2, B = cy + bh / 2;
+      if (L < 4 || T < 14 || R > w - 4 || B > h - 4) continue;
+      const over = boxes.reduce((t, q) => t + Math.max(0, Math.min(R, q[2]) - Math.max(L, q[0])) * Math.max(0, Math.min(B, q[3]) - Math.max(T, q[1])), 0);
+      const score = over * 1000 + Math.hypot(x - 50, y - 50);   // בלי חפיפה, וקרוב לאמצע
+      if (score < bs) { bs = score; best = [x, y]; }
+    }
+    return best;
+  }
+  function fromGrid() {
+    const a = seats(), per = S.per, desks = Math.ceil(a.length / per), cols = Math.min(S.cols, desks), rows = Math.ceil(desks / cols);
+    const f = F(); f.desks = []; f.seats = a.slice();
+    for (let i = 0; i < desks; i++) {
+      const c = i % cols, r = Math.floor(i / cols);
+      f.desks.push({ shape: 'rect', rot: 0, n: per, empty: false, x: Math.round((cols - c - 0.5) / cols * 100), y: Math.round(12 + (r + 0.5) / rows * 80) });
+    }
+    picked = -1; save();
+  }
+
   function render(anim) {
+    const free = S.kind === 'free';
+    document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === (free ? 'free' : 'grid')));
+    $('gridCtrl').hidden = free; $('freeCtrl').hidden = !free;
+    $('dtools').hidden = !free || picked < 0 || !F().desks[picked];
+    $('tip').textContent = free ? 'גוררים שולחן ב"⠿ הזזה". לוחצים על "⠿" כדי לבחור שולחן ולשנות אותו. להחלפת שני תלמידים: לוחצים על אחד ואחר כך על השני.' : 'רוצים להחליף שני תלמידים? לוחצים על אחד ואחר כך על השני.';
+    if (free) {
+      $('room').outerHTML = freeHtml(anim);
+      const { out } = freeSeats(); save();
+      $('warn').hidden = !out.length;
+      $('warn').textContent = out.length ? `אין מקום ל-${out.length} תלמידים: ${out.join(', ')}. מוסיפים שולחן או מקומות.` : '';
+      if (picked >= 0 && F().desks[picked]) { const d = F().desks[picked]; $('dn').textContent = d.n; $('dtools').querySelector('[data-d=empty]').textContent = d.empty ? '🪑 להחזיר לשולחן רגיל' : '⬚ שולחן ריק'; }
+      return;
+    }
+    $('warn').hidden = true;
     const a = seats(); S.seats[lists.name] = a; save();
     $('room').outerHTML = html(a, anim).replace('class="room"', 'class="room" id="room"');
     $('cols').textContent = S.cols;
@@ -100,11 +215,51 @@
   function mix() {
     if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
     const a = shuffle(lists.names);
-    S.seats[lists.name] = a; sel = -1; snd.roll(); render(true);
+    if (S.kind === 'free') { const t = F().desks.reduce((x, d) => x + slots(d), 0); const b = a.slice(0, t); while (b.length < t) b.splice(Math.floor(K.rnd() * (b.length + 1)), 0, null); F().seats = b; }
+    else S.seats[lists.name] = a;
+    sel = -1; snd.roll(); render(true);
   }
+  // גרירת שולחן (סידור חופשי)
+  document.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.free .grip'); if (!g) return;
+    e.preventDefault();
+    const deskEl = g.parentElement, di = +deskEl.dataset.d, room = $('room').getBoundingClientRect(), d = F().desks[di];
+    const x0 = e.clientX, y0 = e.clientY; let moved = false;
+    g.setPointerCapture(e.pointerId);
+    const mv = ev => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+      moved = true;
+      d.x = Math.max(4, Math.min(96, (ev.clientX - room.left) / room.width * 100));
+      d.y = Math.max(5, Math.min(95, (ev.clientY - room.top) / room.height * 100));
+      deskEl.style.left = d.x + '%'; deskEl.style.top = d.y + '%';
+    };
+    const up = () => {
+      g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      d.x = Math.round(d.x * 10) / 10; d.y = Math.round(d.y * 10) / 10;
+      if (!moved) picked = picked === di ? -1 : di;
+      save(); render(false);
+    };
+    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+  $('kind').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.dataset.k; sel = -1; picked = -1; if (S.kind === 'free' && !F().desks.length && lists.names.length) fromGrid(); save(); render(true); };
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const [sh, r, n] = b.dataset.add.split(':'); addDesk(sh, +r, +n); snd.tick(); render(false); });
+  $('fromGrid').onclick = () => { if (F().desks.length && !confirm('להחליף את הסידור החופשי בסידור הרגיל?')) return; fromGrid(); render(true); };
+  $('dtools').onclick = e => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    const f = F(), d = f.desks[picked]; if (!d) return;
+    const a = b.dataset.d;
+    if (a === 'rot') d.rot = d.rot ? 0 : 90;
+    if (a === 'shape') d.shape = { rect: 'square', square: 'round', round: 'rect' }[d.shape] || 'rect';
+    if (a === 'n-') d.n = Math.max(1, d.n - 1);
+    if (a === 'n+') d.n = Math.min(8, d.n + 1);
+    if (a === 'empty') d.empty = !d.empty;
+    if (a === 'copy') { f.desks.push(Object.assign({}, d, { x: Math.min(96, d.x + 8), y: Math.min(95, d.y + 6) })); picked = f.desks.length - 1; }
+    if (a === 'del') { f.desks.splice(picked, 1); picked = -1; }
+    save(); render(false);
+  };
   document.addEventListener('click', e => {
-    const s = e.target.closest('.room .seat'); if (!s) return;
-    const i = +s.dataset.i, a = S.seats[lists.name];
+    const s = e.target.closest('#room .seat'); if (!s) return;
+    const i = +s.dataset.i, a = S.kind === 'free' ? F().seats : S.seats[lists.name];
     if (sel < 0) { sel = i; snd.tick(); render(false); return; }
     if (sel !== i) { [a[sel], a[i]] = [a[i], a[sel]]; snd.up(); }
     sel = -1; save(); render(false);
@@ -113,12 +268,12 @@
   $('per').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.per = +b.dataset.p; S.seats[lists.name] = (S.seats[lists.name] || []).filter(Boolean); save(); render(true); };
   $('mix').onclick = mix;
   $('print1').onclick = () => {
-    sel = -1; render(false);
-    $('print').innerHTML = `<h1>סידור ישיבה - ${esc(lists.name)}</h1><div class="board">הלוח</div>${html(S.seats[lists.name], false)}<div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+    sel = -1; picked = -1; render(false);
+    $('print').innerHTML = `<h1>סידור ישיבה - ${esc(lists.name)}</h1><div class="board">הלוח</div>${S.kind === 'free' ? freeHtml(false, true) : html(S.seats[lists.name], false)}<div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
     setTimeout(() => window.print(), 60);
   };
   K.mountLists($('lists'));
-  lists.on(() => { sel = -1; render(false); });
+  lists.on(() => { sel = -1; picked = -1; render(false); });
   K.soundButton($('sound'));
   K.sideToggle($('togglePanel'), $('panel'));
   render(false);

@@ -946,7 +946,7 @@
   // קישורים לשלבים של משימה בתוכנה (אפשר כמה, עם רווח ביניהם)
   function toolLinks(tool) {
     const tools = window.EZ_TOOLS || [];
-    return String(tool || '').split(/\s+/).filter(Boolean).map(u => {
+    return String(tool || '').split(/\s+/).filter(Boolean).map(u => u.replace(/^https?:\/\/otzar-hamelamed\.github\.io/i, '')).map(u => {
       const t = tools.find(x => x.url === u) || tools.find(x => x.url === u.split('?')[0]);
       const name = /[?&]cheder=1(&|$)/.test(u) ? '🗝️ חדר בריחה' : t ? t.title : u.length > 50 ? u.slice(0, 50) + '…' : u;
       return `<a href="${esc(u)}" target="_blank" rel="noopener">🎮 ${esc(name)} ↗</a>`;
@@ -1172,8 +1172,14 @@
   function taskStats(kod) {
     const t = D.tasks.find(x => x.kod === kod);
     if (t.tool && !t.qcount) {
-      panel(`<h3>🎮 ${esc(t.shem)}</h3><p>משימה בתוכנה: ${toolLinks(t.tool)}</p>
-        <p class="muted small">בחדרי הבריחה, במשחק הארמית, בהיכל המשנה ובהיכל הגמרא האתר מזהה לבד כשהתלמיד מסיים. ${t.manual ? 'אפשר גם ללחוץ "סיימתי".' : 'במשימה הזאת אי אפשר ללחוץ "סיימתי".'} כדי לבדוק שבאמת למד, אפשר להוסיף שאלות ביקורת עם אותו קוד משימה.</p>`);
+      // במשימה של כמה שלבים הקישורים שמורים עם רווח ביניהם: כל שלב מקבל קישור משלו
+      const tl = window.EZ_TOOLS || [];
+      const nameOf = u => /[?&]cheder=1(&|$)/.test(u) ? '🗝️ חדר בריחה מהיוצר' : (tl.find(x => x.url === u) || tl.find(x => x.url === u.split('?')[0]) || {}).title || (u.length > 70 ? u.slice(0, 70) + '…' : u);
+      const urls = String(t.tool).split(/\s+/).filter(Boolean).map(u => u.replace(/^https?:\/\/otzar-hamelamed\.github\.io/i, ''));
+      const go = u => `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener" title="פותח את התוכנה בחלון חדש, כמו שהתלמיד רואה אותה">▶️ ${esc(nameOf(u))}</a>`;
+      panel(`<h3>🎮 ${esc(t.shem)}</h3><p>${urls.length > 1 ? 'משימה בתוכנה, ' + urls.length + ' שלבים:' : 'משימה בתוכנה:'}</p>
+        <${urls.length > 1 ? 'ol' : 'div'} class="ez-steps-open">${urls.map(u => urls.length > 1 ? `<li>${go(u)}</li>` : go(u)).join('')}</${urls.length > 1 ? 'ol' : 'div'}>
+        <p class="muted small">בחדרי הבריחה, במשחק הארמית, בהיכל המשנה ובהיכל הגמרא האתר מזהה לבד כשהתלמיד מסיים. ${t.manual ? 'אפשר גם ללחוץ "סיימתי": זה נותן רק 10 נקודות ובלי כוכבים, וסיום שהאתר זיהה נותן 30 נקודות וכוכבים.' : 'במשימה הזאת אי אפשר ללחוץ "סיימתי".'} כדי לבדוק שבאמת למד, אפשר להוסיף שאלות ביקורת עם אותו קוד משימה.</p>`);
       return;
     }
     const key = Object.keys(D.qstats).find(k => same(k, kod));

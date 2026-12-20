@@ -19,6 +19,23 @@
   .msg.loud{color:#c0392b}
   .score{font:800 24px Assistant,Arial,sans-serif;color:var(--brown)}
   .set{display:flex;flex-direction:column;gap:8px}
+  /* משחק "רעש שקט" */
+  .game{width:min(900px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border:2px solid var(--gold);border-radius:20px;padding:14px}
+  .game[hidden],.game [hidden]{display:none!important}
+  .stage>*{flex:none}
+  .stars{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:clamp(30px,5vw,56px);line-height:1}
+  .stars span{filter:grayscale(1) opacity(.25);transition:filter .4s,transform .4s}
+  .stars span.on{filter:none;transform:scale(1.12)}
+  .stars span.next{filter:grayscale(.6) opacity(.6)}
+  .lives{font-size:clamp(24px,3.4vw,38px);letter-spacing:4px}
+  .lives .lost{filter:grayscale(1) opacity(.25)}
+  .gbar{width:100%;height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#27ae60,#2ecc71);transition:width .2s}
+  .gmsg{font:800 22px Assistant,Arial,sans-serif;color:var(--brown);text-align:center}
+  .gend{font:900 clamp(30px,5vw,56px) "Frank Ruhl Libre",serif;text-align:center}
+  .gend.win{color:#1d7a3a}.gend.lose{color:#a8322a}
+  .conf{position:fixed;top:-20px;font-size:28px;pointer-events:none;animation:fall 2.6s linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
   @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
 </style>
 </head>
@@ -32,6 +49,15 @@
 <main>
   <section class="stage">
     <p class="muted small" style="margin:0;text-align:center">המחשב מקשיב לכיתה דרך המיקרופון ומראה כמה רעש יש. כשהכיתה שקטה, הפרצוף מחייך וצוברים דקות שקט. כשיש רעש חזק, הפס מגיע לאדום ונשמע צפצוף. שום דבר לא מוקלט ולא נשמר.</p>
+    <div class="seg" id="mode"><button data-m="meter">מד רעש</button><button data-m="game">🎮 משחק: רעש שקט</button></div>
+    <div class="game" id="game" hidden>
+      <div class="gmsg" id="gmsg">כל הכיתה יחד: שומרים על שקט, ומדליקים את כל הכוכבים!</div>
+      <div class="stars" id="stars"></div>
+      <div class="gbar"><i id="gbar"></i></div>
+      <div class="lives" id="lives" title="כל רעש חזק מוריד לב אחד"></div>
+      <div class="gend" id="gend" hidden></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn gold big" id="gstart">▶️ מתחילים!</button><button class="btn ghost" id="gstop" hidden>⏹ עצירה</button></div>
+    </div>
     <div class="face" id="face">😊</div>
     <div class="gauge"><i id="lvl"></i><b id="mark"></b></div>
     <div class="msg" id="msg">לוחצים "הפעלה" ומאשרים את המיקרופון</div>
@@ -45,6 +71,12 @@
     <h2 class="k-h">רגישות המיקרופון</h2>
     <input type="range" id="gain" min="1" max="10" value="5">
     <label class="chk"><input type="checkbox" id="beep" checked> צפצוף כשיש רעש חזק</label>
+    <h2 class="k-h">🎮 משחק "רעש שקט"</h2>
+    <label class="small">כמה זמן צריך לשמור על שקט?
+      <select id="glen"><option value="1">דקה</option><option value="2">2 דקות</option><option value="3">3 דקות</option><option value="5">5 דקות</option><option value="10">10 דקות</option><option value="15">15 דקות</option></select></label>
+    <label class="small">כמה פעמים מותר לעשות רעש?
+      <select id="glives"><option value="1">פעם אחת</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></label>
+    <p class="small muted" style="margin:0">כל רעש חזק מוריד לב ומאפס את הכוכב שבדרך. נגמרו הלבבות? מתחילים מחדש. הדליקו את כל 10 הכוכבים? ניצחתם!</p>
   </aside>
 </main>
 <script src="klei.js"></script>
@@ -53,7 +85,7 @@
   'use strict';
   const { $, store, snd } = K;
   const KEY = 'otzar_mad_raash_v1';
-  const S = Object.assign({ th: 55, gain: 5, beep: true }, store.get(KEY, {}));
+  const S = Object.assign({ th: 55, gain: 5, beep: true, mode: 'meter', glen: 3, glives: 3 }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   let an = null, buf = null, on = false, quiet = 0, loudFor = 0, lastBeep = 0, last = performance.now(), smooth = 0;
   $('th').value = S.th; $('gain').value = S.gain; $('beep').checked = S.beep;
@@ -66,6 +98,66 @@
   K.sideToggle($('togglePanel'), $('panel'));
   mark(); showScore();
   $('reset').onclick = () => { quiet = 0; showScore(); };
+
+  /* ---------- משחק "רעש שקט": שקט מדליק כוכבים, רעש מוריד לב ---------- */
+  const STARS = 10;
+  let pendingGame = false;
+  const G = { run: false, lit: 0, part: 0, lives: 3, hit: false };
+  const ICONS = ['⭐','🌟','⭐','🌟','⭐','🌟','⭐','🌟','⭐','👑'];
+  function gdraw() {
+    $('stars').innerHTML = ICONS.slice(0, STARS).map((x, i) => `<span class="${i < G.lit ? 'on' : i === G.lit && G.run ? 'next' : ''}">${x}</span>`).join('');
+    $('lives').innerHTML = Array.from({ length: S.glives }, (_, i) => `<span class="${i < G.lives ? '' : 'lost'}">❤️</span>`).join('');
+    $('gbar').style.width = (G.run ? Math.min(100, G.part / step() * 100) : G.lit >= STARS ? 100 : 0) + '%';
+  }
+  const step = () => S.glen * 60 / STARS;
+  function setMode(m) {
+    S.mode = m; save();
+    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $('game').hidden = m !== 'game';
+    if (m !== 'game') gstop();
+    gdraw();
+  }
+  function confetti() {
+    for (let i = 0; i < 40; i++) { const c = document.createElement('div'); c.className = 'conf'; c.textContent = ['⭐','🌟','✨','🎉'][i % 4]; c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .8 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 3600); }
+  }
+  function gstart() {
+    if (!on) { pendingGame = true; $('go').click(); return; }   // קודם מאשרים את המיקרופון
+    Object.assign(G, { run: true, lit: 0, part: 0, lives: S.glives, hit: false });
+    $('gend').hidden = true; $('gstart').hidden = true; $('gstop').hidden = false;
+    $('gmsg').textContent = 'שקט... כל ' + (step() >= 60 ? Math.round(step() / 60) + ' דקות' : Math.round(step()) + ' שניות') + ' של שקט מדליקות כוכב';
+    gdraw();
+  }
+  function gstop() { G.run = false; $('gstart').hidden = false; $('gstop').hidden = true; $('gstart').textContent = '▶️ מתחילים!'; gdraw(); }
+  function gend(win) {
+    G.run = false;
+    $('gend').hidden = false; $('gend').className = 'gend ' + (win ? 'win' : 'lose');
+    $('gend').textContent = win ? '🏆 כל הכבוד! הכיתה ניצחה!' : 'אוי, היה רעש. ננסה שוב?';
+    $('gstart').hidden = false; $('gstop').hidden = true; $('gstart').textContent = win ? '▶️ עוד סיבוב' : '↻ מנסים שוב';
+    if (win) { snd.win(); confetti(); } else snd.down();
+    gdraw();
+  }
+  // נקרא מתוך הלולאה של המיקרופון, בכל פריים
+  function gtick(dt, loud) {
+    if (!G.run) return;
+    if (loud && loudFor > .6) {
+      if (!G.hit) {           // רעש חדש: לב אחד בכל פעם
+        G.hit = true; G.lives--; G.part = 0;
+        if (G.lives <= 0) return gend(false);
+        $('gmsg').textContent = '😣 רעש! נשארו ' + G.lives + ' לבבות';
+      }
+    } else if (!loud) {
+      if (G.hit && loudFor === 0) { G.hit = false; $('gmsg').textContent = 'שקט... ממשיכים'; }
+      G.part += dt;
+      if (G.part >= step()) { G.part -= step(); G.lit++; snd.up(); if (G.lit >= STARS) return gend(true); }
+    }
+    gdraw();
+  }
+  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
+  $('gstart').onclick = gstart; $('gstop').onclick = gstop;
+  $('glen').value = String(S.glen); $('glives').value = String(S.glives);
+  $('glen').onchange = () => { S.glen = +$('glen').value; save(); gstop(); };
+  $('glives').onchange = () => { S.glives = +$('glives').value; save(); gstop(); };
+  setMode(S.mode);
   $('go').onclick = async () => {
     if (on) return;
     try {
@@ -74,6 +166,7 @@
       an = ac.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
       ac.createMediaStreamSource(st).connect(an);
       on = true; $('go').textContent = '🎤 מקשיב...'; $('go').disabled = true; last = performance.now(); loop();
+      if (pendingGame) { pendingGame = false; gstart(); }
     } catch (e) { $('msg').textContent = 'אין גישה למיקרופון. צריך לאשר את המיקרופון בדפדפן.'; }
   };
   function loop() {
@@ -92,6 +185,7 @@
     $('msg').textContent = loud ? 'רעש! שקט בבקשה' : near ? 'קצת שקט יותר...' : 'כל הכבוד, שקט!';
     $('msg').classList.toggle('loud', loud);
     if (loudFor > .6 && S.beep && now - lastBeep > 3000) { snd.buzz(); lastBeep = now; }
+    gtick(dt, loud);
     showScore();
     requestAnimationFrame(loop);
   }

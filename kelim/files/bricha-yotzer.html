@@ -15,6 +15,7 @@ permalink: /kelim/files/bricha-yotzer.html
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap">
 <title>יוצר חדרי בריחה</title>
 <style>
+[hidden]{display:none!important}
 :root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0;--ok:#2f7a3a;--bad:#a8322a}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(#f6efe0,#efe2c6) fixed;color:var(--dark);font:18px/1.55 Assistant,Arial,sans-serif}
@@ -100,14 +101,9 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .ud{display:flex;flex-direction:column;gap:2px}
 .ud button,.red-row button{border:2px solid var(--lgold);background:#fff;border-radius:8px;min-width:34px;min-height:26px;cursor:pointer;color:var(--brown);font-size:13px}
 .ud button[disabled],.red-row button[disabled]{opacity:.3;cursor:default}
-#red{position:fixed;inset:0;z-index:55;background:#1a0d05;display:none;flex-direction:column}
-#red.on{display:flex}
-#red .t{display:flex;justify-content:space-between;align-items:center;background:var(--dark);color:#fff;padding:6px 12px;font-size:19px}
-.red-b{flex:1;display:grid;grid-template-columns:1fr 310px;min-height:0}
-#redSvg{width:100%;height:100%;touch-action:none;display:block}
+#redSvg{width:100%;height:auto;aspect-ratio:16/9;touch-action:none;display:block;background:#1a0d05;border-radius:14px}
 #redSvg .ed-obj,#redSvg .ed-door{cursor:grab}
 #redSvg .ed-obj:hover>g,#redSvg .ed-door:hover{filter:drop-shadow(0 0 12px #ffd35a)}
-#redSide{background:var(--cream);overflow:auto;padding:12px}
 #redSide .tip{background:#fff;border:2px dashed var(--gold);border-radius:12px;padding:6px 10px;font-weight:700;margin:10px 0}
 .red-list{display:grid;gap:6px;margin-bottom:8px}
 .red-it{background:#fff;border:2px solid var(--lgold);border-radius:12px;padding:6px 8px;cursor:pointer;font-size:16px}
@@ -131,90 +127,146 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .red-it input[data-sf],.red-it textarea{margin-top:4px;font-size:15px;padding:5px 8px}
 .spot-it{border-color:#b9a4ff}
 .door-it{border-color:#c9a77a}
-@media (max-width:800px),(orientation:portrait){.red-b{grid-template-columns:1fr;grid-template-rows:auto 1fr}#redSvg{height:auto;aspect-ratio:16/9}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
 @media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
+
+/* ---------- לשוניות ---------- */
+.top{position:sticky;top:0;z-index:30;background:linear-gradient(#f6efe0,#f6efe0ee);border-bottom:2px solid var(--lgold);padding:8px 14px 0}
+.top-in{max-width:1500px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:28px;margin:0 0 6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;flex:1}
+.tabs [data-tab]{border:2px solid var(--lgold);border-bottom:0;background:#fff8e8;color:var(--brown);border-radius:14px 14px 0 0;font:800 19px Assistant;padding:8px 16px;min-height:48px;cursor:pointer}
+.tabs [data-tab].on{background:var(--brown);border-color:var(--brown);color:#fff}
+.tabs .tour{margin-inline-start:auto;align-self:center;margin-bottom:6px}
+.tab[hidden]{display:none}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.way{background:#fff;border:2px solid var(--lgold);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.way.on{border-color:var(--brown);box-shadow:0 0 0 3px #b8892f55}
+.way .ic{font-size:34px;line-height:1}
+.way b{font-size:20px;color:var(--brown)}
+.way small{color:#6b5641}
+.way .time{font-weight:800;font-size:15px;color:#7a4a00;background:#fff4c2;border-radius:999px;padding:1px 10px;width:max-content}
+.way .btn{margin-top:auto}
+.model-note{background:#eef6ff;border:2px solid #9cc2ea;border-radius:14px;padding:10px 14px;color:#123e66;margin:0 0 12px}
+.model-note b{color:#0b2c4d}
+#ai-tmpl,#ai-paste{margin-top:14px}
+.tmpl-card.on{border-color:var(--brown);box-shadow:0 0 0 3px #b8892f55}
+.tmpl-filter{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+/* ---------- היוצר העצמי: סרגל צד ומסך גדול ---------- */
+.studio{max-width:1500px;margin:0 auto;padding:12px 14px 60px;display:grid;grid-template-columns:400px 1fr;gap:14px;align-items:start}
+.side{display:grid;gap:10px;max-height:calc(100vh - 96px);overflow:auto;position:sticky;top:84px;padding-inline-end:4px}
+.side>details{background:#fffaf0;border:2px solid var(--lgold);border-radius:16px;padding:0;box-shadow:0 3px 10px #5a341414}
+.side>details>summary{list-style:none;cursor:pointer;font:800 19px Assistant;color:var(--brown);padding:10px 14px;display:flex;align-items:center;gap:8px}
+.side>details>summary::-webkit-details-marker{display:none}
+.side>details>summary::after{content:'▾';margin-inline-start:auto;transition:transform .2s}
+.side>details:not([open])>summary::after{transform:rotate(90deg)}
+.side>details>.in{padding:0 14px 12px}
+.side .row{grid-template-columns:1fr}
+.side-top{display:flex;flex-wrap:wrap;gap:6px}
+.side-top .btn{margin:0;flex:1;justify-content:center}
+.stage{position:sticky;top:84px}
+.room-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.room-tabs button{border:2px solid var(--lgold);background:#fff;color:var(--brown);border-radius:12px;font:800 17px Assistant;min-height:42px;padding:4px 14px;cursor:pointer}
+.room-tabs button.on{background:var(--brown);border-color:var(--brown);color:#fff}
+.room-tabs .add{border-style:dashed}
+.stage-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.stage-bar .hint{flex:1;min-width:200px;color:#6b5641;font-weight:700}
+.stage-empty{position:absolute;inset:56px 0 auto 0;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.stage-empty div{background:#fffaf0ee;border:2px dashed var(--gold);border-radius:16px;padding:14px 20px;font:800 20px Assistant;color:var(--brown);text-align:center;max-width:80%}
+.red-it .acts{display:flex;gap:4px;margin-inline-start:auto}
+.red-it .head{display:flex;align-items:flex-start;gap:6px}
+.red-it .head>div{flex:1}
+.pz-add{width:100%;justify-content:center}
+#redSvg .ed-found .ah{fill:rgba(80,220,140,.18);stroke:#3ddc84;stroke-width:4;stroke-dasharray:8 6}
+.found-it{border-color:#3ddc84!important}
+/* חלון עריכת חידה */
+#pzDlg{position:fixed;inset:0;z-index:70;background:#1a0d05aa;display:none;align-items:center;justify-content:center;padding:12px}
+#pzDlg.on{display:flex}
+#pzDlg .box{background:#fffaf0;border:3px solid var(--gold);border-radius:18px;width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px 18px;box-shadow:0 20px 60px #000a}
+#pzDlg h3{margin:0 0 6px;font:800 23px 'Frank Ruhl Libre',serif;color:var(--brown)}
+#pzDlg .types{display:flex;flex-wrap:wrap;gap:6px}
+#pzDlg .types .chip{font-size:16px}
+#pzDlg .ans-row{display:flex;gap:6px;align-items:center;margin:4px 0}
+#pzDlg .ans-row span{font-weight:800;width:28px;text-align:center}
+#pzDlg .err{color:var(--bad);font-weight:800;min-height:1.3em}
+.upl-drop{border:3px dashed var(--gold);border-radius:18px;background:#fff;padding:26px 16px;text-align:center;cursor:pointer}
+.upl-drop.over{background:#fff4d6;border-color:var(--brown)}
+.upl-drop b{display:block;font-size:22px;color:var(--brown)}
+@media (max-width:980px){.studio{grid-template-columns:1fr}.side{position:static;max-height:none;order:2}.stage{position:static;order:1}}
+@media (max-width:640px){.tabs [data-tab]{font-size:16px;padding:6px 10px}}
+#slot-ai .only-studio,#slot-studio .only-ai{display:none}
+#setBox{display:none}#slot-ai #setBox,#slot-studio #setBox{display:block}
 </style>
+<script src="/assets/js/shmira.js" defer></script>
 </head>
 <body>
-<div class="wrap">
+<header class="top"><div class="top-in">
   <h1>🛠️ יוצר חדרי בריחה</h1>
-  <p class="sub">מדביקים את החומר שלכם, והוא הופך לחדר בריחה עם חפצים, חידות ודלת עם קוד. אפשר כמה חדרים ברצף, עם מעבר מחדר לחדר.</p>
+  <nav class="tabs" role="tablist" aria-label="איך יוצרים">
+    <button type="button" role="tab" data-tab="ai" id="tab-ai-btn">✨ יצירה עם AI</button>
+    <button type="button" role="tab" data-tab="studio" id="tab-studio-btn">🛠️ יצירה עצמית</button>
+    <button type="button" role="tab" data-tab="upload" id="tab-upload-btn">📂 העלאה מהמחשב</button>
+    <button type="button" class="btn ghost small tour" id="tourBtn">🧭 מדריך</button>
+  </nav>
+</div></header>
 
-  <section class="panel" id="mine-panel">
-    <h2>📂 החדרים שלי</h2>
-    <div class="mine" id="mine"></div>
-    <div class="actions">
-      <button class="btn gold" id="newBtn">➕ חדר חדש</button>
-      <button class="btn gold" id="tmplBtn">🧩 חדר מתבנית מוכנה</button>
-      <button class="btn ghost" id="fileBtn">📂 פתיחת קובץ חדר</button>
-      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<!-- ===== לשונית 1: יצירה עם AI ===== -->
+<section class="tab" id="tab-ai" role="tabpanel" hidden>
+ <div class="wrap">
+  <p class="sub">בוחרים על מה החדר ולאיזו כיתה, וה-AI בונה. אחר כך החדר נפתח ב"יצירה עצמית", ושם אפשר לשנות, להחליף, לערוך ולהוסיף חידות.</p>
+  <section class="panel" id="ai-set-panel">
+    <h2><span class="n">1</span> על מה החדר?</h2>
+    <div id="slot-ai"></div>
+  </section>
+  <section class="panel" id="ai-ways-panel">
+    <h2><span class="n">2</span> איך ליצור?</h2>
+    <div class="model-note" id="modelNote">🤖 <b>ה-AI שבאתר הוא Gemini Flash (ג'ימני פלאש) של גוגל.</b> הוא מהיר וחינמי, אבל לא הכי חזק. אם התוצאה לא מספיק טובה בשבילכם, בחרו באפשרות ד: מעתיקים את ההנחיה לבינה מלאכותית חזקה יותר (כמו Claude, ChatGPT או Gemini Pro), ומדביקים כאן את מה שהיא כתבה. זה גם לא משתמש ביצירות של האתר.</div>
+    <div class="ways" id="ways">
+      <div class="way" data-way="tmpl"><span class="ic">🧩</span><b>א. מתבנית מוכנה</b><span class="time">⚡ הכי מהיר</span><small>ה-AI כותב חידות מהחומר שלכם ומכניס אותן לתבנית מוכנה: סיפור, חדרים, מנעולים וחפצים. אפשר לבחור תבנית, או לתת ל-AI לבחור.</small><button type="button" class="btn gold" data-go="tmpl">🧩 בחירת תבנית ויצירה</button></div>
+      <div class="way" data-way="new"><span class="ic">✨</span><b>ב. חדר חדש לגמרי</b><span class="time">⏳ לוקח יותר זמן</span><small>ה-AI ממציא הכל לפי הנושא: סיפור, חדרים, חפצים, חידות ומסך סיום. יוצא מותאם אישית, אבל לוקח עד דקה וחצי. לחדר מורכב עדיף אפשרות ד עם מודל חזק יותר.</small><button type="button" class="btn gold" data-go="new">✨ צור חדר חדש</button></div>
+      <div class="way" data-way="draw"><span class="ic">🎨</span><b>ג. חדר חדש, כולל ציורים</b><span class="time">⏳⏳ הכי ארוך</span><small>כמו ב', וה-AI גם מצייר את החדר ואת החפצים החדשים, כל מקום שמתאים לסיפור. לוקח הכי הרבה זמן, ולפעמים התשובה נחתכת. כאן מודל חזק (אפשרות ד) עושה הבדל גדול.</small><button type="button" class="btn gold" data-go="draw">🎨 צור עם ציורים</button></div>
+      <div class="way" data-way="copy"><span class="ic">📋</span><b>ד. העתקה למודל אחר</b><span class="time">🆓 בלי יצירות</span><small>מעתיקים הנחיה מוכנה, מדביקים בבינה מלאכותית אחרת יחד עם החומר, ואת התשובה מדביקים כאן בחזרה.</small><button type="button" class="btn ghost" data-go="copy">📋 להעתקת ההנחיה</button></div>
     </div>
-    <div id="tmpl" hidden>
-      <p class="sub" style="margin:10px 0 6px">בוחרים תבנית, ומקבלים סיפור פתיחה, חדרים, מנעולים וחפצים מוכנים. אחר כך רק מדביקים את השאלות שלכם בשלב 2, והן מתחלקות לבד בין החדרים. אפשר לשנות הכל.</p>
+    <div id="ai-tmpl" hidden>
+      <h3 style="margin:6px 0">🧩 בוחרים תבנית</h3>
+      <p class="sub" style="margin:0 0 6px">בוחרים תבנית ולוחצים "✨ ה-AI כותב חידות לתבנית". אפשר גם בלי AI: "רק התבנית" פותח אותה, ואת השאלות מוסיפים לבד.</p>
+      <div class="tmpl-filter" id="tmplFilter"></div>
       <div class="tmpl-list" id="tmplList"></div>
+      <div class="actions" style="margin-top:10px"><button type="button" class="btn gold" id="tmplAiBtn">✨ ה-AI כותב חידות לתבנית</button><button type="button" class="btn ghost" id="tmplOnlyBtn">רק התבנית, בלי AI</button><button type="button" class="btn ghost small" id="tmplCopyBtn">📋 העתקת ההנחיה לתבנית</button></div>
     </div>
-    <label for="linkIn">קיבלתם קישור לחדר? הדביקו אותו כאן כדי לפתוח ולערוך:</label>
-    <div style="display:flex;gap:6px"><input type="text" id="linkIn" dir="ltr" placeholder="https://..."><button class="btn ghost" id="linkBtn">פתיחה</button></div>
-  </section>
-
-  <section class="panel">
-    <h2><span class="n">1</span> פרטי החדר</h2>
-    <p class="sub">💡 הבחירות כאן (נושא, כיתות, סגנון החיפוש, איך החדר נראה ורמת קושי) נכנסות גם להנחיה לבינה המלאכותית, והיא בונה את החדר לפיהן. לכן בוחרים אותן לפני שמעתיקים את ההנחיה.</p>
-    <div class="row">
-      <div><label for="f-title">שם החדר</label><input type="text" id="f-title" maxlength="80" placeholder="למשל: חדר בריחה על הפרק"></div>
-      <div><label for="f-nose">נושא</label><select id="f-nose"></select></div>
-    </div>
-    <label>כיתות <small>(אפשר כמה)</small></label>
-    <div class="chips" id="f-kitot"></div>
-    <label for="f-story">סיפור הפתיחה <small>(לא חובה. מופיע לתלמידים לפני שמתחילים)</small></label>
-    <textarea id="f-story" rows="3" maxlength="1200" placeholder="למשל: נכנסתם לחדר נעול. כדי לצאת צריך לפתור את כל החידות..."></textarea>
-    <div class="row">
-      <div><label for="f-min">זמן לחדר, בדקות <small>(0 = בלי הגבלה)</small></label><input type="number" id="f-min" min="0" max="120" value="0"></div>
-      <div><label for="f-music">🎵 מוזיקת רקע <small>(התלמיד יכול לכבות)</small></label><select id="f-music">
-        <option value="">בלי מוזיקה</option><option value="shaket">🎵 שקטה</option><option value="mistori">🌙 מסתורית</option><option value="sameach">🎉 שמחה</option><option value="metach">⏳ מתח</option></select></div>
-    </div>
-    <label>סגנון החיפוש</label>
-    <div class="chips" id="f-mode"><button type="button" class="chip" data-m="hunt">🔎 חיפוש: מגלים לפי רמזים על מה ללחוץ</button><button type="button" class="chip" data-m="easy">🔢 קל: החפצים מסומנים במספרים</button></div>
-    <small>במצב חיפוש יש בחדר עוד 4 עד 6 חפצים שרק מבלבלים, ורק חפץ אחד מסתיר את החידה הבאה. הרמז אליו הוא חידה לפי הגיל (לפי הכיתות או רמת הקושי שבחרתם), ואפשר לכתוב רמז משלכם בעריכת החדר. לחיצה על חפץ אחר: "לא מצאתם כלום". כל חידה נותנת רמז לחפץ הבא. רמז נוסף אפשר לבקש רק אחרי דקה, והחץ מופיע רק אחרי שתי דקות.</small>
-    <label>איך החדר נראה</label>
-    <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
-    <small>בתלת־מימד התלמיד גורר כדי להסתכל מסביב, והולך בחדר (לוחץ על הרצפה או על החצים), כך שאפשר להסתיר חפץ מאחורי חפץ אחר. במחשב חלש אפשר לעבור לדו־מימד בכפתור בחדר.</small>
-    <label class="check"><input type="checkbox" id="f-vlock"> 🔒 התלמידים לא יכולים להחליף תצוגה <small>(החדר נשאר רק כמו שבחרתם. מחשב שלא מצליח להציג תלת־מימד עובר לבד לדו־מימד)</small></label>
-    <label>📊 רמת קושי לתלמידים <small>(לא חובה. מופיע במסך הפתיחה)</small></label>
-    <div class="chips" id="f-level"><button type="button" class="chip" data-l="1">🟢 קל</button><button type="button" class="chip" data-l="2">🟡 בינוני</button><button type="button" class="chip" data-l="3">🔴 קשה</button></div>
-    <label for="f-video">▶️ סרטון פתיחה <small>(לא חובה. קישור ליוטיוב: סרטון קצר, עד 5 דקות, בלי פרסומות, שעבר את הסינון)</small></label>
-    <input type="text" id="f-video" dir="ltr" maxlength="200" placeholder="https://www.youtube.com/watch?v=...">
-    <div class="msg bad" id="f-video-msg"></div>
-    <label class="check"><input type="checkbox" id="f-amb" checked> 🔊 צלילי רקע לפי העולם <small>(רוח באוהל, גשם בתיבה, טפטוף במערה, אש בלשכה, שעון בספרייה)</small></label>
-    <label for="f-end">מסך הסיום <small>(לא חובה. מה כתוב כשיוצאים מהחדר האחרון)</small></label>
-    <textarea id="f-end" rows="2" maxlength="600" placeholder="למשל: כל הכבוד! מצאתם את כל הרמזים ויצאתם לחופשי."></textarea>
-  </section>
-
-  <section class="panel">
-    <h2><span class="n">2</span> החומר: השאלות והתשובות</h2>
-    <p class="sub">כל שאלה הופכת לחידה שמסתתרת בחפץ בחדר. מדביקים כאן דף עבודה, או כותבים בפורמט שבהסבר.</p>
-    <details class="help">
-      <summary>❓ איך כותבים? (לחצו להסבר ולדוגמה)</summary>
-      <ul>
-        <li><b>שאלה עם תשובות לבחירה:</b> "ש:" לפני השאלה, "✓:" לפני התשובה הנכונה, ו-"✗:" לפני תשובה שגויה (עד 3).</li>
-        <li><b>שאלה שכותבים בה תשובה קצרה:</b> רק "✓:" אחד. אם יש כמה תשובות נכונות, מפרידים בקו נטוי: ✓: שבעה / 7</li>
-        <li><b>התאמה:</b> "התאמה:" ואחריה שורות בצורה מילה = פירוש.</li>
-        <li><b>סידור:</b> "סדר:" ואחריה השורות בסדר הנכון. אצל התלמיד הן יתערבבו.</li>
-        <li><b>מילה מבולבלת:</b> "אותיות:" ורמז קצר, ואחריה "✓:" והמילה. התלמיד מסדר את האותיות שלה.</li>
-        <li><b>נכון או לא:</b> "נכון או לא:" ומשפט, ואחריה "✓: נכון" או "✓: לא נכון".</li>
-        <li><b>השלמה:</b> "השלמה:" ומשפט עם ___ במקום המילה החסרה, ואחריה "✓:" והמילה. אם מוסיפים "✗:" זו שאלה עם תשובות לבחירה.</li>
-        <li><b>צופן:</b> "צופן:" ורמז קצר, ואחריה "✓:" והמילה. התלמיד מקבל את המילה בצופן אתב"ש (א⇄ת, ב⇄ש...) עם טבלה, ומפענח אותה. "צופן גימטריה:" = כל אות היא מספר (א=1, ב=2... ת=400).</li>
-        <li><b>חפץ משלי:</b> בשלב 3, ב"🎨 עריכת החדר: להזיז חפצים ולסדר", בוחרים לחידה "🖼️ חפץ משלי (תמונה)" ומעלים תמונה של חפץ (עדיף עם רקע שקוף). כותבים לו שם ורמז. רק תמונות של חפצים, בלי דמויות אדם.</li>
-        <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. בכל משחק עד 6 חידות בחדר.</li>
-        <li><b>מאגר חידות:</b> אפשר עד 12 חידות בחדר. בכל משחק נבחרות 6 מהן באקראי (או מספר אחר שבוחרים בשלב 3), כך שכל פעם החדר קצת אחר.</li>
-        <li><b>ציור חופשי:</b> בשלב 3 בוחרים לחדר "✏️ ציור חופשי על תמונה", מעלים תמונה (או משתמשים בציור של העולם), ומסמנים עליה מקומות שקופים: מלבן, עיגול או קו חופשי. לכל מקום מחברים חידה, את הדלת, מידע, סרטון קצר, חפץ לתיק או מעבר לחדר אחר.</li>
-        <li>שורה ריקה בין חידה לחידה.</li>
-        <li>אפשר גם כמו בבונה המשימות: שאלות ממוספרות, תשובות א. ב. ג. ד., וכוכבית * ליד התשובה הנכונה.</li>
-        <li>שאלה פתוחה לא נכנסת לחדר, כי אין דרך לבדוק אותה אוטומטית.</li>
-        <li><b>חדר שלם בטקסט אחד</b> (זה מה שהבינה המלאכותית מחזירה): בראש הטקסט "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "קושי:", "סיום:". אחרי כל "חדר:" אפשר "עולם:", "כניסה:", "חפץ אחרי חפץ: כן", "מנעול: אותיות" (או ספרות, צבעים, חיצים), "מילת קוד:", "מפתח: כן" ו-"חידות בכל משחק: 4". לפני חידה אפשר "חפץ:" (למשל חפץ: מגילה) ו-"רמז למקום:". הכול מתמלא לבד בטופס.</li>
-      </ul>
-      <b>דוגמה:</b>
+    <div id="ai-paste" hidden>
+      <h3 style="margin:6px 0">📋 העתקה למודל אחר</h3>
+      <ol class="sub" style="margin:4px 0 8px;padding-inline-start:22px">
+        <li>בוחרים למעלה נושא, כיתות, סגנון החיפוש, תצוגה ורמת קושי. כל אלה נכנסים להנחיה.</li>
+        <li>לוחצים על אחד הכפתורים, וההנחיה מועתקת.</li>
+        <li>מדביקים בצ'אט של הבינה המלאכותית, ומיד אחריה את החומר שלכם (דף, סיכום, פרק).</li>
+        <li>מעתיקים את כל התשובה, ומדביקים בתיבה למטה. אם התשובה נחתכה, כותבים לה "המשך" ומדביקים גם את ההמשך.</li>
+      </ol>
+      <div class="actions">
+        <button type="button" class="btn gold" id="aiFullBtn">✨ הנחיה לחדר חדש</button>
+        <button type="button" class="btn gold" id="aiDrawBtn">🎨 הנחיה לחדר חדש עם ציורים</button>
+        <button type="button" class="btn ghost" id="aiTmplCopy">🧩 הנחיה לתבנית שנבחרה</button>
+        <button type="button" class="btn ghost small" id="aiBtn">🤖 הנחיה לשאלות בלבד</button>
+      </div>
+      <label for="pasteIn">את התשובה של הבינה המלאכותית מדביקים כאן:</label>
+      <textarea id="pasteIn" rows="7" placeholder="📋 הדביקו כאן (Ctrl+V)"></textarea>
+      <button type="button" class="btn" id="pasteGo">✓ בניית החדר מהתשובה</button>
+      <details class="help">
+        <summary>❓ איך נראית תשובה תקינה? (למי שרוצה לתקן בעצמו)</summary>
+        <ul>
+          <li><b>שאלה עם תשובות לבחירה:</b> "ש:" לפני השאלה, "✓:" לפני התשובה הנכונה, ו-"✗:" לפני תשובה שגויה (עד 3).</li>
+          <li><b>שאלה שכותבים בה תשובה קצרה:</b> רק "✓:" אחד. אם יש כמה תשובות נכונות, מפרידים בקו נטוי: ✓: שבעה / 7</li>
+          <li><b>התאמה:</b> "התאמה:" ואחריה שורות בצורה מילה = פירוש.</li>
+          <li><b>סידור:</b> "סדר:" ואחריה השורות בסדר הנכון. אצל התלמיד הן יתערבבו.</li>
+          <li><b>מילה מבולבלת:</b> "אותיות:" ורמז קצר, ואחריה "✓:" והמילה.</li>
+          <li><b>נכון או לא:</b> "נכון או לא:" ומשפט, ואחריה "✓: נכון" או "✓: לא נכון".</li>
+          <li><b>השלמה:</b> "השלמה:" ומשפט עם ___ במקום המילה החסרה, ואחריה "✓:" והמילה.</li>
+          <li><b>צופן:</b> "צופן:" ורמז קצר, ואחריה "✓:" והמילה (אתב"ש). "צופן גימטריה:" = כל אות היא מספר.</li>
+          <li><b>כמה חדרים:</b> "שלב:" ושם החדר. כל שלב הופך לחדר נפרד. בכל משחק עד 6 חידות בחדר, ובמאגר עד 12.</li>
+          <li>שורה ריקה בין חידה לחידה. שאלה פתוחה לא נכנסת, כי אין דרך לבדוק אותה.</li>
+          <li><b>חדר שלם בטקסט אחד</b> (מה שהבינה המלאכותית מחזירה): "שם החדר:", "סיפור:", "מוזיקה:", "זמן:", "תצוגה:", "קושי:", "סיום:", ואחרי כל "חדר:" גם "עולם:", "כניסה:", "מנעול:", "חפץ:" ו-"רמז למקום:".</li>
+        </ul>
+        <b>דוגמה:</b>
 <pre>שלב: החדר הראשון
 ש: כמה ימים יש בשבוע?
 ✓: שבעה
@@ -234,74 +286,144 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 ראשון
 שני
 שלישי</pre>
-      <button class="btn small ghost" id="exBtn">להכניס את הדוגמה לתיבה</button>
-    </details>
-    <div class="ai-box ai-now">
-      <b>✨ בנה לי עם AI: חדר שלם בלחיצה אחת</b>
-      <p class="sub" style="margin:4px 0 8px">כותבים או מקליטים בקול את החומר, וה-AI בונה את כל החדר: סיפור, חדרים, חפצים, חידות ומסך סיום. לכל מלמד יש מספר יצירות ביום, אז כדאי לחשוב טוב לפני שלוחצים. חובה לעבור על התוצאה לפני שנותנים לתלמידים.</p>
-      <button class="btn gold" id="aiNowBtn">✨ בנה לי עם AI</button>
+        <button type="button" class="btn small ghost" id="exBtn">להכניס את הדוגמה לתיבה ולנסות</button>
+      </details>
+      <div class="msg" id="pasteMsg"></div>
     </div>
-    <div class="ai-box">
-      <b>📋 או: העתקת הנחיה לקלוד, לצ'אט GPT או לכל AI אחר (בלי יצירות)</b>
-      <ol>
-        <li>בוחרים קודם למעלה נושא, כיתות, סגנון החיפוש, איך החדר נראה (דו־מימד או תלת־מימד) ורמת קושי. כל אלה נכנסים להנחיה. אחר כך לוחצים על הכפתור, וההנחיה מועתקת.</li>
-        <li>מדביקים אותה בצ'אט של בינה מלאכותית, ומיד אחריה את החומר שלכם (דף, סיכום, פרק).</li>
-        <li>את כל מה שחוזר מעתיקים ומדביקים בתיבה למטה. השם, הסיפור, החדרים, החפצים, המוזיקה ומסך הסיום מתמלאים לבד.</li>
-        <li>🎨 "עם ציורים חדשים": הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים שבתוכו, ובונה כל חפץ גם בתלת־מימד. בודקים שאין בציורים דמויות אדם.</li>
-      </ol>
-      <button class="btn gold" id="aiFullBtn">✨ העתקת הנחיה לחדר שלם</button>
-      <button class="btn gold" id="aiDrawBtn" title="הבינה המלאכותית גם מציירת את החדר ואת החפצים החדשים בתוכו">🎨 הנחיה לחדר שלם, עם ציורים חדשים</button>
-      <button class="btn ghost small" id="aiBtn">🤖 הנחיה לשאלות בלבד</button>
-      <p class="sub" style="margin:6px 0 0">חשוב: לבדוק תמיד את מה שהבינה המלאכותית כתבה לפני שנותנים לתלמידים.</p>
-    </div>
-    <label for="material">החומר</label>
-    <textarea id="material" placeholder="📋 הדביקו כאן (Ctrl+V)"></textarea>
-    <div class="msg" id="parseMsg"></div>
+    <p class="sub" style="margin:10px 0 0">⚠️ ה-AI טועה לפעמים. חובה לעבור על כל מה שהוא כתב לפני שנותנים לתלמידים.</p>
   </section>
+ </div>
+</section>
 
-  <section class="panel">
-    <h2><span class="n">3</span> החדרים</h2>
-    <p class="sub">לכל חדר בוחרים עולם (איך החדר נראה) ומנעול לדלת: ספרות, אותיות, צבעים או חיצים. "חפץ נעול ומפתח": החפץ האחרון בחדר נעול, והתלמידים מחפשים בשבילו מפתח. אפשר להעביר חידה מחדר לחדר.</p>
-    <div class="count">מספר החדרים: <button id="roomsMinus" aria-label="פחות חדרים">−</button><span id="roomsN">1</span><button id="roomsPlus" aria-label="עוד חדר">+</button></div>
+<!-- ===== לשונית 2: יצירה עצמית ===== -->
+<section class="tab" id="tab-studio" role="tabpanel" hidden>
+ <div class="studio">
+  <aside class="side" id="side" aria-label="כלי היצירה">
+    <div class="side-top">
+      <button type="button" class="btn gold" id="prevBtn">👁️ לנסות</button>
+      <button type="button" class="btn" id="saveBtn">💾 שמירה</button>
+      <button type="button" class="btn ghost" id="sendBtn">📤 שליחה למנהל</button>
+    </div>
+    <details open id="sec-room"><summary>🚪 החדר הזה</summary><div class="in" id="roomBox"></div></details>
+    <details open id="sec-pz"><summary>🧩 החידות והחפצים בחדר</summary><div class="in"><div id="redSide"></div></div></details>
+    <details id="sec-set"><summary>⚙️ פרטי החדר, סיפור וסרטונים</summary><div class="in" id="slot-studio"></div></details>
+    <details id="sec-text"><summary>📋 הדבקת הרבה שאלות בבת אחת</summary><div class="in">
+      <p class="sub" style="margin:0 0 6px">לא חייבים: כל חידה נבנית בקלות בכפתור "➕ חידה חדשה". כאן אפשר להדביק רשימה שכבר מוכנה (למשל תשובה של בינה מלאכותית), וכל שאלה הופכת לחידה.</p>
+      <label for="material">החומר</label>
+      <textarea id="material" placeholder="📋 הדביקו כאן (Ctrl+V)"></textarea>
+      <div class="msg" id="parseMsg"></div>
+      <div class="count">חלוקה מחדש לחדרים: <button type="button" id="roomsMinus" aria-label="פחות חדרים">−</button><span id="roomsN">1</span><button type="button" id="roomsPlus" aria-label="עוד חדר">+</button></div>
+      <small>⚠️ החלוקה מחדש מפזרת את כל החידות שווה בשווה בין החדרים.</small>
+    </div></details>
     <div id="warn"></div>
-    <div class="rooms" id="rooms"></div>
-  </section>
+    <details id="sec-save"><summary>💾 שמירה ושיתוף</summary><div class="in">
+      <div class="actions">
+        <button type="button" class="btn ghost" id="saveFileBtn">⬇️ שמירה כקובץ במחשב</button>
+        <button type="button" class="btn ghost" id="cloudBtn">☁️ שמירה בענן</button>
+        <button type="button" class="btn ghost" id="shareBtn">🔗 קישור לתלמידים</button>
+        <button type="button" class="btn ghost" id="taskBtn" hidden>📝 משימה באזור התלמיד</button>
+        <button type="button" class="btn ghost" id="expBtn">📦 ייצוא לקובץ אחד שנפתח בכל מחשב</button>
+      </div>
+      <div class="msg" id="saveMsg"></div>
+      <p class="sub" style="margin:4px 0">📤 <b>שליחה למנהל:</b> שולחים את החדר לבעל האתר, עם שם ופרטים ליצירת קשר. אם החדר מתאים, הוא יעלה לאתר לכל המלמדים.</p>
+      <details class="help" id="siteBox">
+        <summary>🌐 שמירה באתר (לבעל האתר)</summary>
+        <p>שומר את החדר ב"תוכנות לכיתה" באתר. אחר כך אפשר לתת אותו כמשימה באזור התלמיד.</p>
+        <p class="sub" style="margin:4px 0">לא חובה: פרשה או מועד, כדי שהחדר יופיע בדף הבית כשהם מתקרבים.</p>
+        <div class="chips tagpick" id="t-parasha"></div>
+        <div class="chips tagpick" id="t-moed"></div>
+        <div id="pw-box"><label for="pw">סיסמת מורה</label><input type="password" id="pw" autocomplete="current-password"></div>
+        <button type="button" class="btn" id="siteBtn">🌐 שמירה באתר</button>
+        <div class="msg" id="siteMsg"></div>
+      </details>
+    </div></details>
+  </aside>
+  <main class="stage" id="stage">
+    <div class="room-tabs" id="roomTabs"></div>
+    <svg id="redSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="החדר"><g id="redBg"></g><g id="redObjs"></g></svg>
+    <div class="stage-empty" id="stageEmpty" hidden><div>החדר עוד ריק.<br>לוחצים "➕ חידה חדשה" בסרגל, או מדביקים רשימת שאלות ב"📋 הדבקת הרבה שאלות".</div></div>
+    <div class="stage-bar"><span class="hint" id="stageHint"></span><button type="button" class="btn gold small" id="stageAdd">➕ חידה חדשה</button></div>
+  </main>
+ </div>
+</section>
 
-  <section class="panel">
-    <h2><span class="n">4</span> בדיקה, שמירה ושיתוף</h2>
-    <div class="actions">
-      <button class="btn gold" id="prevBtn">👁️ לנסות את החדר</button>
-      <button class="btn" id="saveBtn">💾 שמירה במחשב הזה</button>
-      <button class="btn ghost" id="shareBtn">🔗 העתקת קישור לתלמידים</button>
-      <button class="btn ghost" id="taskBtn" hidden>📝 משימה באזור התלמיד</button>
-      <button class="btn ghost" id="expBtn">📦 ייצוא לקובץ אחד (נפתח בכל מחשב)</button>
-      <button class="btn ghost" id="dlBtn">⬇️ קובץ לעריכה בהמשך</button>
-    </div>
-    <div class="msg" id="saveMsg"></div>
-    <details class="help">
-      <summary>📤 רוצים שהחדר יופיע באתר לכל המלמדים?</summary>
-      <p>שולחים את החדר לבדיקה. אחרי שיאושר, הוא יופיע באתר בתוכנות לכיתה.</p>
-      <button class="btn ghost" id="sendBtn">📤 שליחה לאישור</button>
-    </details>
-    <details class="help" id="siteBox">
-      <summary>🌐 שמירה באתר (לבעל האתר)</summary>
-      <p>שומר את החדר ב"תוכנות לכיתה" באתר. אחר כך אפשר לתת אותו כמשימה באזור התלמיד.</p>
-      <p class="sub" style="margin:4px 0">לא חובה: פרשה או מועד, כדי שהחדר יופיע בדף הבית כשהם מתקרבים.</p>
-      <div class="chips tagpick" id="t-parasha"></div>
-      <div class="chips tagpick" id="t-moed"></div>
-      <div id="pw-box"><label for="pw">סיסמת מורה</label><input type="password" id="pw" autocomplete="current-password"></div>
-      <button class="btn" id="siteBtn">🌐 שמירה באתר</button>
-      <div class="msg" id="siteMsg"></div>
-    </details>
+<!-- ===== לשונית 3: העלאה מהמחשב ===== -->
+<section class="tab" id="tab-upload" role="tabpanel" hidden>
+ <div class="wrap">
+  <section class="panel" id="upl-panel">
+    <h2>📂 פתיחת חדר מקובץ במחשב</h2>
+    <p class="sub">קובץ של חדר בריחה ששמרתם, שקיבלתם ממלמד אחר, או קובץ שיוצא ב"ייצוא לקובץ אחד". החדר נפתח ב"יצירה עצמית", ושם עורכים אותו.</p>
+    <div class="upl-drop" id="uplDrop" tabindex="0" role="button"><b>📂 לחצו כאן לבחירת קובץ</b>או גררו לכאן את הקובץ (‎.json או ‎.html)</div>
+    <input type="file" id="fileIn" accept=".json,.html,.htm,application/json,text/html" hidden>
+    <label for="linkIn">קיבלתם קישור לחדר? הדביקו אותו כאן:</label>
+    <div style="display:flex;gap:6px"><input type="text" id="linkIn" dir="ltr" placeholder="https://..."><button type="button" class="btn ghost" id="linkBtn">פתיחה</button></div>
   </section>
+  <section class="panel" id="mine-panel">
+    <h2>🗂️ החדרים שלי במחשב הזה</h2>
+    <div class="mine" id="mine"></div>
+    <div class="actions"><button type="button" class="btn gold" id="newBtn">➕ חדר חדש ריק</button></div>
+  </section>
+ </div>
+</section>
+
+<!-- חלון: חידה חדשה או עריכת חידה -->
+<div id="pzDlg" role="dialog" aria-modal="true" aria-labelledby="pzT"><div class="box">
+  <h3 id="pzT">➕ חידה חדשה</h3>
+  <label>סוג החידה</label>
+  <div class="types chips" id="pzTypes"></div>
+  <div id="pzFields"></div>
+  <label for="pzKind">📦 באיזה חפץ החידה מסתתרת?</label>
+  <select id="pzKind"></select>
+  <div id="pzWhereBox"><label for="pzWhere">📜 רמז למקום <small>(במצב חיפוש: חידה קטנה שמובילה לחפץ. לא חובה)</small></label><input type="text" id="pzWhere" maxlength="160"></div>
+  <div class="err" id="pzErr"></div>
+  <div class="actions"><button type="button" class="btn gold" id="pzOk">✓ שמירה</button><button type="button" class="btn ghost" id="pzCancel">ביטול</button><button type="button" class="btn ghost small" id="pzDel" hidden>🗑️ מחיקת החידה</button></div>
+</div></div>
+
+<!-- פרטי החדר: עובר בין לשונית ה-AI לסרגל של היוצר העצמי -->
+<div id="setBox">
+    <div class="row">
+      <div><label for="f-title">שם החדר <small class="only-ai">(לא חובה: ה-AI ימציא)</small></label><input type="text" id="f-title" maxlength="80" placeholder="למשל: חדר בריחה על הפרק"></div>
+      <div><label for="f-nose">נושא</label><select id="f-nose"></select></div>
+    </div>
+    <label>כיתות <small>(אפשר כמה)</small></label>
+    <div class="chips" id="f-kitot"></div>
+    <div class="only-studio">
+    <label for="f-story">סיפור הפתיחה <small>(מופיע לתלמידים לפני שמתחילים)</small></label>
+    <textarea id="f-story" rows="3" maxlength="1200" placeholder="למשל: נכנסתם לחדר נעול. כדי לצאת צריך לפתור את כל החידות..."></textarea>
+    </div>
+    <div class="row">
+      <div><label for="f-min">זמן לחדר, בדקות <small>(0 = בלי הגבלה)</small></label><input type="number" id="f-min" min="0" max="120" value="0"></div>
+      <div class="only-studio"><label for="f-music">🎵 מוזיקת רקע <small>(התלמיד יכול לכבות)</small></label><select id="f-music">
+        <option value="">בלי מוזיקה</option><option value="shaket">🎵 שקטה</option><option value="mistori">🌙 מסתורית</option><option value="sameach">🎉 שמחה</option><option value="metach">⏳ מתח</option></select></div>
+    </div>
+    <label>סגנון החיפוש</label>
+    <div class="chips" id="f-mode"><button type="button" class="chip" data-m="hunt">🔎 חיפוש: מגלים לפי רמזים</button><button type="button" class="chip" data-m="easy">🔢 קל: החפצים ממוספרים</button></div>
+    <small>במצב חיפוש יש בחדר עוד חפצים שרק מבלבלים, ורק חפץ אחד מסתיר את החידה הבאה. הרמז אליו הוא חידה לפי הגיל.</small>
+    <label>איך החדר נראה</label>
+    <div class="chips" id="f-view"><button type="button" class="chip" data-v="2d">🖼️ דו־מימד (תמונה)</button><button type="button" class="chip" data-v="3d">🧊 תלת־מימד (מסתובבים בחדר)</button></div>
+    <small>בתלת־מימד התלמיד מסתובב והולך בחדר. חדר עם תמונה משלכם מוצג תמיד בדו־מימד.</small>
+    <label class="check only-studio"><input type="checkbox" id="f-vlock"> 🔒 התלמידים לא יכולים להחליף תצוגה</label>
+    <label>📊 רמת קושי <small>(לא חובה)</small></label>
+    <div class="chips" id="f-level"><button type="button" class="chip" data-l="1">🟢 קל</button><button type="button" class="chip" data-l="2">🟡 בינוני</button><button type="button" class="chip" data-l="3">🔴 קשה</button></div>
+    <div class="only-studio">
+    <label for="f-video">▶️ סרטון פתיחה <small>(לא חובה. יוטיוב: קצר, עד 5 דקות, בלי פרסומות, שעבר את הסינון)</small></label>
+    <input type="text" id="f-video" dir="ltr" maxlength="200" placeholder="https://www.youtube.com/watch?v=...">
+    <div class="msg bad" id="f-video-msg"></div>
+    <label for="f-video2">🎬 סרטון סיום <small>(לא חובה. מופיע במסך הסיום, באותם כללים)</small></label>
+    <input type="text" id="f-video2" dir="ltr" maxlength="200" placeholder="https://www.youtube.com/watch?v=...">
+    <div class="msg bad" id="f-video2-msg"></div>
+    <label class="check"><input type="checkbox" id="f-amb" checked> 🔊 צלילי רקע לפי העולם</label>
+    <label for="f-end">מסך הסיום <small>(מה כתוב כשיוצאים מהחדר האחרון)</small></label>
+    <textarea id="f-end" rows="2" maxlength="600" placeholder="למשל: כל הכבוד! מצאתם את כל הרמזים ויצאתם לחופשי."></textarea>
+    </div>
+    <p class="sub only-ai" style="margin:10px 0 0">💡 הבחירות כאן נכנסות לבקשה ל-AI, והוא בונה את החדר לפיהן.</p>
 </div>
 
 <div id="prev"><div class="t"><span>👁️ כך התלמידים יראו את החדר</span><button class="btn small gold" id="prevClose">✕ סגירה</button></div><iframe id="prevFrame" title="תצוגה מקדימה" allow="fullscreen; autoplay"></iframe></div>
-<div id="red"><div class="t"><b id="redT"></b><button class="btn small gold" id="redDone">✓ סיום</button></div>
-  <div class="red-b"><svg id="redSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="החדר"><g id="redBg"></g><g id="redObjs"></g></svg><aside id="redSide"></aside></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="bricha-olamot.js"></script>
+<script src="bricha-tosafot.js"></script>
 <script src="bricha-tavniot.js"></script>
 <script src="/assets/js/ai.js"></script>
 <script src="bricha-yotzer.js"></script>
