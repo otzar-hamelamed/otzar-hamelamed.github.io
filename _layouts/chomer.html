@@ -30,6 +30,12 @@ layout: default
     <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
   </div>
 </article>
+{% assign al = site.mesimot | where_exp: "m", "m.kli contains page.url" %}{% if al.size > 0 %}
+<section class="no-print ms-al">
+  <h2 class="section-title">📝 דפי עבודה על החומר הזה</h2>
+  <div class="cards">{% for c in al %}{% include item-card.html c=c %}{% endfor %}</div>
+</section>
+{% endif %}
 <p class="no-print"><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
 <script>
 try { if (sessionStorage.getItem('otzar_more')) document.getElementById('ez-make').hidden = false; } catch (e) {}

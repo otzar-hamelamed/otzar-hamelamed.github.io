@@ -11,6 +11,10 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
   <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
   <p style="margin-top:10px"><button type="button" class="btn" id="argaz-open" title="גלגל הגרלות, שעון, לוח נקודות, מי עונה ועוד - בסרגל בצד המסך">🧰 כלים למלמד</button>
     <button type="button" class="btn ghost" id="hd-atar">🧭 הדרכה: מה יש באתר ואיך משתמשים בו</button></p>
+  <form class="hero-search" action="/chipus/" method="get" role="search">
+    <input type="search" name="q" placeholder="חיפוש בכל האתר: שם, נושא, פרשה או מועד..." aria-label="חיפוש בכל האתר">
+    <button class="btn gold" type="submit">🔍 חיפוש</button>
+  </form>
 </section>
 
 <div class="luach" id="luach">
@@ -28,7 +32,7 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 {% endfor %}
 
 {% comment %} פס "מה חדש": נבנה אוטומטית מהפריטים האחרונים שנוספו לאתר {% endcomment %}
-{% assign recent = site.chomarim | concat: site.kelim | concat: site.chiddushim | sort: "date" | reverse %}
+{% assign recent = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | sort: "date" | reverse %}
 {% if recent.size > 0 %}
 <div class="news" aria-label="מה חדש">
   <a class="news-label" href="/girsaot/" title="כל מה שנוסף לאתר, לפי גרסאות">מה חדש</a>
@@ -41,26 +45,26 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 {% endif %}
 
 
-{% assign allc = site.chomarim | concat: site.kelim | concat: site.chiddushim | sort: "date" | reverse %}
+{% assign allc = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | sort: "date" | reverse %}
 {% assign kinds = "parasha,moed" | split: "," %}
 {% for kind in kinds %}
 <section id="upcoming-{{ kind }}" hidden>
   <h2 class="section-title up-title"></h2>
   <div class="cards">
   {% for c in allc %}{% assign v = c[kind] %}{% if v and v != "" %}
-    {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{{ sug_icon }} {{ sug }}</span><h3>{{ c.title }}</h3>{% if c.takzir %}<p>{{ c.takzir }}</p>{% endif %}<span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+    {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{{ sug_icon }} {{ sug }}</span><h3>{{ c.title }}</h3>{% if c.takzir %}<p>{{ c.takzir }}</p>{% endif %}<span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endif %}{% endfor %}
   </div>
   <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a> <a class="btn ghost up-more-ch" href="/chiddushim/">לכל חידושי התורה ←</a></p>
 </section>
 {% endfor %}
 
-{% assign mumlatzim = site.chomarim | concat: site.kelim | concat: site.chiddushim | where_exp: "i", "i.mumlatz == true" | sort: "date" | reverse %}
+{% assign mumlatzim = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | where_exp: "i", "i.mumlatz == true" | sort: "date" | reverse %}
 {% if mumlatzim.size > 0 %}
 <h2 class="section-title">⭐ מומלצים</h2>
 <div class="cards">
   {% for c in mumlatzim limit:6 %}
-  {% include sug.html c=c %}<a class="card mumlatz sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{% if c.takzir %}{{ c.takzir }}{% else %}{{ c.content | strip_html | truncatewords: 18 }}{% endif %}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  {% include sug.html c=c %}<a class="card mumlatz sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{% if c.takzir %}{{ c.takzir }}{% else %}{{ c.content | strip_html | truncatewords: 18 }}{% endif %}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 {% endif %}
@@ -95,9 +99,9 @@ description: כלים, משחקים וחומרי לימוד חינמיים למ�
 
 <h2 class="section-title">ספריית החומרים</h2>
 <div class="cards">
-  {% assign last = site.chomarim | concat: site.kelim | sort: "date" | reverse %}
+  {% assign last = site.chomarim | concat: site.kelim | concat: site.mesimot | sort: "date" | reverse %}
   {% for c in last limit:3 %}
-  {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span></a>
+  {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
   {% endfor %}
 </div>
 <p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>
