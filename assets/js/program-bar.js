@@ -64,12 +64,12 @@
   #ob-bar .ob-cloud{position:relative}
   #ob-bar .ob-cloud i{position:absolute;top:5px;left:5px;width:9px;height:9px;border-radius:50%;background:#9a8a70}
   #ob-bar .ob-cloud.ok i{background:#4ade80}#ob-bar .ob-cloud.busy i{background:#fbbf24}#ob-bar .ob-cloud.bad i{background:#f87171}
-  #ob-cl .ob-in{padding:14px 18px 18px;display:grid;gap:12px;overflow:auto}
-  #ob-cl p{margin:0}
-  #ob-cl .ob-k{padding:10px 14px;border:1px solid #e2d3b3;border-radius:10px;font:inherit;font-size:18px;background:#fff;color:#2b1a0e;direction:ltr;text-align:center}
-  #ob-cl .ob-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  #ob-cl .ob-st{font-weight:700;min-height:1.2em}#ob-cl .ob-st.bad{color:#a8322a}#ob-cl .ob-st.ok{color:#1d7a3a}
-  #ob-cl .ob-small{font-size:15px;color:#6b5641}
+  :is(#ob-cl,#ob-hd) .ob-in{padding:14px 18px 18px;display:grid;gap:12px;overflow:auto}
+  :is(#ob-cl,#ob-hd) p{margin:0}
+  :is(#ob-cl,#ob-hd) .ob-k{padding:10px 14px;border:1px solid #e2d3b3;border-radius:10px;font:inherit;font-size:18px;background:#fff;color:#2b1a0e;direction:ltr;text-align:center}
+  :is(#ob-cl,#ob-hd) .ob-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  :is(#ob-cl,#ob-hd) .ob-st{font-weight:700;min-height:1.2em}:is(#ob-cl,#ob-hd) .ob-st.bad{color:#a8322a}:is(#ob-cl,#ob-hd) .ob-st.ok{color:#1d7a3a}
+  :is(#ob-cl,#ob-hd) .ob-small{font-size:15px;color:#6b5641}
   #ob-newer{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483002;background:#341c08;color:#f5e8c4;border:1px solid #b8892f;
     padding:8px 10px 8px 16px;border-radius:12px;font:600 17px Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
   #ob-newer button{all:unset;cursor:pointer;background:#b8892f;color:#fff;padding:6px 14px;border-radius:9px;font-weight:800}
@@ -193,6 +193,37 @@
   // לשימוש מתוך התוכנות (shmira.js): פתיחת חלון השמירה בענן והודעה קצרה
   window.OtzarBar = { cloud: () => Cloud.open(), msg };
 
+  // ---------- הורדה של כלי המלמד לעבודה בלי אינטרנט (assets/js/horada.js) ----------
+  const HORADA = IS_TOOL && me && me.dataset.horada || '';
+  let hdShade = null;
+  function horadaPanel() {
+    if (!hdShade) {
+      hdShade = document.createElement('div'); hdShade.id = 'ob-hd';
+      hdShade.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(20,10,2,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+      hdShade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="הורדה לעבודה בלי אינטרנט" style="max-width:540px"><div class="ob-h"><b>⬇️ הורדה לעבודה בלי אינטרנט</b><button class="ob-x" aria-label="סגור">✕</button></div>
+        <div class="ob-in"><p>קובץ אחד שפותחים מהמחשב או מדיסק און קי, גם בלי אינטרנט. רשימות התלמידים נשמרות על הדיסק ועוברות איתו לכל מחשב, ויש בו כפתור "עדכון מהאתר".</p>
+        <div class="ob-row"><button class="ob-load" data-h="one">⬇️ להוריד את ${esc((me && me.dataset.title) || 'הכלי הזה')}</button><button class="ob-sm" data-h="all">⬇️ כל כלי המלמד בקובץ אחד</button></div>
+        <label class="ob-small"><input type="checkbox" data-h="data" checked> לצרף את רשימות התלמידים והנתונים שכבר שמורים בדפדפן הזה</label>
+        <p class="ob-st" aria-live="polite"></p>
+        <p class="ob-small"><a href="/kelim/horada/" style="text-decoration:underline;color:#5a3414">❔ איך מעבירים לדיסק און קי</a></p></div></div>`;
+      document.body.appendChild(hdShade);
+      const stEl = hdShade.querySelector('.ob-st');
+      let busy = false;
+      hdShade.addEventListener('click', e => {
+        if (e.target === hdShade || e.target.closest('.ob-x')) { hdShade.style.display = 'none'; return; }
+        const b = e.target.closest('button[data-h]'); if (!b || busy) return;
+        busy = true; stEl.className = 'ob-st'; stEl.textContent = 'מכין את הקובץ...';
+        const go = () => window.Horada.download(b.dataset.h === 'all' ? 'all' : [HORADA], { title: me.dataset.title, withData: hdShade.querySelector('[data-h="data"]').checked, progress: t => { stEl.textContent = t; } })
+          .then(r => { stEl.className = 'ob-st ok'; stEl.textContent = '✓ ירד הקובץ "' + r.name + '". מעבירים אותו לתיקייה בדיסק און קי ופותחים בלחיצה כפולה.'; })
+          .catch(er => { stEl.className = 'ob-st bad'; stEl.textContent = '⚠️ ' + er.message; })
+          .then(() => { busy = false; });
+        if (window.Horada) go();
+        else { const sc = document.createElement('script'); sc.src = '/assets/js/horada.js'; sc.onload = go; sc.onerror = () => { busy = false; stEl.className = 'ob-st bad'; stEl.textContent = '⚠️ לא הצלחתי לטעון. בדקו את האינטרנט.'; }; document.head.appendChild(sc); }
+      });
+    }
+    hdShade.style.display = 'flex';
+  }
+
   // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
   if (IS_TOOL) {
     const bar = document.createElement('div'); bar.id = 'ob-bar';
@@ -203,6 +234,7 @@
       ${CLOUD_FILES.includes(fileKey) ? CLOUD_BTN : ''}
       ${HD_BTN}
       <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
+      ${HORADA ? '<button class="ob-b" data-a="horada" title="הורדה למחשב או לדיסק און קי, לעבודה בלי אינטרנט">⬇️<span class="ob-t">הורדה</span></button>' : ''}
       <button class="ob-b" data-a="wa" title="שיתוף בווטסאפ">💬<span class="ob-t">שיתוף</span></button>
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
       ${LOGO}`;
@@ -214,6 +246,7 @@
       if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
       if (b.dataset.a === 'cloud') { Cloud.open(); return; }
       if (b.dataset.a === 'hadracha') { tour(); return; }
+      if (b.dataset.a === 'horada') { horadaPanel(); return; }
       if (b.dataset.a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(((me && me.dataset.title) || document.title) + '\n' + location.href), '_blank', 'noopener');
       else toggleFs();
     });

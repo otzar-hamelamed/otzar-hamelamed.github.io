@@ -1,0 +1,60 @@
+---
+layout: default
+title: הורדת כלי המלמד
+description: כל כלי המלמד בקובץ אחד, לעבודה מהמחשב או מדיסק און קי בלי אינטרנט
+---
+<p class="crumbs"><a href="/kelim/">תוכנות לכיתה</a> ‹ הורדה</p>
+<h1>⬇️ כלי המלמד בלי אינטרנט</h1>
+<p class="muted">קובץ אחד עם כל כלי המלמד: גלגל ההגרלות, השעון, הקבוצות, "מי עונה?", לוח הנקודות, סידור הישיבה, התורנים, "הכיתה שלנו", יוצר המשחקים ועוד. שמים אותו בדיסק און קי, ופותחים בכל מחשב, גם בלי אינטרנט. רשימות התלמידים נשמרות על הדיסק עצמו, ועוברות איתו לכל מחשב.</p>
+
+<div class="hd-main">
+  <button class="btn gold hd-big" id="hd-all">⬇️ להוריד את כל כלי המלמד (קובץ אחד)</button>
+  <label class="hd-chk"><input type="checkbox" id="hd-data" checked> לצרף את רשימות התלמידים והנתונים שכבר שמורים בדפדפן הזה</label>
+  <p class="hd-st" id="hd-st" aria-live="polite"></p>
+</div>
+
+<h2 class="section-title">איך מעבירים לדיסק און קי</h2>
+<ol class="hd-steps">
+  <li>לוחצים על הכפתור למעלה. יורד קובץ בשם <b>"כלי המלמד - אוצר המלמד"</b>.</li>
+  <li>בדיסק און קי פותחים תיקייה חדשה, למשל <b>"אוצר המלמד"</b>, ומעבירים אליה את הקובץ. (חשוב: בתוך תיקייה, לא ישר בדיסק.)</li>
+  <li>פותחים את הקובץ בלחיצה כפולה. הוא נפתח בדפדפן ועובד גם בלי אינטרנט. הכי טוב בכרום או באדג'.</li>
+  <li>בפעם הראשונה לוחצים <b>"💾 חיבור לתיקייה בדיסק"</b>, בוחרים את התיקייה שבה נמצא הקובץ, ומאשרים. מעכשיו כל רשימה, נקודה או סידור ישיבה נשמרים גם על הדיסק, בקובץ <bdi dir="ltr">otzar-netunim.txt</bdi> שליד הקובץ (לא למחוק אותו).</li>
+  <li>במחשב אחר פותחים את אותו קובץ מהדיסק, והרשימות כבר שם. כדי שגם השינויים שעושים שם יישמרו בדיסק, לוחצים שם פעם אחת "💾 חיבור לתיקייה בדיסק".</li>
+  <li>כשיש אינטרנט, הכפתור <b>"🔄 עדכון מהאתר"</b> מכניס לקובץ את הכלים החדשים והשדרוגים. הרשימות נשארות.</li>
+</ol>
+<p class="muted small">מה שצריך אינטרנט (ייבוא כיתה מאזור התלמיד, שמירה בענן, בינה מלאכותית, שליחת משימה) עובד בקובץ רק כשיש חיבור.</p>
+
+<h2 class="section-title">רק כלי אחד</h2>
+<p class="muted">אפשר להוריד גם כל כלי לבד. אם שמים כמה קבצים באותה תיקייה, הם משתפים את אותן רשימות.</p>
+{% assign klim = site.kelim | where: "klei_melamed", true | sort: "seder", "last" %}
+<div class="hd-list">
+  {% for c in klim %}{% assign id = c.file | split: "/" | last | remove: ".html" %}<div class="hd-row"><span class="hd-ico">{{ c.icon }}</span><b>{{ c.title }}</b><button class="btn ghost sm" data-id="{{ id }}" data-title="{{ c.title | escape }}">⬇️ הורדה</button></div>
+  {% endfor %}
+</div>
+
+<style>
+.hd-main{background:#fff;border:1px solid var(--line,#e3d3ad);border-radius:16px;padding:20px;margin:18px 0;display:grid;gap:12px;justify-items:start}
+.hd-big{font-size:20px;min-height:56px;padding:10px 26px}
+.hd-chk{font-size:16px;color:#5b4a36;display:flex;gap:8px;align-items:center}
+.hd-st{margin:0;font-weight:700;min-height:1.4em}.hd-st.ok{color:#1d7a3a}.hd-st.bad{color:#a8322a}
+.hd-steps li{margin:8px 0;line-height:1.6}
+.hd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.hd-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line,#e3d3ad);border-radius:12px;padding:8px 12px}
+.hd-row b{flex:1}.hd-ico{font-size:26px}
+</style>
+<script src="/assets/js/horada.js"></script>
+<script>
+(function () {
+  var st = document.getElementById('hd-st'), busy = false;
+  function go(ids, title) {
+    if (busy) return; busy = true; st.className = 'hd-st'; st.textContent = 'מכין את הקובץ...';
+    Horada.download(ids, { title: title, withData: document.getElementById('hd-data').checked, progress: function (t) { st.textContent = t; } })
+      .then(function (r) { st.className = 'hd-st ok'; st.textContent = '✓ ירד הקובץ "' + r.name + '". עכשיו מעבירים אותו לתיקייה בדיסק און קי (שלב 2 למטה).'; })
+      .catch(function (e) { st.className = 'hd-st bad'; st.textContent = '⚠️ ' + e.message; })
+      .then(function () { busy = false; });
+    st.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  document.getElementById('hd-all').onclick = function () { go('all'); };
+  document.querySelectorAll('.hd-list [data-id]').forEach(function (b) { b.onclick = function () { go([b.dataset.id], b.dataset.title); }; });
+})();
+</script>

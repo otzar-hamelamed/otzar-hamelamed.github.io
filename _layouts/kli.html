@@ -22,7 +22,7 @@
   f.src = s + (q ? (s.indexOf('?') < 0 ? '?' : '&') + q : '') + h;
 })();
 </script>
-<script src="/assets/js/program-bar.js" data-kind="tool" data-back="/kelim/" data-title="{{ page.title | escape }}"></script>
+<script src="/assets/js/program-bar.js" data-kind="tool" data-back="/kelim/" data-title="{{ page.title | escape }}"{% if page.klei_melamed %} data-horada="{{ page.file | split: '/' | last | remove: '.html' }}"{% endif %}></script>
 <script src="/assets/js/stats.js" async></script>
 </body>
 </html>
