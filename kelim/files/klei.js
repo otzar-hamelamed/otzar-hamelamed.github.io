@@ -143,7 +143,11 @@ window.K = (function () {
     all() { return Object.keys(R.lists); },
     save() { store.set(RK, R); },
     setNames(a) { R.lists[R.current].names = a; lists.save(); fire(); },
-    on(fn) { subs.push(fn); }
+    on(fn) { subs.push(fn); },
+    // מעבר לרשימה אחרת מתוך תוכנה (למשל "הכיתה שלנו": לכל כיתה הרשימה שלה)
+    of(name) { return R.lists[name] || null; },
+    add(name) { const k = uniqName(String(name || '').trim() || 'רשימה חדשה'); R.lists[k] = { names: [] }; R.current = k; lists.save(); fire(); return k; },
+    select(name) { if (!R.lists[name] || R.current === name) return false; R.current = name; lists.save(); fire(); return true; }
   };
   function fire() { subs.forEach(f => f()); }
   function uniqName(n) { let k = n, i = 2; while (R.lists[k]) k = n + ' ' + i++; return k; }

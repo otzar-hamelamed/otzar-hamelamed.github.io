@@ -1,7 +1,7 @@
 ---
 # הקובץ עובר דרך Jekyll, כדי לקבל את כתובת השרת של אזור התלמיד מ-_data/hagdarot.yml
 ---
-// שמירה בענן: מה שהמלמד מכין (היכל המשנה, היכל הגמרא, ארמית, יוצר המשחקים, חדרי בריחה)
+// שמירה בענן: מה שהמלמד מכין (היכל המשנה, היכל הגמרא, ארמית, יוצר המשחקים, חדרי בריחה, הכיתה שלנו)
 // נשמר גם בשרת של האתר, לפי "קוד אישי", ונפתח בכל מחשב שמקלידים בו את אותו הקוד.
 // התוכנות עצמן לא משתנות: הן ממשיכות לשמור בדפדפן, והקובץ הזה מסנכרן את מה שהן שמרו.
 // window.Anan.init({ open: 'mishna_library', reload() }) - open = המפתח של התוכנה שפתוחה עכשיו
@@ -35,10 +35,20 @@
       toMap: raw => lists.toMap(raw && raw.lists),
       fromMap: (m, raw) => Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { lists: lists.fromMap(m, raw && raw.lists) })
     },
-    otzar_bricha_v1: Object.assign({ name: 'חדרי בריחה' }, byId(x => x && x.S && x.S.id))
+    otzar_bricha_v1: Object.assign({ name: 'חדרי בריחה' }, byId(x => x && x.S && x.S.id)),
+    // הכיתה שלנו: כל כיתה (הלוח, הדפים, ימי ההולדת, מערכת השעות) נשמרת בנפרד
+    otzar_kita_shelanu_v2: {
+      name: 'הכיתה שלנו',
+      toMap: raw => obj.toMap(raw && raw.kitot),
+      fromMap: (m, raw) => {
+        const out = Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { kitot: obj.fromMap(m, raw && raw.kitot) });
+        if (!out.kitot[out.cur]) out.cur = Object.keys(out.kitot)[0];
+        return out;
+      }
+    }
   };
   // איזו תוכנה פתוחה, לפי הקובץ שלה
-  const FILE_KEY = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1' };
+  const FILE_KEY = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2' };
 
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
