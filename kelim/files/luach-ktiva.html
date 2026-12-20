@@ -22,7 +22,7 @@
 <div id="paper"></div>
 <div class="bar" id="bar">
   <div class="seg" id="kind">
-    <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double">שורות כפולות</button><button data-k="grid">משבצות</button>
+    <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double">שורות כפולות</button><button data-k="triple" title="שתי שורות רציפות ושורה מנוקדת, כמו במחברת לכתיבה">מחברת שורות</button><button data-k="grid">משבצות</button>
   </div>
   <span class="lbl">גודל</span><input type="range" id="size" min="24" max="160" step="2">
   <span class="lbl">כהות</span><input type="range" id="dark" min="10" max="100" step="5">
@@ -52,6 +52,15 @@
       const g = s * 0.55, gap = s * 0.7, per = g + gap;
       p.style.backgroundImage = `repeating-linear-gradient(to bottom, transparent 0, transparent ${gap}px, ${blue} ${gap}px, ${blue} ${gap + w}px,
         transparent ${gap + w}px, transparent ${per - w}px, ${blue} ${per - w}px, ${blue} ${per}px)`;
+    }
+    if (S.kind === 'triple'){
+      // מחברת שורות: בכל קבוצה שתי שורות כחולות קרובות, שורה מנוקדת, ורווח עד הקבוצה הבאה. קו שוליים אדום מימין
+      const per = Math.round(s * 1.4), l2 = Math.round(per * 0.24), dot = Math.round(per * 0.6), lw = Math.max(1, w), tile = 8;
+      const c = `rgba(70,95,170,${a})`, cd = `rgba(70,95,170,${Math.min(1, a * 0.9)})`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile}" height="${per}"><rect y="0" width="${tile}" height="${lw}" fill="${c}"/><rect y="${l2}" width="${tile}" height="${lw}" fill="${c}"/><rect y="${dot}" width="${Math.max(2, lw + 1)}" height="${lw}" fill="${cd}"/></svg>`;
+      p.style.backgroundImage = `linear-gradient(to left, transparent ${s * 1.4}px, ${red} ${s * 1.4}px, ${red} ${s * 1.4 + w + 1}px, transparent ${s * 1.4 + w + 1}px), url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      p.style.backgroundSize = `auto, ${tile}px ${per}px`;
+      p.style.backgroundPosition = `0 0, 0 ${Math.round(per * 0.4)}px`;
     }
     if (S.kind === 'grid'){
       const g = s * 0.6;

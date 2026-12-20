@@ -35,7 +35,15 @@
     #print table{width:100%;border-collapse:collapse;font-size:16pt}
     #print td,#print th{border:1px solid #777;padding:8px 12px;text-align:right}
     #print .foot{text-align:center;margin-top:16px;font:700 10pt "Frank Ruhl Libre",serif;color:#5a3414}
+    #print.wide .board{table-layout:fixed;font-size:15pt}
+    #print.wide .board th{background:#f5e8c4;font-size:13pt;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #print.wide .board td{height:21mm;vertical-align:middle}
+    #print.wide .board .job{font:900 15pt "Frank Ruhl Libre",serif;color:var(--c);border-right:6px solid var(--c);width:34mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #print.wide .board .nm{font-weight:800;width:38mm}
+    #print.wide .board .st.big{width:34mm}
+    #print.wide .note{text-align:center;margin-top:8px;font-size:12pt;color:#555}
   }
+
   @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
 </style>
 </head>
@@ -50,7 +58,9 @@
   <section class="stage">
     <div class="ctrl">
       <button class="btn gold big" id="go">🎲 הגרלת תורנים לשבוע</button>
-      <button class="btn ghost" id="print1">🖨️ הדפסה לתלייה</button>
+      <button class="btn ghost" id="print2" title="דף לרוחב, לכל תורן ריבוע לכל יום להדבקת מדבקה">🖨️ לוח לתלייה עם מדבקות</button>
+      <label class="small muted">ימים: <select id="days" aria-label="כמה ימים בלוח"><option value="6">א-ו</option><option value="5">א-ה</option></select></label>
+      <button class="btn ghost" id="print1">🖨️ רשימה פשוטה</button>
     </div>
     <div class="week" id="week"></div>
     <div class="jobs" id="jobs"></div>
@@ -93,13 +103,25 @@
     const names = lists.names, J = jobs();
     if (!names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
     if (!J.length) return K.toast('קודם כותבים את התפקידים');
-    const st = L(), c = st.count, prev = new Set(st.last ? st.last.jobs.flatMap(j => j.who) : []);
-    // מסדרים: מי שהיה פחות פעמים קודם, ומי שהיה בשבוע שעבר בסוף
-    let pool = shuffle(names).sort((a, b) => (prev.has(a) - prev.has(b)) || ((c[a] || 0) - (c[b] || 0)));
+    const st = L(), c = st.count, date = IVRI.text(IVRI.today());
+    // הגרלה שנייה באותו יום (למשל כי משהו לא התאים): קודם מבטלים את הספירה של ההגרלה הקודמת
+    if (st.last && st.last.date === date && st.last.counted) st.last.jobs.forEach(j => j.who.forEach(w => { if (c[w] > 0) c[w]--; }));
+    const prev = new Set(st.last && st.last.date !== date ? st.last.jobs.flatMap(j => j.who) : (st.before || []));
+    st.before = [...prev];
+    // חלוקה שווה: תמיד בוחרים ממי שהיה תורן הכי מעט פעמים. בשוויון - מי שלא היה בשבוע שעבר קודם, ואחר כך בהגרלה.
+    // כך אף תלמיד לא מקבל יותר מתורנות אחת מעל האחרים.
+    const order = () => shuffle(names).sort((a, b) => ((c[a] || 0) - (c[b] || 0)) || (prev.has(a) - prev.has(b)));
     const out = J.map(j => ({ name: j.name, who: [] }));
-    J.forEach((j, i) => { for (let k = 0; k < j.n; k++) { if (!pool.length) pool = shuffle(names); out[i].who.push(pool.shift()); } });
-    out.forEach(j => j.who.forEach(w => { c[w] = (c[w] || 0) + 1; }));
-    st.last = { date: IVRI.text(IVRI.today()), jobs: out }; save();
+    J.forEach((j, i) => {
+      for (let k = 0; k < j.n; k++) {
+        const used = new Set(out.flatMap(o => o.who));
+        // קודם מי שעוד לא קיבל תפקיד השבוע; רק כשיש יותר תפקידים מתלמידים - תלמיד מקבל עוד אחד
+        const w = order().find(n => !used.has(n) && !out[i].who.includes(n)) || order().find(n => !out[i].who.includes(n));
+        if (!w) break;
+        out[i].who.push(w); c[w] = (c[w] || 0) + 1;
+      }
+    });
+    st.last = { date, jobs: out, counted: true }; save();
     render(true);
     const spans = [...document.querySelectorAll('.job .who span')];
     let t = 0;
@@ -110,7 +132,24 @@
   $('jobsTa').value = S.jobs;
   $('jobsTa').addEventListener('input', () => { S.jobs = $('jobsTa').value; save(); });
   $('reset').onclick = () => { L().count = {}; save(); render(false); K.toast('הספירה התאפסה'); };
+  // לוח לתלייה לרוחב: לכל תורן שורה, ולכל יום ריבוע גדול למדבקת הצטיינות
+  $('print2').onclick = () => {
+    const last = L().last; if (!last) return K.toast('קודם מגרילים');
+    const days = (S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' ');
+    const rows = last.jobs.flatMap((j, i) => j.who.map((w, k) => `<tr style="--c:${COLORS[i % COLORS.length]}">${k ? '' : `<td class="job" rowspan="${j.who.length}">${esc(j.name)}</td>`}<td class="nm">${esc(w)}</td>${days.map(() => '<td class="st"></td>').join('')}<td class="st big"></td></tr>`)).join('');
+    $('print').className = 'wide';
+    $('print').innerHTML = `<h1>🧹 לוח התורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div>
+      <table class="board"><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}<th>⭐ מצטיין השבוע</th></tr>${rows}</table>
+      <div class="note">בכל יום שהתורן עשה את התפקיד כמו שצריך - מדביקים לו מדבקה בריבוע של היום.</div>
+      <div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+    // הדף לרוחב רק בהדפסה הזאת
+    const pg = document.createElement('style'); pg.textContent = '@page{size:A4 landscape;margin:10mm}'; document.head.appendChild(pg);
+    setTimeout(() => { window.print(); setTimeout(() => pg.remove(), 500); }, 60);
+  };
+  $('days').value = String(S.days || 6);
+  $('days').onchange = () => { S.days = +$('days').value; save(); };
   $('print1').onclick = () => {
+    $('print').className = '';
     const last = L().last; if (!last) return K.toast('קודם מגרילים');
     $('print').innerHTML = `<h1>תורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div><table><tr><th>תפקיד</th><th>תורנים</th></tr>${last.jobs.map(j => `<tr><td><b>${esc(j.name)}</b></td><td>${j.who.map(esc).join(', ')}</td></tr>`).join('')}</table><div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
     setTimeout(() => window.print(), 60);
