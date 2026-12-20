@@ -44,6 +44,8 @@
     <label class="chk"><input type="checkbox" id="night"> כבר לילה (סופרים את היום של מחר)</label>
     <p class="small muted" style="margin:0">היום נקבע לפי התאריך העברי. אפשר גם ללחוץ על יום בלוח.</p>
     <button class="btn ghost" id="auto">↺ חזרה ליום של היום</button>
+    <h2 class="k-h">נוסח</h2>
+    <select id="nus" aria-label="נוסח הספירה"></select>
     <button class="btn ghost" id="print">🖨️ הדפסה</button>
   </aside>
 </main>
@@ -70,6 +72,16 @@
     const w = Math.floor(n / 7), r = n % 7;
     return 'היום ' + count(n) + (w ? ' שהם ' + WEEKS[w] + (r ? ' ' + REST[r] : '') : '') + ' לעומר';
   }
+  // הנוסחים. נוסח נוסף נכנס רק מטקסט שהרב שלח ואישר (לא כותבים מהזיכרון)
+  const NUSACHOT = [
+    { id: 'chabad', name: 'חב"ד', f: nusach },
+    { id: 'ashkenaz', name: 'אשכנז' },
+    { id: 'sefard', name: 'ספרד' },
+    { id: 'edot', name: 'עדות המזרח' }
+  ];
+  let nus = NUSACHOT.find(x => x.f && x.id === K.store.get('otzar_omer_nusach', 'chabad')) || NUSACHOT[0];
+  $('nus').innerHTML = NUSACHOT.map(x => `<option value="${x.id}"${x.f ? '' : ' disabled'}${x === nus ? ' selected' : ''}>${x.name}${x.f ? '' : ' (בקרוב)'}</option>`).join('');
+  $('nus').onchange = () => { nus = NUSACHOT.find(x => x.id === $('nus').value && x.f) || NUSACHOT[0]; K.store.set('otzar_omer_nusach', nus.id); render(); };
   const sefira = n => SEF[(n - 1) % 7] + ' שב' + SEF[Math.floor((n - 1) / 7)];
   // היום בספירה לפי התאריך העברי: ט"ז בניסן = יום 1
   function autoDay() {
@@ -83,7 +95,7 @@
     $('when').textContent = 'היום: ' + IVRI.text(IVRI.today());
     if (n >= 1 && n <= 49) {
       $('big').textContent = n;
-      $('nusach').textContent = nusach(n);
+      $('nusach').textContent = nus.f(n);
       $('sef').textContent = sefira(n) + (n === 33 ? ' · ל"ג בעומר!' : '');
     } else {
       $('big').textContent = '🌾';

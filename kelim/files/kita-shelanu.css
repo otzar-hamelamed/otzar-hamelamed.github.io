@@ -154,3 +154,60 @@ html.show .ks-arrow:hover{opacity:.7}
 }
 @keyframes ks-run{from{transform:translateX(0)}to{transform:translateX(100%)}}
 .frm .lst .li input[type=time]{width:auto;flex:none;min-width:120px}
+
+/* ניהול הכיתה: מפת הכיתה, התלמידים, קבוצות */
+.km{position:absolute;inset:0;display:flex;flex-direction:column;gap:1.2cqh;padding:1cqh 2cqw 1.5cqh}
+.km-front{flex:none;align-self:center;width:46%;text-align:center;background:#2e5d3a;color:#e8f3ea;border-radius:6px;font:700 clamp(9px,3.2cqh,18px)/1.6 Assistant,Arial,sans-serif;letter-spacing:.1em}
+.km-room{flex:1;min-height:0;display:grid;justify-content:center;align-content:space-evenly;gap:2cqh 2.4cqw;container-type:size;position:relative}
+.km-room.list{justify-content:stretch;align-content:center;gap:1.4cqh 1.2cqw}
+.km-desk{display:flex;gap:.6cqw;background:#c9a46a;border-radius:clamp(4px,1.2cqh,10px);padding:.7cqh .6cqw;box-shadow:inset 0 -.6cqh 0 rgba(0,0,0,.15)}
+.km-seat{width:var(--sw);height:var(--sh);min-width:0;border-radius:clamp(3px,1cqh,8px);background:#fffaf0;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:800 var(--fs)/1.12 Assistant,Arial,sans-serif;color:var(--ink);padding:0 .3em;overflow:hidden;cursor:pointer;position:relative;text-align:center}
+.km-seat span{overflow-wrap:anywhere;max-height:2.3em;overflow:hidden}
+.km-seat small{font-size:.72em;color:#a77d1c;font-weight:800}
+.km-room.list .km-seat{width:auto;background:var(--c2);border-color:color-mix(in srgb,var(--c) 30%,transparent)}
+.km-seat.empty{background:rgba(255,250,240,.45);cursor:default}
+.km-seat.ab{opacity:.38;text-decoration:line-through;background:#eee}
+.km-seat.ab::after{content:'✗';position:absolute;top:0;left:.25em;color:#a12a1a;font-size:.8em;text-decoration:none}
+.km-seat.pop{animation:km-pop .7s}
+.km-seat.pop::before{content:'+1';direction:ltr;position:absolute;top:-.1em;right:.2em;color:#27ae60;font-weight:900;animation:km-up .9s forwards}
+@keyframes km-pop{40%{transform:scale(1.15);border-color:#27ae60}}
+@keyframes km-up{to{transform:translateY(-1.2em);opacity:0}}
+html:not(.show) .ks-board:not(.editing) .km-seat:hover:not(.empty){border-color:var(--c)}
+html.show .km-seat{cursor:default}
+/* סידור חופשי: השולחנות במקום שלהם, לפי הכלי "סידור ישיבה" (החדר שם ברוחב 1100) */
+.km-room.free{display:block;background:#fbf5e8;border:1px dashed var(--line);border-radius:8px}
+.km-room.free .km-desk{position:absolute;transform:translate(-50%,-50%);flex-wrap:wrap;justify-content:center;align-content:center;padding:.6cqw}
+.km-room.free .km-desk.v{flex-direction:column}
+.km-room.free .km-desk.round{border-radius:50%;width:18cqw;min-height:18cqw;padding:1.4cqw}
+.km-room.free .km-desk.square{display:grid;grid-template-columns:1fr 1fr}
+.km-room.free .km-desk.none{background:repeating-linear-gradient(45deg,#d9c49a 0 8px,#cdb27f 8px 16px);opacity:.7;width:11cqw;height:7cqh}
+.km-room.free .km-seat{width:8.7cqw;height:auto;min-height:max(10cqh,4.4cqw);font-size:min(1.8cqw,4.6cqh)}
+.km-room.free .km-desk.round .km-seat,.km-room.free .km-desk.square .km-seat{width:7.4cqw}
+.km-out{flex:none;display:flex;gap:1cqw;align-items:center;flex-wrap:wrap;font:700 clamp(9px,3cqh,15px) Assistant,Arial,sans-serif;color:var(--muted);--sw:auto;--sh:auto;--fs:clamp(9px,3cqh,15px)}
+.km-out .km-seat{padding:.1em .5em}
+.km-bar{flex:none;display:flex;gap:1.5cqw;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.km-acts{display:flex;gap:1cqw}
+.km-bar .wbtn{font-size:clamp(10px,min(4.2cqh,2.4cqw),17px);padding:.15em .7em}
+.km-sum{font:700 clamp(10px,min(4cqh,2.2cqw),16px) Assistant,Arial,sans-serif;color:var(--muted)}
+.kg{position:absolute;inset:0;padding:1cqh 2cqw 2cqh;display:grid;gap:1.6cqh 1.6cqw;align-content:stretch}
+.kg-c{--g:#2980b9;border-radius:clamp(5px,1.4cqh,12px);background:color-mix(in srgb,var(--g) 12%,#fff);border:2px solid var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:.2em .4em;min-height:0;overflow:hidden;position:relative;font:700 var(--fs)/1.15 Assistant,Arial,sans-serif;color:var(--ink);text-align:center}
+.kg-c>*{flex:none}
+.kg-c b{color:var(--g);font-weight:900}
+.kg-c .kg-n{font:900 2em/1 Assistant,Arial,sans-serif;color:var(--g);font-variant-numeric:tabular-nums}
+.kg-c small{font-size:.62em;color:var(--muted);font-weight:600;overflow:hidden;max-height:3.6em;flex:0 1 auto;min-height:1.2em}
+.kg-c.lead{box-shadow:0 0 0 3px #f0c040}
+.kg-c.lead::after{content:'👑';position:absolute;top:.1em;left:.25em;font-size:.9em}
+.kg-b{display:flex;gap:.4em;margin-top:.2em}
+.kg-b button{border:1px solid var(--g);background:#fff;color:var(--g);border-radius:999px;font:800 .7em Assistant,Arial,sans-serif;padding:.05em .7em;cursor:pointer}
+.kg-b button:first-child{background:var(--g);color:#fff}
+/* כרטיס ילד, רשימה בהגדרות */
+.kcard{display:flex;flex-direction:column;gap:2px}
+.kc-r{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.kc-r:last-child{border:0}
+.kc-i{font-size:20px;width:28px;text-align:center}
+.kc-t{min-width:140px;color:var(--muted)}
+.kc-r b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.klist .r-names{min-height:150px}

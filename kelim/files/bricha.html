@@ -107,6 +107,8 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 .shake{animation:sh .4s}@keyframes sh{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 #winScreen{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#2a1a08f0,#0d0805f8);color:#ffe7a0;text-align:center;padding:16px}
 #winScreen[hidden]{display:none}
+#winVid{width:min(560px,92vw)}#winVid:empty{display:none}
+#winScreen{overflow:auto}
 #winScreen h1{color:#ffe7a0;font-size:46px}
 #winScreen p{color:#fff}
 #stars{font-size:60px;margin:10px 0}
@@ -247,6 +249,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   <div id="stars"></div>
   <div id="winTeams"></div>
   <p id="winEnd"></p>
+  <div id="winVid"></div>
   <p id="winSum"></p>
   <div id="certRow"><input id="certName" maxlength="40" placeholder="השם שלכם, לתעודה" aria-label="שם לתעודה"><button id="certBtn">🏅 תעודה להדפסה</button></div>
   <button id="againBtn">משחקים שוב ↺</button>
@@ -267,6 +270,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 </div>
 
 <script src="bricha-olamot.js"></script>
+<script src="bricha-tosafot.js"></script>
 <script src="bricha-3d.js"></script>
 <script>
 (function () {
@@ -913,6 +917,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       $('certName').value = top.map(t => t.name).join(' ו');
     }
     $('winEnd').textContent = D.end || '';
+    { const ev = ytId(D.endVideo); $('winVid').innerHTML = ev ? ytFrame(ev) : ''; }
     $('winSum').textContent = `⏱️ ${fmt(endS)}   ✏️ טעויות: ${mistakes}   💡 רמזים: ${hints}${D.mode === 'hunt' ? `   🔍 חיפושים: ${searches}` : ''}`;
     $('winScreen').hidden = false;
   }

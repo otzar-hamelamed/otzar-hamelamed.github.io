@@ -32,6 +32,7 @@
       <a href="/perakim/" {% if page.url contains "/perakim" %}class="on"{% endif %}>פרקים מוכנים</a>
       {% assign ezor = site.data.hagdarot.ezor_talmid | default: "" | strip %}{% if ezor != "" %}<a href="/talmid/" {% if page.url contains "/talmid" %}class="on"{% endif %}>אזור תלמיד</a>{% endif %}
       <a href="/odot/" {% if page.url contains "/odot" %}class="on"{% endif %}>אודות</a>
+      <a href="/chipus/" class="nav-chipus{% if page.url contains "/chipus" %} on{% endif %}" title="חיפוש בכל האתר" aria-label="חיפוש בכל האתר">🔍 חיפוש</a>
     </nav>
   </div>
 </header>
