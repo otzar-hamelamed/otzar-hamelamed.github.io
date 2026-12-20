@@ -850,7 +850,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     list.unshift({ S, d: now.toLocaleDateString('he-IL') + ' ' + now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) });
     const ok = lsSet(LS, list.slice(0, 60));
     mine();
-    if (!silent) say('saveMsg', ok ? '✓ נשמר במחשב הזה. החדר מופיע למעלה, ב"החדרים שלי".' : 'לא הצלחתי לשמור בדפדפן. אפשר להוריד את קובץ החדר.', ok ? 'ok' : 'bad');
+    if (!silent) say('saveMsg', ok ? '✓ נשמר במחשב הזה. החדר מופיע בלשונית "📂 העלאה מהמחשב", ב"החדרים שלי".' : 'לא הצלחתי לשמור בדפדפן. אפשר להוריד את קובץ החדר.', ok ? 'ok' : 'bad');
   }
 
   /* ---------- קישור דחוס ---------- */
@@ -885,7 +885,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
 
   function ready() {
     const d = data();
-    if (!d.rooms.length) { toast('עוד אין חידות. מדביקים חומר בשלב 2.'); return null; }
+    if (!d.rooms.length) { toast('עוד אין חידות. מוסיפים חידה בכפתור "➕ חידה חדשה".'); return null; }
     return d;
   }
 
@@ -1413,9 +1413,9 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     $('prev').classList.add('on');
   };
   $('prevClose').onclick = () => { $('prev').classList.remove('on'); $('prevFrame').src = 'about:blank'; };
-  $('saveBtn').onclick = () => { if (!ready()) return; saveLocal(true); toast('✓ נשמר במחשב הזה, ב"החדרים שלי" (בלשונית "העלאה מהמחשב"). עם ☁️ שמירה בענן הוא נפתח בכל מחשב.', 6000); };
+  $('saveBtn').onclick = () => { saveLocal(true); toast('✓ נשמר במחשב הזה, ב"החדרים שלי" (בלשונית "העלאה מהמחשב"). עם ☁️ שמירה בענן הוא נפתח בכל מחשב.', 6000); };
   $('saveFileBtn').onclick = () => {
-    const d = ready(); if (!d) return;
+    const d = data(true);   // עותק עבודה מלא: גם חדרים ריקים, סימונים ומקומות שה-AI מצא
     if (window.Shmira && Shmira.download) { Shmira.download(d, { sug: 'חדר בריחה', title: d.title }); }
     else download(JSON.stringify(d, null, 1), fileName(d) + '.json', 'application/json');
     say('saveMsg', '✓ הקובץ ירד. פותחים אותו אחר כך בלשונית "📂 העלאה מהמחשב".', 'ok');
@@ -1729,7 +1729,7 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
     if (tsel < 0) { toast('בחרו קודם תבנית מהרשימה.'); return; }
     if (!useTmpl(TV[tsel], null, false)) return;
     goTab('studio');
-    toast(P.length ? `✓ התבנית "${TV[tsel].name}" מוכנה, עם ${P.length} השאלות שלכם.` : `✓ התבנית "${TV[tsel].name}" מוכנה. עכשיו מוסיפים חידות בכל חדר ב"➕ חידה חדשה", או מדביקים הרבה שאלות ב"✍️ הדבקת חומר".`, 7000);
+    toast(P.length ? `✓ התבנית "${TV[tsel].name}" מוכנה, עם ${P.length} השאלות שלכם.` : `✓ התבנית "${TV[tsel].name}" מוכנה. עכשיו מוסיפים חידות בכל חדר ב"➕ חידה חדשה", או מדביקים רשימת שאלות ב"📋 הדבקת הרבה שאלות".`, 7000);
   };
   const copyTmpl = async () => { toast(await copy(tmplPrompt(tsel)) ? '✓ ההנחיה לתבנית הועתקה. מדביקים אותה בצ\'אט, ומיד אחריה את החומר. את התשובה מדביקים כאן, באפשרות ד.' : 'ההעתקה לא הצליחה', 6500); };
   $('tmplCopyBtn').onclick = copyTmpl;
@@ -1755,7 +1755,7 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
       d = JSON.parse(m[1]);
     } else d = JSON.parse(txt);
     if (d && d.otzar && d.data) d = d.data;
-    loadData(d); cur = 0; render(); goTab('studio');
+    loadData(d, null, true); cur = 0; render(); goTab('studio');
     toast('✓ החדר נפתח. אפשר לערוך אותו, ולשמור.', 4500);
   }
   $('uplDrop').onclick = () => $('fileIn').click();
