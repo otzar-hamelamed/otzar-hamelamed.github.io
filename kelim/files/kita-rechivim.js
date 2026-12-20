@@ -394,15 +394,214 @@ window.RECHIVIM = (function () {
     bind(el, it, ctx) { const b = el.querySelector('[data-big]'); if (b) b.onclick = () => ctx.open(Object.assign({}, it.c.items[0], { how: 'board' })); }
   };
 
-  /* ===== בקרוב (שלב 2) ===== */
-  const SOON = [
-    ['🪑', 'מפת הכיתה', 'סידור הישיבה על הלוח. לחיצה על ילד נותנת נקודה או מסמנת נוכחות.'],
-    ['👥', 'קבוצות', 'הקבוצות הקבועות בצבעים, עם נקודות לכל קבוצה.'],
-    ['🧹', 'התורנים של השבוע', 'מתוך הגרלת התורנים.'],
-    ['🎲', 'הגרלת ילד', 'מי עונה עכשיו? בלחיצה אחת, ישר מהלוח.'],
-    ['🧰', 'כלים קטנים', 'גלגל ההגרלות, הקוביה והזמזם בתוך הלוח.']
-  ];
+  /* ===== ניהול הכיתה: מתוך הכלים של האתר =====
+   * הרשימה (otzar_reshimot_v1), סידור הישיבה, הקבוצות, התורנים והנקודות נשמרים בכלים עצמם.
+   * הלוח רק מראה אותם, לפי רשימת התלמידים של הכיתה (ctx.list). שינוי בכלי מופיע בלוח מיד.
+   */
+  const GCOL = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#b8892f', '#2c3e50', '#e84393', '#7f8c8d'];
+  const namesOf = ctx => { const l = ctx.K.lists.of(ctx.list); return l ? l.names.slice() : []; };
+  const absentSet = ctx => new Set(((ctx.kita.absent || {})[ctx.I.iso(ctx.today())]) || []);
+  const noNames = ctx => EMPTY(ctx.mode === 'show' ? '—' : 'קודם מקלידים את שמות התלמידים: ⚙️ ← 👦 התלמידים');
+  const toolBtn = (ctx, f, txt) => ctx.mode === 'free' ? `<div class="wrow"><button class="wbtn on" data-tool="${f}">${txt}</button></div>` : '';
+  const bindTools = (el, ctx) => el.querySelectorAll('[data-tool]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.tool(b.dataset.tool); });
 
-  const CATS = ['תאריך ושעה', 'לימוד', 'הכיתה', 'הודעות', 'קישורים'];
-  return { T, CATS, SOON, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD };
+  // סידור הישיבה של הרשימה, כמו בכלי "סידור ישיבה": שמות שנמחקו יוצאים, שמות חדשים נכנסים למקום פנוי
+  function seating(ctx) {
+    const S = Object.assign({ cols: 3, per: 2, seats: {}, kind: 'grid', free: {} }, ctx.K.store.get('otzar_sidur_yeshiva_v1', {}));
+    const N = namesOf(ctx), L = ctx.list;
+    const f = S.free && S.free[L];
+    if (S.kind === 'free' && f && (f.desks || []).length) {
+      const total = f.desks.reduce((t, d) => t + (d.empty ? 0 : d.n), 0);
+      const a = (f.seats || []).slice(0, total).map(n => n && N.includes(n) ? n : null);
+      while (a.length < total) a.push(null);
+      N.filter(n => !a.includes(n)).forEach(n => { const k = a.indexOf(null); if (k >= 0) a[k] = n; });
+      return { kind: 'free', desks: f.desks, a, out: N.filter(n => !a.includes(n)) };
+    }
+    const per = Math.max(1, +S.per || 2);
+    let a = ((S.seats || {})[L] || []).map(n => n && N.includes(n) ? n : null);
+    N.filter(n => !a.includes(n)).forEach(n => { const k = a.indexOf(null); if (k >= 0) a[k] = n; else a.push(n); });
+    const need = Math.max(N.length, 1), deskCount = Math.ceil(need / per);
+    a = a.slice(0, Math.max(deskCount * per, a.filter(Boolean).length));
+    while (a.length < deskCount * per) a.push(null);
+    while (a.length > per && a.slice(-per).every(x => !x) && a.length - per >= need) a = a.slice(0, -per);
+    return { kind: 'grid', per, cols: Math.max(1, +S.cols || 3), a, out: [] };
+  }
+  function seatOf(ctx, name) {
+    const s = seating(ctx), i = s.a.indexOf(name); if (i < 0) return '';
+    if (s.kind === 'grid') return 'שולחן ' + (Math.floor(i / s.per) + 1);
+    let k = 0; for (let d = 0; d < s.desks.length; d++) { const n = s.desks[d].empty ? 0 : s.desks[d].n; if (i < k + n) return 'שולחן ' + (d + 1); k += n; }
+    return '';
+  }
+  const groupsOf = ctx => ((ctx.K.store.get('otzar_kvutzot_v1', {}).last || {})[ctx.list]) || [];
+  const groupOf = (ctx, name) => { const G = groupsOf(ctx), i = G.findIndex(g => (g.members || []).includes(name)); return i < 0 ? null : { name: G[i].name, color: GCOL[i % GCOL.length] }; };
+  const toranutOf = ctx => (((ctx.K.store.get('otzar_toranim_v1', {}).byList || {})[ctx.list]) || {}).last || null;
+  const jobOf = (ctx, name) => { const t = toranutOf(ctx); const j = t && (t.jobs || []).find(x => (x.who || []).includes(name)); return j ? j.name : ''; };
+
+  // כפתור של ילד (במפה וברשימה). לחיצה: נקודה / נוכחות / כרטיס, לפי מה שבחרו
+  function seatBtn(n, ctx, it, ab) {
+    if (!n) return '<span class="km-seat empty"></span>';
+    const r = ctx.run(it), p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
+    return `<button class="km-seat${ab.has(n) ? ' ab' : ''}${r.flash === n ? ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+  }
+  const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
+  function actBar(ctx, it, ab, n) {
+    if (ctx.mode !== 'free') return '';
+    const a = ctx.run(it).act || it.c.act || 'pts';
+    return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}">${x[1]}</button>`).join('')}</span>` +
+      `<span class="km-sum">${a === 'ab' ? (ab.size ? 'חסרים היום: ' + ab.size + ' · נוכחים: ' + (n - ab.size) : 'כולם כאן ✔') : a === 'pts' ? 'לחיצה על ילד = נקודה' : 'לחיצה על ילד פותחת את הכרטיס שלו'}</span></div>`;
+  }
+  function bindSeats(el, it, ctx) {
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.rerender(it); });
+    el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      if (ctx.mode !== 'free') return;
+      const n = b.dataset.n, a = ctx.run(it).act || it.c.act || 'pts';
+      if (a === 'card') return ctx.card(n);
+      if (a === 'ab') {
+        const k = ctx.kita, iso = ctx.I.iso(ctx.today()); k.absent = k.absent || {};
+        const s = new Set(k.absent[iso] || []); s.has(n) ? s.delete(n) : s.add(n);
+        if (s.size) k.absent[iso] = [...s]; else delete k.absent[iso];
+        ctx.K.snd.tick(); ctx.save(); ctx.rerender(it); return;
+      }
+      ctx.useList(); ctx.run(it).flash = n; ctx.K.snd.up();
+      ctx.K.points.add(n, 1);
+      clearTimeout(ctx.run(it).ft); ctx.run(it).ft = setTimeout(() => { ctx.run(it).flash = ''; }, 900);
+    });
+  }
+  // כמה עמודות כדאי, לפי הצורה של הרכיב (משבצות הלוח ריבועיות)
+  function dims(n, it, chip) {
+    const asp = it.w / Math.max(1, it.h - 1.2);
+    let cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * asp / chip)) || 1));
+    const rows = Math.ceil(n / cols); cols = Math.ceil(n / rows);   // בלי שורה כמעט ריקה
+    return { cols, rows };
+  }
+
+  T.mapa = {
+    name: 'מפת הכיתה', icon: '🪑', cat: 'הכיתה', desc: 'סידור הישיבה מהכלי "סידור ישיבה". לחיצה על ילד נותנת נקודה, מסמנת נוכחות או פותחת את הכרטיס שלו.', size: [18, 11], title: '🪑 מפת הכיתה',
+    def: { color: '#8a5a2b', act: 'pts', pts: true, front: true },
+    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['pts', '⭐ נותנים לו נקודה'], ['ab', '✅ מסמנים שהוא חסר היום'], ['card', '👤 פותחים את הכרטיס שלו']] },
+      { k: 'pts', label: 'להראות את הנקודות של כל ילד', type: 'check' }, { k: 'front', label: 'להראות איפה הלוח (קדמת הכיתה)', type: 'check' }],
+    raw: () => true, live: true,
+    html(it, ctx) {
+      const N = namesOf(ctx); if (!N.length) return `<div class="wi">${noNames(ctx)}</div>`;
+      const s = seating(ctx), ab = absentSet(ctx);
+      let room;
+      if (s.kind === 'free') {
+        let k = 0;
+        room = `<div class="km-room free">${s.desks.map(d => `<div class="km-desk${d.rot ? ' v' : ''}${d.shape && d.shape !== 'rect' ? ' ' + d.shape : ''}${d.empty ? ' none' : ''}" style="left:${+d.x}%;top:${+d.y}%">${d.empty ? '' : Array.from({ length: d.n }, () => seatBtn(s.a[k++], ctx, it, ab)).join('')}</div>`).join('')}</div>`;
+      } else {
+        const desks = []; for (let i = 0; i < s.a.length; i += s.per) desks.push(s.a.slice(i, i + s.per));
+        const cols = Math.min(s.cols, desks.length), rows = Math.ceil(desks.length / cols);
+        const sw = (96 - 2.4 * cols) / (cols * s.per) - .6, sh = 96 / rows - 6;
+        room = `<div class="km-room" style="grid-template-columns:repeat(${cols},auto);--sw:${sw.toFixed(2)}cqw;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .21).toFixed(2)}cqw,${(sh * .3).toFixed(2)}cqh)">${desks.map(d => `<div class="km-desk">${d.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>`).join('')}</div>`;
+      }
+      return `<div class="km">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, ab, N.length)}</div>`;
+    },
+    bind: bindSeats
+  };
+
+  T.talmidim = {
+    name: 'התלמידים', icon: '👦', cat: 'הכיתה', desc: 'כל השמות של הכיתה. לחיצה על ילד נותנת נקודה, מסמנת נוכחות או פותחת את הכרטיס שלו (גם בלי סידור ישיבה).', size: [16, 9], title: '👦 התלמידים',
+    def: { color: '#2f80c9', act: 'ab', pts: false },
+    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['ab', '✅ מסמנים שהוא חסר היום'], ['pts', '⭐ נותנים לו נקודה'], ['card', '👤 פותחים את הכרטיס שלו']] },
+      { k: 'pts', label: 'להראות את הנקודות של כל ילד', type: 'check' }],
+    raw: () => true, live: true,
+    html(it, ctx) {
+      const N = namesOf(ctx); if (!N.length) return `<div class="wi">${noNames(ctx)}</div>`;
+      const ab = absentSet(ctx), { cols, rows } = dims(N.length, it, 2.6);
+      const sw = 98 / cols, sh = Math.min(96 / rows - 1.6, 40);
+      return `<div class="km"><div class="km-room list" style="grid-template-columns:repeat(${cols},1fr);--sw:auto;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .12).toFixed(2)}cqw,${(sh * .38).toFixed(2)}cqh)">${N.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>${actBar(ctx, it, ab, N.length)}</div>`;
+    },
+    bind: bindSeats
+  };
+
+  T.kvutzot = {
+    name: 'קבוצות', icon: '👥', cat: 'הכיתה', desc: 'הקבוצות מהכלי "חלוקה לקבוצות", כל קבוצה בצבע שלה, עם נקודות לכל קבוצה.', size: [16, 7], title: '👥 הקבוצות',
+    def: { color: '#2f80c9', mem: true, pts: true },
+    fields: [{ k: 'mem', label: 'להראות את השמות בכל קבוצה', type: 'check' }, { k: 'pts', label: 'נקודות לקבוצות', type: 'check' }],
+    raw: () => true, live: true,
+    html(it, ctx) {
+      const G = groupsOf(ctx);
+      if (!G.length) return `<div class="wi">${EMPTY('עוד אין קבוצות לרשימה הזאת')}${toolBtn(ctx, 'kvutzot', '👥 לחלוקה לקבוצות')}</div>`;
+      const S = ctx.K.points.all(), sc = (S.g || {})[ctx.list] || {}, max = Math.max(0, ...G.map(g => sc[g.name] || 0));
+      const { cols, rows } = dims(G.length, it, it.c.mem ? 1.3 : 2);
+      const cw = 96 / cols, ch = 80 / rows;
+      return `<div class="kg" style="grid-template-columns:repeat(${cols},1fr);--fs:min(${(cw * .13).toFixed(2)}cqw,${(ch * .22).toFixed(2)}cqh)">${G.map((g, i) => `<div class="kg-c${it.c.pts && max > 0 && (sc[g.name] || 0) === max ? ' lead' : ''}" style="--g:${GCOL[i % GCOL.length]}">
+        <b>${esc(g.name)}</b>${it.c.pts ? `<span class="kg-n">${sc[g.name] || 0}</span>` : ''}${it.c.mem ? `<small>${(g.members || []).map(esc).join(' · ')}</small>` : ''}
+        ${it.c.pts && ctx.mode === 'free' ? `<span class="kg-b"><button data-g="${i}" data-d="1"><bdi dir="ltr">+1</bdi></button><button data-g="${i}" data-d="-1">−</button></span>` : ''}</div>`).join('')}</div>`;
+    },
+    bind(el, it, ctx) {
+      bindTools(el, ctx);
+      el.querySelectorAll('[data-g]').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const g = groupsOf(ctx)[+b.dataset.g], d = +b.dataset.d; if (!g) return;
+        ctx.useList();
+        const P = ctx.K.points, S = P.all(); S.g = S.g || {}; const sc = S.g[ctx.list] = S.g[ctx.list] || {};
+        if (d < 0 && !(sc[g.name] > 0)) return;
+        sc[g.name] = (sc[g.name] || 0) + d; P.save(S);
+        // לאזור התלמיד: לכל אחד מבני הקבוצה (כמו בלוח הנקודות)
+        (g.members || []).forEach(n => { const u = ctx.K.lists.user(n); if (u) P.queue(u, d); });
+        ctx.K.snd[d > 0 ? 'up' : 'down'](); P.fire();
+      });
+    }
+  };
+
+  T.toranim = {
+    name: 'התורנים של השבוע', icon: '🧹', cat: 'הכיתה', desc: 'מי תורן בכל תפקיד, מתוך הכלי "הגרלת תורנים".', size: [12, 7], title: '🧹 התורנים של השבוע',
+    def: { color: '#16808a', date: true },
+    fields: [{ k: 'date', label: 'להראות את תאריך ההגרלה', type: 'check' }],
+    live: true,
+    html(it, ctx) {
+      const t = toranutOf(ctx);
+      if (!t || !(t.jobs || []).length) return EMPTY('עוד לא הגרילו תורנים') + toolBtn(ctx, 'toranim', '🧹 להגרלת תורנים');
+      return t.jobs.map(j => F(`<b style="color:var(--c)">${esc(j.name)}:</b> ${(j.who || []).map(esc).join(', ')}`, .5, 'sans ink left')).join('') +
+        (it.c.date && t.date ? F('לשבוע של ' + esc(t.date), .28, 'one t-sub') : '');
+    },
+    bind: (el, it, ctx) => bindTools(el, ctx)
+  };
+
+  T.mekomot = {
+    name: 'המקומות הראשונים', icon: '🥇', cat: 'הכיתה', desc: 'מי מוביל בנקודות: תלמידים או קבוצות, לפי "לוח נקודות" ו"מי עונה?".', size: [10, 8], title: '🥇 המובילים',
+    def: { color: '#b8892f', n: '3', of: 's' },
+    fields: [{ k: 'of', label: 'מי', type: 'select', opts: [['s', 'תלמידים'], ['g', 'קבוצות']] }, { k: 'n', label: 'כמה מקומות', type: 'select', opts: [['3', '3'], ['5', '5'], ['10', '10']] }],
+    live: true,
+    html(it, ctx) {
+      const S = ctx.K.points.all(), sc = ((it.c.of === 'g' ? S.g : S.s) || {})[ctx.list] || {};
+      const who = it.c.of === 'g' ? groupsOf(ctx).map(g => g.name) : namesOf(ctx);
+      const L = who.map(n => [n, sc[n] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, +it.c.n || 3);
+      if (!L.length) return EMPTY('עוד אין נקודות');
+      const M = ['🥇', '🥈', '🥉'];
+      let rank = 0, prev = null;
+      return L.map(([n, p], i) => { if (p !== prev) { rank = i; prev = p; } return F(`${M[rank] || (rank + 1) + '.'} ${esc(n)} <span style="opacity:.6;font-size:.75em">${p}</span>`, rank ? .5 : .62, 'sans ink left one'); }).join('');
+    }
+  };
+
+  /* ===== כלים קטנים בתוך הלוח ===== */
+  const KLIM = [['mi-oneh', '🙋', 'מי עונה?'], ['galgal', '🎡', 'גלגל ההגרלות'], ['kubiya', '🎲', 'קוביה ומטבע'], ['zamzam', '🔔', 'זמזם לחידון'], ['shaon', '⏱️', 'שעון לכיתה'],
+    ['tachanot', '🔄', 'טיימר תחנות'], ['mad-raash', '🔊', 'מד רעש'], ['luach-ktiva', '📝', 'לוח לכתיבה'], ['nekudot', '⭐', 'לוח נקודות'], ['kvutzot', '👥', 'חלוקה לקבוצות'],
+    ['toranim', '🧹', 'הגרלת תורנים'], ['sidur-yeshiva', '🪑', 'סידור ישיבה'], ['omer', '🌾', 'ספירת העומר']];
+  const kliOf = f => KLIM.find(x => x[0] === f) || KLIM[0];
+  function frameTool(f) {
+    const k = kliOf(f);
+    return `<iframe src="/kelim/files/${k[0]}.html?argaz=1" title="${esc(k[2])}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff" allow="fullscreen; autoplay; microphone"></iframe>
+      <button class="wbtn on" data-big style="position:absolute;bottom:6px;left:6px;z-index:2;font-size:14px" title="לפתוח בגדול">⛶ הגדלה</button>`;
+  }
+  T.mioneh = {
+    name: 'מי עונה?', icon: '🙋', cat: 'כלים קטנים', desc: 'מגריל ילד מהרשימה של הכיתה, ונותן לו נקודה כשענה. ישר מהלוח.', size: [10, 9], title: '🙋 מי עונה?',
+    def: { color: '#7b4bb7', noTitle: true }, raw: () => true,
+    html: () => frameTool('mi-oneh'),
+    bind(el, it, ctx) { const b = el.querySelector('[data-big]'); if (b) b.onclick = () => ctx.tool('mi-oneh'); }
+  };
+  T.kli = {
+    name: 'כלי קטן', icon: '🧰', cat: 'כלים קטנים', desc: 'גלגל ההגרלות, קוביה, זמזם, מד רעש, לוח לכתיבה ועוד, בתוך חלון קטן על הלוח.', size: [10, 9], title: '🧰 כלי',
+    titleOf: it => kliOf(it.c.f).slice(1).join(' '),
+    def: { color: '#5b6470', f: 'galgal' },
+    fields: [{ k: 'f', label: 'איזה כלי', type: 'select', opts: KLIM.map(k => [k[0], k[1] + ' ' + k[2]]) }],
+    raw: () => true,
+    html: it => frameTool(it.c.f),
+    bind(el, it, ctx) { const b = el.querySelector('[data-big]'); if (b) b.onclick = () => ctx.tool(kliOf(it.c.f)[0]); }
+  };
+
+  const CATS = ['תאריך ושעה', 'לימוד', 'הכיתה', 'כלים קטנים', 'הודעות', 'קישורים'];
+  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobOf, absentSet, namesOf };
 })();

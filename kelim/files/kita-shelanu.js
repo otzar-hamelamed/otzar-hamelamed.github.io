@@ -15,6 +15,7 @@
     boker: { name: 'לוח בוקר', desc: 'תאריך, שעון, פרשה, מועד, ימי הולדת, חת"ת, משפט היום והודעה.', make: () => [it('taarich', 0, 0, 20, 6), it('clock', 20, 0, 12, 6), it('parasha', 0, 6, 10, 5), it('moed', 10, 6, 10, 5), it('yomuledet', 20, 6, 12, 5), it('chitat', 0, 11, 14, 7), it('mishpat', 14, 11, 18, 4), it('hodaa', 14, 15, 18, 3)] },
     shiur: { name: 'לוח שיעור', desc: 'מערכת שעות, טיימר, שעון, כפתורי קישורים והשיעור של היום.', make: () => [it('maarechet', 0, 0, 14, 6), it('timer', 14, 0, 10, 6), it('clock', 24, 0, 8, 6), it('kishurim', 0, 6, 20, 12), it('shiur', 20, 6, 12, 12)] },
     sof: { name: 'סוף היום', desc: 'מה למדנו היום, מצטייני השבוע, יעד כיתתי והודעה.', make: () => [it('lamadnu', 0, 0, 20, 9), it('metzuyanim', 20, 0, 12, 9), it('yaad', 0, 9, 16, 9), it('hodaa', 16, 9, 16, 9, { style: 'soft', color: '#2f80c9' })] },
+    nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים, המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
     mini: { name: 'לוח מינימלי', desc: 'רק התאריך והשעה, גדולים.', make: () => [it('taarich', 0, 1, 32, 11), it('clock', 10, 12, 12, 5)] },
     reik: { name: 'דף ריק', desc: 'מתחילים מאפס ומוסיפים רק מה שרוצים.', make: () => [] }
   };
@@ -61,8 +62,29 @@
     today: () => I.today(), limud: getLimud, save,
     run: item => RUN[item.id] || (RUN[item.id] = { left: 0 }),
     rerender: item => drawItem(item),
-    open: openLink, text: askText, confetti
+    open: openLink, text: askText, confetti,
+    // רשימת התלמידים של הכיתה (משותפת לכל הכלים באתר)
+    get list() { return listName(); },
+    useList: () => K.lists.select(listName()),
+    card: name => card(name),
+    tool: f => openTool(f)
   };
+
+  /* ---------- רשימת התלמידים של הכיתה ---------- */
+  // לכל כיתה בלוח יש רשימה משלה מהרשימות של הכלים. כשפותחים כיתה, הרשימה שלה נבחרת בכל הכלים
+  function listName() { const k = kita(); return k.list && K.lists.of(k.list) ? k.list : K.lists.name; }
+  function linkList() {
+    const k = kita();
+    if (k.list && K.lists.of(k.list)) K.lists.select(k.list);
+    else if (k.list !== K.lists.name) { k.list = K.lists.name; save(); }
+  }
+  let linking = false;   // בזמן שהמורה מחליף רשימה בהגדרות: הכיתה עוברת לרשימה החדשה
+  K.lists.on(() => { if (linking && kita().list !== K.lists.name) { kita().list = K.lists.name; save(); } liveAll(); });
+  K.points.on(() => liveAll());
+  window.addEventListener('storage', e => { if (['otzar_sidur_yeshiva_v1', 'otzar_kvutzot_v1', 'otzar_toranim_v1'].includes(e.key)) liveAll(); });
+  window.addEventListener('focus', () => { linkList(); liveAll(); });
+  // רכיבים שמראים מידע מהכלים: מציירים מחדש כשמשהו משתנה (בלי לטעון מחדש חלונות של כלים)
+  function liveAll() { if (mode === 'edit') return; page().items.forEach(x => { if (T[x.t] && T[x.t].live) drawItem(x); }); }
 
   /* ---------- ציור הלוח ---------- */
   function sizeBoard() {
@@ -86,7 +108,7 @@
     el.style.setProperty('--c2', soft(c.color || '#5a3414'));
     let body = '';
     try { body = def.html(item, ctx); } catch (e) { body = '<div class="fit t-sub" data-r=".3">שגיאה ברכיב</div>'; }
-    const title = c.noTitle ? '' : `<div class="wt">${esc(c.title || def.title)}</div>`;
+    const title = c.noTitle ? '' : `<div class="wt">${esc(c.title || (def.titleOf ? def.titleOf(item) : def.title))}</div>`;
     el.innerHTML = title + (def.raw && def.raw(item) ? `<div class="wb" style="position:relative;padding:${c.noTitle ? '1.5cqh' : '1cqh'} 2cqw 2cqh">${body}</div>` : `<div class="wb"><div class="wi">${body}</div></div>`) +
       `<div class="wtools"><button data-t="set" title="הגדרות">⚙️</button><button data-t="dup" title="שכפול">⧉</button><button data-t="top" title="להביא קדימה">⤒</button><button data-t="del" title="מחיקה">🗑</button></div><div class="rs" title="משיכה להגדלה"></div>` +
       (!vis ? '<span class="badge">⏰ מוסתר עכשיו</span>' : '');
@@ -149,7 +171,7 @@
   $('kitaSel').onchange = async () => {
     const v = $('kitaSel').value;
     if (v === '+') { $('kitaSel').value = S.cur; return newKitaDlg(); }
-    S.cur = v; save(); pageId = kita().main; render();
+    S.cur = v; save(); pageId = kita().main; linkList(); render();
   };
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,textarea,select,.dlg') || document.querySelector('.shade.on') || !$('ov').hidden) return;
@@ -232,7 +254,6 @@
     const d = K.dialog(`<h3>➕ הוספת רכיב ללוח</h3><p class="muted small" style="margin-top:0">בוחרים רכיב, והוא נכנס למקום פנוי בלוח. אחר כך גוררים אותו למקום שרוצים ומגדילים מהפינה.</p>` +
       R.CATS.map(cat => `<div class="box-cat">${esc(cat)}</div><div class="box-grid">` + Object.keys(T).filter(t => T[t].cat === cat).map(t =>
         `<button class="box-it" data-t="${t}"><span class="bi">${T[t].icon}</span><span><b>${esc(T[t].name)}</b><small>${esc(T[t].desc)}</small></span></button>`).join('') + '</div>').join('') +
-      `<div class="box-cat">בקרוב: חיבור לכלים של הכיתה</div><div class="box-grid">${R.SOON.map(s => `<div class="box-it soon"><span class="bi">${s[0]}</span><span><b>${esc(s[1])}</b><small>${esc(s[2])}</small></span></div>`).join('')}</div>` +
       '<div class="acts"><button class="btn ghost" data-no>סגירה</button></div>');
     d.el.classList.add('wide');
     d.el.querySelector('[data-no]').onclick = d.close;
@@ -241,7 +262,7 @@
       const t = b.dataset.t, [w, h] = T[t].size, sp = freeSpot(w, h), n = it(t, sp.x, sp.y, w, h);
       page().items.push(n); save(); renderBoard();
       const el = board.querySelector('.w[data-id="' + n.id + '"]'); if (el) { el.classList.add('sel'); el.scrollIntoView({ block: 'nearest' }); }
-      if (['kishurim', 'shiur', 'atar', 'mishpat', 'metzuyanim', 'yaad', 'mivtza', 'sfira'].includes(t)) settings(n);
+      if (['kishurim', 'shiur', 'atar', 'mishpat', 'metzuyanim', 'yaad', 'mivtza', 'sfira', 'kli'].includes(t)) settings(n);
     });
   };
 
@@ -304,17 +325,59 @@
 
   /* ---------- כיתות ---------- */
   function newKitaDlg() {
-    const d = K.dialog(`<h3>➕ כיתה חדשה</h3><p class="muted small" style="margin-top:0">לכל כיתה יש לוח משלה: דפים, הודעות, ימי הולדת ומערכת שעות.</p><div class="frm"><input type="text" placeholder="שם הכיתה, למשל: כיתה ד"><label class="chk"><input type="checkbox" data-copy> להעתיק את הסידור של "${esc(kita().name)}"</label></div><div class="acts"><button class="btn gold" data-ok>יצירה</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    const d = K.dialog(`<h3>➕ כיתה חדשה</h3><p class="muted small" style="margin-top:0">לכל כיתה יש לוח משלה: דפים, הודעות, ימי הולדת ומערכת שעות.</p><div class="frm"><input type="text" placeholder="שם הכיתה, למשל: כיתה ד"><label class="chk"><input type="checkbox" data-copy> להעתיק את הסידור של "${esc(kita().name)}"</label><label class="chk"><input type="checkbox" data-newlist checked> רשימת תלמידים חדשה לכיתה הזאת (בלי סימון: אותה רשימה של "${esc(listName())}")</label></div><div class="acts"><button class="btn gold" data-ok>יצירה</button><button class="btn ghost" data-no>ביטול</button></div>`);
     const inp = d.el.querySelector('input[type=text]'); setTimeout(() => inp.focus(), 30);
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
-      S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; render(); K.toast('נוספה הכיתה: ' + v);
+      k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
+      S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
     };
     d.el.querySelector('[data-ok]').onclick = ok; inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
     d.el.querySelector('[data-no]').onclick = d.close;
+  }
+
+  /* ---------- כרטיס של ילד ---------- */
+  function card(name) {
+    const k = kita(), iso = I.iso(I.today());
+    const d = K.dialog(`<h3>👤 ${esc(name)}</h3><div class="kcard" data-c></div>
+      <details class="sec"><summary><b>📝 הערה שלי</b> <span class="muted small">(רק למורה, לא מופיע על הלוח)</span></summary><textarea rows="3" data-note style="width:100%;margin-top:6px"></textarea></details>
+      <div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
+    d.el.classList.add('mid');
+    const ta = d.el.querySelector('[data-note]'); ta.value = (k.notes || {})[name] || '';
+    ta.oninput = () => { k.notes = k.notes || {}; const v = ta.value.trim(); if (v) k.notes[name] = v; else delete k.notes[name]; save(); };
+    const box = d.el.querySelector('[data-c]');
+    const draw = () => {
+      const bd = (k.bd || []).find(b => b.name === name);
+      const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), job = R.jobOf(ctx, name), p = K.points.get(name, listName());
+      const ab = R.absentSet(ctx).has(name);
+      const from = I.iso(I.addDays(I.today(), -30));
+      const miss = Object.keys(k.absent || {}).filter(x => x >= from && x <= iso && k.absent[x].includes(name)).length;
+      const row = (ic, t, v) => `<div class="kc-r"><span class="kc-i">${ic}</span><span class="kc-t">${t}</span><b>${v}</b></div>`;
+      box.innerHTML =
+        row('🎂', 'יום הולדת', bd ? I.gim(bd.day) + ' ' + esc(bd.month) : '<span class="muted">לא נרשם <button class="btn ghost sm" data-a="bd">➕ להוסיף</button></span>') +
+        row('🪑', 'מקום ישיבה', seat ? esc(seat) : '<span class="muted">עוד לא סודר</span>') +
+        row('👥', 'קבוצה', g ? `<span style="color:${g.color}">●</span> ${esc(g.name)}` : '<span class="muted">אין</span>') +
+        row('🧹', 'תורנות השבוע', job ? esc(job) : '<span class="muted">אין</span>') +
+        row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button>`) +
+        row('✅', 'היום', `${ab ? '<span style="color:#a12a1a">חסר</span>' : 'נמצא'} <button class="btn ghost sm" data-a="ab">${ab ? 'לסמן שהגיע' : 'לסמן שחסר'}</button>`) +
+        row('📅', 'חסר בחודש האחרון', miss ? miss + (miss === 1 ? ' יום' : ' ימים') : 'אף יום');
+    };
+    box.onclick = e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      if (a === 'up' || a === 'down') { linkList(); if (K.points.add(name, a === 'up' ? 1 : -1)) K.snd[a](); }
+      if (a === 'ab') {
+        k.absent = k.absent || {}; const s = new Set(k.absent[iso] || []); s.has(name) ? s.delete(name) : s.add(name);
+        if (s.size) k.absent[iso] = [...s]; else delete k.absent[iso]; save(); liveAll();
+      }
+      if (a === 'bd') { d.close(); kitaSettings('bd'); return; }
+      draw();
+    };
+    d.el.querySelector('[data-no]').onclick = d.close;
+    draw();
   }
 
   /* ---------- חלון טקסט ---------- */
@@ -368,7 +431,9 @@
     if (l.how === 'tab') { window.open(l.url, '_blank', 'noopener'); showOv(Object.assign({}, l, { url: 'about:blank' })); return; }
     showOv(l);
   }
-  function closeOv() { $('ov').hidden = true; $('ovFrame').src = 'about:blank'; ovSeq = null; }
+  function closeOv() { $('ov').hidden = true; $('ovFrame').src = 'about:blank'; ovSeq = null; liveAll(); }
+  // כלי של האתר בגדול על הלוח (סידור ישיבה, קבוצות, תורנים...)
+  function openTool(f) { const k = R.KLIM.find(x => x[0] === f); linkList(); openLink({ name: k ? k[2] : '', icon: k ? k[1] : '', url: '/kelim/files/' + f + '.html', how: 'board' }); }
   $('ovBack').onclick = closeOv; $('ovNext').onclick = () => moveOv(1); $('ovPrev').onclick = () => moveOv(-1);
 
   /* ---------- רשימת הדברים באתר (לבחירת קישור) ---------- */
@@ -445,7 +510,7 @@
   function bdEditor(box) {
     const k = kita(); k.bd = k.bd || [];
     const P = I.parts(I.today());
-    box.innerHTML = `<div class="lst"><div class="li"><input type="text" class="grow" placeholder="שם התלמיד" data-n><select data-d>${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${I.gim(i + 1)}</option>`).join('')}</select><select data-m>${I.MONTHS.map(m => `<option>${m}</option>`).join('')}</select><button class="btn sm" type="button" data-add>➕</button></div></div><div class="lst" data-l style="margin-top:6px"></div>`;
+    box.innerHTML = `<div class="lst"><div class="li"><input type="text" class="grow" placeholder="שם התלמיד" data-n list="ks-names"><datalist id="ks-names">${(K.lists.of(listName()) || { names: [] }).names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><select data-d>${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${I.gim(i + 1)}</option>`).join('')}</select><select data-m>${I.MONTHS.map(m => `<option>${m}</option>`).join('')}</select><button class="btn sm" type="button" data-add>➕</button></div></div><div class="lst" data-l style="margin-top:6px"></div>`;
     if (P) { box.querySelector('[data-d]').value = P.day; box.querySelector('[data-m]').value = P.month; }
     const draw = () => { box.querySelector('[data-l]').innerHTML = k.bd.length ? k.bd.map((b, i) => `<div class="li"><b class="grow">${esc(b.name)}</b><span class="muted">${I.gim(b.day)} ${esc(b.month)}</span><button type="button" class="btn ghost sm ico" data-del="${i}" title="מחיקה">🗑</button></div>`).join('') : '<p class="muted small">עדיין אין ימי הולדת ברשימה.</p>'; };
     const add = () => {
@@ -517,13 +582,13 @@
   $('setBtn').onclick = () => kitaSettings();
   function kitaSettings(tab) {
     const k = kita();
-    const TABS = [['kita', '🏫 הכיתה'], ['sched', '🔔 מערכת שעות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
+    const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🔔 מערכת שעות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
     const d = K.dialog(`<h3>⚙️ הגדרות: ${esc(k.name)}</h3><div class="tabs2">${TABS.map(t => `<button data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div id="kt" class="frm"></div><div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
     d.el.classList.add('mid');
     const box = d.el.querySelector('#kt');
-    const go = t => { tab = t; d.el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); PANES[t](box, d); };
+    const go = t => { tab = t; linking = t === 'talmidim'; d.el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); PANES[t](box, d); };
     d.el.querySelector('.tabs2').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); };
-    d.el.querySelector('[data-no]').onclick = () => { d.close(); render(); };
+    d.el.querySelector('[data-no]').onclick = () => { linking = false; d.close(); render(); };
     go(tab || 'kita');
   }
   const PANES = {
@@ -541,6 +606,25 @@
           if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'בטוח? הלוח, ימי ההולדת והיומן של הכיתה יימחקו. לחיצה נוספת = מחיקה'; return; }
           delete S.kitot[S.cur]; S.cur = Object.keys(S.kitot)[0]; pageId = kita().main; save(); d.close(); render();
         }
+      };
+    },
+    talmidim(box, d) {
+      box.innerHTML = `<p class="muted small" style="margin:0">רשימת התלמידים של "${esc(kita().name)}". אותה רשימה משמשת את כל הכלים באתר: "מי עונה?", גלגל ההגרלות, הקבוצות, סידור הישיבה, התורנים ולוח הנקודות.</p>
+        <div class="klist" data-l></div>
+        <div class="sec"><h4>👤 כרטיס לכל ילד</h4><p class="muted small" style="margin-top:0">יום הולדת, מקום ישיבה, קבוצה, תורנות, נקודות ונוכחות.</p><div class="chips" data-names></div></div>
+        <div class="sec"><h4>🛠️ לסדר את הכיתה</h4><div class="row">${['sidur-yeshiva', 'kvutzot', 'toranim', 'nekudot'].map(f => { const k = R.KLIM.find(x => x[0] === f); return `<button class="btn sm" data-tool="${f}">${k[1]} ${esc(k[2])}</button>`; }).join('')}</div>
+        <p class="muted small" style="margin:0">מה שמסדרים שם מופיע לבד ברכיבים "🪑 מפת הכיתה", "👥 קבוצות", "🧹 התורנים של השבוע" ו"🥇 המקומות הראשונים".</p></div>`;
+      K.mountLists(box.querySelector('[data-l]'));
+      const nb = box.querySelector('[data-names]');
+      const drawNames = () => {
+        if (!nb.isConnected) return;
+        const N = K.lists.names;
+        nb.innerHTML = N.length ? N.map(n => `<button class="btn ghost sm" data-card="${esc(n)}">👤 ${esc(n)}</button>`).join('') : '<span class="muted small">עדיין אין שמות ברשימה. מקלידים אותם למעלה, שם אחד בכל שורה.</span>';
+      };
+      K.lists.on(drawNames); drawNames();
+      box.onclick = e => {
+        const c = e.target.closest('[data-card]'); if (c) return card(c.dataset.card);
+        const t = e.target.closest('[data-tool]'); if (t) { linking = false; d.close(); render(); openTool(t.dataset.tool); }
       };
     },
     sched(box) {
@@ -586,14 +670,15 @@
     },
     share(box, d) {
       box.innerHTML = `<p style="margin:0">שומרים את הסידור של הלוח בקובץ, ושולחים אותו למלמד אחר. הוא פותח את הקובץ כאן, והלוח נכנס אצלו ככיתה חדשה.</p>
-        <label class="chk"><input type="checkbox" data-priv> לצרף גם את ימי ההולדת, היומן והפתקים למורה (בדרך כלל לא צריך, כשמשתפים מלמד אחר)</label>
+        <label class="chk"><input type="checkbox" data-priv> לצרף גם את ימי ההולדת, היומן, הנוכחות, ההערות והפתקים למורה (בדרך כלל לא צריך, כשמשתפים מלמד אחר)</label>
         <div class="row"><button class="btn gold" data-a="out">📤 שמירה בקובץ</button><button class="btn" data-a="in">📥 פתיחת קובץ של לוח</button></div><input type="file" accept=".json,application/json" hidden data-file>
-        <p class="muted small" style="margin:0">הקובץ שומר גם גיבוי. השמירה בענן (לפתוח את אותו לוח בבית ובכיתה) תגיע בשלב הבא.</p>`;
+        <p class="muted small" style="margin:0">הקובץ שומר גם גיבוי. כדי לפתוח את אותו לוח בבית ובכיתה: ☁️ שמירה בענן, בסרגל שלמטה.</p>`;
       box.onclick = e => {
         const b = e.target.closest('[data-a]'); if (!b) return;
         if (b.dataset.a === 'out') {
           const k = clone(kita());
-          if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
+          delete k.list;
+          if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.absent = {}; k.notes = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
           const blob = new Blob([JSON.stringify({ otzar: 'kita-shelanu', v: 2, kita: k }, null, 1)], { type: 'application/json' });
           const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'לוח - ' + k.name.replace(/[\\/:*?"<>|]/g, '') + '.json'; document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -607,7 +692,7 @@
           if (!j || j.otzar !== 'kita-shelanu' || !j.kita || !Array.isArray(j.kita.pages)) throw 0;
           const k = j.kita; k.pages = k.pages.filter(p => p && Array.isArray(p.items)); if (!k.pages.length) throw 0;
           k.pages.forEach(p => { p.items = p.items.filter(x => x && T[x.t]); p.items.forEach(x => { x.c = Object.assign(clone(T[x.t].def), x.c || {}); }); });
-          k.name = String(k.name || 'לוח מקובץ'); k.bd = k.bd || []; k.sched = k.sched || []; k.log = k.log || {};
+          k.name = String(k.name || 'לוח מקובץ'); k.bd = k.bd || []; k.sched = k.sched || []; k.log = k.log || {}; k.absent = k.absent || {}; k.notes = k.notes || {}; k.list = listName();
           if (!k.pages.some(p => p.id === k.main)) k.main = k.pages[0].id;
           let name = k.name, n = 2; while (Object.values(S.kitot).some(x => x.name === name)) name = k.name + ' ' + n++;
           k.name = name; const id = uid(); S.kitot[id] = k; S.cur = id; pageId = k.main; save(); d.close(); render(); K.toast('הלוח נפתח: ' + name);
@@ -644,5 +729,6 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
   // בפתיחה: אם יש מערכת שעות עם החלפת דף, פותחים את הדף של השיעור הנוכחי
   (function () { const k = kita(), r = R.nowRow(k).cur; if (k.auto && r && r.page && k.pages.some(p => p.id === r.page)) pageId = r.page; })();
+  linkList();
   sizeBoard(); setMode('free');
 })();
