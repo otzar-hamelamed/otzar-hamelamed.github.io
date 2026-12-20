@@ -123,9 +123,16 @@ window.K = (function () {
   // רשימת התלמידים מהגיליון
   async function ezorStudents(why) {
     const pw = teacherPw();
-    if (pw) { try { return (await ezor('teacher', { pw })).students; } catch (e) { sess.del(PW_KEY); } }
+    if (pw) { try { return rememberStuds((await ezor('teacher', { pw })).students); } catch (e) { sess.del(PW_KEY); } }
     const j = await askPw(why || 'כדי להביא את רשימת התלמידים מאזור התלמיד');
-    return j ? j.students : null;
+    return j ? rememberStuds(j.students) : null;
+  }
+  // העתק אחרון של התלמידים מהגיליון (בלי סיסמאות). נכתב גם בכניסת המורה (ezor.js), וממנו הרשימות מתעדכנות לבד
+  const SK = 'otzar_ezor_talmidim_v1';
+  function rememberStuds(studs) {
+    const s = (studs || []).filter(x => x && String(x.u || '').trim()).map(x => ({ u: String(x.u).trim(), name: String(x.name || x.u).trim(), kita: String(x.kita || '').trim() }));
+    store.set(SK, { at: Date.now(), studs: s });
+    return s;
   }
 
   /* ---------- רשימות התלמידים: משותפות לגלגל, לקבוצות וללוח הנקודות ---------- */
@@ -152,21 +159,66 @@ window.K = (function () {
   function fire() { subs.forEach(f => f()); }
   function uniqName(n) { let k = n, i = 2; while (R.lists[k]) k = n + ' ' + i++; return k; }
 
+  /* ---------- רשימה שהגיעה מאזור התלמיד: מתעדכנת לבד ---------- */
+  // השמות והמשתמשים של כיתה (kita='' = כל התלמידים). שמות שהמורה הקליד בעצמו (לא מאזור התלמיד) נשארים בסוף
+  function fromStuds(studs, kita, old) {
+    const names = [], users = {};
+    studs.filter(x => kita === '' || x.kita === kita).forEach(x => { let n = x.name; if (users[n]) n = n + ' (' + x.u + ')'; names.push(n); users[n] = x.u; });
+    const ou = (old && old.users) || {};
+    ((old && old.names) || []).forEach(n => { if (!ou[n] && !users[n] && !names.includes(n)) names.push(n); });
+    return { names, users };
+  }
+  const hasKita = (studs, kita) => kita === '' || studs.some(x => x.kita === kita);
+  // מעדכן את כל הרשימות שהגיעו מאזור התלמיד. כיתה שלא נמצאה (אולי שמה השתנה) - לא נוגעים בה
+  function autoUpdate(studs) {
+    if (!Array.isArray(studs) || !studs.length) return false;
+    let changed = false;
+    Object.keys(R.lists).forEach(k => {
+      const L = R.lists[k];
+      if (!L || !L.users || typeof L.kita !== 'string' || !hasKita(studs, L.kita)) return;
+      const n = fromStuds(studs, L.kita, L);
+      if (JSON.stringify(n.names) === JSON.stringify(L.names) && JSON.stringify(n.users) === JSON.stringify(L.users)) return;
+      L.names = n.names; L.users = n.users; changed = true;
+    });
+    if (changed) { lists.save(); fire(); }
+    return changed;
+  }
+  const linked = () => Object.keys(R.lists).some(k => R.lists[k] && R.lists[k].users);
+  // בפתיחת הכלי: מה שכניסת המורה כבר הביאה, ואם המורה מחובר בחלון הזה - גם בדיקה שקטה מול הגיליון (פעם ב-10 דקות)
+  function freshen() {
+    if (!linked()) return;
+    const snap = store.get(SK, null);
+    if (snap && snap.studs) autoUpdate(snap.studs);
+    const pw = teacherPw();
+    if (!pw || (snap && Date.now() - (snap.at || 0) < 10 * 60000)) return;
+    ezor('teacher', { pw }).then(j => autoUpdate(rememberStuds(j.students))).catch(() => {});
+  }
+
   function mountLists(el, opts) {
     opts = opts || {};
+    let hasUrl = false;
     el.innerHTML = `<div class="r-top"><select aria-label="בחירת רשימה"></select>
         <button class="btn sm" data-a="new" title="רשימה חדשה">➕</button>
         <button class="btn ghost sm ico" data-a="ren" title="שינוי שם">✏️</button>
         <button class="btn ghost sm ico" data-a="del" title="מחיקת הרשימה">🗑</button></div>
-      <div class="r-src" hidden>📥 מאזור התלמיד <button class="btn ghost sm" data-a="sync">🔄 עדכון</button></div>
+      <div class="r-src" hidden></div>
       <div class="r-count"></div>
       ${opts.noText ? '' : '<textarea class="r-names" placeholder="שם אחד בכל שורה" spellcheck="false"></textarea>'}`;
     const sel = el.querySelector('select'), ta = el.querySelector('textarea'), cnt = el.querySelector('.r-count'), src = el.querySelector('.r-src');
+    // רק כשהתוכן השתנה (אחרת לחיצה שמוציאה את הסמן מתיבת השמות "מאבדת" את הכפתור)
+    const setSrc = h => { if (src.dataset.h !== h) { src.dataset.h = h; src.innerHTML = h; } };
     function render() {
       sel.innerHTML = Object.keys(R.lists).map(k => '<option>' + esc(k) + '</option>').join('');
       sel.value = R.current;
       el.querySelector('[data-a=del]').disabled = Object.keys(R.lists).length < 2;
-      src.hidden = !lists.cur.users;
+      // רשימה מאזור התלמיד: מתעדכנת לבד, ואפשר גם לעדכן עכשיו. רשימה אחרת: אפשר לחבר אותה לכיתה מאזור התלמיד
+      if (lists.cur.users) {
+        src.hidden = false;
+        setSrc(`<span>📥 מאזור התלמיד${lists.cur.kita ? ', כיתה ' + esc(lists.cur.kita) : ''} (מתעדכן לבד)</span><button class="btn ghost sm" data-a="sync" title="להביא עכשיו את השמות מאזור התלמיד">🔄 עדכון עכשיו</button>`);
+      } else {
+        src.hidden = !hasUrl;
+        setSrc('<button class="btn ghost sm" data-a="link" title="השמות ברשימה יבואו מאזור התלמיד ויתעדכנו לבד">📥 לחבר לכיתה מאזור התלמיד</button>');
+      }
       const n = lists.names.length;
       cnt.textContent = n ? (n === 1 ? 'שם אחד ברשימה' : n + ' שמות ברשימה') : 'אין עדיין שמות';
       if (ta && document.activeElement !== ta) ta.value = lists.names.join('\n');
@@ -192,7 +244,9 @@ window.K = (function () {
         delete R.lists[R.current]; R.current = Object.keys(R.lists)[0]; lists.save(); fire();
       }
       if (a.dataset.a === 'sync') importKita(lists.cur.kita, R.current);
+      if (a.dataset.a === 'link') importKita(undefined, R.current);
     });
+    ezorUrl().then(u => { hasUrl = !!u; render(); });
     render();
   }
 
@@ -215,17 +269,20 @@ window.K = (function () {
     let studs;
     try { studs = await ezorStudents(); } catch (e) { toast(e.message); return; }
     if (!studs) return;
+    studs = studs.filter(x => x && x.u);
     const make = (k) => {
-      const s = studs.filter(x => k === '' || x.kita === k);
-      const names = [], users = {};
-      s.forEach(x => { let n = x.name; if (users[n]) n = n + ' (' + x.u + ')'; names.push(n); users[n] = x.u; });
       const key = into || uniqName(k ? 'כיתה ' + k : 'כל התלמידים');
       const old = R.lists[key] || {};
+      // רשימה שכבר מחוברת: מי שנמחק באזור התלמיד יוצא, ושמות שהמורה הוסיף בה ביד נשארים.
+      // רשימה שהוקלדה ביד ועכשיו מחברים אותה: השמות מאזור התלמיד באים במקומה
+      const { names, users } = fromStuds(studs, k, old.users ? old : { names: [] });
       R.lists[key] = Object.assign(old, { names, users, kita: k });
       R.current = key; lists.save(); fire();
-      toast(into ? 'הרשימה עודכנה מאזור התלמיד' : 'הרשימה נוספה: ' + key);
+      toast(into ? 'הרשימה עודכנה מאזור התלמיד (' + names.length + ' שמות)' : 'הרשימה נוספה: ' + key);
     };
-    if (kita !== undefined) return make(kita);
+    // כיתה שכבר לא קיימת באזור התלמיד (אולי שמה השתנה): לא מוחקים את הרשימה, אלא בוחרים כיתה מחדש
+    if (kita !== undefined && !hasKita(studs, kita)) toast('לא נמצאה באזור התלמיד "כיתה ' + kita + '". בחרו את הכיתה מחדש.');
+    else if (kita !== undefined) return make(kita);
     const kitot = [...new Set(studs.map(x => x.kita).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
     const d = dialog('<h3>איזו כיתה להביא?</h3><div class="kitot">' +
       kitot.map(k => `<button class="btn" data-k="${esc(k)}">כיתה ${esc(k)} (${studs.filter(x => x.kita === k).length})</button>`).join('') +
@@ -294,7 +351,13 @@ window.K = (function () {
     on(fn) { pts.subs.push(fn); },
     fire() { pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
   };
-  window.addEventListener('storage', e => { if (e.key === NK || e.key === PK) pts.fire(); if (e.key === RK) { const v = store.get(RK, null); if (v && v.lists) { Object.assign(R, v); if (!R.lists[R.current]) R.current = Object.keys(R.lists)[0]; fire(); } } });
+  window.addEventListener('storage', e => {
+    if (e.key === NK || e.key === PK) pts.fire();
+    if (e.key === RK) { const v = store.get(RK, null); if (v && v.lists) { Object.assign(R, v); if (!R.lists[R.current]) R.current = Object.keys(R.lists)[0]; fire(); } }
+    // כניסת המורה (או כלי אחר) הביאה עכשיו את התלמידים מהגיליון
+    if (e.key === SK) { const v = store.get(SK, null); if (v) autoUpdate(v.studs); }
+  });
+  freshen();
   window.addEventListener('pagehide', () => { if (pts.pending()) pts.flush(); });
 
   /* ---------- מי חסר היום: לפי הנוכחות שסימנו בלוח "הכיתה שלנו" (בכיתה שמחוברת לרשימה הזאת) ---------- */

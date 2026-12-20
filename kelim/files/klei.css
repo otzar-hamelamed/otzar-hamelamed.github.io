@@ -54,6 +54,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--brown)}
 .r-top{display:flex;gap:6px;align-items:center}
 .r-top select{flex:1;min-width:0}
 .r-src{margin-top:6px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.r-src[hidden]{display:none}
 .r-count{color:var(--muted);font-size:15px;margin:8px 0 2px}
 .r-names{width:100%;min-height:200px;resize:vertical;line-height:1.55;margin-top:6px}
 

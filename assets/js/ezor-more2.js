@@ -21,7 +21,7 @@
     let L = null, open = '', edit = '', show = {}, kita = '';
     async function load() {
       el.innerHTML = '<div class="panel empty">טוען את רשימת התלמידים...</div>';
-      try { L = (await api('students', { pw })).students; render(); }
+      try { L = (await api('students', { pw })).students; E.rememberStudents(L); render(); }
       catch (e) { el.innerHTML = `<div class="panel">${errP(e.message)}<button class="btn" id="st-retry">לנסות שוב</button></div>`; el.querySelector('#st-retry').onclick = load; }
     }
     const classes = () => [...new Set(L.map(s => s.kita).filter(Boolean))].sort(sortHe);

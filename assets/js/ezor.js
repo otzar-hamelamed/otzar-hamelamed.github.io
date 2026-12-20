@@ -200,5 +200,17 @@ window.Ezor = (function () {
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
 
-  return { root, API, esc, api, time, date, heb, due, LEVELS, BADGES, setRank, badgesOf, badgeHave, badgeUp, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store, printHtml, cert, certs, hebToday };
+  // הכלים למלמד (גלגל, "מי עונה?", הכיתה שלנו...) מחזיקים רשימות תלמידים שהגיעו מכאן.
+  // כשכניסת המורה טוענת את התלמידים, משאירים להם העתק (שמות, משתמשים וכיתות, בלי סיסמאות), והרשימות שלהם מתעדכנות לבד.
+  // רק במחשב שכבר יש בו רשימה כזאת
+  function rememberStudents(studs) {
+    try {
+      const R = JSON.parse(localStorage.getItem('otzar_reshimot_v1') || 'null');
+      if (!R || !R.lists || !Object.keys(R.lists).some(k => R.lists[k] && R.lists[k].users)) return;
+      const s = (studs || []).filter(x => x && String(x.u || '').trim()).map(x => ({ u: String(x.u).trim(), name: String(x.name || x.u).trim(), kita: String(x.kita || '').trim() }));
+      localStorage.setItem('otzar_ezor_talmidim_v1', JSON.stringify({ at: Date.now(), studs: s }));
+    } catch (e) {}
+  }
+
+  return { root, API, esc, api, rememberStudents, time, date, heb, due, LEVELS, BADGES, setRank, badgesOf, badgeHave, badgeUp, level, grade, starsHtml, confetti, countUp, popStars, levelUp, confirmBox, store, printHtml, cert, certs, hebToday };
 })();
