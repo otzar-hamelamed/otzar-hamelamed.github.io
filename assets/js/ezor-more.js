@@ -34,6 +34,7 @@
     view('<div class="panel empty">טוען את הנתונים מהגיליון...</div>');
     try {
       D = await api('teacher', { pw });
+      E.rememberStudents(D.students);
       E.setRank(D.rank); dirty = false;
       store.set(KEY, pw);
       table();
