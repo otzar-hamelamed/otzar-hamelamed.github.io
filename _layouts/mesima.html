@@ -1,0 +1,146 @@
+---
+layout: default
+---
+{% comment %} דף עבודה אינטראקטיבי: משימה שמלמד שיתף מאזור התלמיד. השאלות בשדה shealot (נכתב מקוד גוגל) {% endcomment %}
+{% assign allk = site.chomarim | concat: site.kelim %}
+<nav class="crumbs"><a href="/sifriya/">ספריית החומרים</a> ‹ <a href="/sifriya/?sug={{ 'דף עבודה' | url_encode }}">דפי עבודה</a>{% if page.nose and page.nose != "" %} ‹ <a href="/sifriya/?nose={{ page.nose | url_encode }}">{{ page.nose }}</a>{% endif %}</nav>
+<article class="panel chomer mesima">
+  <div class="chomer-tags">
+    <span class="tag">📝 דף עבודה אינטראקטיבי</span>
+    {% if page.nose and page.nose != "" %}<span class="tag">{{ page.nose }}</span>{% endif %}
+    {% if page.kitot.size > 0 %}<span class="tag">כיתה {{ page.kitot | join: "', " }}'</span>{% endif %}
+    {% for x in page.parasha %}<a class="tag" href="/sifriya/?parasha={{ x | url_encode }}">פרשת {{ x }}</a>{% endfor %}
+    {% for x in page.moed %}<a class="tag" href="/sifriya/?moed={{ x | url_encode }}">{{ x }}</a>{% endfor %}
+  </div>
+  <h1>{{ page.title }}</h1>
+  {% if page.takzir and page.takzir != "" %}<p class="ms-takzir">{{ page.takzir }}</p>{% endif %}
+  {% if page.kli.size > 0 %}
+  <div class="ms-kli no-print">
+    <b>לפני השאלות:</b>
+    {% for k in page.kli %}{% assign kd = allk | where: "url", k | first %}<a class="btn ghost sm" href="{{ k }}" target="_blank" rel="noopener">{% if kd %}{% include sug.html c=kd %}{{ sug_icon }} {{ kd.title }}{% elsif k contains '/mishna/' %}📜 היכל המשנה{% elsif k contains '/gemara/' %}📖 היכל הגמרא{% else %}🔗 פתיחת החומר{% endif %}</a>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="ms-head">
+    <label class="ms-name">שם: <input type="text" id="ms-name" autocomplete="off"></label>
+    <label class="ms-lvl no-print" id="ms-lvl-wrap" hidden>רמה:
+      <select id="ms-lvl"><option value="0">כל השאלות</option><option value="1">קל</option><option value="2" selected>רגיל</option><option value="3">מתקדם</option></select>
+    </label>
+  </div>
+
+  <ol class="ms-list" id="ms-list"></ol>
+
+  <div class="ms-res" id="ms-res" hidden></div>
+  <div class="chomer-actions no-print">
+    <button class="btn gold" id="ms-check">✔ בדיקה</button>
+    <button class="btn ghost" id="ms-show" hidden>👁 הצגת התשובות</button>
+    <button class="btn ghost" id="ms-again">↺ מההתחלה</button>
+    <button class="btn ghost" onclick="window.print()">🖨️ הדפסה</button>
+    {% if site.data.hagdarot.ezor_talmid %}<button class="btn ghost" id="ms-send" title="מעתיק את השאלות לבונה המשימות באזור התלמיד. שם אפשר לשנות ולשלוח לתלמידים">📤 לשלוח כמשימה לתלמידים שלי</button>{% endif %}
+    <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
+    <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
+  </div>
+  <p class="muted small no-print">את הדף שיתף מלמד מאזור התלמיד. התשובות נבדקות כאן במחשב ולא נשמרות בשום מקום.</p>
+</article>
+<p class="no-print"><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
+
+<script>
+(function(){
+  const ALL = {{ page.shealot | jsonify }} || [];
+  const META = { title: {{ page.title | jsonify }}, nose: {{ page.nose | jsonify }}, takzir: {{ page.takzir | jsonify }}, kli: {{ page.kli | jsonify }} || [], shealot: ALL };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // כמו בקוד גוגל: בלי ניקוד, בלי גרשיים ורווחים כפולים
+  const norm = s => String(s == null ? '' : s).replace(/[\u0591-\u05C7]/g, '').replace(/["'״׳`]/g, '').replace(/[.,!?;:]/g, '').replace(/\s+/g, ' ').trim();
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const kind = q => q.t === 'open' || q.t === 'match' || q.t === 'order' ? q.t : ((q.w || []).length ? 'choice' : 'text');
+
+  const hasLvl = ALL.some(q => q.r);
+  if (hasLvl) $('ms-lvl-wrap').hidden = false;
+  let list = [], checked = false;
+
+  function pick() {
+    const L = hasLvl ? +$('ms-lvl').value : 0;
+    if (!L) return ALL;
+    // כמו באזור התלמיד: השאלות בלי רמה + השאלות של הרמה הקרובה ביותר שיש
+    const order = L === 1 ? [1, 2, 3] : L === 3 ? [3, 2, 1] : [2, 1, 3];
+    for (const x of order) if (ALL.some(q => q.r === x)) return ALL.filter(q => !q.r || q.r === x);
+    return ALL;
+  }
+
+  function draw() {
+    checked = false;
+    list = pick().map(q => ({ q, k: kind(q) }));
+    $('ms-res').hidden = true; $('ms-show').hidden = true;
+    $('ms-list').innerHTML = list.map((it, n) => {
+      const q = it.q; let body = '';
+      if (it.k === 'choice') {
+        it.opts = mix([].concat(q.a || []).slice(0, 1).concat(q.w || []));
+        body = '<div class="ms-opts">' + it.opts.map(o => '<label class="ms-opt"><input type="radio" name="q' + n + '" value="' + esc(o) + '"> <span>' + esc(o) + '</span></label>').join('') + '</div>';
+      } else if (it.k === 'text') {
+        body = '<input type="text" class="ms-in" data-n="' + n + '" autocomplete="off">';
+      } else if (it.k === 'open') {
+        body = '<textarea class="ms-in ms-open" data-n="' + n + '" rows="3"></textarea>';
+      } else if (it.k === 'match') {
+        const rights = mix((q.pairs || []).map(p => p[1]));
+        body = '<div class="ms-match">' + (q.pairs || []).map((p, j) => '<div class="ms-pair"><span>' + esc(p[0]) + '</span><b>=</b><select data-n="' + n + '" data-j="' + j + '"><option value="">בחרו...</option>' + rights.map(r => '<option>' + esc(r) + '</option>').join('') + '</select></div>').join('') + '</div>';
+      } else if (it.k === 'order') {
+        let o = mix(q.items || []); if ((q.items || []).length > 1 && o.join('|') === (q.items || []).join('|')) o = o.slice(1).concat(o[0]);
+        body = '<p class="muted small no-print">סדרו בלחיצה על החצים:</p><ul class="ms-order" data-n="' + n + '">' + o.map(x => '<li><span class="ms-num"></span><span class="ms-ot">' + esc(x) + '</span><button type="button" class="ms-up" aria-label="למעלה">▲</button><button type="button" class="ms-dn" aria-label="למטה">▼</button></li>').join('') + '</ul>';
+      }
+      return '<li class="ms-q" id="msq' + n + '"><div class="ms-qt">' + esc(q.q) + '</div>' + body + '<div class="ms-fb" hidden></div></li>';
+    }).join('') || '<li class="empty">אין שאלות בדף הזה.</li>';
+  }
+
+  $('ms-list').addEventListener('click', e => {
+    const b = e.target.closest('.ms-up,.ms-dn'); if (!b) return;
+    const li = b.closest('li'), ul = li.parentNode;
+    if (b.classList.contains('ms-up') && li.previousElementSibling) ul.insertBefore(li, li.previousElementSibling);
+    if (b.classList.contains('ms-dn') && li.nextElementSibling) ul.insertBefore(li.nextElementSibling, li);
+  });
+
+  function answerOf(it) {
+    const q = it.q;
+    if (it.k === 'choice' || it.k === 'text') return [].concat(q.a || []).join(' / ');
+    if (it.k === 'open') return q.a || '';
+    if (it.k === 'match') return (q.pairs || []).map(p => p[0] + ' = ' + p[1]).join(' · ');
+    if (it.k === 'order') return (q.items || []).join(' ← ');
+    return '';
+  }
+
+  function check() {
+    let right = 0, total = 0, empty = 0;
+    list.forEach((it, n) => {
+      const li = $('msq' + n), fb = li.querySelector('.ms-fb'), q = it.q;
+      let ok = null;
+      if (it.k === 'choice') { const c = li.querySelector('input:checked'); if (!c) ok = undefined; else ok = norm(c.value) === norm([].concat(q.a || [])[0]); }
+      else if (it.k === 'text') { const v = li.querySelector('.ms-in').value; if (!v.trim()) ok = undefined; else ok = [].concat(q.a || []).some(a => norm(a) === norm(v)); }
+      else if (it.k === 'match') { const s = [...li.querySelectorAll('select')]; if (s.every(x => !x.value)) ok = undefined; else ok = s.every(x => norm(x.value) === norm(q.pairs[+x.dataset.j][1])); }
+      else if (it.k === 'order') { ok = [...li.querySelectorAll('.ms-ot')].map(x => norm(x.textContent)).join('|') === (q.items || []).map(norm).join('|'); }
+      li.classList.remove('ok', 'bad', 'skip');
+      if (it.k === 'open') { fb.hidden = !q.a; fb.innerHTML = q.a ? '✍️ תשובה לדוגמה: ' + esc(q.a) : ''; return; }
+      total++;
+      if (ok === undefined) { empty++; li.classList.add('skip'); fb.hidden = false; fb.textContent = 'לא עניתם על השאלה הזאת'; }
+      else if (ok) { right++; li.classList.add('ok'); fb.hidden = false; fb.textContent = '✓ נכון!'; }
+      else { li.classList.add('bad'); fb.hidden = false; fb.textContent = '✗ עוד לא. נסו שוב'; }
+    });
+    checked = true;
+    const r = $('ms-res');
+    r.hidden = false;
+    r.className = 'ms-res' + (total && right === total ? ' full' : '');
+    r.innerHTML = total ? (right === total ? '🎉 כל הכבוד! כל התשובות נכונות (' + right + ' מתוך ' + total + ')' : 'ענית נכון על <b>' + right + '</b> מתוך <b>' + total + '</b>.' + (empty ? ' יש ' + empty + ' שאלות בלי תשובה.' : '') + ' אפשר לתקן וללחוץ שוב על "בדיקה".') : 'אין כאן שאלות שנבדקות אוטומטית. התשובות לדוגמה מופיעות ליד השאלות.';
+    $('ms-show').hidden = !total || right === total;
+  }
+
+  $('ms-check').onclick = check;
+  $('ms-again').onclick = draw;
+  $('ms-show').onclick = () => list.forEach((it, n) => { const li = $('msq' + n), fb = li.querySelector('.ms-fb'); if (li.classList.contains('ok')) return; fb.hidden = false; fb.innerHTML = '💡 התשובה: ' + esc(answerOf(it)); });
+  $('ms-lvl').onchange = draw;
+  const send = $('ms-send');
+  if (send) send.onclick = () => {
+    try { localStorage.setItem('ez_import_task', JSON.stringify(META)); } catch (e) {}
+    location.href = '/talmid/more/?import=1';
+  };
+  draw();
+})();
+</script>

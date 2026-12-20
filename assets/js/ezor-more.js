@@ -51,7 +51,7 @@
   const full = a => a.filter(r => r.type !== 'תיקון טעויות');
 
   function table() {
-    if (PRE) { tab = 'new'; B = null; }
+    if (PRE || IMP) { tab = 'new'; B = null; }
     const kitot = [...new Set(D.students.map(s => s.kita).filter(Boolean))].sort();
     if (kita && !kitot.includes(kita)) kita = '';
     const studs = D.students.filter(s => !kita || s.kita === kita);
@@ -65,6 +65,8 @@
     const taskOf = k => (D.tasks.find(t => same(t.kod, k)) || { shem: k }).shem;
     const shownP = pend.slice(0, 25);
 
+    // תלמידים שמתקשים: הממוצע שלהם (בפעם הראשונה בכל משימה) נמוך בהרבה מהכיתה
+    const weak = weakStudents(studs);
     // מי עוד לא הגיש משימה שזמנה עבר או קרוב
     const remind = [];
     tasks.forEach(t => {
@@ -120,8 +122,8 @@
         <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button></div>
-      ${/^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button><button data-tab="etgarim" class="${tab === 'etgarim' ? 'on' : ''}">🏆 אתגרים ומבצעים</button><button data-tab="sheelot" class="${tab === 'sheelot' ? 'on' : ''}">✉️ שאלות מתלמידים${D.sheelotNew ? ` <span class="ez-badge-n">${D.sheelotNew}</span>` : ''}</button></div>
+      ${tab === 'etgarim' ? '<div id="ez-etgarim"></div>' : tab === 'sheelot' ? '<div id="ez-sheelot"></div>' : /^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${shownP.length ? `<div class="ez-pend"><b>✍️ תשובות לבדיקה (${pend.length})</b>
         <p class="muted small">תשובות לשאלות פתוחות. מה שתסמן נכון מוסיף לתלמיד נקודות.</p>
         ${shownP.map((p, k) => `<div class="ez-pitem">
@@ -131,6 +133,10 @@
           ${p.model ? `<div class="muted small">התשובה לדוגמה שכתבת: ${esc(p.model)}</div>` : ''}
           <div class="ez-pbtns"><button class="btn sm ez-yes" data-mk="${k}" data-ok="1">✓ נכון</button><button class="btn ghost sm ez-no" data-mk="${k}" data-ok="">✗ לא נכון</button></div>
         </div>`).join('')}</div>` : ''}
+      ${weak.length ? `<div class="ez-weak"><b>⚠️ ${weak.length === 1 ? 'תלמיד אחד מתקשה' : weak.length + ' תלמידים מתקשים'} יותר משאר הכיתה</b>
+        <p class="small muted">לפי הפעם הראשונה שפתרו כל משימה. אפשר לתת להם משימות קלות יותר: במשימה בשלוש רמות הם יקבלו את השאלות הקלות.</p>
+        ${weak.map(w => `<div class="ez-weak-row"><span><b>${esc(w.s.name)}</b>${w.s.kita ? ` <small class="muted">כיתה ${esc(w.s.kita)}</small>` : ''}: ${Math.round(w.me * 100)}% <small class="muted">(בכיתה: ${Math.round(w.kita * 100)}%, ${w.n} משימות)</small></span>
+          ${w.s.lvl === 1 ? '<span class="tag">🟢 כבר ברמה קלה</span>' : `<button class="btn ghost sm" data-weak="${esc(w.s.u)}">🟢 לתת לו רמה קלה</button>`}</div>`).join('')}</div>` : ''}
       ${remind.length ? `<div class="ez-remind"><b>⏰ עוד לא הגישו:</b>${remind.map(x => `<div>${esc(x.t.shem)} <span class="ez-due ${x.d.cls}">${esc(x.d.left < 0 ? 'באיחור' : x.d.left === 0 ? 'להגשה היום' : x.d.left === 1 ? 'להגשה מחר' : 'עד ' + heb(x.t.ad))}</span>: ${x.missing.map(s => esc(s.name)).join(', ')}</div>`).join('')}</div>` : ''}
       ${!studs.length ? '<div class="panel empty">אין עדיין תלמידים בגיליון.</div>'
         : !tasks.length ? '<div class="panel empty">אין עדיין משימות לתלמידים האלה.</div>'
@@ -160,6 +166,14 @@
         if (!shownP.some(x => D.pending.includes(x))) setTimeout(() => { const y = window.scrollY; table(); window.scrollTo(0, y); }, 900);
       } catch (err) { item.querySelectorAll('button').forEach(x => x.disabled = false); siteToast(err.message); }
     });
+    if (tab === 'etgarim' && window.EzEtgarim) window.EzEtgarim(document.getElementById('ez-etgarim'), pw, kitot, D);
+    if (tab === 'sheelot' && window.EzSheelot) window.EzSheelot(document.getElementById('ez-sheelot'), pw, n => { D.sheelotNew = n; });
+    root.querySelectorAll('[data-weak]').forEach(b => b.onclick = async () => {
+      const s = D.students.find(x => same(x.u, b.dataset.weak));
+      b.disabled = true;
+      try { await api('ramot', { pw, items: [{ u: s.u, lvl: 1 }] }); s.lvl = 1; siteToast(s.name + ' יקבל מעכשיו את השאלות ברמה הקלה (במשימות עם שלוש רמות)'); table(); }
+      catch (err) { b.disabled = false; siteToast(err.message); }
+    });
     if (tab === 'new') builder(kitot);
     if (tab === 'tasks') tasksList(kitot);
     if (tab === 'kita' && window.EzKita) window.EzKita(document.getElementById('ez-kita'), pw, kitot, D);
@@ -172,6 +186,19 @@
     });
     root.querySelectorAll('.ez-cell').forEach(b => b.onclick = () => student(b.dataset.u, b.dataset.kod));
     root.querySelectorAll('.ez-th').forEach(b => b.onclick = () => taskStats(b.dataset.task));
+  }
+
+  // ממוצע הפעם הראשונה של כל תלמיד, מול הממוצע של הכיתה שלו. מתקשה = לפחות 3 משימות, ו-20% פחות מהכיתה (או פחות מ-50%)
+  function weakStudents(studs) {
+    const tasks = D.tasks.filter(t => t.qcount);
+    const avgOf = u => { const v = tasks.map(t => firstScore(u, t.kod)).filter(x => x != null); return { v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, n: v.length }; };
+    const all = D.students.map(s => Object.assign({ s }, avgOf(s.u)));
+    const byKita = {};
+    all.forEach(x => { if (x.v == null) return; const k = byKita[x.s.kita] = byKita[x.s.kita] || []; k.push(x.v); });
+    return all.filter(x => studs.includes(x.s) && x.v != null && x.n >= 3).map(x => {
+      const k = byKita[x.s.kita], kita = k.length > 1 ? (k.reduce((a, b) => a + b, 0) - x.v) / (k.length - 1) : null;
+      return { s: x.s, me: x.v, n: x.n, kita };
+    }).filter(x => x.kita != null && (x.me < x.kita - 0.2 || (x.me < 0.5 && x.kita >= 0.6))).sort((a, b) => a.me - b.me);
   }
 
   /* ---------- גרפים ---------- */
@@ -299,6 +326,9 @@
   let PRE = new URLSearchParams(location.search).get('step') || '';
   if (!/^\/[\w\-\/%.?=&]*$/.test(PRE)) PRE = '';
   let PRE_SHEM = PRE ? (new URLSearchParams(location.search).get('shem') || '').slice(0, 80) : '';   // שם משימה מוצע (מיוצר המשחקים)
+  // משימה משותפת מהאתר ("לשלוח כמשימה לתלמידים שלי")
+  let IMP = null;
+  if (new URLSearchParams(location.search).has('import')) { try { IMP = JSON.parse(localStorage.getItem('ez_import_task') || 'null'); } catch (e) { IMP = null; } }
   const LET = 'אבגד';
   const AI_PROMPT = `להלן דף עבודה. סדר אותו כשאלות ותשובות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי:
 
@@ -566,13 +596,27 @@
 
   function builder(kitot) {
     if (!B) {
-      B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [] };
+      B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [], nekudot: '', kochavim: '' };
       if (PRE) { B.steps = [(() => { try { return decodeURIComponent(PRE); } catch (e) { return PRE; } })()]; B.shem = PRE_SHEM; PRE = ''; PRE_SHEM = ''; history.replaceState(null, '', location.pathname); }
+      if (IMP) {
+        B = Object.assign(B, { shem: IMP.title || '', hesber: IMP.takzir || '', nose: IMP.nose || '', steps: (IMP.kli || []).slice(0, 10), qs: (IMP.shealot || []).map(sharedToQ) });
+        IMP = null; try { localStorage.removeItem('ez_import_task'); } catch (e) {}
+        history.replaceState(null, '', location.pathname);
+      }
     }
     const tools = window.EZ_TOOLS || [];
     const titleOf = u => /[?&]cheder=1(&|$)/.test(u) ? '🗝️ חדר בריחה (מיוצר חדרי הבריחה)' : (tools.find(t => t.url === u) || tools.find(t => t.url === u.split('?')[0]) || { title: u }).title;
     const topics = [...new Set(D.tasks.map(t => t.nose).filter(Boolean))];
     const box = document.getElementById('ez-builder');
+    // רשימת החומרים והתוכנות, עם חיפוש לפי שם או נושא
+    const toolOpts = q => {
+      const w = String(q || '').trim().split(/\s+/).filter(Boolean);
+      const hit = t => !w.length || w.every(x => (t.title + ' ' + (t.nose || '') + ' ' + (t.sug || '')).includes(x));
+      const a = tools.filter(t => !/^\/sifriya\//.test(t.url) && hit(t)), b = tools.filter(t => /^\/sifriya\//.test(t.url) && hit(t));
+      return `<option value="">${w.length ? (a.length + b.length ? `נמצאו ${a.length + b.length}. בחרו...` : 'לא נמצא. נסו מילה אחרת') : B.steps.length ? '+ עוד שלב...' : 'בחרו מצגת, חומר או תוכנה...'}</option>
+        ${a.length ? `<optgroup label="תוכנות">${a.map(t => `<option value="${esc(t.url)}">${esc(t.title)}</option>`).join('')}</optgroup>` : ''}
+        ${b.length ? `<optgroup label="ספריית החומרים">${b.map(t => `<option value="${esc(t.url)}">${esc(t.title)}${t.sug ? ' (' + esc(t.sug) + ')' : ''}</option>`).join('')}</optgroup>` : ''}`;
+    };
     const warnOf = q => {
       const multi = q.ans.length > 1;
       if (q.type === 'open') return !q.q ? 'חסרה שאלה' : '';
@@ -581,6 +625,10 @@
       return !q.q ? 'חסרה שאלה' : multi && (q.ok < 0 || !q.ans[q.ok]) ? 'לחצו על העיגול ליד התשובה הנכונה' : !multi && !q.ans[0] ? 'כתבו את התשובה הנכונה' : '';
     };
     const TYPES = [['', 'בחירה / כתיבה'], ['open', '✍️ פתוחה'], ['match', '🔗 התאמה'], ['order', '🔢 סידור']];
+    const LVLS = [[0, 'לכולם'], [1, '🟢 קל'], [2, '🟡 רגיל'], [3, '🔵 מתקדם']];
+    if (B.ramot == null) B.ramot = B.qs.some(q => q.lvl);
+    const lvCount = L => B.qs.filter(q => q.lvl === L).length;
+    const autoPts = () => { const n = B.qs.length, st = B.qs.some(q => q.stage) ? new Set(B.qs.map(q => q.stage || '')).size : Math.ceil(n / 5); return (B.steps.length ? 45 : 0) + n * 10 + st * 15; };
     const qCard = (q, i) => {
       const multi = q.ans.length > 1, warn = warnOf(q), ty = q.type || '';
       const rows = ty === 'open'
@@ -604,6 +652,7 @@
           <button type="button" class="ez-x" data-del="${i}" aria-label="מחיקת השאלה">✕</button></div>
         <div class="ez-qtype" role="group" aria-label="סוג השאלה">${TYPES.map(([v, l]) => `<button type="button" data-type="${v}" class="${ty === v ? 'on' : ''}" aria-pressed="${ty === v}">${l}</button>`).join('')}</div>
         <div class="ez-anss">${rows}</div>
+        ${B.ramot ? `<div class="ez-qlvl" role="group" aria-label="הרמה של השאלה">רמה: ${LVLS.map(([v, l]) => `<button type="button" data-lv="${v}" class="${(q.lvl || 0) === v ? 'on' : ''} lv${v}" aria-pressed="${(q.lvl || 0) === v}">${l}</button>`).join('')}</div>` : ''}
         <div class="ez-bq-foot">
           ${warn ? `<small class="due-late">${warn}</small>` : `<small class="muted">${ty === 'open' ? 'התלמיד כותב תשובה, ואתה קורא ומסמן נכון או לא נכון'
             : ty === 'match' ? 'התלמיד מחבר ' + q.pairs.filter(p => p[0] && p[1]).length + ' זוגות. הטור השני מופיע אצלו מעורבב'
@@ -649,24 +698,28 @@
 
         ${B.qs.length ? `<div class="ez-qhead"><b>${B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות'}</b>${nBad ? `<span class="due-late">${nBad === 1 ? 'שאלה אחת צריכה' : nBad + ' שאלות צריכות'} תיקון</span>` : '<span class="due-ok">✓ הכל מוכן</span>'}</div>` : ''}
         <div id="b-qs">${B.qs.map(qCard).join('')}</div>
-        <p class="ez-actions" style="margin:0"><button class="btn ghost sm" id="b-add">+ שאלה</button></p>
+        <p class="ez-actions" style="margin:0"><button class="btn ghost sm" id="b-add">+ שאלה</button> <button class="btn ghost sm" id="b-bank">📚 מבנק השאלות</button>
+          <label class="ez-check ez-ramot"><input type="checkbox" id="b-ramot" ${B.ramot ? 'checked' : ''}> 📶 משימה בשלוש רמות</label></p>
+        ${B.ramot ? `<p class="small ez-ramot-help">לכל שאלה בוחרים רמה. כל תלמיד מקבל את השאלות "לכולם" ואת השאלות ברמה שלו (🟢 ${lvCount(1)} · 🟡 ${lvCount(2)} · 🔵 ${lvCount(3)}). את הרמה של כל תלמיד או כיתה קובעים בלשונית "👥 תלמידים". תלמיד בלי רמה מקבל "רגיל".</p>` : ''}
+        <div id="b-bankbox"></div>
 
         <div class="ez-lbl">לפני השאלות: מצגת או תוכנה מהאתר (לא חובה)
           ${B.steps.length ? `<ol class="ez-steps">${B.steps.map((u, k) => `<li><span>${esc(titleOf(u))}</span>
             <button type="button" class="btn ghost sm" data-up="${k}" ${k ? '' : 'disabled'} aria-label="למעלה">↑</button>
             <button type="button" class="btn ghost sm" data-rm="${k}" aria-label="הסרה">✕</button></li>`).join('')}</ol>` : ''}
-          <select id="b-tool" class="ez-in"><option value="">${B.steps.length ? '+ עוד שלב...' : 'בחרו מצגת, חומר או תוכנה...'}</option>
-            <optgroup label="תוכנות">${tools.filter(t => !/^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}</option>`).join('')}</optgroup>
-            <optgroup label="ספריית החומרים">${tools.filter(t => /^\/sifriya\//.test(t.url)).map(t => `<option value="${esc(t.url)}">${esc(t.title)}${t.sug ? ' (' + esc(t.sug) + ')' : ''}</option>`).join('')}</optgroup>
-          </select>
+          <input id="b-tool-q" class="ez-in ez-tool-q" type="search" placeholder="🔍 חיפוש לפי שם או נושא" autocomplete="off" aria-label="חיפוש חומר או תוכנה">
+          <select id="b-tool" class="ez-in">${toolOpts('')}</select>
         </div>
 
-        <details class="ez-more"${moreOpen ? ' open' : ''}><summary>עוד אפשרויות: הסבר לתלמיד, תאריך הגשה, נושא</summary>
+        <details class="ez-more"${moreOpen || B.nekudot !== '' && B.nekudot != null || B.kochavim !== '' && B.kochavim != null ? ' open' : ''}><summary>עוד אפשרויות: הסבר לתלמיד, תאריך הגשה, נושא, נקודות וכוכבים</summary>
           <div class="ez-form">
             <label>הסבר לתלמיד<input id="b-hesber" class="ez-in" value="${esc(B.hesber)}"></label>
             <label>תאריך הגשה<input id="b-ad" type="date" class="ez-in" value="${esc(B.ad)}"></label>
             <label>נושא<input id="b-nose" class="ez-in" list="b-nosim" value="${esc(B.nose)}" placeholder="למשל: משנה"><datalist id="b-nosim">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></label>
             <label>תלמידים מסוימים<input id="b-lemitext" class="ez-in" value="${esc(B.lemiText)}" placeholder="שמות משתמש, עם פסיק ביניהם"></label>
+            <label>כמה נקודות המשימה שווה<input id="b-nekudot" type="number" min="0" max="10000" class="ez-in" value="${esc(B.nekudot)}" placeholder="ריק = לבד (בערך ${autoPts()})"></label>
+            <label>כמה כוכבים לכל היותר<input id="b-kochavim" type="number" min="0" max="100" class="ez-in" value="${esc(B.kochavim)}" placeholder="ריק = 3 בכל שלב"></label>
+            <p class="small muted ez-wide">הנקודות מתחלקות לפי ההצלחה: מי שעונה על הכל נכון מקבל את כל הנקודות. 0 כוכבים = משימה בלי כוכבים.</p>
             ${B.steps.length ? `<label class="ez-check"><input type="checkbox" id="b-manual" ${B.manual ? 'checked' : ''}> מותר לתלמיד ללחוץ "סיימתי" בתוכנות (בלי זה, רק סיום שהאתר זיהה)</label>` : ''}
           </div>
         </details>
@@ -681,7 +734,7 @@
     const $b = id => document.getElementById(id);
     const sync = () => {
       B.shem = $b('b-shem').value; B.hesber = $b('b-hesber').value; B.lemiText = $b('b-lemitext').value;
-      B.ad = $b('b-ad').value; B.nose = $b('b-nose').value;
+      B.ad = $b('b-ad').value; B.nose = $b('b-nose').value; B.nekudot = $b('b-nekudot').value.trim(); B.kochavim = $b('b-kochavim').value.trim();
       if ($b('b-manual')) B.manual = $b('b-manual').checked;
       box.querySelectorAll('.ez-bq').forEach(el => {
         const q = B.qs[+el.dataset.i];
@@ -792,6 +845,10 @@
       el.querySelectorAll('[data-upi]').forEach(b => b.onclick = act(() => { const k = +b.dataset.upi; [q.items[k - 1], q.items[k]] = [q.items[k], q.items[k - 1]]; }));
       el.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => { sync(); const bad = !!warnOf(q); el.classList.toggle('bad', bad); }));
     });
+    box.querySelectorAll('.ez-bq').forEach(el => el.querySelectorAll('[data-lv]').forEach(b => b.onclick = act(() => { B.qs[+el.dataset.i].lvl = +b.dataset.lv; })));
+    $b('b-ramot').onchange = act(() => { B.ramot = $b('b-ramot').checked; if (!B.ramot) B.qs.forEach(q => { q.lvl = 0; }); });
+    $b('b-tool-q').oninput = () => { const q = $b('b-tool-q').value, sel = $b('b-tool'); sel.innerHTML = toolOpts(q); sel.size = q.trim() ? Math.min(8, Math.max(2, sel.options.length)) : 0; };
+    $b('b-bank').onclick = () => bankPanel($b('b-bankbox'), got => { sync(); B.qs = B.qs.filter(q => q.q || q.ans.some(Boolean)).concat(got); if (got.some(q => q.lvl)) B.ramot = true; redraw(); siteToast(`נוספו ${got.length === 1 ? 'שאלה אחת' : got.length + ' שאלות'} מהבנק`); });
     $b('b-add').onclick = () => { sync(); B.qs.push({ q: '', ans: [], ok: -1, stage: '' }); redraw(); const l = box.querySelector('.ez-bq:last-child [data-f="q"]'); if (l) l.focus(); };
 
     // שלבים
@@ -817,17 +874,22 @@
       }
       const clean = (x, eq) => String(x || '').replace(/\|/g, '/').replace(eq ? /=/g : /$^/, '-').trim();
       const questions = list.map(q => {
-        if (q.type === 'open') return { q: q.q, type: 'open', right: q.model || '', wrong: [], stage: q.stage };
-        if (q.type === 'match') return { q: q.q, type: 'match', right: q.pairs.filter(p => p[0] && p[1]).map(p => clean(p[0], 1) + ' = ' + clean(p[1])).join(' | '), wrong: [], stage: q.stage };
-        if (q.type === 'order') return { q: q.q, type: 'order', right: q.items.filter(Boolean).map(x => clean(x)).join(' | '), wrong: [], stage: q.stage };
+        const lvl = B.ramot ? q.lvl || 0 : 0;
+        if (q.type === 'open') return { q: q.q, type: 'open', right: q.model || '', wrong: [], stage: q.stage, lvl };
+        if (q.type === 'match') return { q: q.q, type: 'match', right: q.pairs.filter(p => p[0] && p[1]).map(p => clean(p[0], 1) + ' = ' + clean(p[1])).join(' | '), wrong: [], stage: q.stage, lvl };
+        if (q.type === 'order') return { q: q.q, type: 'order', right: q.items.filter(Boolean).map(x => clean(x)).join(' | '), wrong: [], stage: q.stage, lvl };
         const ans = q.ans.filter((a, k) => a || k === q.ok), ok = q.ans.length > 1 ? q.ans.slice(0, q.ok).filter(Boolean).length : 0;
-        return { q: q.q, right: ans[ok], wrong: ans.filter((a, k) => k !== ok && a !== ans[ok]).slice(0, 3), stage: q.stage };
+        return { q: q.q, right: ans[ok], wrong: ans.filter((a, k) => k !== ok && a !== ans[ok]).slice(0, 3), stage: q.stage, lvl };
       });
+      if (B.ramot) {
+        const lv = new Set(list.map(q => q.lvl || 0));
+        if (lv.size === 1 && lv.has(0)) return msg('סימנת "משימה בשלוש רמות", אבל לא בחרת רמה לאף שאלה');
+      }
       const shem = B.shem.trim() || 'משימה ' + heb(isoToday());
       const lemi = B.lemi.filter(x => x !== 'כולם').concat(B.lemiText.split(/[,،]/).map(x => x.trim()).filter(Boolean)).join(', ') || 'כולם';
       const btn = $b('b-save'), label = btn.textContent, edit = B.edit; btn.disabled = true; btn.textContent = 'שומר...';
       try {
-        const r = await api(edit ? 'taskSave' : 'addTask', { pw, kod: edit || undefined, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual }, questions });
+        const r = await api(edit ? 'taskSave' : 'addTask', { pw, kod: edit || undefined, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual, nekudot: B.nekudot, kochavim: B.kochavim }, questions });
         B = null;
         E.confetti(50);
         siteToast(edit ? 'השינויים במשימה "' + shem + '" נשמרו' : 'המשימה "' + shem + '" נשלחה לתלמידים' + (r.count ? ' (' + r.count + ' שאלות)' : ''));
@@ -851,9 +913,13 @@
         ${list.length ? list.map(t => `
           <div class="ez-trow${t.active ? '' : ' off'}">
             <div class="ez-trow-main"><b>${t.tool ? '🎮 ' : ''}${esc(t.shem)}</b>${t.active ? '' : ' <span class="tag">סגורה</span>'}
-              <div class="small muted">${esc(t.lemi || 'כולם')} · ${t.tool ? 'משימה בתוכנה' + (t.qcount ? ` + ${t.qcount} שאלות` : '') : t.qcount + ' שאלות'}${t.ad ? ' · עד ' + esc(heb(t.ad)) : ''} · ${subs(t.kod)} תלמידים הגישו</div></div>
+              <div class="small muted">${esc(t.lemi || 'כולם')} · ${t.tool ? 'משימה בתוכנה' + (t.qcount ? ` + ${t.qcount} שאלות` : '') : t.qcount + ' שאלות'}${t.levels ? ' · 📶 שלוש רמות' : ''}${t.nekudot !== '' && t.nekudot != null ? ` · ${t.nekudot} נק'` : ''}${t.kochavim !== '' && t.kochavim != null ? ` · ${t.kochavim}★` : ''}${t.ad ? ' · עד ' + esc(heb(t.ad)) : ''} · ${subs(t.kod)} תלמידים הגישו${shared(t.kod) ? ` · <a href="${esc(shared(t.kod))}" target="_blank" rel="noopener">🌐 משותפת באתר</a>` : ''}</div>
+              ${t.tool ? `<div class="small">${toolLinks(t.tool)}</div>` : ''}</div>
             <span class="ez-trow-btns">
               <button class="btn sm" data-tedit="${esc(t.kod)}">✏️ עריכה</button>
+              <button class="btn ghost sm" data-tcopy="${esc(t.kod)}" title="משימה חדשה עם אותן שאלות, למשל לכיתה אחרת">📄 שכפול</button>
+              <button class="btn ghost sm" data-tprint="${esc(t.kod)}" title="הדפסה כדף עבודה">🖨️ הדפסה</button>
+              <button class="btn ghost sm" data-tshare="${esc(t.kod)}" title="שיתוף המשימה לכל האתר, כדף עבודה">🌐 ${shared(t.kod) ? 'עדכון באתר' : 'שיתוף באתר'}</button>
               <button class="btn ghost sm" data-tact="${esc(t.kod)}" data-on="${t.active ? '' : '1'}">${t.active ? '🔒 סגירה' : '🔓 פתיחה'}</button>
               <button class="btn ghost sm" data-tdel="${esc(t.kod)}" aria-label="מחיקה" title="מחיקה">🗑️</button>
             </span>
@@ -869,6 +935,27 @@
         tab = 'new'; table(); window.scrollTo(0, 0);
       } catch (err) { b.disabled = false; b.textContent = '✏️ עריכה'; msg(err.message); }
     });
+    const getTask = async (b, label) => {
+      b.disabled = true; const old = b.textContent; b.textContent = label || 'פותח...';
+      try { return await api('taskGet', { pw, kod: b.dataset.tcopy || b.dataset.tprint || b.dataset.tshare }); }
+      catch (err) { msg(err.message); return null; }
+      finally { b.disabled = false; b.textContent = old; }
+    };
+    box.querySelectorAll('[data-tcopy]').forEach(b => b.onclick = async () => {
+      const r = await getTask(b); if (!r) return;
+      B = taskToB(r.task, r.questions, kitot);
+      delete B.edit; B.shem = r.task.shem + ' (העתק)'; B.lemi = []; B.lemiText = ''; B.ad = '';
+      tab = 'new'; table(); window.scrollTo(0, 0);
+      siteToast('זה העתק של המשימה. בחרו למי לשלוח אותו, ולחצו "שמירה ושליחה"');
+    });
+    box.querySelectorAll('[data-tprint]').forEach(b => b.onclick = async () => {
+      const r = await getTask(b); if (!r) return;
+      printPanel(r.task, r.questions);
+    });
+    box.querySelectorAll('[data-tshare]').forEach(b => b.onclick = async () => {
+      const r = await getTask(b); if (!r) return;
+      sharePanel(r.task, r.questions, kitot);
+    });
     box.querySelectorAll('[data-tact]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try { await api('taskSet', { pw, kod: b.dataset.tact, active: !!b.dataset.on }); const t = D.tasks.find(x => x.kod === b.dataset.tact); if (t) t.active = !!b.dataset.on; tasksList(kitot); siteToast(b.dataset.on ? 'המשימה פתוחה שוב לתלמידים' : 'המשימה נסגרה'); }
@@ -883,6 +970,91 @@
     });
   }
 
+  // קישורים לשלבים של משימה בתוכנה (אפשר כמה, עם רווח ביניהם)
+  function toolLinks(tool) {
+    const tools = window.EZ_TOOLS || [];
+    return String(tool || '').split(/\s+/).filter(Boolean).map(u => u.replace(/^https?:\/\/otzar-hamelamed\.github\.io/i, '')).map(u => {
+      const t = tools.find(x => x.url === u) || tools.find(x => x.url === u.split('?')[0]);
+      const name = /[?&]cheder=1(&|$)/.test(u) ? '🗝️ חדר בריחה' : t ? t.title : u.length > 50 ? u.slice(0, 50) + '…' : u;
+      return `<a href="${esc(u)}" target="_blank" rel="noopener">🎮 ${esc(name)} ↗</a>`;
+    }).join(' · ');
+  }
+  // משימות ששותפו באתר (נבנה מהאתר)
+  const shared = kod => (window.EZ_MESIMOT || {})[String(kod).toLowerCase().replace(/[^a-z0-9\-]/g, '')] || '';
+
+  /* ---------- 🖨️ הדפסת משימה כדף עבודה ---------- */
+  function printPanel(t, qs) {
+    const p = panel(`<h3>🖨️ הדפסת "${esc(t.shem)}"</h3>
+      <div class="ez-form">
+        <label class="ez-check"><input type="checkbox" id="pr-ans"> להוסיף בסוף דף תשובות (למורה)</label>
+        ${qs.some(q => q.lvl) ? `<label>רמה<select id="pr-lvl" class="ez-in"><option value="0">כל השאלות</option><option value="1">🟢 קל</option><option value="2">🟡 רגיל</option><option value="3">🔵 מתקדם</option></select></label>` : ''}
+      </div>
+      <p class="ez-actions"><button class="btn gold" id="pr-go">🖨️ הדפסה</button></p>`);
+    p.querySelector('#pr-go').onclick = () => {
+      const L = +((p.querySelector('#pr-lvl') || {}).value || 0);
+      E.printHtml(worksheetHtml(t, qs.filter(q => !L || !q.lvl || q.lvl === L), p.querySelector('#pr-ans').checked));
+    };
+  }
+  function worksheetHtml(t, qs, withAns) {
+    const LET = 'אבגדהוזחטי';
+    const mix = (a, seed) => { const o = a.slice(); let h = seed.length * 7; for (let k = o.length - 1; k > 0; k--) { h = (h * 31 + seed.charCodeAt(k % seed.length)) % 9973; const j = h % (k + 1); [o[k], o[j]] = [o[j], o[k]]; } return o; };
+    const body = qs.map((q, i) => {
+      let a = '';
+      if (q.kind === 'פתוחה') a = '<div class="ws-lines"><i></i><i></i><i></i></div>';
+      else if (q.kind === 'התאמה') {
+        const pr = pairsIn(q.right), right = mix(pr.map(x => x[1]), q.q);
+        a = `<table class="ws-match"><tr><td>${pr.map((x, k) => `<div>${k + 1}. ${esc(x[0])}</div>`).join('')}</td><td>${right.map((x, k) => `<div>___ ${LET[k]}. ${esc(x)}</div>`).join('')}</td></tr></table>`;
+      } else if (q.kind === 'סדר') {
+        a = `<div class="ws-order">${mix(q.right.split(/\s*\|\s*/).filter(Boolean), q.q).map(x => `<div><span class="ws-box"></span> ${esc(x)}</div>`).join('')}</div>`;
+      } else if ((q.wrong || []).length) {
+        a = `<div class="ws-opts">${mix([q.right].concat(q.wrong), q.q).map((x, k) => `<span>${LET[k]}. ${esc(x)}</span>`).join('')}</div>`;
+      } else a = '<div class="ws-lines"><i></i></div>';
+      return `<li><b>${esc(q.q)}</b>${a}</li>`;
+    }).join('');
+    const ans = withAns ? `<div class="ws-page"><h2>תשובות: ${esc(t.shem)}</h2><ol>${qs.map(q => `<li>${esc(q.q)}: <b>${esc(q.kind === 'התאמה' || q.kind === 'סדר' ? q.right.replace(/\s*\|\s*/g, ' · ') : q.right || '(שאלה פתוחה)')}</b></li>`).join('')}</ol></div>` : '';
+    return `<div class="ez-ws"><div class="ws-head"><span class="ws-brand"><span class="logo-mark">א</span> אוצר המלמד</span><span>שם: ____________ &nbsp; כיתה: ______ &nbsp; תאריך: ________</span></div>
+      <h1>${esc(t.shem)}</h1>${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}<ol class="ws-qs">${body}</ol></div>${ans}`;
+  }
+
+  /* ---------- 🌐 שיתוף משימה לכל האתר ---------- */
+  function sharePanel(t, qs, kitot) {
+    const p = panel(`<h3>🌐 שיתוף "${esc(t.shem)}" באתר</h3>
+      <p class="small">המשימה תופיע באתר כדף עבודה אינטראקטיבי: כל אחד יוכל לפתור אותה ולבדוק את עצמו, ומלמדים אחרים יוכלו לשלוח אותה לתלמידים שלהם. היא תופיע גם בספריית החומרים${t.tool ? ', וליד החומר שבמשימה' : ''}.</p>
+      <p class="small due-late">שימו לב: באתר אפשר לראות את התשובות (זה דף תרגול). הנקודות ושמות התלמידים לא מתפרסמים.</p>
+      <div class="ez-form">
+        <label>שם באתר<input id="sh-title" class="ez-in" value="${esc(t.shem)}"></label>
+        <label>נושא<input id="sh-nose" class="ez-in" list="sh-nosim" value="${esc(t.nose || '')}"><datalist id="sh-nosim">${(window.EZ_NOSIM || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label>הסבר קצר<input id="sh-takzir" class="ez-in" value="${esc(t.hesber || '')}"></label>
+        <label>פרשה (לא חובה)<input id="sh-parasha" class="ez-in" placeholder="למשל: ויגש"></label>
+        <label>מועד (לא חובה)<input id="sh-moed" class="ez-in" placeholder="למשל: חנוכה"></label>
+        <div class="ez-lbl">לאילו כיתות<div class="chips" id="sh-kitot">${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח'].map(k => `<button type="button" data-k="${k}" class="${kitot.includes(k) && String(t.lemi).includes(k) ? 'on' : ''}">${k}</button>`).join('')}</div></div>
+      </div>
+      <label class="ez-check"><input type="checkbox" id="sh-ok"> בדקתי שהשאלות והתשובות נכונות ומתאימות לכל הציבור</label>
+      <p class="ez-actions"><button class="btn gold" id="sh-go">🌐 שיתוף באתר</button>${shared(t.kod) ? ' <button class="btn ghost" id="sh-rm">הסרה מהאתר</button>' : ''}</p>
+      <div id="sh-msg"></div>`);
+    p.querySelectorAll('#sh-kitot button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    const m = (h) => { p.querySelector('#sh-msg').innerHTML = h; };
+    p.querySelector('#sh-go').onclick = async e => {
+      if (!p.querySelector('#sh-ok').checked) return m(errBox('צריך לסמן שבדקת את התוכן'));
+      const b = e.target; b.disabled = true; b.textContent = 'משתף...';
+      const v = id => p.querySelector(id).value.trim(), many = s => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
+      try {
+        const r = await api('shareTask', { pw, kod: t.kod, ishur: true, meta: { title: v('#sh-title'), nose: v('#sh-nose'), takzir: v('#sh-takzir'), parasha: many(v('#sh-parasha')), moed: many(v('#sh-moed')),
+          kitot: [...p.querySelectorAll('#sh-kitot .on')].map(x => x.dataset.k) } });
+        b.textContent = '✓ שותף';
+        m(`<p class="due-ok">✓ המשימה נשלחה לאתר. בעוד דקה או שתיים היא תופיע ב: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(location.origin + r.url)}</a></p>`);
+        E.confetti(40);
+      } catch (err) { b.disabled = false; b.textContent = '🌐 שיתוף באתר'; m(errBox(err.message)); }
+    };
+    const rm = p.querySelector('#sh-rm');
+    if (rm) rm.onclick = async () => {
+      if (!await E.confirmBox('להסיר את המשימה מהאתר? אצל התלמידים שלך היא נשארת.', 'כן, להסיר', 'ביטול')) return;
+      rm.disabled = true;
+      try { await api('unshareTask', { pw, kod: t.kod }); m('<p class="due-ok">✓ הוסרה. בעוד דקה או שתיים היא תיעלם מהאתר.</p>'); }
+      catch (err) { rm.disabled = false; m(errBox(err.message)); }
+    };
+  }
+
   // משימה מהגיליון → מה שהעורך צריך
   function taskToB(t, qs, kitot) {
     const parts = String(t.lemi || '').split(/[,،;\n]+/).map(x => x.trim()).filter(Boolean);
@@ -890,15 +1062,64 @@
     return {
       edit: t.kod, origShem: t.shem, shem: t.shem, hesber: t.hesber || '', lemi, lemiText: other.join(', '), ad: t.ad || '', nose: t.nose || '',
       steps: String(t.tool || '').split(/\s+/).filter(Boolean), manual: t.manual !== false,
-      qs: qs.map(q => {
-        const x = { q: q.q, ans: [], ok: -1, stage: q.stage || '' };
-        if (q.kind === 'פתוחה') { setType(x, 'open'); x.model = q.right; }
-        else if (q.kind === 'התאמה') { setType(x, 'match'); x.pairs = pairsIn(q.right); }
-        else if (q.kind === 'סדר') { setType(x, 'order'); x.items = q.right.split(/\s*\|\s*/).filter(Boolean); }
-        else { x.ans = [q.right].concat(q.wrong || []); x.ok = 0; }
-        return x;
-      })
+      nekudot: t.nekudot == null ? '' : String(t.nekudot), kochavim: t.kochavim == null ? '' : String(t.kochavim),
+      qs: qs.map(sheetToQ)
     };
+  }
+  // שאלה מהגיליון → שאלה בעורך
+  function sheetToQ(q) {
+    const x = { q: q.q, ans: [], ok: -1, stage: q.stage || '', lvl: q.lvl || 0 };
+    if (q.kind === 'פתוחה') { setType(x, 'open'); x.model = q.right; }
+    else if (q.kind === 'התאמה') { setType(x, 'match'); x.pairs = pairsIn(q.right); }
+    else if (q.kind === 'סדר') { setType(x, 'order'); x.items = q.right.split(/\s*\|\s*/).filter(Boolean); }
+    else { x.ans = [q.right].concat(q.wrong || []); x.ok = 0; }
+    return x;
+  }
+  // שאלה מדף משימה משותף באתר → שאלה בעורך
+  function sharedToQ(o) {
+    const x = { q: o.q || '', ans: [], ok: -1, stage: '', lvl: o.r || 0 };
+    if (o.t === 'open') { setType(x, 'open'); x.model = o.a || ''; }
+    else if (o.t === 'match') { setType(x, 'match'); x.pairs = (o.pairs || []).map(p => [p[0], p[1]]); }
+    else if (o.t === 'order') { setType(x, 'order'); x.items = (o.items || []).slice(); }
+    else { const a = [].concat(o.a || []); x.ans = [a[0] || ''].concat(o.w || []); x.ok = 0; }
+    return x;
+  }
+
+  /* ---------- 📚 בנק השאלות: שאלות מכל המשימות ---------- */
+  let BANK = null;
+  async function bankPanel(el, add) {
+    if (el.innerHTML) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="panel empty">טוען את בנק השאלות...</div>';
+    try { if (!BANK) BANK = (await api('bank', { pw })).tasks; }
+    catch (err) { el.innerHTML = errBox(err.message); return; }
+    let nose = '', q = '', pick = new Set();
+    const noses = [...new Set(BANK.map(t => t.nose).filter(Boolean))].sort();
+    const draw = () => {
+      const w = q.trim().split(/\s+/).filter(Boolean);
+      const list = BANK.filter(t => !nose || t.nose === nose).map(t => ({ t, qs: t.questions.map((x, k) => ({ x, k })).filter(({ x }) => !w.length || w.every(y => (x.q + ' ' + x.right + ' ' + t.shem).includes(y))) })).filter(g => g.qs.length);
+      const n = list.reduce((a, g) => a + g.qs.length, 0);
+      el.querySelector('.bk-list').innerHTML = list.length ? list.slice(0, 40).map(g => `<details class="bk-task"${w.length || list.length < 4 ? ' open' : ''}><summary><b>${esc(g.t.shem)}</b>${g.t.nose ? ` <span class="tag">${esc(g.t.nose)}</span>` : ''} <small class="muted">(${g.qs.length})</small></summary>
+        ${g.qs.map(({ x, k }) => { const id = g.t.kod + '#' + k; return `<label class="bk-q"><input type="checkbox" data-bk="${esc(id)}" ${pick.has(id) ? 'checked' : ''}><span>${esc(x.q)}${x.kind ? ` <small class="muted">(${esc(x.kind)})</small>` : ''}${x.lvl ? ` <small>${['', '🟢', '🟡', '🔵'][x.lvl]}</small>` : ''}<small class="muted"> · ${esc(String(x.right).slice(0, 60))}</small></span></label>`; }).join('')}</details>`).join('')
+        + (list.length > 40 ? '<p class="small muted">יש עוד. כדאי לחפש מילה או לבחור נושא.</p>' : '') : '<p class="muted">לא נמצאו שאלות.</p>';
+      el.querySelector('.bk-n').textContent = n + ' שאלות';
+      el.querySelectorAll('[data-bk]').forEach(c => c.onchange = () => { if (c.checked) pick.add(c.dataset.bk); else pick.delete(c.dataset.bk); el.querySelector('.bk-add').textContent = `הוספת ${pick.size} השאלות שסימנתי`; el.querySelector('.bk-add').disabled = !pick.size; });
+    };
+    el.innerHTML = `<section class="ez-bank"><h3>📚 בנק השאלות <small class="muted bk-n"></small></h3>
+      <p class="small muted">כל השאלות מכל המשימות שלך. מסמנים ומוסיפים למשימה הזאת.</p>
+      <div class="ez-form"><label>נושא<select class="ez-in bk-nose"><option value="">כל הנושאים</option>${noses.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <label>חיפוש<input class="ez-in bk-q" type="search" placeholder="מילה מהשאלה"></label></div>
+      <div class="bk-list"></div>
+      <p class="ez-actions"><button class="btn gold bk-add" disabled>הוספת 0 השאלות שסימנתי</button> <button class="btn ghost bk-close">סגירה</button></p></section>`;
+    el.querySelector('.bk-nose').onchange = e => { nose = e.target.value; draw(); };
+    el.querySelector('.bk-q').oninput = e => { q = e.target.value; draw(); };
+    el.querySelector('.bk-close').onclick = () => { el.innerHTML = ''; };
+    el.querySelector('.bk-add').onclick = () => {
+      const got = [];
+      BANK.forEach(t => t.questions.forEach((x, k) => { if (pick.has(t.kod + '#' + k)) got.push(sheetToQ(x)); }));
+      el.innerHTML = '';
+      if (got.length) add(got);
+    };
+    draw();
   }
 
   function copyText(t) {
@@ -934,6 +1155,7 @@
       : `${r.type === 'תיקון טעויות' ? 'תיקון' : 'פעם ' + (i + 1)}: ${r.correct}/${r.of} · ${time(r.sec)} · ${esc(date(r.date))}`;
     const p = panel(`
       <h3>${esc(s.name)} · ${esc(t.shem)}</h3>
+      ${t.tool ? `<p class="small">${toolLinks(t.tool)}</p>` : ''}
       <div class="chips ez-att">${a.map((r, i) => `<button data-id="${esc(r.id)}" data-tool="${r.type === 'תוכנה' ? 1 : ''}" class="${i === a.length - 1 ? 'on' : ''}">${label(r, i)}${r.stars ? ' ' + '★'.repeat(Math.min(r.stars, 9)) : ''}</button>`).join('')}</div>
       <div id="ez-pirut" class="ez-details"></div>`);
     const show = async (id, tool) => {
@@ -991,6 +1213,7 @@
     const qs = key ? D.qstats[key] : [];
     panel(`
       <h3>${esc(t.shem)}: באילו שאלות טעו?</h3>
+      ${t.tool ? `<p class="small">לפני השאלות: ${toolLinks(t.tool)}</p>` : ''}
       <p class="muted small">לפי הפעם הראשונה שכל תלמיד פתר.</p>
       ${qs.length ? qs.map(q => {
         const pct = q.total ? Math.round(100 * q.right / q.total) : 0;

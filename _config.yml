@@ -20,6 +20,10 @@ collections:
   kelim:
     output: true
     permalink: /kelim/:name/
+  # דפי עבודה ומשימות שמלמדים שיתפו מאזור התלמיד (נכתבים מקוד גוגל)
+  mesimot:
+    output: true
+    permalink: /mesimot/:name/
 defaults:
   - scope: { path: "", type: chomarim }
     values: { layout: chomer }
@@ -27,6 +31,8 @@ defaults:
     values: { layout: chiddush }
   - scope: { path: "", type: kelim }
     values: { layout: kli }
+  - scope: { path: "", type: mesimot }
+    values: { layout: mesima }
 
 # רשימות קבועות לסינון (רשימת הנושאים נמצאת ב-_data/nosim.yml)
 kitot: [א, ב, ג, ד, ה, ו, ז, ח]

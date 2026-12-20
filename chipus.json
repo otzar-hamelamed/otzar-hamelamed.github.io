@@ -1,0 +1,12 @@
+---
+layout: null
+permalink: /chipus.json
+---
+{% comment %} רשימת כל מה שיש באתר, לחיפוש בדף /chipus/. t=שם u=כתובת n=נושא s=סוג i=סמל k=כיתות p=פרשות m=מועדים x=תקציר {% endcomment %}{% assign all = site.chomarim | concat: site.kelim | concat: site.mesimot | concat: site.chiddushim %}[
+{% for c in all %}{% include sug.html c=c %}{% if c.takzir and c.takzir != "" %}{% assign x = c.takzir %}{% else %}{% assign x = c.content | strip_html | strip_newlines | truncatewords: 30 %}{% endif %}{"t":{{ c.title | jsonify }},"u":{{ c.url | jsonify }},"n":{{ c.nose | default: "" | jsonify }},"s":{{ sug | jsonify }},"i":{{ sug_icon | jsonify }},"c":{{ sug_color | jsonify }},"k":{{ c.kitot | default: empty | jsonify }},"p":{{ c.parasha | default: empty | jsonify }},"m":{{ c.moed | default: empty | jsonify }},"x":{{ x | jsonify }}},
+{% endfor %}{% for p in site.data.perakim.mishna %}{% assign pid = p.file | split: "/" | last | replace: ".json", "" %}{"t":{{ "היכל המשנה: " | append: p.masechet | append: " " | append: p.title | jsonify }},"u":{{ "/mishna/?perek=" | append: pid | jsonify }},"n":"משנה","s":"פרק מוכן","i":"📜","k":[],"p":[],"m":[],"x":""},
+{% endfor %}{% for p in site.data.perakim.gemara %}{% assign pid = p.file | split: "/" | last | replace: ".json", "" %}{"t":{{ "היכל הגמרא: " | append: p.masechet | append: " " | append: p.title | jsonify }},"u":{{ "/gemara/?perek=" | append: pid | jsonify }},"n":"גמרא","s":"פרק מוכן","i":"📖","k":[],"p":[],"m":[],"x":""},
+{% endfor %}{"t":"היכל המשנה","u":"/mishna/","n":"משנה","s":"תוכנה","i":"📜","k":[],"p":[],"m":[],"x":"חזרה על משניות בדרך של משחק: סידור המשנה, זיהוי כותרת, אומר, מקרה, דין וטעם, ושאלות חזרה."},
+{"t":"היכל הגמרא","u":"/gemara/","n":"גמרא","s":"תוכנה","i":"📖","k":[],"p":[],"m":[],"x":"מערכת השקלא וטריא: מהלך הסוגיא, זיהוי קושיא ותירוץ, טריוויה, מילים בארמית ועוד."},
+{"t":"פרקים מוכנים","u":"/perakim/","n":"","s":"דף","i":"📚","k":[],"p":[],"m":[],"x":"פרקי משנה וסוגיות גמרא מוכנים לטעינה בהיכל המשנה ובהיכל הגמרא."}
+]

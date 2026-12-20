@@ -1,8 +1,8 @@
 {% include sug.html c=include.c %}{% assign c = include.c %}
 <a class="card item sug" style="--sc:{{ sug_color }}" href="{{ c.url }}" data-nose="{{ c.nose }}" data-kitot="|{{ c.kitot | join: '|' }}|" data-sug="{{ sug }}" data-parasha="|{{ c.parasha | join: '|' }}|" data-moed="|{{ c.moed | join: '|' }}|"
-   data-text="{{ c.title | escape }} {{ c.content | strip_html | strip_newlines | escape }}">
+   data-text="{{ c.title | escape }} {% if c.takzir %}{{ c.takzir | escape }} {% endif %}{{ c.content | strip_html | strip_newlines | escape }}">
   <span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose and c.nose != "" %} · {{ c.nose }}{% endif %}{% if c.link and c.collection == "kelim" %} · 🌐 חיצונית{% endif %}</span>{% if c.icon %}<span class="ico">{{ c.icon }}</span>{% endif %}
   <h3>{{ c.title }}</h3>
-  <p>{{ c.content | strip_html | truncatewords: 22 }}</p>
-  <span class="go">{% if c.kitot.size > 0 %}כיתה {{ c.kitot | join: "', " }}' · {% endif %}{% if c.collection == "kelim" %}הפעלה ←{% else %}לפרטים ←{% endif %}</span>
+  <p>{% if c.takzir and c.takzir != "" %}{{ c.takzir | truncatewords: 22 }}{% else %}{{ c.content | strip_html | truncatewords: 22 }}{% endif %}</p>
+  <span class="go">{% if c.kitot.size > 0 %}כיתה {{ c.kitot | join: "', " }}' · {% endif %}{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span>
 </a>

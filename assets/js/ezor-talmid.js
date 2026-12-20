@@ -12,6 +12,7 @@
   // הדמות המלווה (אם הקובץ נטען)
   const D = window.Dmut || { say() {}, mood() {}, hide() {}, show() {} };
   const K = window.Kol || { pop() {}, go() {}, stars() {}, win() {}, fanfare() {}, soft() {} };
+  const T2 = window.EzT2 || null;   // חמשת הראשונים, מבצעים, שאלת היום, אתגר חזרה, ספירת העומר, שאלה לרב
   document.body.classList.add('ez-kid-page');
   // רקע צבעוני עם צורות שמרחפות לאט
   (function sky() {
@@ -142,11 +143,11 @@
       <div class="ez-task${t.attempts ? ' done' : ''}${d && !t.attempts && d.left < 0 ? ' late' : ''}">
         <span class="ez-ticon" aria-hidden="true">${t.attempts ? '✅' : t.tool ? '🎮' : '📝'}</span>
         <div class="ez-task-main">
-          <h3>${esc(t.shem)}</h3>
+          <h3>${esc(t.shem)}${T2 ? T2.tag(t) : ''}</h3>
           ${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}
           <span class="muted small">${t.tool ? 'משימה בתוכנה מהאתר' + (t.count ? ` + ${t.count} שאלות ביקורת` : '') : t.count + ' שאלות'}</span>
           ${d ? ` <span class="ez-due ${d.cls}">${esc(d.text)}</span>` : ''}
-          ${t.max ? `<div class="ez-pts">${!t.attempts ? `אפשר להרוויח עד <b>${t.max}</b> נקודות`
+          ${t.max ? `<div class="ez-pts">${!t.attempts ? `אפשר להרוויח עד <b>${t.max}</b> נקודות${t.maxStars ? ` ועד ${t.maxStars} ★` : ''}`
             : t.got >= t.max ? `<b>${t.got}</b> מתוך ${t.max} נקודות · קיבלת את כל הנקודות ✓`
             : `<b>${t.got}</b> מתוך ${t.max} נקודות · <span class="ez-more-pts">אפשר להרוויח עוד ${t.max - t.got}</span>`}</div>` : ''}
           ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : (t.last.of ? `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>` : '✍️ נשלח למלמד')} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
@@ -164,23 +165,29 @@
       </div>
       ${progressCard(data.progress)}
       ${msgsHtml()}
+      ${T2 ? T2.top(data) : ''}
       ${goalsHtml()}
+      ${T2 ? T2.mid(data) : ''}
       ${urgent.length ? `<div class="ez-remind" role="status">⏰ תזכורת: ${urgent.length === 1 ? 'יש משימה אחת' : `יש ${urgent.length} משימות`} שצריך להגיש ${urgent.some(t => due(t.ad, data.today).left < 0) ? '(חלק באיחור!)' : 'בקרוב'}: ${urgent.map(t => esc(t.shem)).join(', ')}</div>` : ''}
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}
       ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמלמד</h2><div class="ez-files">${data.files.map(f =>
         `<button class="ez-file" data-file="${esc(f.id)}"><span class="ez-ficon">${fileIcon(f.mime, f.name)}</span><span>${esc(f.name)}</span></button>`).join('')}</div>` : ''}
-      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למלמד</button></p>`);
+      ${T2 ? T2.end(data) : ''}
+      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למלמד</button>${T2 ? ' <button class="btn ghost" id="ez-ask-btn">✉️ שאלה פרטית לרב</button>' : ''}</p>`);
     const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
     const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
-    const fresh = newMsgs(), reached = newGoals();
+    const fresh = newMsgs(), reached = newGoals(), replies = T2 ? T2.newReplies(data) : [];
     document.getElementById('ez-tour-btn').onclick = tour;
     // פעם ראשונה של התלמיד הזה: שלוימי מסביר הכל
     if (!tourSeen()) { setTimeout(tour, 900); return afterList(); }
     if (fresh.length) {
       setTimeout(() => K.ding(), 700);
       D.say(hello + ' יש ' + (fresh.length === 1 ? 'הודעה חדשה' : fresh.length + ' הודעות חדשות') + ' מהרב! 📜', 'cheer', 7000);
+    } else if (replies.length) {
+      setTimeout(() => K.ding(), 700);
+      D.say(hello + ' הרב ענה על השאלה שלך! ✉️ (למטה בדף)', 'cheer', 7000);
     } else if (reached.length) {
       E.confetti(120); setTimeout(() => K.fanfare(), 500);
       D.say('הידד! הכיתה הגיעה ליעד! 🎉', 'cheer', 7000);
@@ -197,6 +204,7 @@
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
     root.querySelectorAll('[data-file]').forEach(b => b.onclick = () => openFile(data.files.find(f => f.id === b.dataset.file)));
     document.getElementById('ez-send-btn').onclick = () => window.EzSend && window.EzSend(root, me, list);
+    if (T2) T2.bind({ data, me, list, view, reload: load, say: (t, m, ms) => D.say(t, m, ms), K });
   }
 
   /* ---------- הדרכה: שלוימי מסביר כל דבר בדף ---------- */
@@ -209,17 +217,23 @@
       [null, 'שלום ' + first + '!', 'אני שלוימי. בוא אראה לך איך עובדים באזור התלמיד. לוחצים "הבא" כדי להמשיך.'],
       ['.ez-prog', 'הכרטיס שלך', 'כאן רואים את הדרגה שלך, כמה נקודות וכוכבים אספת, וכמה משימות סיימת.'],
       ['#ez-lvbar', 'הפס של הדרגה', 'הפס מתמלא כשאוספים נקודות. כשהוא מתמלא עד הסוף, עולים לדרגה הבאה!'],
-      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
+      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. לפעמים המלמד קובע כמה נקודות וכוכבים יש במשימה, וזה כתוב בה. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
       ['#ez-ladder-btn', 'כל הדרגות', 'כאן רואים את כל הדרגות' + (E.BADGES.length ? ' וההצטיינויות' : '') + ', ומה צריך כדי להגיע לכל אחת.'],
       ['#ez-cert-btn', 'תעודת הצטיינות', 'כאן מדפיסים תעודת הצטיינות על הדרגה שלך.'],
       ['.ez-msgs', 'הודעה מהרב', 'כאן מופיעות הודעות מהרב. כשיש הודעה חדשה, אני מודיע לך.'],
       ['.ez-goal', 'היעד של הכיתה', 'כל הכיתה אוספת נקודות יחד. כל נקודה שלך מקרבת את כולם לפרס!'],
+      ['.ez-miv', 'מבצע!', 'בזמן מבצע מקבלים יותר נקודות. משימה שיש בה מבצע מסומנת ב-🔥.'],
+      ['.ez-top', 'חמשת הראשונים', 'כאן רואים את חמשת התלמידים עם הכי הרבה נקודות. אולי בפעם הבאה גם אתה כאן?'],
+      ['.ez-yom', 'שאלת היום', 'בכל יום יש שאלה חדשה. מחפשים את התשובה בספרים, ויש שני ניסיונות. אחרי ניסיון אחד מופיע רמז איפה לחפש. מי שעונה נכון על הרבה שאלות נהיה "חוקר התורה"!'],
+      ['.ez-omer', 'ספירת העומר', 'בימי ספירת העומר מסמנים כאן כל יום שספרת, ומקבלים נקודות.'],
+      ['.ez-chaz', 'אתגר חזרה', 'שאלות שטעית בהן חוזרות אחרי יום, אחרי שבוע ואחרי חודש. זה רשות, וכל תשובה נכונה נותנת נקודות.'],
       ['.ez-task', 'משימה', 'זו משימה מהמלמד. כתוב מה צריך לעשות, עד מתי להגיש, וכמה נקודות אפשר להרוויח.'],
       ['.ez-task .ez-task-btns', 'נכנסים למשימה', 'לוחצים כאן כדי להתחיל. משימה שסיימת עוברת למטה, ל"משימות שסיימתי", ואפשר לפתור אותה שוב.'],
       [null, 'איך עובדים בתוך משימה?', 'לוחצים "יוצאים לדרך". בכל שאלה בוחרים תשובה, או כותבים אותה, ולוחצים "המשך". בסוף כל שלב רואים מה נכון ומקבלים עד 3 כוכבים. בסוף המשימה אפשר ללחוץ "לתרגל את מה שטעיתי".'],
       [null, 'משימה עם 🎮', 'במשימה כזאת משחקים או לומדים בתוכנה מהאתר. כשמסיימים, האתר מזהה לבד, ולפעמים יש אחר כך כמה שאלות קצרות.'],
       ['.ez-files', 'קבצים מהמלמד', 'כאן פותחים קבצים שהמלמד שלח לך.'],
       ['#ez-send-btn', 'שליחת קובץ', 'כאן שולחים קובץ למלמד, למשל עבודה שהכנת.'],
+      ['#ez-ask-btn', 'שאלה פרטית לרב', 'כאן שואלים את הרב שאלה. רק הרב רואה אותה, והתשובה מופיעה כאן.'],
       ['#ez-out', 'יציאה', 'כשמסיימים, לוחצים "יציאה". ככה אף אחד אחר לא ייכנס בשמך.'],
       ['.dm-sound', 'הקולות', 'כאן מכבים או מדליקים את הקולות.'],
       ['.dm-ask', 'שאלות לשלוימי', 'כאן שואלים אותי שאלות. גם את ההדרכה הזאת אפשר לבקש שוב מכאן, או בכפתור "🧭 הדרכה" למעלה.'],
@@ -541,14 +555,17 @@
     const waiting = r.details.filter(d => d.pending).length, perfect = r.of > 0 && r.correct === r.of;
     const before = level(r.before.points), after = level(r.progress.points);
     const multi = !run.fix && run.stages.length > 1;
+    const tk = (data.tasks || []).find(t => t.kod === kod) || {};
+    const maxSt = tk.maxStars != null && tk.maxStars !== '' ? tk.maxStars : run.stages.length * 3;
     view(`
       <div class="panel ez-result">
         <h2>${esc(run.shem)}${run.fix ? ' · תיקון טעויות' : ''}</h2>
         ${run.fix ? '' : '<div class="ez-bigstars" id="ez-bs"></div>'}
         ${r.of ? `<div class="ez-big ${grade(r.correct, r.of)}">${r.correct} <small>מתוך</small> ${r.of}</div>` : ''}
         ${waiting ? `<p class="ez-wait">✍️ ${waiting === 1 ? 'תשובה אחת נשלחה' : waiting + ' תשובות נשלחו'} למלמד לבדיקה</p>` : ''}
-        <p class="muted">זמן: ${time(r.sec)}${multi ? ` · ${r.stars} כוכבים מתוך ${run.stages.length * 3}` : ''}</p>
+        <p class="muted">זמן: ${time(r.sec)}${multi || maxSt !== run.stages.length * 3 ? ` · ${r.stars} כוכבים מתוך ${maxSt}` : ''}</p>
         ${perfect ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
+        ${r.mivtza && r.gained > 0 ? `<div class="ez-miv-res">🔥 מבצע ${esc(r.mivtza.shem)}: הנקודות ×${r.mivtza.kefel}!</div>` : ''}
         <div class="ez-plus">${run.fix ? 'זה היה תרגול, בלי נקודות' : r.gained > 0 ? `+${r.gained} נקודות` : r.correct < r.of ? 'נספרת הפעם הכי טובה שלך. כדי להרוויח עוד, פותרים שוב מההתחלה' : ''}</div>
         <div class="ez-mini-lv">
           <span>${after.icon} ${esc(after.name)}</span>
@@ -572,7 +589,7 @@
             </div>
           </div>`).join('')}
       </div>`);
-    const rs = Math.min(3, Math.round(r.stars / Math.max(1, run.stages.length)));
+    const rs = Math.min(3, maxSt ? Math.round(3 * r.stars / maxSt) : 0);
     if (!run.fix) { E.popStars(document.getElementById('ez-bs'), rs, 3); if (rs) K.stars(rs); }
     if (perfect) setTimeout(K.win, run.fix ? 200 : 1300);
     else if (!r.of) setTimeout(K.go, 300);
