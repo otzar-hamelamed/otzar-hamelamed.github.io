@@ -16,6 +16,7 @@
   function noteBless() { try { const v = localStorage.getItem(BLESS_KEY); return v == null ? DEF_BLESS : v; } catch (e) { return DEF_BLESS; } }
 
   /* ---------- 👥 תלמידים וכיתות ---------- */
+  const LVL_OPTS = ['', '🟢 קל', '🟡 רגיל', '🔵 מתקדם'];
   window.EzStudents = function (el, pw, changed) {
     let L = null, open = '', edit = '', show = {}, kita = '';
     async function load() {
@@ -56,13 +57,15 @@
             const list = L.filter(s => s.kita === k).sort((a, b) => sortHe(a.name, b.name));
             return `<div class="st-group">
               <div class="st-gh"><h3>${k ? 'כיתה ' + esc(k) : 'בלי כיתה'} <small class="muted">(${list.length})</small></h3>
-                ${k ? `<button class="btn ghost sm" data-ren="${esc(k)}">שינוי שם הכיתה</button>` : ''}</div>
-              <div class="ez-table-wrap"><table class="ez-table st-table"><thead><tr><th>שם</th><th>שם משתמש</th><th>סיסמה</th><th></th></tr></thead><tbody>
+                <span>${list.length ? `<label class="small st-glvl">רמה לכל ${k ? 'הכיתה' : 'הקבוצה'}: <select class="ez-in" data-glvl="${esc(k)}"><option value="">בחירה...</option>${LVL_OPTS.map((n, i) => i ? `<option value="${i}">${n}</option>` : '').join('')}</select></label>` : ''}
+                ${k ? `<button class="btn ghost sm" data-ren="${esc(k)}">שינוי שם הכיתה</button>` : ''}</span></div>
+              <div class="ez-table-wrap"><table class="ez-table st-table"><thead><tr><th>שם</th><th>שם משתמש</th><th>סיסמה</th><th title="במשימות עם שלוש רמות, התלמיד מקבל את השאלות ברמה שלו">רמה</th><th></th></tr></thead><tbody>
               ${list.map(s => edit === s.u ? `<tr class="st-edit"><td><input class="ez-in" data-e="name" value="${esc(s.name)}"></td><td dir="ltr">${esc(s.u)}<br><input class="ez-in" data-e="kita" list="st-kitot" value="${esc(s.kita)}" placeholder="כיתה" dir="rtl"></td>
-                  <td><input class="ez-in" data-e="p" value="${esc(s.p)}" dir="ltr"></td>
+                  <td><input class="ez-in" data-e="p" value="${esc(s.p)}" dir="ltr"></td><td></td>
                   <td class="st-btns"><button class="btn gold sm" data-save="${esc(s.u)}">שמירה</button><button class="btn ghost sm" data-edit="">ביטול</button></td></tr>`
                 : `<tr><th class="ez-name">${esc(s.name)}</th><td dir="ltr">${esc(s.u)}</td>
                   <td dir="ltr">${show[s.u] ? esc(s.p) : `<button class="linkbtn" data-show="${esc(s.u)}">הצגה</button>`}</td>
+                  <td><select class="ez-in st-lvl lvl-${s.lvl || 2}" data-lvl="${esc(s.u)}" aria-label="הרמה של ${esc(s.name)}">${LVL_OPTS.map((n, i) => i ? `<option value="${i}"${(s.lvl || 2) === i ? ' selected' : ''}>${n}</option>` : '').join('')}</select></td>
                   <td class="st-btns"><button class="btn ghost sm" data-edit="${esc(s.u)}" title="עריכה">✏️ עריכה</button>
                     <button class="btn ghost sm" data-newpw="${esc(s.u)}" title="סיסמה חדשה">🔄 סיסמה חדשה</button>
                     <button class="btn ghost sm" data-del="${esc(s.u)}" title="מחיקה" aria-label="מחיקה">🗑️</button></td></tr>`).join('')}
@@ -132,6 +135,20 @@
         try { await api('studentDelete', { pw, u: s.u }); changed(); load(); }
         catch (err) { free(b); msg(err.message); }
       });
+      // רמה לתלמיד אחד, או לכל הכיתה
+      const setLvl = async (items, sel) => {
+        sel.disabled = true;
+        try {
+          await api('ramot', { pw, items });
+          items.forEach(x => { const s = L.find(y => y.u === x.u); if (s) s.lvl = +x.lvl; });
+          toast(items.length === 1 ? 'הרמה נשמרה' : `הרמה נשמרה ל-${items.length} תלמידים`); changed(); render();
+        } catch (err) { sel.disabled = false; msg(err.message); }
+      };
+      el.querySelectorAll('[data-lvl]').forEach(sel => sel.onchange = () => setLvl([{ u: sel.dataset.lvl, lvl: sel.value }], sel));
+      el.querySelectorAll('[data-glvl]').forEach(sel => sel.onchange = () => {
+        if (!sel.value) return;
+        setLvl(L.filter(s => s.kita === sel.dataset.glvl).map(s => ({ u: s.u, lvl: sel.value })), sel);
+      });
       el.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => {
         const from = b.dataset.ren, to = (prompt(`השם החדש של כיתה ${from} (למשל במעבר שנה):`, '') || '').trim();
         if (!to || to === from) return;
@@ -146,7 +163,7 @@
   /* ---------- 🏅 דרגות והצטיינויות ---------- */
   const DEF_LEVELS = [[0, 'מתחיל', '🌱'], [50, 'מתמיד', '📖'], [150, 'שקדן', '✏️'], [300, 'חרוץ', '⭐'], [500, 'למדן', '📚'],
     [800, 'בקיא', '🏅'], [1200, 'מצטיין', '🎖️'], [1700, 'אלוף', '🏆'], [2500, 'כתר תורה', '👑']];
-  const KINDS = ['נקודות', 'כוכבים', 'משימות', 'משימות בלי טעויות', 'נקודות כיתה'];
+  const KINDS = ['נקודות', 'כוכבים', 'משימות', 'משימות בלי טעויות', 'נקודות כיתה', 'שאלות היום', 'שאלות חזרה', 'ימי ספירת העומר'];
   window.EzRank = function (el, pw, saved) {
     let lv = LEVELS.map(l => l.slice()), bd = E.BADGES.map(b => Object.assign({}, b)), dirty = false;
     function render() {
