@@ -59,6 +59,8 @@
   #ob-msg{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:2147483002;background:#341c08;color:#f5e8c4;border:1px solid #b8892f;
     padding:10px 20px;border-radius:10px;font:600 17px Assistant,Arial,sans-serif;direction:rtl;opacity:0;transition:opacity .25s;pointer-events:none}
   #ob-msg.on{opacity:1}
+  #ob-bar.kafuy>:not(.ob-fold){display:none!important}
+  #ob-bar .ob-fold{padding:6px 12px}
   #ob-bar .ob-cloud{position:relative}
   #ob-bar .ob-cloud i{position:absolute;top:5px;left:5px;width:9px;height:9px;border-radius:50%;background:#9a8a70}
   #ob-bar .ob-cloud.ok i{background:#4ade80}#ob-bar .ob-cloud.busy i{background:#fbbf24}#ob-bar .ob-cloud.bad i{background:#f87171}
@@ -79,6 +81,21 @@
   const idOf = p => (p.file || '').split('/').pop().replace(/\.json$/i, '');
   // סמל האתר בפינת הסרגל, בכל תוכנה ומשחק
   const LOGO = `<a class="ob-logo" href="/" title="אוצר המלמד - לדף הבית"><span class="ob-mark">א</span><span class="ob-t">אוצר המלמד</span></a>`;
+  // קיפול כל הכפתורים לכפתור אחד, כדי שלא יסתירו את המשחק (נזכר בכל התוכנות)
+  const FOLD_KEY = 'otzar_bar_kafuy';
+  function foldable(bar) {
+    const b = document.createElement('button'); b.className = 'ob-b ob-fold'; b.dataset.a = 'fold';
+    bar.appendChild(b);
+    const set = k => {
+      bar.classList.toggle('kafuy', k);
+      b.innerHTML = k ? '☰<span class="ob-t">כפתורים</span>' : '⇲';
+      b.title = k ? 'הצגת כל הכפתורים' : 'קיפול הכפתורים לכפתור אחד, כדי שלא יסתירו את המסך';
+      b.setAttribute('aria-expanded', String(!k));
+    };
+    let k = false; try { k = localStorage.getItem(FOLD_KEY) === '1'; } catch (e) {}
+    set(k);
+    return () => { k = !bar.classList.contains('kafuy'); set(k); try { localStorage.setItem(FOLD_KEY, k ? '1' : '0'); } catch (e) {} };
+  }
   const linkOf = id => location.origin + location.pathname + '?perek=' + encodeURIComponent(id);
   function msg(t) {
     let el = document.getElementById('ob-msg');
@@ -173,6 +190,9 @@
     return { open, start };
   })();
 
+  // לשימוש מתוך התוכנות (shmira.js): פתיחת חלון השמירה בענן והודעה קצרה
+  window.OtzarBar = { cloud: () => Cloud.open(), msg };
+
   // ---------- כלי כללי (תוכנה בתוך מסגרת): רק מסך מלא, שיתוף וחזרה ----------
   if (IS_TOOL) {
     const bar = document.createElement('div'); bar.id = 'ob-bar';
@@ -187,8 +207,10 @@
       <a class="ob-b" href="${BACK}" title="חזרה לרשימת התוכנות">🏠<span class="ob-t">לכל התוכנות</span></a>
       ${LOGO}`;
     document.body.appendChild(bar);
+    const fold = foldable(bar);
     bar.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'fold') return fold();
       if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
       if (b.dataset.a === 'cloud') { Cloud.open(); return; }
       if (b.dataset.a === 'hadracha') { tour(); return; }
@@ -312,8 +334,10 @@
     <a class="ob-b" href="/" title="חזרה לאתר">🏠<span class="ob-t">לאתר</span></a>
     ${LOGO}`;
   document.body.appendChild(bar);
+  const fold = foldable(bar);
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'fold') return fold();
     if (b.dataset.a === 'argaz') { if (window.Argaz) window.Argaz.toggle(); return; }
     if (b.dataset.a === 'cloud') return Cloud.open();
     if (b.dataset.a === 'hadracha') return tour();
@@ -323,6 +347,109 @@
   loadTours(KIND, () => window.Hadracha.auto(KIND, 1500));
   const fsLabel = () => { const t = bar.querySelector('.ob-fs'); if (t) t.textContent = fsEl() ? 'יציאה ממסך מלא' : 'מסך מלא'; };
   document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+
+  // ---------- מצב יחיד, משימה, מצב כיתה ושליחה למנהל (במסך הפתיחה של ההיכל) ----------
+  const TASK = /[?&]task=1(&|$)/.test(location.search);
+  const cur = () => {
+    if (KIND === 'mishna') return { id: activeId, data: lib[activeId], title: (D && D.general && D.general.mainTitle) || (lib[activeId] && lib[activeId].meta && lib[activeId].meta.name) || 'פרק' };
+    try { persistActiveSugya(); } catch (e) {}
+    return { id: activeSugyaId, data: sugyaLibrary[activeSugyaId], title: (gameData && gameData.general && gameData.general.mainTitle) || 'סוגיא' };
+  };
+  // פרק משלי בתוך הקישור (דחוס), כדי שייפתח אצל התלמיד
+  async function pack(d) {
+    const bytes = new TextEncoder().encode(JSON.stringify(d));
+    let out = bytes;
+    if (window.CompressionStream) { try { out = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { out = bytes; } }
+    let x = ''; for (let i = 0; i < out.length; i += 0x8000) x += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+    return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function unpack(h) {
+    const b = h.replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0));
+    if (bytes[0] === 123) return JSON.parse(new TextDecoder().decode(bytes));
+    return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+  }
+  async function chapterLink(task) {
+    const c = cur(); if (!c.data) return '';
+    const base = '/' + KIND + '/';
+    if (/^site_/.test(c.id)) return base + '?perek=' + encodeURIComponent(c.id.slice(5)) + (task ? '&task=1' : '');
+    const d = Object.assign({}, c.data); delete d.meta;
+    const z = await pack({ t: c.title, d });
+    return z.length <= 7000 ? base + '?d=' + z + (task ? '&task=1' : '') : '';
+  }
+  async function sendTask() {
+    const step = await chapterLink(true);
+    if (!step) return msg('הפרק גדול מדי בשביל משימה. שלחו אותו למנהל, וכשיעלה לאתר אפשר יהיה לשלוח אותו כמשימה.');
+    const url = '/talmid/more/?step=' + encodeURIComponent(step) + '&shem=' + encodeURIComponent(NAME + ': ' + cur().title);
+    const w = window.open(url, '_blank');
+    if (!w) location.href = url; else msg('נפתח דף "כניסת מורה" עם משימה חדשה. בוחרים כיתה ושולחים.');
+  }
+  function loadScript(name, src) {
+    return window[name] ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  }
+  async function sendAdmin() {
+    try { await loadScript('Shmira', '/assets/js/shmira.js'); } catch (e) { return msg('לא הצלחתי לפתוח את השליחה. בדקו את החיבור לאינטרנט.'); }
+    const c = cur(), l = await chapterLink(false);
+    window.Shmira.send({ sug: KIND === 'gemara' ? 'סוגיא בהיכל הגמרא' : 'פרק בהיכל המשנה', title: c.title, data: c.data, link: l ? location.origin + l : '' });
+  }
+  const openMiOneh = () => { if (window.Argaz) window.Argaz.open('/kelim/files/mi-oneh.html', 'side'); };
+  // מצב יחיד: קבוצה אחת. מצב כיתה: "מי עונה?" נפתח בסרגל הצד (פעם אחת בכל כניסה)
+  if (typeof window.initGame === 'function') {
+    const orig = window.initGame;
+    window.initGame = function (n) {
+      orig(n === 1 ? 2 : n);
+      if (n === 1) {
+        if (KIND === 'mishna') { G.teams = [{ name: 'הניקוד שלי', score: 0 }]; G.cur = 0; updateScoreboard(); }
+        else { gameState.teams = [{ name: 'הניקוד שלי', score: 0 }]; gameState.currentTeamIndex = 0; updateScoreboard(); }
+        return;
+      }
+      let done = false; try { done = !!sessionStorage.getItem('otzar_mi_oneh_auto'); } catch (e) {}
+      if (!done && !TASK && innerWidth >= 1000) { try { sessionStorage.setItem('otzar_mi_oneh_auto', '1'); } catch (e) {} openMiOneh(); msg('🙋 "מי עונה?" נפתח בצד: בוחרים תלמיד ונותנים נקודה על תשובה נכונה'); }
+    };
+  }
+  (function homeBox() {
+    const home = document.getElementById('screen-home'); if (!home) return;
+    const row = home.querySelector('.row-btns') || home.querySelector('.flex.flex-col.sm\\:flex-row');
+    if (row) {
+      const one = document.createElement('button');
+      one.type = 'button'; one.className = row.querySelector('button').className; one.id = 'ob-yachid';
+      one.innerHTML = '👤 לבד (תלמיד אחד)'; one.title = 'משחק של תלמיד אחד, בלי קבוצות. מתאים גם למשימה בבית';
+      one.onclick = () => window.initGame(1);
+      row.insertBefore(one, row.firstChild);
+    }
+    if (TASK) return;   // אצל תלמיד במשימה: רק המשחק
+    const box = document.createElement('div'); box.id = 'ob-home';
+    box.innerHTML = `<style>
+      #ob-home{margin:18px auto 0;max-width:640px;display:grid;gap:10px;direction:rtl;font-family:Assistant,Arial,sans-serif}
+      #ob-home .t{font-weight:700;opacity:.9;font-size:16px}
+      #ob-home .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+      #ob-home button{all:unset;cursor:pointer;box-sizing:border-box;padding:8px 14px;border-radius:10px;border:1px solid rgba(230,204,133,.7);background:rgba(0,0,0,.25);color:inherit;font-weight:700;font-size:16px}
+      #ob-home button:hover{background:rgba(230,204,133,.25)}
+      #ob-home button:focus-visible{outline:3px solid #f0a92e}</style>
+      <div class="t">במצב כיתה:</div>
+      <div class="r"><button data-h="mi" title="בוחרים איזה תלמיד עונה, ונותנים לו נקודה על תשובה נכונה">🙋 מי עונה? (בסרגל הצד)</button></div>
+      <div class="t">הפרק הזה:</div>
+      <div class="r"><button data-h="task" title="התלמידים פותרים את הפרק בבית, באזור התלמיד">📝 משימה לתלמידים</button>
+        <button data-h="send" title="הפרק מגיע למנהל האתר, ואם מתאים - עולה לאתר">📨 שליחה למנהל</button></div>`;
+    (row ? row.parentNode : home.firstElementChild).appendChild(box);
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-h]'); if (!b) return;
+      if (b.dataset.h === 'mi') openMiOneh();
+      if (b.dataset.h === 'task') sendTask();
+      if (b.dataset.h === 'send') sendAdmin();
+    });
+  })();
+
+  // ---------- פרק בתוך הקישור: ?d=... (משימה או שליחה של פרק שהמלמד הכין) ----------
+  const inLink = new URLSearchParams(location.search).get('d');
+  if (inLink && /^[\w\-]+$/.test(inLink)) {
+    unpack(inLink).then(o => {
+      if (!o || !o.d) throw 0;
+      let h = 0; for (let i = 0; i < inLink.length; i++) h = (h * 31 + inLink.charCodeAt(i)) >>> 0;
+      const id = 'link_' + h.toString(36);
+      if (app.has(id)) app.open(id); else app.add(id, o.d, o.t || 'פרק מקישור');
+    }).catch(() => msg('לא הצלחתי לפתוח את הפרק שבקישור.'));
+  }
 
   // ---------- קישור קבוע: ?perek=שם-הקובץ ----------
   const want = new URLSearchParams(location.search).get('perek');

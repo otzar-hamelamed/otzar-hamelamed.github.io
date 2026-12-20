@@ -209,7 +209,7 @@
       [null, 'שלום ' + first + '!', 'אני שלוימי. בוא אראה לך איך עובדים באזור התלמיד. לוחצים "הבא" כדי להמשיך.'],
       ['.ez-prog', 'הכרטיס שלך', 'כאן רואים את הדרגה שלך, כמה נקודות וכוכבים אספת, וכמה משימות סיימת.'],
       ['#ez-lvbar', 'הפס של הדרגה', 'הפס מתמלא כשאוספים נקודות. כשהוא מתמלא עד הסוף, עולים לדרגה הבאה!'],
-      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה 30 נקודות. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
+      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
       ['#ez-ladder-btn', 'כל הדרגות', 'כאן רואים את כל הדרגות' + (E.BADGES.length ? ' וההצטיינויות' : '') + ', ומה צריך כדי להגיע לכל אחת.'],
       ['#ez-cert-btn', 'תעודת הצטיינות', 'כאן מדפיסים תעודת הצטיינות על הדרגה שלך.'],
       ['.ez-msgs', 'הודעה מהרב', 'כאן מופיעות הודעות מהרב. כשיש הודעה חדשה, אני מודיע לך.'],
@@ -690,6 +690,9 @@
         ${run.checkQ ? `<span class="ez-stage-line"></span><div class="ez-stage"><span class="ez-stage-dot">❓</span><small>שאלות ביקורת</small></div>` : ''}</div>` : ''}
       <div class="ez-gates" id="ez-gates" hidden></div>
       <p class="muted small" style="margin:0 0 8px">${run.hesber && run.step === 0 ? esc(run.hesber) + ' · ' : ''}${canManual ? (view1 ? 'כשתסיים לצפות, לחץ על הכפתור למעלה.' : 'כשתסיים, לחץ על הכפתור למעלה.') : 'האתר יזהה לבד כשתסיים.'}</p>
+      ${view1 ? '' : `<p class="ez-tool-help">${canManual
+        ? '💡 <b>מתי מקבלים כוכבים?</b> כשמגיעים עד מסך הסיום של התוכנה, האתר מזהה לבד: מקבלים ✓, 30 נקודות <b>וגם עד 3 כוכבים</b> (כל כוכב עוד 5). כשלוחצים "סיימתי" בעצמך מקבלים ✓ ורק 10 נקודות, <b>בלי כוכבים</b>.'
+        : '💡 כשתגיע עד מסך הסיום של התוכנה, האתר יזהה לבד ותקבל ✓, 30 נקודות וגם עד 3 כוכבים.'}</p>`}
       <div class="ez-frame-wrap" id="ez-wrap"><iframe id="ez-frame" src="${esc(stepSrc(p))}" title="${esc(stepTitle(p))}" allow="fullscreen; autoplay"></iframe></div>`;
     window.scrollTo(0, 0);
     const frame = document.getElementById('ez-frame'), btn = document.getElementById('ez-done');
@@ -715,7 +718,7 @@
     }, 1000);
     btn.onclick = async () => {
       if (run.stepDone.length) return nextStep(true);
-      const q = view1 ? 'צפית בכל החומר?' : !last ? 'סיימת את השלב הזה?' : run.checkQ ? 'סיימת? עכשיו יש שאלות ביקורת.' : 'סיימת את המשימה?';
+      const q = view1 ? 'צפית בכל החומר?' : (!last ? 'סיימת את השלב הזה?' : run.checkQ ? 'סיימת? עכשיו יש שאלות ביקורת.' : 'סיימת את המשימה?') + ' כשלוחצים "סיימתי" בעצמך מקבלים ✓ ורק 10 נקודות, בלי כוכבים. כשמגיעים עד מסך הסיום של התוכנה, האתר מזהה לבד ונותן 30 נקודות וכוכבים.';
       if (await E.confirmBox(q, view1 ? 'כן, צפיתי' : 'כן, סיימתי', 'עוד לא')) { if (view1) run.done.push(stepTitle(p) + ' (צפייה)'); else run.manualUsed = true; nextStep(false); }
     };
     document.getElementById('ez-full').onclick = () => { const w = document.getElementById('ez-wrap'); (w.requestFullscreen || w.webkitRequestFullscreen || (() => {})).call(w); };
@@ -750,7 +753,7 @@
     // נותנים לתלמיד לראות את מסך הסיום של התוכנה, ואז עוברים לתוצאה
     if (auto) { E.confetti(60); await new Promise(r => setTimeout(r, 2000)); }
     try {
-      const r = await api('submit', Object.assign({ kod: run.kod, total, auto, stars: auto ? stars : 0, done: run.done }, me));
+      const r = await api('submit', Object.assign({ kod: run.kod, total, auto, stars: auto ? stars : 0, done: run.done, view: !run.manualUsed && run.steps.every(isView) }, me));
       run.sent = true;
       const before = level(r.before.points), after = level(r.progress.points);
       const kod = run.kod, checkQ = run.checkQ;
@@ -762,6 +765,7 @@
           ${run.done.length ? `<p>${run.done.map(x => `<span class="ez-chart-tag best">${esc(x)}</span>`).join(' ')}</p>` : ''}
           <p class="muted">זמן: ${time(r.sec)}</p>
           <div class="ez-plus">${r.gained > 0 ? `+${r.gained} נקודות` : 'הנקודות נשמרות לפי הפעם הכי טובה'}</div>
+          ${!auto && run.manualUsed ? '<p class="ez-tool-help">✓ המשימה נרשמה כגמורה. הפעם לחצת "סיימתי" בעצמך, ולכן קיבלת 10 נקודות בלי כוכבים. בפעם הבאה, אם תגיע עד מסך הסיום של התוכנה, האתר יזהה לבד ותקבל 30 נקודות וגם כוכבים.</p>' : ''}
           <div class="ez-mini-lv">
             <span>${after.icon} ${esc(after.name)}</span>
             <div class="ez-progress big"><span id="ez-lvbar" style="width:${before.i === after.i ? before.pct : 0}%"></span></div>

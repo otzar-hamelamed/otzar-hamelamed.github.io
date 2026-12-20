@@ -1,0 +1,9 @@
+---
+layout: null
+---
+{% comment %}כל מה שיש באתר, לבחירת קישור בלוח "הכיתה שלנו". t=שם, u=כתובת, k=סוג, i=סמל{% endcomment %}[
+  {"t": "היכל המשנה", "u": "/mishna/", "k": "היכל", "i": "📜"},
+  {"t": "היכל הגמרא", "u": "/gemara/", "k": "היכל", "i": "📚"}{% for k in site.kelim %}{% if k.file and k.file != "" %}{% assign u = k.file %}{% elsif k.link and k.link != "" %}{% assign u = k.link %}{% else %}{% assign u = k.url %}{% endif %},
+  {"t": {{ k.title | jsonify }}, "u": {{ u | jsonify }}, "k": {{ k.sug | default: "תוכנה" | jsonify }}, "i": {{ k.icon | default: "" | jsonify }}}{% endfor %}{% for c in site.chomarim %},
+  {"t": {{ c.title | jsonify }}, "u": {{ c.url | jsonify }}, "k": {{ c.sug | default: "חומר" | jsonify }}, "i": "📄"}{% endfor %}
+]
