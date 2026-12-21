@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>משחק: שדה התעופה של השורשים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&family=Frank+Ruhl+Libre:wght@500;900&display=swap">
+<style>
+:root{--brown:#5a3414;--dark:#341c08;--gold:#b8892f;--lgold:#e6cc85;--cream:#f6efe0;--sky1:#7fb8e6;--sky2:#d9eefb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--cream);color:var(--dark);font-family:Assistant,Arial,sans-serif;font-size:clamp(20px,2vw,26px);line-height:1.5;overflow:hidden}
+h1,h2{font-family:"Frank Ruhl Libre",David,serif;margin:.2em 0}
+h1{font-size:1.7em}
+button{font:inherit;font-weight:700;min-height:52px;min-width:52px;cursor:pointer;border:2px solid var(--brown);border-radius:14px;padding:.2em 1em;background:var(--lgold);color:var(--dark)}
+.screen{position:fixed;inset:0;z-index:10;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1em;gap:.6em;overflow:auto}
+.screen p{max-width:640px;margin:.2em}
+#stars{font-size:2.4em;letter-spacing:.2em}
+#game{height:100%;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:.4em .8em;align-items:center;justify-content:space-between;padding:.4em .8em;background:var(--dark);color:#fff}
+.stat{font-weight:700}
+#muteBtn{min-height:48px;background:#fff;color:var(--dark);border-color:var(--gold);padding:.1em .7em}
+#sign{text-align:center;padding:.5em .8em;font-weight:700;background:var(--lgold);border-bottom:3px solid var(--gold);min-height:3.2em;font-size:1.05em}
+#sky{position:relative;flex:1;min-height:200px;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+.cloud{position:absolute;width:140px;height:34px;background:rgba(255,255,255,.8);border-radius:40px}
+.plane{position:absolute;transform:translateY(-50%);padding:.25em .8em;background:#fff;color:var(--dark);border:2px solid var(--brown);border-radius:24px;font-size:1.2em;font-weight:700;cursor:pointer;user-select:none;box-shadow:0 4px 10px rgba(0,0,0,.25);white-space:nowrap;min-height:48px;display:flex;align-items:center;gap:.3em}
+.plane .ico{display:inline-block;transform:scaleX(-1)}
+.plane.sel{box-shadow:0 0 0 4px var(--gold)}
+.plane.shake{animation:shake .5s}
+@keyframes shake{0%,100%{translate:0 0}20%{translate:-10px 0}40%{translate:10px 0}60%{translate:-8px 0}80%{translate:8px 0}}
+#msg{min-height:3em;display:flex;align-items:center;justify-content:center;padding:.4em;font-weight:700;background:var(--dark);color:#fff;text-align:center;font-size:1.05em}
+#runways{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;padding:.6em;background:var(--brown)}
+.rw{flex:1 1 150px;max-width:240px;min-height:52px;padding:.5em .4em;border-radius:14px;background:#fff;color:var(--dark);font-size:1.15em;font-weight:700}
+.rw small{display:block;font-size:.8em;font-weight:400}
+.rw.hangar{background:var(--lgold)}
+.rw.ok{background:#2e7d4f;color:#fff}
+.rw.bad{background:#a93226;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="screen" id="startScreen">
+  <h1>שָׂדֶה הַתְּעוּפָה שֶׁל הַשּׁוֹרָשִׁים</h1>
+  <p>מְטוֹסִים עָפִים בַּשָּׁמַיִם, וַאֲנַחְנוּ מַנְחִיתִים כָּל מָטוֹס בַּמַּסְלוּל הַנָּכוֹן.</p>
+  <p>לוֹחֲצִים עַל מָטוֹס כְּדֵי לִבְחוֹר אוֹתוֹ, וְאַחַר כָּךְ עַל מַסְלוּל אוֹ עַל הַמַּחְסָן.</p>
+  <p>שָׁלוֹשׁ רָמוֹת: שׁוֹרֶשׁ אֶחָד, אַרְבָּעָה שׁוֹרָשִׁים, וְתַּבְנִיּוֹת.</p>
+  <button id="startBtn">מַתְחִילִים</button>
+</div>
+
+<div class="screen" id="levelOver" hidden>
+  <h2 id="overTitle"></h2>
+  <p id="overText"></p>
+  <button id="nextBtn">לָרָמָה הַבָּאָה</button>
+</div>
+
+<div class="screen" id="winScreen" hidden>
+  <h1>🎉 כל הכבוד!</h1>
+  <div id="stars"></div>
+  <button id="againBtn">משחקים שוב ↺</button>
+</div>
+
+<div id="game" hidden>
+  <header>
+    <h1 style="font-size:1.2em;margin:0">שָׂדֶה הַתְּעוּפָה</h1>
+    <div class="stat" id="lvl"></div>
+    <div class="stat">נְקֻדּוֹת: <span id="score">0</span></div>
+    <div class="stat">זְמַן: <span id="time">0:00</span></div>
+    <button id="muteBtn" aria-label="הַשְׁתָּקָה">🔊 צְלִילִים</button>
+  </header>
+  <div id="sign"></div>
+  <div id="sky"></div>
+  <div id="msg"></div>
+  <div id="runways"></div>
+</div>
+
+<script>
+const SPEED = 4;    // אחוז מרוחב המסך לשנייה
+const CYCLE = 130;  // המרחק שבו המטוסים חוזרים
+
+const LEVELS = [
+  {
+    name: 'רָמָה 1: שׁוֹרֶשׁ אֶחָד',
+    time: 150,
+    sign: 'שׁוֹרֶשׁ: נ.ח.ת. נוֹחֲתִים בַּמַּסְלוּל רַק מִלִּים מֵאוֹתָהּ מִשְׁפָּחָה',
+    runways: [
+      {id:'A', label:'נ.ח.ת', sub:'מַסְלוּל הַנְּחִיתָה'},
+      {id:'H', label:'מַחְסָן', sub:'לֹא מֵהַשּׁוֹרֶשׁ'}
+    ],
+    planes: [
+      ['נָחַת','A'], ['נוֹחֵת','A'], ['נְחִיתָה','A'],
+      ['טַיָּס','H'], ['כָּנָף','H'], ['נוֹסֵעַ','H'], ['גָּדוֹל','H']
+    ]
+  },
+  {
+    name: 'רָמָה 2: אַרְבָּעָה שׁוֹרָשִׁים',
+    time: 170,
+    sign: 'אַרְבָּעָה שׁוֹרָשִׁים. כָּל מָטוֹס נוֹחֵת בַּמַּסְלוּל שֶׁל הַשּׁוֹרֶשׁ שֶׁלּוֹ. מִלִּים שֶׁאֵינָן שַׁיָּכוֹת לְשׁוּם שׁוֹרֶשׁ – לַמַּחְסָן',
+    runways: [
+      {id:'A', label:'נ.ח.ת', sub:'נְחִיתָה'},
+      {id:'B', label:'נ.ס.ע', sub:'נְסִיעָה'},
+      {id:'C', label:'ט.י.ס', sub:'טִיסָה'},
+      {id:'D', label:'כ.נ.ף', sub:'כָּנָף'},
+      {id:'H', label:'מַחְסָן', sub:'לֹא שַׁיָּךְ לְשׁוֹרֶשׁ'}
+    ],
+    planes: [
+      ['נָחַת','A'], ['נוֹחֵת','A'], ['נְחִיתָה','A'],
+      ['נוֹסֵעַ','B'], ['נְסִיעָה','B'], ['מַסָּע','B'],
+      ['טַיָּס','C'], ['טִיסָה','C'],
+      ['כָּנָף','D'], ['כְּנָפַיִם','D'],
+      ['מִגְדָּל','H'], ['שׁוֹמֵר','H']
+    ]
+  },
+  {
+    name: 'רָמָה 3: תַּבְנִיּוֹת',
+    time: 170,
+    sign: 'עַכְשָׁו הַתַּבְנִיּוֹת! נַחְתוּ כָּל מָטוֹס בַּמַּסְלוּל שֶׁל הַתַּבְנִית שֶׁלּוֹ',
+    runways: [
+      {id:'A', label:'קְטִילָה', sub:'לְמָשָׁל: שְׁמִירָה'},
+      {id:'B', label:'קוֹטֵל', sub:'לְמָשָׁל: שׁוֹמֵר'},
+      {id:'C', label:'מִקְטָל', sub:'לְמָשָׁל: מִשְׂחָק'},
+      {id:'D', label:'קַטָּל', sub:'לְמָשָׁל: סַפָּר'},
+      {id:'H', label:'מַחְסָן', sub:'תַּבְנִית אַחֶרֶת'}
+    ],
+    planes: [
+      ['נְחִיתָה','A'], ['כְּתִיבָה','A'],
+      ['נוֹחֵת','B'], ['נוֹסֵעַ','B'], ['כּוֹתֵב','B'],
+      ['מִגְדָּל','C'], ['מִטְבָּח','C'],
+      ['טַיָּס','D'], ['נַגָּר','D'],
+      ['נָחַת','H'], ['גָּדוֹל','H']
+    ]
+  }
+];
+
+let lvl = 0, score = 0, planes = [], selected = null;
+let levelStart = 0, timeLimit = 0, running = false, landedCount = 0, total = 0, rafId = 0;
+
+const $ = id => document.getElementById(id);
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+/* ---------- צלילים (Web Audio, רק צלילים קצרים) ---------- */
+let audioCtx = null;
+let muted = false;
+try { muted = localStorage.getItem('shorashimMute') === '1'; } catch (e) {}
+function beep(freq, dur, type) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.15;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function goodSound() { beep(660, 0.12); setTimeout(() => beep(880, 0.15), 120); }
+function badSound() { beep(220, 0.25, 'square'); }
+function updateMute() {
+  $('muteBtn').textContent = muted ? '🔇 מוּשְׁתָּק' : '🔊 צְלִילִים';
+}
+$('muteBtn').onclick = () => {
+  muted = !muted;
+  try { localStorage.setItem('shorashimMute', muted ? '1' : '0'); } catch (e) {}
+  updateMute();
+};
+updateMute();
+
+/* ---------- ערבוב ---------- */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function updateScore() { $('score').textContent = score; }
+
+/* ---------- מהלך רמה ---------- */
+function startLevel() {
+  const L = LEVELS[lvl];
+  $('lvl').textContent = L.name;
+  $('sign').textContent = L.sign;
+  $('msg').textContent = 'לַחֲצוּ עַל מָטוֹס כְּדֵי לִבְחוֹר אוֹתוֹ, וְאַחַר כָּךְ עַל מַסְלוּל';
+
+  const sky = $('sky');
+  sky.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const c = document.createElement('div');
+    c.className = 'cloud';
+    c.style.top = (6 + i * 17) % 80 + '%';
+    c.style.left = (i * 23) % 90 + '%';
+    sky.appendChild(c);
+  }
+
+  const rw = $('runways');
+  rw.innerHTML = '';
+  L.runways.forEach(r => {
+    const b = document.createElement('button');
+    b.className = 'rw' + (r.id === 'H' ? ' hangar' : '');
+    b.innerHTML = r.label + '<small>' + r.sub + '</small>';
+    b.onclick = () => land(r, b);
+    rw.appendChild(b);
+  });
+
+  const list = shuffle(L.planes.slice());
+  total = list.length;
+  landedCount = 0;
+  selected = null;
+  planes = list.map((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'plane';
+    el.innerHTML = '<span class="ico">✈</span><span>' + p[0] + '</span>';
+    const obj = {
+      el, word: p[0], target: p[1],
+      off: i * CYCLE / list.length,
+      landed: false
+    };
+    el.style.top = (12 + ((i * 37 + 11) % 66)) + '%';
+    el.onclick = () => select(obj);
+    sky.appendChild(el);
+    return obj;
+  });
+
+  timeLimit = L.time;
+  levelStart = performance.now();
+  running = true;
+  updateScore();
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  if (!running) return;
+  const t = (now - levelStart) / 1000;
+  planes.forEach(p => {
+    if (!p.landed) {
+      const x = 105 - ((t * SPEED + p.off) % CYCLE);
+      p.el.style.left = x + '%';
+    }
+  });
+  const left = Math.max(0, Math.ceil(timeLimit - t));
+  $('time').textContent = fmt(left);
+  if (left <= 0) { endLevel(false); return; }
+  rafId = requestAnimationFrame(frame);
+}
+
+function select(p) {
+  if (!running || p.landed) return;
+  if (selected) selected.el.classList.remove('sel');
+  selected = p;
+  p.el.classList.add('sel');
+  $('msg').textContent = 'עַכְשָׁו בַּחֲרוּ מַסְלוּל לַמָּטוֹס "' + p.word + '"';
+}
+
+function flash(b, cls) {
+  b.classList.add(cls);
+  setTimeout(() => b.classList.remove(cls), 700);
+}
+
+function land(r, b) {
+  if (!running) return;
+  if (!selected) { $('msg').textContent = 'קוֹדֶם בַּחֲרוּ מָטוֹס'; return; }
+  const p = selected;
+  selected = null;
+  p.el.classList.remove('sel');
+  if (p.target === r.id) {
+    p.landed = true;
+    p.el.style.display = 'none';
+    landedCount++;
+    score += 10;
+    updateScore();
+    flash(b, 'ok');
+    goodSound();
+    $('msg').textContent = 'נָכוֹן! "' + p.word + '" נָחַת בַּמַּסְלוּל הַנָּכוֹן (+10)';
+    if (landedCount === total) endLevel(true);
+  } else {
+    score = Math.max(0, score - 5);
+    updateScore();
+    p.el.classList.add('shake');
+    setTimeout(() => p.el.classList.remove('shake'), 600);
+    flash(b, 'bad');
+    badSound();
+    $('msg').textContent = 'לֹא נָכוֹן, "' + p.word + '" לֹא שַׁיָּךְ לַמַּסְלוּל הַזֶּה (-5)';
+  }
+}
+
+/* ---------- סוף רמה וסיום ---------- */
+function endLevel(done) {
+  running = false;
+  cancelAnimationFrame(rafId);
+  if (lvl === LEVELS.length - 1) { finish(); return; }
+  $('overTitle').textContent = done ? 'כָּל הַכָּבוֹד! סִיַּמְתֶּם אֶת הָרָמָה' : 'נִגְמַר הַזְּמַן';
+  $('overText').textContent = 'נְקֻדּוֹת עַד עַכְשָׁו: ' + score + (done ? '' : '. נַמְשִׁיךְ לָרָמָה הַבָּאָה');
+  $('levelOver').hidden = false;
+}
+
+function finish() {
+  const max = LEVELS.reduce((s, L) => s + L.planes.length * 10, 0);
+  const ratio = max ? score / max : 0;
+  const n = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+  $('stars').textContent = '⭐'.repeat(n) + '☆'.repeat(3 - n);
+  $('game').hidden = true;
+  $('winScreen').hidden = false;
+  goodSound();
+}
+
+$('startBtn').onclick = () => {
+  $('startScreen').hidden = true;
+  $('game').hidden = false;
+  startLevel();
+};
+
+$('nextBtn').onclick = () => {
+  $('levelOver').hidden = true;
+  lvl++;
+  startLevel();
+};
+
+$('againBtn').onclick = () => {
+  $('winScreen').hidden = true;
+  $('game').hidden = false;
+  lvl = 0;
+  score = 0;
+  startLevel();
+};
+
+</script>
+</body>
+</html>
