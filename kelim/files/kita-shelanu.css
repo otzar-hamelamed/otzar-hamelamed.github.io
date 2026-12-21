@@ -211,3 +211,4 @@ html.show .km-seat{cursor:default}
 .kc-r b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .klist .r-names{min-height:150px}
+#syncBtn.bad{background:#fbe3dc;color:#a12a1a;border-color:#e3a594}

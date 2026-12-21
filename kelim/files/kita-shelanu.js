@@ -80,7 +80,30 @@
   }
   let linking = false;   // בזמן שהמורה מחליף רשימה בהגדרות: הכיתה עוברת לרשימה החדשה
   K.lists.on(() => { if (linking && kita().list !== K.lists.name) { kita().list = K.lists.name; save(); } liveAll(); });
-  K.points.on(() => liveAll());
+  K.points.on(() => { liveAll(); renderSync(); });
+
+  /* ---------- סימן על הלוח: האם הנקודות נשמרות באזור התלמיד (רק בכיתה שהרשימה שלה הגיעה משם) ---------- */
+  function renderSync() {
+    const b = $('syncBtn'), c = K.lists.of(listName());
+    b.hidden = !(c && c.users && K.points.all().sync);
+    if (b.hidden) return;
+    const n = K.points.pending(), st = K.points.state;
+    const v = {
+      wait: ['⏳ שומר באזור התלמיד...', 'הנקודות נשלחות עכשיו לאזור התלמיד'],
+      pw: ['🔑 סיסמה לשמירת הנקודות', 'כדי שהנקודות יישמרו גם באזור התלמיד צריך להקליד סיסמת מורה (פעם אחת בחלון הזה)'],
+      err: ['⚠️ לא נשמר, לנסות שוב', 'אין חיבור לאזור התלמיד כרגע. הנקודות שמורות כאן וישלחו אחר כך'],
+      old: ['⚠️ הנקודות לא נשמרות', 'הקוד בגיליון של אזור התלמיד עוד לא עודכן. הנקודות שמורות כאן עד שיעודכן']
+    }[st] || (n ? ['⏳ ממתין לשמירה', 'הנקודות יישלחו לאזור התלמיד בעוד רגע']
+      : [st === 'ok' ? '✓ נשמר באזור התלמיד' : '⭐ מחובר לאזור התלמיד', 'כל נקודה בלוח נשמרת גם באזור התלמיד, ושווה שם 10 נקודות']);
+    b.textContent = v[0]; b.title = v[1];
+    b.classList.toggle('bad', st === 'pw' || st === 'err' || st === 'old');
+  }
+  $('syncBtn').onclick = async () => {
+    const st = K.points.state;
+    if (st === 'pw') { if (await K.askPw('כדי לשמור את הנקודות של הלוח גם באזור התלמיד')) K.points.flush(); }
+    else if (st === 'err') K.points.flush();
+    else K.toast($('syncBtn').title);
+  };
   window.addEventListener('storage', e => { if (['otzar_sidur_yeshiva_v1', 'otzar_kvutzot_v1', 'otzar_toranim_v1'].includes(e.key)) liveAll(); });
   window.addEventListener('focus', () => { linkList(); liveAll(); });
   // רכיבים שמראים מידע מהכלים: מציירים מחדש כשמשהו משתנה (בלי לטעון מחדש חלונות של כלים)
@@ -158,6 +181,7 @@
       (mode === 'edit' ? '<button data-p="+" title="דף חדש">➕ דף</button>' : '');
     const many = k.pages.length > 1;
     $('nextPg').hidden = $('prevPg').hidden = !many;
+    renderSync();
     $('dots').innerHTML = many ? k.pages.map(p => `<i data-p="${p.id}" class="${p.id === page().id ? 'on' : ''}" title="${esc(p.name)}"></i>`).join('') : '';
   }
   function render() { renderHead(); renderBoard(); }
@@ -731,4 +755,6 @@
   (function () { const k = kita(), r = R.nowRow(k).cur; if (k.auto && r && r.page && k.pages.some(p => p.id === r.page)) pageId = r.page; })();
   linkList();
   sizeBoard(); setMode('free');
+  // נקודות שחיכו מפעם קודמת: שולחים עכשיו (ואם חסרה סיסמה, הסימן בראש הלוח מבקש אותה)
+  if (K.points.pending()) K.points.flush();
 })();
