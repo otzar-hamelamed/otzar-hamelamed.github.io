@@ -8,6 +8,8 @@ permalink: pretty
 exclude:
   - README.md
   - .pages.yml
+  - assets/fonts/README.md
+  - assets/vendor/README.md
 
 # ספריית החומרים: כל חומר הוא קובץ בתיקייה _chomarim
 collections:

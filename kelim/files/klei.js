@@ -293,7 +293,8 @@ window.K = (function () {
   /* ---------- כפתור הצגה/הסתרה של פאנל הצד ---------- */
   function sideToggle(btn, side, after) {
     const key = 'otzar_klei_side_' + location.pathname.split('/').pop();
-    const set = h => { side.classList.toggle('hidden', h); btn.textContent = h ? 'הצגת הרשימה' : 'הסתרת הרשימה'; if (after) after(); };
+    const what = /ההגדרות/.test(btn.textContent) ? 'ההגדרות' : 'הרשימה';   // לפי מה שכתוב על הכפתור בכלי
+    const set = h => { side.classList.toggle('hidden', h); btn.textContent = (h ? 'הצגת ' : 'הסתרת ') + what; if (after) after(); };
     btn.onclick = () => { const h = !side.classList.contains('hidden'); store.set(key, h); set(h); };
     set(store.get(key, mini));
   }

@@ -17,7 +17,7 @@
     need.forEach(x => { const sc = document.createElement('script'); sc.src = x[1]; sc.onload = () => { if (!--left && cb) cb(); }; document.head.appendChild(sc); });
   }
   function tour() {
-    const go = () => { if (!window.Hadracha.run(hdId)) msg('אין עדיין הדרכה לתוכנה הזאת.'); };
+    const go = () => { if (!window.Hadracha.run(hdId)) msg(window.Hadracha.has(hdId) ? 'ההדרכה נפתחת ממסך הפתיחה של התוכנה.' : 'אין עדיין הדרכה לתוכנה הזאת.'); };
     if (window.Hadracha && window.HADRACHOT) go(); else loadTours(hdId, go);
   }
   const IS_TOOL = KIND === 'tool';
@@ -38,7 +38,7 @@
     border:1px solid #b8892f;box-shadow:0 4px 14px rgba(0,0,0,.35);font:900 18px "Frank Ruhl Libre",serif;opacity:.9}
   #ob-bar .ob-logo:hover{opacity:1;background:#5a3414}
   #ob-bar .ob-mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#f5e8c4;color:#5a3414;font-size:23px;box-shadow:inset 0 0 0 2px #b8892f}
-  @media (max-width:640px){#ob-bar .ob-t{display:none}#ob-bar .ob-b{padding:6px 12px}#ob-bar .ob-logo{padding:4px}}
+  @media (max-width:640px){#ob-bar{left:8px;gap:4px;max-width:calc(100vw - 16px)}#ob-bar .ob-t{display:none}#ob-bar .ob-b,#ob-bar .ob-logo{flex:0 1 auto;width:46px;min-width:0;justify-content:center;padding:4px 0}#ob-bar .ob-mark{width:30px}#ob-bar .ob-fold{padding:4px 0}}
   #ob-shade{position:fixed;inset:0;z-index:2147483001;background:rgba(20,10,2,.6);display:none;align-items:center;justify-content:center;padding:16px}
   #ob-shade.on{display:flex}
   #ob-panel{direction:rtl;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fffaf0;color:#2b1a0e;border-radius:16px;
