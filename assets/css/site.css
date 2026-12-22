@@ -885,3 +885,51 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .ch-kinds{margin-bottom:10px}
 .nav a.nav-chipus{border:1px solid rgba(230,204,133,.35)}
 .ms-al{margin-top:22px}
+
+/* דף הבית "שלוש דלתות": קשתות עם ריבועים קטנים, ומתחתן לשוניות של חומרים */
+.bait-h1{font-size:28px;font-weight:900;margin:0 0 14px;text-align:center}
+.bait-h1 small{font:400 18px Assistant,Arial,sans-serif;color:var(--muted);margin-inline-start:6px}
+.bait-top{display:flex;gap:12px}
+.bait-top .hero-search{flex:1;max-width:none;margin:0}
+.bait-btns{display:flex;gap:8px}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.door{background:var(--paper);border:2px solid var(--gold);border-radius:180px 180px 16px 16px/110px 110px 16px 16px;padding:26px 18px 18px;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 7px var(--gold-l);text-align:center}
+.door-i{font-size:42px;line-height:1.15}
+.door h2{font-size:26px;margin:2px 0 0;font-weight:900}
+.door>p{margin:0 0 14px;color:var(--muted);font-size:16px}
+.sqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:112px;padding:8px 3px;background:#fff;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.sq:hover,.sq:focus-visible{border-color:var(--sc);box-shadow:0 6px 16px rgba(52,28,8,.13);transform:translateY(-2px)}
+.sq-i,.it-i{display:grid;place-items:center;line-height:1;background:#f5e8c4;background:color-mix(in srgb,var(--sc) 15%,#fff)}
+.sq-i{width:44px;height:44px;border-radius:12px;font-size:24px}
+.sq b{font-size:15.5px;line-height:1.2;color:var(--brown-d)}
+.bait-tabs{margin-top:26px;border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden}
+.bt-row{display:flex;background:var(--gold-xl)}
+.bt-row button{flex:1;border:0;background:none;font:700 17px/1.3 Assistant,Arial,sans-serif;color:var(--brown);padding:12px 8px;min-height:48px;cursor:pointer}
+.bt-row button[aria-selected=true]{background:var(--paper);box-shadow:inset 0 3px 0 var(--gold);color:var(--brown-d)}
+.bt-row button:focus-visible{outline:2px solid var(--brown);outline-offset:-4px}
+.bt-p{padding:16px}
+.bt-p .up+.up{margin-top:18px}
+.bt-p .up-title{font-size:19px;margin:0 0 8px}
+.bt-more{margin:10px 0 0;font-size:16px;font-weight:700}
+.bt-more a{text-decoration:none;margin-inline-end:18px}
+.bt-more a:hover{text-decoration:underline}
+.up-none{margin:0}
+.up:not([hidden])~.up-none{display:none}
+.its{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.it{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink)}
+.it:hover{border-color:var(--sc)}
+.it-i{flex:none;width:38px;height:38px;border-radius:10px;font-size:20px}
+.it-t{min-width:0;display:flex;flex-direction:column}
+.it-t b{font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-t small{font-size:14px;line-height:1.3;color:var(--muted);color:color-mix(in srgb,var(--sc) 65%,#000)}
+@media(max-width:900px){
+  .doors{grid-template-columns:minmax(0,1fr);max-width:560px;margin-inline:auto}
+  .door{border-radius:140px 140px 16px 16px/70px 70px 16px 16px}
+  .its{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  .bait-h1{font-size:23px}.bait-h1 small{display:block;font-size:16px;margin:2px 0 0}
+  .bait-top{flex-direction:column;gap:8px}.bait-btns .btn{flex:1}
+  .bt-row{display:grid;grid-template-columns:1fr 1fr}.bt-row button{font-size:16px}
+}
