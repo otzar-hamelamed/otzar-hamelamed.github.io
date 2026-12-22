@@ -80,6 +80,10 @@
       say('אורז את הכלים (' + (i + 1) + ' מתוך ' + tools.length + ')...');
       T[tools[i].id] = await packTool(base, tools[i].file, A);
     }
+    // "הכיתה שלנו" לבד: הכלים הקטנים שנפתחים בתוך הלוח ("מי עונה?", גלגל...) נכנסים גם הם, כדי שיעבדו בלי אינטרנט
+    if (T['kita-shelanu'] && !all) {
+      for (const t of R.tools) if (!T[t.id]) T[t.id] = await packTool(base, t.file, A);
+    }
     say('מוסיף גופנים ונתונים...');
     const faces = [];
     for (const [fam, f, range] of FONTS) faces.push(`@font-face{font-family:'${fam}';font-style:normal;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,${await getB64(base + '/assets/fonts/' + f + '.woff2')}) format('woff2');unicode-range:${range}}`);

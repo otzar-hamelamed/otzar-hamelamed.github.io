@@ -4,6 +4,7 @@
   --brown:#5a3414; --brown-d:#341c08; --gold:#b8892f; --gold-l:#e6cc85; --gold-xl:#f5e8c4; --line:#e2d3b3;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:Assistant,Arial,sans-serif;font-size:18px;line-height:1.5;
   background-image:radial-gradient(circle at 1px 1px,rgba(90,52,20,.06) 1px,transparent 0);background-size:22px 22px;

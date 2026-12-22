@@ -69,6 +69,11 @@
   #ai-win label.ai-l{display:block;font-weight:800;color:#5a3414;margin-bottom:4px}
   #ai-win textarea,#ai-win input[type=password],#ai-win input[type=text]{width:100%;padding:10px 12px;border:1px solid #d6c3a0;border-radius:10px;font:inherit;font-size:17px;background:#fff;color:#2b1a0e}
   #ai-win textarea{min-height:150px;resize:vertical}
+  #ai-win .ai-tips{background:#eef6ff;border:1px solid #9cc2ea;border-radius:12px;padding:8px 12px;color:#123e66}
+  #ai-win .ai-tips .ai-row{margin-top:6px}
+  #ai-win .ai-tip{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1px solid #9cc2ea;border-radius:999px;padding:3px 12px;font:700 15px Assistant,Arial,sans-serif;color:#0b2c4d}
+  #ai-win .ai-tip:hover{background:#dcecff}
+  #ai-win .ai-tip:focus-visible{outline:3px solid #f0a92e}
   #ai-win .ai-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   #ai-win .ai-btn{border:0;border-radius:12px;padding:10px 18px;font-weight:800;font-size:17px;background:#5a3414;color:#f5e8c4}
   #ai-win .ai-btn.gold{background:linear-gradient(180deg,#d4a53c,#b8892f);color:#2b1a0e}
@@ -185,6 +190,8 @@
         <div><label class="ai-l" for="ai-txt">${esc(o.ask || 'מה החומר?')}</label>
           <textarea id="ai-txt" placeholder="${esc(o.example || '')}"></textarea>
           <div class="ai-sm">כמה שיותר פרטים, יותר טוב: הנושא, הכיתה, והחומר עצמו (אפשר להדביק דף, סיכום או נוסח).</div></div>
+        ${(o.tips || []).length ? `<div class="ai-tips"><b>💡 אפשר גם לבקש כמה שאלות יהיו, ובמה להתמקד.</b> <span class="ai-sm">לוחצים על דוגמה, היא נכנסת לתיבה, ומשנים אותה איך שרוצים:</span>
+          <div class="ai-row">${o.tips.map((t, i) => `<button type="button" class="ai-tip" data-tip="${i}">＋ ${esc(t)}</button>`).join('')}</div></div>` : ''}
         ${(o.choices || []).length ? `<div class="ai-ch">${o.choices.map((c, i) => `<label class="ai-opt"><input type="radio" name="ai-ch" value="${esc(c[0])}"${i ? '' : ' checked'}> ${esc(c[1])}</label>`).join('')}</div>` : ''}
         <div class="ai-recbox"><div class="ai-row">
           <button type="button" class="ai-btn ghost" data-a="rec">🎙️ הקלטה בקול</button>
@@ -208,6 +215,12 @@
     const close = () => { if (rec) try { rec.stop(); } catch (e) {} sh.remove(); };
     sh.addEventListener('click', e => {
       if ((e.target === sh || e.target.closest('.ai-x')) && !running) return close();
+      const tp = e.target.closest('[data-tip]');
+      if (tp) {   // בקשה לדוגמה: נכנסת בסוף התיבה, בשורה משלה
+        const x = $('#ai-txt'), line = 'בקשה: ' + o.tips[+tp.dataset.tip];
+        if (!x.value.includes(line)) x.value = x.value.replace(/\s+$/, '') + (x.value.trim() ? '\n' : '') + line;
+        x.focus(); x.setSelectionRange(x.value.length, x.value.length); x.scrollTop = x.scrollHeight; return;
+      }
       const b = e.target.closest('[data-a]'); if (!b) return;
       ({ rec: toggleRec, go, copy, del: delRec, kod: connect, hd: () => tour(true) })[b.dataset.a]();
     });

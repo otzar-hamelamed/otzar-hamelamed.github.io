@@ -2,7 +2,7 @@
 # הקובץ עובר דרך Jekyll, כדי לקבל את כתובת השרת של אזור התלמיד מ-_data/hagdarot.yml
 ---
 // שמירה בענן: מה שהמלמד מכין (היכל המשנה, היכל הגמרא, ארמית, יוצר המשחקים, חדרי בריחה, הכיתה שלנו,
-// ורשימות התלמידים, סידור הישיבה, הקבוצות והתורנים של הכלים לכיתה)
+// ורשימות התלמידים, הנקודות, סידור הישיבה, הקבוצות והתורנים של הכלים לכיתה)
 // נשמר גם בשרת של האתר, לפי "קוד אישי", ונפתח בכל מחשב שמקלידים בו את אותו הקוד.
 // התוכנות עצמן לא משתנות: הן ממשיכות לשמור בדפדפן, והקובץ הזה מסנכרן את מה שהן שמרו.
 // window.Anan.init({ open: 'mishna_library', reload() }) - open = המפתח של התוכנה שפתוחה עכשיו
@@ -70,11 +70,23 @@
         return out;
       }
     },
+    // הנקודות של "מי עונה?" ו"לוח נקודות", לכל רשימת תלמידים (s = לתלמידים, g = לקבוצות)
+    otzar_nekudot_v1: {
+      name: 'נקודות',
+      toMap(raw) {
+        const m = {}; raw = raw && typeof raw === 'object' ? raw : {};
+        ['s', 'g'].forEach(x => Object.keys(raw[x] || {}).forEach(l => { if (Object.keys(raw[x][l] || {}).length) (m[l] = m[l] || {})[x] = raw[x][l]; }));
+        return m;
+      },
+      fromMap(m, raw) {
+        const out = Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { s: {}, g: {} });
+        Object.keys(m).forEach(l => ['s', 'g'].forEach(x => { if (m[l] && m[l][x]) out[x][l] = m[l][x]; }));
+        return out;
+      }
+    },
     otzar_kvutzot_v1: perList('last', 'קבוצות'),
     otzar_toranim_v1: perList('byList', 'תורנים')
   };
-  // איזו תוכנה פתוחה, לפי הקובץ שלה
-  const FILE_KEY = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2' };
 
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -146,7 +158,7 @@
       let got = await api('ananGet', {}), M = null;
       for (let tries = 0; tries < 4; tries++) {
         const cloud = (got.data && got.data.keys) || {};
-        M = {};
+        M = Object.assign({}, cloud);   // מפתחות שהגרסה הזאת לא מכירה נשארים בענן כמו שהם
         Object.keys(STORES).forEach(k => { M[k] = merge(loc[k].L, loc[k].m, cloud[k]); });
         const changed = Object.keys(STORES).some(k => !sameStore(M[k], cloud[k]));
         if (!changed) break;
@@ -227,7 +239,6 @@
   }
   function disconnect() { ls.del(K_KOD); ls.del(K_META); ls.del(K_LAST); onState('off'); }
   const last = () => +ls.get(K_LAST) || 0;
-  const keyOfFile = f => FILE_KEY[String(f || '').split('?')[0].split('/').pop()] || '';
 
-  window.Anan = { init, touch, sync: () => sync(openKey), connect, disconnect, kod, last, keyOfFile, STORES, pullNow: () => sync('') };
+  window.Anan = { init, touch, sync: () => sync(openKey), connect, disconnect, kod, last, STORES, pullNow: () => sync('') };
 })();

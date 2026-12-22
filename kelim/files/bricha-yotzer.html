@@ -127,7 +127,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .red-it input[data-sf],.red-it textarea{margin-top:4px;font-size:15px;padding:5px 8px}
 .spot-it{border-color:#b9a4ff}
 .door-it{border-color:#c9a77a}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;border:2px solid var(--lgold);border-radius:12px;padding:10px 18px;font-weight:800;z-index:60;display:none;max-width:92vw;text-align:center}
 @media (max-width:640px){.room-top{grid-template-columns:1fr}.room-top svg{width:100%;height:auto;aspect-ratio:16/9}.room-top .f>div{grid-template-columns:1fr}h1{font-size:28px}}
 
 /* ---------- לשוניות ---------- */
@@ -137,7 +137,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;flex:1}
 .tabs [data-tab]{border:2px solid var(--lgold);border-bottom:0;background:#fff8e8;color:var(--brown);border-radius:14px 14px 0 0;font:800 19px Assistant;padding:8px 16px;min-height:48px;cursor:pointer}
 .tabs [data-tab].on{background:var(--brown);border-color:var(--brown);color:#fff}
-.tabs .tour{margin-inline-start:auto;align-self:center;margin-bottom:6px}
+.top-acts{margin-inline-start:auto;align-self:center;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.top-acts .btn{margin:0}
 .tab[hidden]{display:none}
 .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .way{background:#fff;border:2px solid var(--lgold);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
@@ -180,15 +180,19 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
 #redSvg .ed-found .ah{fill:rgba(80,220,140,.18);stroke:#3ddc84;stroke-width:4;stroke-dasharray:8 6}
 .found-it{border-color:#3ddc84!important}
 /* חלון עריכת חידה */
-#pzDlg{position:fixed;inset:0;z-index:70;background:#1a0d05aa;display:none;align-items:center;justify-content:center;padding:12px}
-#pzDlg.on{display:flex}
-#pzDlg .box{background:#fffaf0;border:3px solid var(--gold);border-radius:18px;width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px 18px;box-shadow:0 20px 60px #000a}
-#pzDlg h3{margin:0 0 6px;font:800 23px 'Frank Ruhl Libre',serif;color:var(--brown)}
+#pzDlg,#newDlg{position:fixed;inset:0;z-index:70;background:#1a0d05aa;display:none;align-items:center;justify-content:center;padding:12px}
+#pzDlg.on,#newDlg.on{display:flex}
+#pzDlg .box,#newDlg .box{background:#fffaf0;border:3px solid var(--gold);border-radius:18px;width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px 18px;box-shadow:0 20px 60px #000a}
+#pzDlg h3,#newDlg h3{margin:0 0 6px;font:800 23px 'Frank Ruhl Libre',serif;color:var(--brown)}
 #pzDlg .types{display:flex;flex-wrap:wrap;gap:6px}
 #pzDlg .types .chip{font-size:16px}
 #pzDlg .ans-row{display:flex;gap:6px;align-items:center;margin:4px 0}
 #pzDlg .ans-row span{font-weight:800;width:28px;text-align:center}
 #pzDlg .err{color:var(--bad);font-weight:800;min-height:1.3em}
+.cloud-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff3e6;border:2px solid #e3a35a}
+.cloud-line.on{background:#eaf7ed;border-color:#7dbb8d}
+.cloud-line span{flex:1;min-width:200px}
+.cloud-line .btn{margin:0}
 .upl-drop{border:3px dashed var(--gold);border-radius:18px;background:#fff;padding:26px 16px;text-align:center;cursor:pointer}
 .upl-drop.over{background:#fff4d6;border-color:var(--brown)}
 .upl-drop b{display:block;font-size:22px;color:var(--brown)}
@@ -206,7 +210,9 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <button type="button" role="tab" data-tab="ai" id="tab-ai-btn">✨ יצירה עם AI</button>
     <button type="button" role="tab" data-tab="studio" id="tab-studio-btn">🛠️ יצירה עצמית</button>
     <button type="button" role="tab" data-tab="upload" id="tab-upload-btn">📂 העלאה מהמחשב</button>
-    <button type="button" class="btn ghost small tour" id="tourBtn">🧭 מדריך</button>
+    <span class="top-acts"><button type="button" class="btn gold small" id="newTop" title="מתחילים חדר חדש. החדר שבעבודה לא הולך לאיבוד">➕ חדר חדש</button>
+    <button type="button" class="btn ghost small" id="mineTop" title="כל החדרים ששמרתם">🗂️ החדרים שלי</button>
+    <button type="button" class="btn ghost small" id="tourBtn">🧭 מדריך</button></span>
   </nav>
 </div></header>
 
@@ -319,7 +325,7 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <details id="sec-save"><summary>💾 שמירה ושיתוף</summary><div class="in">
       <div class="actions">
         <button type="button" class="btn ghost" id="saveFileBtn">⬇️ שמירה כקובץ במחשב</button>
-        <button type="button" class="btn ghost" id="cloudBtn">☁️ שמירה בענן</button>
+        <button type="button" class="btn ghost" id="cloudBtn">☁️ שמירה וכניסה לענן</button>
         <button type="button" class="btn ghost" id="shareBtn">🔗 קישור לתלמידים</button>
         <button type="button" class="btn ghost" id="taskBtn" hidden>📝 משימה באזור התלמיד</button>
         <button type="button" class="btn ghost" id="expBtn">📦 ייצוא לקובץ אחד שנפתח בכל מחשב</button>
@@ -359,12 +365,22 @@ details.help summary{font-weight:800;cursor:pointer;color:var(--brown)}
     <div style="display:flex;gap:6px"><input type="text" id="linkIn" dir="ltr" placeholder="https://..."><button type="button" class="btn ghost" id="linkBtn">פתיחה</button></div>
   </section>
   <section class="panel" id="mine-panel">
-    <h2>🗂️ החדרים שלי במחשב הזה</h2>
+    <h2>🗂️ החדרים שלי</h2>
+    <p class="sub">כל חדר ששמרתם נמצא כאן. לוחצים "✏️ עריכה" כדי להמשיך לעבוד עליו.</p>
+    <div class="cloud-line" data-cloudline></div>
     <div class="mine" id="mine"></div>
     <div class="actions"><button type="button" class="btn gold" id="newBtn">➕ חדר חדש ריק</button></div>
   </section>
  </div>
 </section>
+
+<!-- חלון: מתחילים חדר חדש כשיש חדר בעבודה -->
+<div id="newDlg" role="dialog" aria-modal="true" aria-labelledby="newT"><div class="box">
+  <h3 id="newT">➕ חדר חדש</h3>
+  <p style="margin:0 0 6px" id="newTxt"></p>
+  <div class="cloud-line" data-cloudline></div>
+  <div class="actions"><button type="button" class="btn gold" id="newSave">💾 לשמור אותו ולהתחיל חדר חדש</button><button type="button" class="btn ghost" id="newDrop">🗑️ להתחיל בלי לשמור</button><button type="button" class="btn ghost" id="newNo">ביטול</button></div>
+</div></div>
 
 <!-- חלון: חידה חדשה או עריכת חידה -->
 <div id="pzDlg" role="dialog" aria-modal="true" aria-labelledby="pzT"><div class="box">

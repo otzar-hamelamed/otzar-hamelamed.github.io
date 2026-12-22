@@ -98,7 +98,7 @@
   /* ---------- ענן ---------- */
   function cloud() {
     try { if (window.top.OtzarBar) return window.top.OtzarBar.cloud(); } catch (e) {}
-    toast('השמירה בענן נמצאת בסרגל שבתחתית המסך (☁️).');
+    toast('הכניסה לענן נמצאת בסרגל שבתחתית המסך (☁️).');
   }
 
   /* ---------- שלח למנהל ---------- */
