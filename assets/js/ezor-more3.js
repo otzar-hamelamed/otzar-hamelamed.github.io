@@ -180,6 +180,8 @@
   /* ---------- ✉️ שאלות פרטיות מהתלמידים ---------- */
   window.EzSheelot = function (el, pw, onCount) {
     let L = null;
+    // בירור על נקודות (התלמיד שולח מ"הנקודות שלי", ezor-nekudot.js): אפשר להוסיף לו נקודות מכאן
+    const NEK = '🪙 בירור על נקודות', isNek = x => String(x.text).indexOf(NEK) === 0, given = {};
     async function load() {
       el.innerHTML = '<div class="panel empty">טוען את השאלות...</div>';
       try { L = (await api('sheelot', { pw })).list; render(); }
@@ -192,13 +194,29 @@
         <h2>✉️ שאלות פרטיות מהתלמידים <small class="muted">(${open.length} מחכות לתשובה)</small></h2>
         <p class="small muted">רק אתה רואה את השאלות. התשובה שתכתוב מופיעה אצל התלמיד באזור התלמיד, ושלוימי מודיע לו שיש תשובה.</p>
         ${L.length ? L.map(x => `<div class="ez-sq-item${x.reply ? ' done' : ''}">
+          ${isNek(x) ? '<span class="tag">🪙 בירור על נקודות</span>' : ''}
           <div class="small muted">${esc(x.name)}${x.kita ? ' · כיתה ' + esc(x.kita) : ''} · ${esc(E.date(x.date))}</div>
-          <div class="ez-sq-text">${esc(x.text).replace(/\n/g, '<br>')}</div>
+          <div class="ez-sq-text">${esc(isNek(x) ? x.text.slice(NEK.length).trim() : x.text).replace(/\n/g, '<br>')}</div>
           ${x.reply ? `<div class="ez-sheela-r"><b>התשובה שלך</b> <small class="muted">${esc(E.date(x.rdate))}</small><div>${esc(x.reply).replace(/\n/g, '<br>')}</div></div>` : ''}
+          ${isNek(x) ? `<div class="ez-sq-nek"><span>${given[x.id] ? `✓ נוספו ${given[x.id]} נקודות` : 'מגיע לו? מוסיפים כאן:'}</span>${given[x.id] ? '' : [10, 20, 30, 50].map(n => `<button class="btn ghost sm" data-give="${n}" data-gid="${esc(x.id)}">+${n}</button>`).join('')}</div>` : ''}
           <div class="ez-sq-ans"><textarea class="ez-in" rows="2" data-ta="${esc(x.id)}" placeholder="${x.reply ? 'לשנות את התשובה...' : 'התשובה לתלמיד...'}"></textarea>
             <span><button class="btn gold sm" data-send="${esc(x.id)}">${x.reply ? 'עדכון' : 'שליחת תשובה'}</button> <button class="btn ghost sm" data-del="${esc(x.id)}" aria-label="מחיקה">🗑️</button></span></div>
         </div>`).join('') : '<p class="muted">עוד אין שאלות.</p>'}
       </section>`;
+      el.querySelectorAll('[data-give]').forEach(b => b.onclick = async () => {
+        const x = L.find(z => z.id === b.dataset.gid), n = +b.dataset.give;
+        if (!await E.confirmBox(`להוסיף ${n} נקודות לתלמיד ${x.name}?`, 'כן, להוסיף', 'ביטול')) return;
+        const typed = el.querySelector(`[data-ta="${x.id}"]`).value;
+        el.querySelectorAll('[data-give]').forEach(z => { z.disabled = true; });
+        try {
+          // כל נקודה בכיתה שווה 10 באזור התלמיד
+          const r = await api('nekudot', { pw, items: [{ u: x.u, n: n / 10 }], from: 'בירור נקודות' });
+          if (!r.saved) throw new Error('התלמיד לא נמצא ברשימה, ולכן לא נוספו נקודות');
+          given[x.id] = n; toast(`נוספו ${n} נקודות ✓`); render();
+          const ta = el.querySelector(`[data-ta="${x.id}"]`);
+          ta.value = typed || `בדקתי, והוספתי לך ${n} נקודות.`; ta.focus();
+        } catch (err) { el.querySelectorAll('[data-give]').forEach(z => { z.disabled = false; }); toast(err.message); }
+      });
       el.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => {
         const ta = el.querySelector(`[data-ta="${b.dataset.send}"]`);
         if (!ta.value.trim()) return ta.focus();

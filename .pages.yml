@@ -190,6 +190,7 @@ content:
     list: true
     fields:
       - { name: sheela, label: השאלה, type: string, required: true, description: "מה התלמיד שואל" }
+      - { name: nose, label: נושא, type: string, description: "לא חובה. שאלות עם אותו נושא (למשל: נקודות) נמצאות יחד בתוך כפתור אחד" }
       - { name: tshuva, label: התשובה של שלוימי, type: text, required: true }
 
   - name: odot
