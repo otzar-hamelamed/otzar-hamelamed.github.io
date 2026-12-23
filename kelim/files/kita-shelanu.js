@@ -67,6 +67,7 @@
     get list() { return listName(); },
     useList: () => K.lists.select(listName()),
     card: name => card(name),
+    names: () => R.namesOf(ctx), live: () => liveAll(), settings: tab => kitaSettings(tab),
     tool: f => openTool(f)
   };
 
@@ -205,7 +206,7 @@
   });
   // החלקה בין הדפים (במגע)
   let sw = null;
-  board.addEventListener('pointerdown', e => { if (mode !== 'edit' && !e.target.closest('button,iframe,input')) sw = { x: e.clientX, y: e.clientY }; });
+  board.addEventListener('pointerdown', e => { if (mode !== 'edit' && !e.target.closest('button,iframe,input,select')) sw = { x: e.clientX, y: e.clientY }; });
   window.addEventListener('pointerup', e => {
     if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && kita().pages.length > 1) stepPage(dx < 0 ? 1 : -1);
@@ -356,7 +357,7 @@
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
       k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
       S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
@@ -367,7 +368,7 @@
 
   /* ---------- כרטיס של ילד ---------- */
   function card(name) {
-    const k = kita(), iso = I.iso(I.today());
+    const k = kita(), iso = NOCHECHUT.today();
     const d = K.dialog(`<h3>👤 ${esc(name)}</h3><div class="kcard" data-c></div>
       <details class="sec"><summary><b>📝 הערה שלי</b> <span class="muted small">(רק למורה, לא מופיע על הלוח)</span></summary><textarea rows="3" data-note style="width:100%;margin-top:6px"></textarea></details>
       <div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
@@ -378,9 +379,9 @@
     const draw = () => {
       const bd = (k.bd || []).find(b => b.name === name);
       const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), job = R.jobOf(ctx, name), p = K.points.get(name, listName());
-      const ab = R.absentSet(ctx).has(name);
-      const from = I.iso(I.addDays(I.today(), -30));
-      const miss = Object.keys(k.absent || {}).filter(x => x >= from && x <= iso && k.absent[x].includes(name)).length;
+      const ky = NOCHECHUT.key(k), st = NOCHECHUT.now(k).m[name] || '', les = NOCHECHUT.lessons(k, iso).find(x => x.key === ky);
+      const s = NOCHECHUT.stats(NOCHECHUT.collect(k, I.iso(I.addDays(I.today(), -30)), iso), name);
+      const past = [s.full ? 'ימים שלמים: ' + s.full : '', les || s.x !== s.full ? 'שיעורים: ' + s.x : '', s.l ? 'איחורים: ' + s.l : ''].filter(Boolean).join(' · ');
       const row = (ic, t, v) => `<div class="kc-r"><span class="kc-i">${ic}</span><span class="kc-t">${t}</span><b>${v}</b></div>`;
       box.innerHTML =
         row('🎂', 'יום הולדת', bd ? I.gim(bd.day) + ' ' + esc(bd.month) : '<span class="muted">לא נרשם <button class="btn ghost sm" data-a="bd">➕ להוסיף</button></span>') +
@@ -388,16 +389,15 @@
         row('👥', 'קבוצה', g ? `<span style="color:${g.color}">●</span> ${esc(g.name)}` : '<span class="muted">אין</span>') +
         row('🧹', 'תורנות השבוע', job ? esc(job) : '<span class="muted">אין</span>') +
         row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button>`) +
-        row('✅', 'היום', `${ab ? '<span style="color:#a12a1a">חסר</span>' : 'נמצא'} <button class="btn ghost sm" data-a="ab">${ab ? 'לסמן שהגיע' : 'לסמן שחסר'}</button>`) +
-        row('📅', 'חסר בחודש האחרון', miss ? miss + (miss === 1 ? ' יום' : ' ימים') : 'אף יום');
+        row('✅', les ? 'עכשיו: ' + esc(les.n) : 'היום', `${st ? `<span style="color:${st === 'l' ? '#9a5b00' : '#a12a1a'}">${NOCHECHUT.NAME[st]}</span>` : 'נמצא'} <button class="btn ghost sm" data-a="ab">${st === '' ? 'לסמן שחסר' : st === 'x' && k.nochLate !== false ? 'לסמן שאיחר' : 'לסמן שנמצא'}</button>`) +
+        row('📅', 'חיסורים ב־30 הימים האחרונים', s.x || s.l ? past : 'אין');
     };
     box.onclick = e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a;
       if (a === 'up' || a === 'down') { linkList(); if (K.points.add(name, a === 'up' ? 1 : -1)) K.snd[a](); }
       if (a === 'ab') {
-        k.absent = k.absent || {}; const s = new Set(k.absent[iso] || []); s.has(name) ? s.delete(name) : s.add(name);
-        if (s.size) k.absent[iso] = [...s]; else delete k.absent[iso]; save(); liveAll();
+        NOCHECHUT.toggle(k, iso, NOCHECHUT.key(k), name); save(); liveAll();
       }
       if (a === 'bd') { d.close(); kitaSettings('bd'); return; }
       draw();
@@ -608,11 +608,11 @@
   $('setBtn').onclick = () => kitaSettings();
   function kitaSettings(tab) {
     const k = kita();
-    const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🔔 מערכת שעות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
+    const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🔔 מערכת שעות'], ['noch', '✅ נוכחות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
     const d = K.dialog(`<h3>⚙️ הגדרות: ${esc(k.name)}</h3><div class="tabs2">${TABS.map(t => `<button data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div id="kt" class="frm"></div><div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
     d.el.classList.add('mid');
     const box = d.el.querySelector('#kt');
-    const go = t => { tab = t; linking = t === 'talmidim'; d.el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); PANES[t](box, d); };
+    const go = t => { tab = t; linking = t === 'talmidim'; d.el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); d.el.classList.toggle('wide', t === 'noch'); box.onclick = box.oninput = null; PANES[t](box, d); };
     d.el.querySelector('.tabs2').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); };
     d.el.querySelector('[data-no]').onclick = () => { linking = false; d.close(); render(); };
     go(tab || 'kita');
@@ -629,7 +629,7 @@
         if (b.dataset.a === 'new') { d.close(); newKitaDlg(); }
         if (b.dataset.a === 'pages') { d.close(); pagesDlg(); }
         if (b.dataset.a === 'del') {
-          if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'בטוח? הלוח, ימי ההולדת והיומן של הכיתה יימחקו. לחיצה נוספת = מחיקה'; return; }
+          if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'בטוח? הלוח, ימי ההולדת, הנוכחות והיומן של הכיתה יימחקו. לחיצה נוספת = מחיקה'; return; }
           delete S.kitot[S.cur]; S.cur = Object.keys(S.kitot)[0]; pageId = kita().main; save(); d.close(); render();
         }
       };
@@ -653,6 +653,7 @@
         const t = e.target.closest('[data-tool]'); if (t) { linking = false; d.close(); render(); openTool(t.dataset.tool); }
       };
     },
+    noch(box) { NOCHECHUT.pane(box, ctx); },
     sched(box) {
       const k = kita(); k.sched = k.sched || [];
       const pages = k.pages;
@@ -663,6 +664,7 @@
             <input type="text" class="grow" data-f="name" value="${esc(r.name || '')}" placeholder="שם: תפילה, חומש, הפסקה...">
             <button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑</button></div>
             <div class="row"><span class="small">בימים:</span><div class="days">${R.WD.slice(0, 6).map((n, j) => `<label><input type="checkbox" data-day="${j}" ${!r.days || !r.days.length || r.days.includes(j) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+            <label class="chk small" style="margin:0"><input type="checkbox" data-noch ${NOCHECHUT.counts(r) ? 'checked' : ''}> ✅ רושמים נוכחות בשיעור הזה</label>
             <div class="row"><span class="small">להעביר את הלוח לדף:</span><select data-f="page"><option value="">לא להחליף דף</option>${pages.map(p => `<option value="${p.id}" ${r.page === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div></div>`).join('')}</div>
           <div class="row"><button class="btn sm" data-a="add">➕ עוד שיעור</button><button class="btn ghost sm" data-a="sort">⇅ לסדר לפי השעה</button></div>
           <div class="sec"><label class="chk"><input type="checkbox" data-o="bell" ${k.bell !== false ? 'checked' : ''}> 🔔 צלצול כשכל שיעור נגמר</label>
@@ -675,6 +677,8 @@
         if (t.dataset.o) { k[t.dataset.o] = t.checked; save(); return; }
         const r = t.closest('[data-i]'); if (!r) return; const row = k.sched[+r.dataset.i];
         if (t.dataset.f) row[t.dataset.f] = t.value;
+        if (t.dataset.noch != null) row.noch = t.checked;
+        else if (row.noch == null) r.querySelector('[data-noch]').checked = NOCHECHUT.counts(row);
         if (t.dataset.day != null) { const all = [...r.querySelectorAll('[data-day]')]; const on = all.filter(x => x.checked).map(x => +x.dataset.day); row.days = on.length === all.length ? [] : on; }
         save();
       };
@@ -704,7 +708,7 @@
         if (b.dataset.a === 'out') {
           const k = clone(kita());
           delete k.list;
-          if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.absent = {}; k.notes = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
+          if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
           const blob = new Blob([JSON.stringify({ otzar: 'kita-shelanu', v: 2, kita: k }, null, 1)], { type: 'application/json' });
           const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'לוח - ' + k.name.replace(/[\\/:*?"<>|]/g, '') + '.json'; document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -718,7 +722,7 @@
           if (!j || j.otzar !== 'kita-shelanu' || !j.kita || !Array.isArray(j.kita.pages)) throw 0;
           const k = j.kita; k.pages = k.pages.filter(p => p && Array.isArray(p.items)); if (!k.pages.length) throw 0;
           k.pages.forEach(p => { p.items = p.items.filter(x => x && T[x.t]); p.items.forEach(x => { x.c = Object.assign(clone(T[x.t].def), x.c || {}); }); });
-          k.name = String(k.name || 'לוח מקובץ'); k.bd = k.bd || []; k.sched = k.sched || []; k.log = k.log || {}; k.absent = k.absent || {}; k.notes = k.notes || {}; k.list = listName();
+          k.name = String(k.name || 'לוח מקובץ'); k.bd = k.bd || []; k.sched = k.sched || []; k.log = k.log || {}; k.absent = k.absent || {}; k.noch = k.noch || {}; k.notes = k.notes || {}; k.list = listName();
           if (!k.pages.some(p => p.id === k.main)) k.main = k.pages[0].id;
           let name = k.name, n = 2; while (Object.values(S.kitot).some(x => x.name === name)) name = k.name + ' ' + n++;
           k.name = name; const id = uid(); S.kitot[id] = k; S.cur = id; pageId = k.main; save(); d.close(); render(); K.toast('הלוח נפתח: ' + name);
@@ -728,7 +732,7 @@
   };
 
   /* ---------- שעון פנימי: רענון, צלצול, החלפת דף ---------- */
-  let lastDay = I.iso(I.today()), lastRow = rowKey(), lastAutoRow = autoKey();
+  let lastDay = I.iso(I.today()), lastNoch = NOCHECHUT.key(kita()), lastRow = rowKey(), lastAutoRow = autoKey();
   function rowKey() { const r = R.nowRow(kita()).cur; return r ? r.from + r.to + r.name : ''; }
   function autoKey() { const r = R.nowRow(kita()).cur; return r && r.page ? r.from + r.page : ''; }
   setInterval(() => {
@@ -743,6 +747,8 @@
       const prev = lastRow; lastRow = key;
       if (prev && k.bell !== false) { K.snd.bell(); K.toast('🔔 השיעור נגמר'); }
     }
+    // התחיל שיעור חדש: הנוכחות עוברת אליו
+    const nk = NOCHECHUT.key(k); if (nk !== lastNoch) { lastNoch = nk; liveAll(); }
     const ak = autoKey();
     if (k.auto && ak && ak !== lastAutoRow && mode !== 'edit' && $('ov').hidden) { lastAutoRow = ak; if (now.cur.page !== page().id) goPage(now.cur.page); }
     else if (!ak) lastAutoRow = '';
