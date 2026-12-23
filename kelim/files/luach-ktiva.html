@@ -22,7 +22,7 @@
 <div id="paper"></div>
 <div class="bar" id="bar">
   <div class="seg" id="kind">
-    <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double">שורות כפולות</button><button data-k="triple" title="שתי שורות רציפות ושורה מנוקדת, כמו במחברת לכתיבה">מחברת שורות</button><button data-k="grid">משבצות</button>
+    <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double" title="קו חזק למעלה וקו חזק למטה, וביניהם קו חלש">שורות כפולות</button><button data-k="triple" title="שתי שורות רציפות ושורה מנוקדת, כמו במחברת לכתיבה">מחברת שורות</button><button data-k="grid">משבצות</button>
   </div>
   <span class="lbl">גודל</span><input type="range" id="size" min="24" max="160" step="2">
   <span class="lbl">כהות</span><input type="range" id="dark" min="10" max="100" step="5">
@@ -48,10 +48,12 @@
         repeating-linear-gradient(to bottom, transparent 0, transparent ${s - w}px, ${blue} ${s - w}px, ${blue} ${s}px)`;
     }
     if (S.kind === 'double'){
-      // זוגות של שורות (כמו במחברת לכיתה א)
-      const g = s * 0.55, gap = s * 0.7, per = g + gap;
-      p.style.backgroundImage = `repeating-linear-gradient(to bottom, transparent 0, transparent ${gap}px, ${blue} ${gap}px, ${blue} ${gap + w}px,
-        transparent ${gap + w}px, transparent ${per - w}px, ${blue} ${per - w}px, ${blue} ${per}px)`;
+      // שורת כתיבה: קו חזק למעלה וקו חזק למטה, וביניהם קו חלש. אחריה רווח, וחוזר חלילה
+      const per = Math.round(s * 1.5), top = Math.round(s * 0.3), low = top + Math.round(s), mid = Math.round((top + low) / 2), lw = w + 1, tile = 8;
+      const strong = `rgba(31,97,141,${Math.min(1, a + .35)})`, weak = `rgba(41,128,185,${Math.max(.12, a * .5)})`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile}" height="${per}"><rect y="${top}" width="${tile}" height="${lw}" fill="${strong}"/><rect y="${mid}" width="${tile}" height="${w}" fill="${weak}"/><rect y="${low}" width="${tile}" height="${lw}" fill="${strong}"/></svg>`;
+      p.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      p.style.backgroundSize = `${tile}px ${per}px`;
     }
     if (S.kind === 'triple'){
       // מחברת שורות: בכל קבוצה שתי שורות כחולות קרובות, שורה מנוקדת, ורווח עד הקבוצה הבאה. קו שוליים אדום מימין

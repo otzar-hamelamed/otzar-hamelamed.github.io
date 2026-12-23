@@ -465,7 +465,7 @@ window.M = (function () {
         <button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑️</button>
       </div>`).join('')}</div>
       <div class="row mk-filebtns"><button class="btn ghost sm" id="mk-open">📂 פתיחה מהמחשב</button></div>
-      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש בהן במחשב אחר: ☁️ שמירה בענן (בסרגל למטה), 💾 שמירה כקובץ, או 🔗 קישור למשחק.</p>`;
+      <p class="small muted mk-note">הרשימות נשמרות בדפדפן שבמחשב הזה. כדי להשתמש בהן במחשב אחר: ☁️ כניסה לענן (בסרגל למטה, בשני המחשבים, עם אותו קוד), 💾 שמירה כקובץ, או 🔗 קישור למשחק.</p>`;
     $('mk-open').onclick = openFile;
     box.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || !a.closest('[data-id]')) return;

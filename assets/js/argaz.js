@@ -19,6 +19,7 @@
 
   const css = `
   #ag-root{direction:rtl;font-family:Assistant,Arial,sans-serif}
+  #ag-root [hidden]{display:none!important}   /* גם בתוך תוכנות, שאין בהן site.css: "עוד כלים" מוסתר עד שלוחצים */
   :where(#ag-root) button{all:unset;box-sizing:border-box;cursor:pointer;font-family:Assistant,Arial,sans-serif}
   :where(#ag-root) button:focus-visible{outline:3px solid #f0a92e;outline-offset:1px}
   #ag-float{position:fixed;bottom:12px;left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:12px;
