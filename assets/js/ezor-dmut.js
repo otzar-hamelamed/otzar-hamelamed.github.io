@@ -187,7 +187,7 @@ window.Dmut = (function () {
     bubble.onclick = e => { if (!e.target.closest('button')) bubble.hidden = true; };
     box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)] + (QS().length ? ' (יש לך שאלה, או רוצה הדרכה? לוחצים על ❓)' : ''), 'wave'); };
     const ab = box.querySelector('.dm-ask');
-    if (ab) ab.onclick = ask;
+    if (ab) ab.onclick = () => ask();
     box.querySelector('.dm-sound').onclick = () => { Kol.set(!Kol.on()); soundBtn(); if (Kol.on()) Kol.win(); };
     soundBtn();
     // בטלפון: כשכותבים תשובה, הדמות זזה מהדרך
@@ -198,26 +198,36 @@ window.Dmut = (function () {
   }
 
   // שאלות לשלוימי: התלמיד בוחר שאלה, ושלוימי עונה
-  function ask() {
+  // שאלות עם נושא (nose) נמצאות בתוך כפתור של הנושא. EZ_SHLOMI_ACTIONS = דברים שאפשר לפתוח מכאן (הנקודות שלי, שאלה לרב)
+  function ask(nose) {
     mount();
-    const list = QS(), tour = window.EZ_TOUR;
+    nose = typeof nose === 'string' ? nose : '';
+    const list = QS(), tour = !nose && window.EZ_TOUR;
+    const acts = (window.EZ_SHLOMI_ACTIONS ? window.EZ_SHLOMI_ACTIONS() : []);
+    const topics = nose ? [] : [...new Set(list.map(x => String(x.nose || '').trim()).filter(Boolean))];
     if (!list.length && !tour) return;
     Kol.pop();
     mood('think', 2600);
     clearTimeout(timer);
-    bubble.innerHTML = `<b class="dm-ask-h">מה תרצה לשאול אותי?</b><div class="dm-qs">${tour ? '<button type="button" class="dm-tour">🧭 הדרכה: איך הכל עובד?</button>' : ''}${list.map((x, k) => `<button type="button" data-q="${k}">${esc(x.sheela)}</button>`).join('')}</div>`;
+    bubble.innerHTML = `<b class="dm-ask-h">${nose ? 'שאלות על ' + esc(nose) : 'מה תרצה לשאול אותי?'}</b><div class="dm-qs">${topics.map((t, k) => `<button type="button" class="dm-topic" data-nose="${k}">${t === 'נקודות' ? '🪙 ' : ''}שאלות על ${esc(t)} ←</button>`).join('')}${acts.map((a, k) => (a.nose || '') === nose ? `<button type="button" class="dm-act" data-act="${k}">${esc(a.text)}</button>` : '').join('')}${tour ? '<button type="button" class="dm-tour">🧭 הדרכה: איך הכל עובד?</button>' : ''}${list.map((x, k) => String(x.nose || '').trim() === nose ? `<button type="button" data-q="${k}">${esc(x.sheela)}</button>` : '').join('')}${nose ? '<button type="button" class="dm-topic" data-nose="-1">→ חזרה</button>' : ''}</div>`;
+    bubble.querySelectorAll('[data-nose]').forEach(b => b.onclick = () => ask(topics[+b.dataset.nose] || ''));
+    const bindActs = () => bubble.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { bubble.hidden = true; acts[+b.dataset.act].fn(); });
+    bindActs();
     const tb = bubble.querySelector('.dm-tour');
     if (tb) tb.onclick = () => { bubble.hidden = true; tour(); };
     bubble.hidden = false;
     bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
     bubble.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
       const x = list[+b.dataset.q];
-      bubble.innerHTML = `<div class="dm-q-asked">${esc(x.sheela)}</div><div>${esc(x.tshuva)}</div><button type="button" class="dm-more">❓ עוד שאלה</button>`;
-      bubble.querySelector('.dm-more').onclick = ask;
+      bubble.innerHTML = `<div class="dm-q-asked">${esc(x.sheela)}</div><div class="dm-a">${esc(x.tshuva)}</div>
+        ${acts.map((a, k) => a.ask || (nose && a.nose === nose) ? `<button type="button" class="dm-more" data-act="${k}">${a.ask ? 'לא עזר לי. ' : ''}${esc(a.text)}</button>` : '').join('')}
+        <button type="button" class="dm-more dm-back">❓ עוד שאלה</button>`;
+      bubble.querySelector('.dm-back').onclick = () => ask(nose);
+      bindActs();
       Kol.chirp();
       mood('happy', 2600);
       clearTimeout(timer);
-      timer = setTimeout(() => { bubble.hidden = true; }, 20000);
+      timer = setTimeout(() => { bubble.hidden = true; }, 45000);   // תשובות ארוכות: שיהיה זמן לקרוא
     });
   }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -249,11 +259,12 @@ window.Dmut = (function () {
   }
 
   function hide() { hidden = true; if (box) box.hidden = true; }
+  function quiet() { if (bubble) bubble.hidden = true; }
   function show() { hidden = false; mount(); box.hidden = false; }
 
   // עותק של הציור עם שמות פנימיים משלו (כדי שיופיע נכון גם בהדפסה, כשיש כמה ציורים בדף)
   let copies = 0;
   function svgCopy() { const k = 'dc' + (++copies) + '_'; return svg.replace(/id="dm/g, 'id="' + k + 'dm').replace(/url\(#dm/g, 'url(#' + k + 'dm'); }
 
-  return { say, mood, hide, show, mount, ask, svg, svgCopy, NAME };
+  return { say, mood, quiet, hide, show, mount, ask, svg, svgCopy, NAME };
 })();
