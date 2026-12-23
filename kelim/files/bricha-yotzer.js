@@ -1,4 +1,4 @@
-// יוצר חדרי בריחה: המלמד מדביק חומר, ומקבל חדר בריחה (אחד או כמה חדרים) שאפשר לנסות, לשמור, לשתף ולשמור באתר.
+// יוצר חדרי בריחה: המורה מדביק חומר, ומקבל חדר בריחה (אחד או כמה חדרים) שאפשר לנסות, לשמור, לשתף ולשמור באתר.
 // הנגן הוא bricha.html, והעולמות המצוירים ב-bricha-olamot.js
 (function () {
   'use strict';
@@ -186,7 +186,7 @@
   function lockOf(v) { v = String(v || ''); return /אות/.test(v) ? 'letters' : /צבע/.test(v) ? 'colors' : /חץ|חצים|חיצים|כיוון/.test(v) ? 'arrows' : 'digits'; }
   const yes = v => /^(כן|נכון|יש)/.test(String(v || '').replace(/["'*]/g, '').trim());
 
-  const AI_PROMPT = `אני מלמד ובונה חדר בריחה לתלמידים שלי. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי.
+  const AI_PROMPT = `אני מורה ובונה חדר בריחה לתלמידים שלי. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי.
 
 שלב: שם החדר
 (כל "שלב" הוא חדר נפרד בחדר הבריחה. עד 6 חידות בכל חדר. אם החומר קצר, אפשר חדר אחד בלי "שלב".)
@@ -275,7 +275,7 @@
     const A = AGE[Olamot.levelOf(S)];
     const kita = S.kitot.length ? ` בכיתה ${S.kitot.map(k => k + "'").join(', ')}` : '';
     const nose = S.nose ? ` בנושא ${S.nose}` : '';
-    return `אני מלמד בתלמוד תורה. בנה לי חדר בריחה שלם, מקצועי ומושקע, לתלמידים שלי${kita}${nose}, מתוך החומר שמופיע בסוף.
+    return `אני מורה בתלמוד תורה. בנה לי חדר בריחה שלם, מקצועי ומושקע, לתלמידים שלי${kita}${nose}, מתוך החומר שמופיע בסוף.
 כתוב את כל החדר בפורמט הבא בדיוק, בלי שום טקסט לפני או אחרי, ובלי סימני עיצוב (בלי כוכביות ובלי #).
 
 שם החדר: שם קצר ומסקרן
@@ -523,7 +523,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     if (cap) endCap(cap.open && /<\/svg>/i.test(cap.buf.join('\n')));
     return { body: out.join('\n'), H, R, marks, bad };
   }
-  // שורות הכותרת משנות את הטופס רק כשהן עצמן השתנו, כדי לא לדרוס מה שהמלמד כתב בטופס
+  // שורות הכותרת משנות את הטופס רק כשהן עצמן השתנו, כדי לא לדרוס מה שהמורה כתב בטופס
   function applyHeaders(H) {
     const old = S.hdr || {}; let ch = false;
     Object.keys(H).forEach(k => { if (H[k] !== old[k]) { S[k] = H[k]; ch = true; } });
@@ -618,7 +618,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     S.rhdr = rj;
     if (!Array.isArray(S.meta) || S.meta.length !== P.length) { resetMeta(); restoreMeta(prev); }
   }
-  // לכל חידה: o = הסדר בחדר, kind = איזה חפץ, x/y = מקום שהמלמד גרר (אחרת המקום הרגיל)
+  // לכל חידה: o = הסדר בחדר, kind = איזה חפץ, x/y = מקום שהמורה גרר (אחרת המקום הרגיל)
   function resetMeta() { S.meta = P.map((x, i) => ({ o: i })); }
   const inRoom = k => P.map((x, i) => i).filter(i => S.assign[i] === k).sort((a, b) => S.meta[a].o - S.meta[b].o);
 
@@ -667,7 +667,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       }).filter(r => all || r.puzzles.length)
     };
   }
-  // כמה חידות בכל משחק: מה שהמלמד בחר, ועד 6
+  // כמה חידות בכל משחק: מה שהמורה בחר, ועד 6
   const pickOf = (r, n) => Math.min(n, MAXP, r.pick >= 1 ? r.pick : MAXP);
 
   // מוזיקה: '' = בלי. בחדרים ישנים היה true/false
@@ -680,12 +680,12 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     else { if (t('title')) o.title = t('title'); if (t('text')) o.text = t('text'); if (sp.act === 'video' && ytOk(sp.url)) o.url = t('url'); }
     return o;
   }
-  // החפץ שהתבנית קבעה למקום j בחדר (אם המלמד לא בחר חפץ אחר)
+  // החפץ שהתבנית קבעה למקום j בחדר (אם המורה לא בחר חפץ אחר)
   const objOf = (k, j) => { const o = ((S.rooms[k] || {}).objs || [])[j]; return Olamot.KINDS.includes(o) ? o : ''; };
-  // התמונה והשם של "חפץ משלי": מה שהמלמד העלה, או מה שהבינה המלאכותית ציירה
+  // התמונה והשם של "חפץ משלי": מה שהמורה העלה, או מה שהבינה המלאכותית ציירה
   const oimgOf = i => Olamot.ownOk(S.meta[i].oimg) ? S.meta[i].oimg : P[i].oimg || '';
   const onameOf = i => String(S.meta[i].oname || (Olamot.ownOk(S.meta[i].oimg) ? '' : P[i].oname) || '');
-  // הדגם בתלת־מימד הולך עם התמונה שלו: תמונה אחרת שהמלמד העלה = בלי דגם
+  // הדגם בתלת־מימד הולך עם התמונה שלו: תמונה אחרת שהמורה העלה = בלי דגם
   const omodelOf = i => Olamot.ownOk(S.meta[i].oimg) ? Olamot.modelOk(S.meta[i].omodel) : Olamot.modelOk(P[i].omodel);
   function puzzleOut(i, smap, j) {
     const m = S.meta[i], p = Object.assign({}, P[i].p);
@@ -975,7 +975,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     const list = () => inRoom(k).slice(0, MAXB);
     // מאגר חידות: בכל משחק נבחרות חלק מהחידות, והחפצים עומדים במקומות הקבועים
     const per = () => pickOf(room(), list().length), isBank = () => per() < list().length;
-    // חפץ שהמלמד לא בחר: כמו בנגן, לפי נוסח השאלה (וחידה ישנה עם רמז למקום: החפץ הקבוע של העולם)
+    // חפץ שהמורה לא בחר: כמו בנגן, לפי נוסח השאלה (וחידה ישנה עם רמז למקום: החפץ הקבוע של העולם)
     const autoOf = j => Olamot.autoKinds(world().id, list().map(x => P[x].p.q || ''))[j];
     const kindOf = (i, j) => (S.meta[i].kind === 'own' && !Olamot.ownOk(S.meta[i].oimg) ? '' : S.meta[i].kind) || (P[i].kind === 'own' && !Olamot.ownOk(P[i].oimg) ? '' : P[i].kind) || objOf(k, j) || (S.meta[i].where || P[i].where ? Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length] : autoOf(j));
     const posOf = (i, j) => S.meta[i].x != null ? [S.meta[i].x, S.meta[i].y] : P[i].xy && !isBank() ? P[i].xy : world().slots[j];
@@ -1168,7 +1168,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     $('redSide').addEventListener('input', e => {
       const t = e.target;
       if (t.dataset.where != null) {
-        // רמז שהמלמד כתב שייך לחפץ שרואים עכשיו: שומרים את החפץ, כדי שלא יתחלף
+        // רמז שהמורה כתב שייך לחפץ שרואים עכשיו: שומרים את החפץ, כדי שלא יתחלף
         const i = +t.dataset.where; if (!S.meta[i].kind && !P[i].kind) S.meta[i].kind = kindOfNow(i);
         S.meta[i].where = t.value; draft();
       }
@@ -1691,7 +1691,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   }
   $('tmplFilter').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; tfilter = b.dataset.tf; tmplCards(); };
   $('tmplList').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tsel = +b.dataset.t; tmplCards(); };
-  // תבנית: השם, הסיפור והחדרים של התבנית. מה שהמלמד בחר (כיתות, נושא, תצוגה, קושי, רמה, זמן, שם) נשאר
+  // תבנית: השם, הסיפור והחדרים של התבנית. מה שהמורה בחר (כיתות, נושא, תצוגה, קושי, רמה, זמן, שם) נשאר
   function useTmpl(t, text, quiet) {
     if (!quiet && (S.title.trim() || S.story.trim() || P.length) && !confirm(`להשתמש בתבנית "${t.name}"?\nהשם, הסיפור והחדרים יוחלפו בשל התבנית. השאלות שכבר כתבתם יישארו.`)) return false;
     if (!quiet && !keepWork()) return false;
@@ -1712,16 +1712,16 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   function tmplPrompt(n) {
     const t = TV[n], kita = S.kitot.length ? ` בכיתה ${S.kitot.map(k => k + "'").join(', ')}` : '', nose = S.nose ? ` בנושא ${S.nose}` : '';
     const rooms = x => x.rooms.map(r => `שלב: ${r.name} (${(r.objs || []).length || 4} חידות)`).join('\n');
-    const head = t ? `אני מלמד בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}, לפי התבנית "${t.name}".
+    const head = t ? `אני מורה בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}, לפי התבנית "${t.name}".
 בתבנית יש ${t.rooms.length} חדרים. כתוב חידות מתוך החומר שלי לכל חדר, בסדר הזה, ובראש כל חדר את השורה "שלב:" עם השם שלו בדיוק:
 ${rooms(t)}
 `
-      : `אני מלמד בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}. יש לי תבניות מוכנות (סיפור, חדרים וחפצים).
+      : `אני מורה בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}. יש לי תבניות מוכנות (סיפור, חדרים וחפצים).
 קודם בחר את התבנית שהכי מתאימה לחומר ולגיל, וכתוב בשורה הראשונה: "תבנית:" ואת השם שלה בדיוק. אחר כך כתוב חידות מתוך החומר לכל חדר של התבנית, בסדר שלה, ובראש כל חדר את השורה "שלב:" עם השם שלו בדיוק.
 התבניות:
 ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + x.moed : ''}): ${x.tip}\n${rooms(x).split('\n').map(l => '  ' + l).join('\n')}`).join('\n')}
 `;
-    return head + '\n' + AI_PROMPT.replace(/^אני מלמד ובונה חדר בריחה לתלמידים שלי\. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי\.\n\nשלב: שם החדר\n\(.*?\)\n/s, 'החידות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי' + (t ? '' : ' (חוץ מהשורה "תבנית:")') + '.\n\n');
+    return head + '\n' + AI_PROMPT.replace(/^אני מורה ובונה חדר בריחה לתלמידים שלי\. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי\.\n\nשלב: שם החדר\n\(.*?\)\n/s, 'החידות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי' + (t ? '' : ' (חוץ מהשורה "תבנית:")') + '.\n\n');
   }
   // תשובה של AI: חדר שלם, חידות לתבנית, או חידות בלבד
   function applyAi(text, mode, n) {

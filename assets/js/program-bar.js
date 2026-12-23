@@ -2,7 +2,7 @@
 // נטען בסוף דף התוכנה ואינו משנה את התוכנה עצמה.
 (function () {
   const me = document.currentScript;
-  // ארגז הכלים למלמד (גלגל, שעון, נקודות...) בחלון מעל התוכנה
+  // ארגז הכלים למורה (גלגל, שעון, נקודות...) בחלון מעל התוכנה
   if (!window.Argaz) { const a = document.createElement('script'); a.src = '/assets/js/argaz.js'; document.head.appendChild(a); }
   // סטטיסטיקה פרטית בדפי התוכנות (בדף עטיפה של כלי - הדף עצמו כבר טוען אותה)
   if (!document.querySelector('script[src="/assets/js/stats.js"]')) { const s = document.createElement('script'); s.src = '/assets/js/stats.js'; s.async = true; document.head.appendChild(s); }
@@ -75,7 +75,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const idOf = p => (p.file || '').split('/').pop().replace(/\.json$/i, '');
   // סמל האתר בפינת הסרגל, בכל תוכנה ומשחק
-  const LOGO = `<a class="ob-logo" href="/" title="אוצר המלמד - לדף הבית"><span class="ob-mark">א</span><span class="ob-t">אוצר המלמד</span></a>`;
+  const LOGO = `<a class="ob-logo" href="/" title="אוצר למורה - לדף הבית"><span class="ob-mark">א</span><span class="ob-t">אוצר למורה</span></a>`;
   // קיפול כל הכפתורים לכפתור אחד, כדי שלא יסתירו את המשחק (נזכר בכל התוכנות)
   const FOLD_KEY = 'otzar_bar_kafuy';
   function foldable(bar) {
@@ -102,7 +102,7 @@
     else prompt('העתיקו את הקישור:', url);
   }
 
-  // ---------- שמירה בענן: מה שהמלמד מכין נפתח בכל מחשב (קוד אישי). החלון והכפתור: anan-chalon.js ----------
+  // ---------- שמירה בענן: מה שהמורה מכין נפתח בכל מחשב (קוד אישי). החלון והכפתור: anan-chalon.js ----------
   const CLOUD_BTN = `<button class="ob-b ob-cloud" data-a="cloud" title="שמירה בענן: מה שהכנתם, בכל מחשב"><i></i>☁️<span class="ob-t">כניסה לענן</span></button>`;
   const Cloud = (function () {
     let p = null;
@@ -118,7 +118,7 @@
   // לשימוש מתוך התוכנות (shmira.js): פתיחת חלון השמירה בענן והודעה קצרה
   window.OtzarBar = { cloud: () => Cloud.open(), msg };
 
-  // ---------- הורדה של כלי המלמד לעבודה בלי אינטרנט (assets/js/horada.js) ----------
+  // ---------- הורדה של כלי המורה לעבודה בלי אינטרנט (assets/js/horada.js) ----------
   const HORADA = IS_TOOL && me && me.dataset.horada || '';
   let hdShade = null;
   function horadaPanel() {
@@ -127,7 +127,7 @@
       hdShade.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(20,10,2,.6);display:flex;align-items:center;justify-content:center;padding:16px';
       hdShade.innerHTML = `<div id="ob-panel" role="dialog" aria-label="הורדה לעבודה בלי אינטרנט" style="max-width:540px"><div class="ob-h"><b>⬇️ הורדה לעבודה בלי אינטרנט</b><button class="ob-x" aria-label="סגור">✕</button></div>
         <div class="ob-in"><p>קובץ אחד שפותחים מהמחשב או מדיסק און קי, גם בלי אינטרנט. רשימות התלמידים נשמרות על הדיסק ועוברות איתו לכל מחשב, ויש בו כפתור "עדכון מהאתר".</p>
-        <div class="ob-row"><button class="ob-load" data-h="one">⬇️ להוריד את ${esc((me && me.dataset.title) || 'הכלי הזה')}</button><button class="ob-sm" data-h="all">⬇️ כל כלי המלמד בקובץ אחד</button></div>
+        <div class="ob-row"><button class="ob-load" data-h="one">⬇️ להוריד את ${esc((me && me.dataset.title) || 'הכלי הזה')}</button><button class="ob-sm" data-h="all">⬇️ כל כלי המורה בקובץ אחד</button></div>
         <label class="ob-small"><input type="checkbox" data-h="data" checked> לצרף את רשימות התלמידים והנתונים שכבר שמורים בדפדפן הזה</label>
         <p class="ob-st" aria-live="polite"></p>
         <p class="ob-small"><a href="/kelim/horada/" style="text-decoration:underline;color:#5a3414">❔ איך מעבירים לדיסק און קי</a></p></div></div>`;
@@ -158,7 +158,7 @@
     const CLOUD_FILES = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2',
       'sidur-yeshiva.html': 'otzar_sidur_yeshiva_v1', 'kvutzot.html': 'otzar_kvutzot_v1', 'toranim.html': 'otzar_toranim_v1', 'galgal.html': '', 'mi-oneh.html': '', 'nekudot.html': '' };
     const inCloud = fileKey in CLOUD_FILES;
-    bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
+    bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למורה: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
       ${inCloud ? CLOUD_BTN : ''}
       ${HD_BTN}
       <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
@@ -186,7 +186,7 @@
       const hdAuto = () => loadTours(id, () => window.Hadracha.auto(id, 1500));
       if (frame.contentDocument && frame.contentDocument.readyState === 'complete') hdAuto(); else frame.addEventListener('load', hdAuto, { once: true });
     }
-    // שמירה בענן רק בתוכנות שבהן המלמד מכין משחקים משלו
+    // שמירה בענן רק בתוכנות שבהן המורה מכין משחקים משלו
     if (frame && inCloud) {
       const startCloud = () => {
         let w = null; try { w = frame.contentWindow; } catch (e) {}
@@ -288,7 +288,7 @@
   // ---------- הסרגל ----------
   const bar = document.createElement('div'); bar.id = 'ob-bar';
   bar.innerHTML = `<button class="ob-b ob-gold" data-a="perakim" title="${UNIT} ${READY}">📚<span class="ob-t">${UNIT} ${READY}</span></button>
-    <button class="ob-b" data-a="argaz" title="כלים למלמד: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
+    <button class="ob-b" data-a="argaz" title="כלים למורה: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
     ${CLOUD_BTN}
     ${HD_BTN}
     <button class="ob-b" data-a="fs" title="מסך מלא">⛶<span class="ob-t ob-fs">מסך מלא</span></button>
@@ -400,7 +400,7 @@
     });
   })();
 
-  // ---------- פרק בתוך הקישור: ?d=... (משימה או שליחה של פרק שהמלמד הכין) ----------
+  // ---------- פרק בתוך הקישור: ?d=... (משימה או שליחה של פרק שהמורה הכין) ----------
   const inLink = new URLSearchParams(location.search).get('d');
   if (inLink && /^[\w\-]+$/.test(inLink)) {
     unpack(inLink).then(o => {

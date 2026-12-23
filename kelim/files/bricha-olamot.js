@@ -351,7 +351,7 @@ window.Olamot = (function () {
     ['לימוד ומסע', ['sefer', 'kolmus', 'shaon', 'matzpen', 'zchuchit', 'globus', 'panas', 'ilkut']],
     ['בבית ובחצר', ['shida', 'atzits', 'sulam', 'kadur']]
   ];
-  // אילו חפצים מתאימים לכל עולם: מהם נבחרים חפצים לחידות (כשהמלמד לא בחר) ולקישוט במצב חיפוש
+  // אילו חפצים מתאימים לכל עולם: מהם נבחרים חפצים לחידות (כשהמורה לא בחר) ולקישוט במצב חיפוש
   const POOL = {
     ohel: ['kad', 'sal', 'teiva', 'ner', 'megila', 'mapa', 'kanan', 'dli', 'shofar', 'chatzotzra', 'kinor', 'panas', 'moznayim', 'rimon', 'dvash', 'chavit'],
     lishka: ['pach', 'luach', 'teiva', 'kad', 'ner', 'megila', 'kinor', 'chatzotzra', 'kanan', 'moznayim', 'shofar', 'chavit', 'paamon', 'menora', 'netla'],
@@ -365,7 +365,7 @@ window.Olamot = (function () {
   // חפצים של חג מופיעים כקישוט רק כשהחדר מדבר על החג
   const SEASON = { chanukia: /חנוכ/, sevivon: /חנוכ/, raashan: /פורים|מגילת אסתר|המן|מרדכי/, kaara: /פסח|ליל הסדר|הגדה|מצה|מצות|יציאת מצרים/, etrog: /סוכות|סוכה|ארבעת המינים|לולב|אתרוג/, rimon: /ראש השנה/, dvash: /ראש השנה/, shofar: /ראש השנה|אלול|שופר/, havdala: /שבת|הבדלה/, besamim: /שבת|הבדלה/, pamotim: /שבת/, gavia: /שבת|קידוש/, menora: /חנוכ|מקדש|משכן|כהן|כהנים/ };
   const decoyOk = (kind, world, txt) => (POOL[world] || []).includes(kind) || (PLACE[kind] || []).includes(world) || !!(SEASON[kind] && txt && SEASON[kind].test(txt));
-  // חפצים לחידות שהמלמד לא בחר להן חפץ: לכל חידה חפץ אחר מהעולם, לפי נוסח השאלה (כך שבכל חדר חפצים אחרים, ובכל פעם אותו חפץ לאותה שאלה)
+  // חפצים לחידות שהמורה לא בחר להן חפץ: לכל חידה חפץ אחר מהעולם, לפי נוסח השאלה (כך שבכל חדר חפצים אחרים, ובכל פעם אותו חפץ לאותה שאלה)
   function hash(t) { let h = 7; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   function autoKinds(world, texts) {
     const pool = POOL[world] || POOL.lishka, used = [];
@@ -380,7 +380,7 @@ window.Olamot = (function () {
   const byId = id => W.find(w => w.id === id) || W[0];
 
   // ציור של חפץ במקום שלו
-  // חפץ משלי: תמונה קטנה שהמלמד העלה (בלי דמויות אדם, לפי כללי נטפרי)
+  // חפץ משלי: תמונה קטנה שהמורה העלה (בלי דמויות אדם, לפי כללי נטפרי)
   // ציור SVG (מהבינה המלאכותית) נכנס כתמונה בלבד, ולכן אין בו קוד שרץ
   const ownOk = s => typeof s === 'string' && s.length < 400000 && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(s);
   // רקע מצויר לחדר (ציור החדר מהבינה המלאכותית)
@@ -531,7 +531,7 @@ window.Olamot = (function () {
   const RIDDLES = {};
   Object.keys(RID).forEach(k => { RIDDLES[k] = RID[k][1]; });
   const riddleFor = (kind, lvl) => (RID[kind] || [])[Math.max(1, Math.min(3, lvl || 2)) - 1] || '';
-  // רמת הרמזים: מה שהמלמד בחר, ואם לא בחר לפי הכיתות (א-ב קל, ו-ח קשה)
+  // רמת הרמזים: מה שהמורה בחר, ואם לא בחר לפי הכיתות (א-ב קל, ו-ח קשה)
   function levelOf(d) {
     if (d && d.level >= 1 && d.level <= 3) return +d.level;
     const k = (d && d.kitot) || [];

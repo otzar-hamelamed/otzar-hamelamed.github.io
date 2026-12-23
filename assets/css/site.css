@@ -1,4 +1,4 @@
-/* אוצר המלמד - עיצוב בהשראת בית המדרש: חום, זהב וקלף */
+/* אוצר למורה - עיצוב בהשראת בית המדרש: חום, זהב וקלף */
 :root{
   --bg:#f6efe0; --paper:#fffaf0; --ink:#2b1a0e; --muted:#6b5641;
   --brown:#5a3414; --brown-d:#341c08; --brown-l:#8a5a2b;
@@ -583,7 +583,7 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .btn.ez-no-on{background:#a3341a;border-color:#a3341a;color:#fff}
 .ez-d.wait .ez-mark{font-size:19px}
 .ez-pair,.ez-ordrow{grid-column:1/-1}
-/* נקודות במשימה, הצטיינויות, קבצים מהמלמד */
+/* נקודות במשימה, הצטיינויות, קבצים מהמורה */
 .ez-pts{font-size:15px;margin-top:4px}.ez-pts b{color:#c77700}
 .ez-more-pts{color:#2f80d1;font-weight:700}
 .ez-badges{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}

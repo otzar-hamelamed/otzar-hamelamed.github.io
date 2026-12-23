@@ -68,7 +68,7 @@
     const r = rng(ctx.seed), seen = {};
     let words = ctx.L.items.map(x => ({ w: x.w, c: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.c && x.a.length >= 2 && x.a.length <= 14 && !seen[x.a] && (seen[x.a] = 1));
     words = shuffle(words, r).slice(0, MAX[ctx.lvl]);
-    // מילת הפתרון שהמלמד בחר (או מהמאגר): מנסים כמה סידורים עד שהאותיות שלה נמצאות בתשבץ
+    // מילת הפתרון שהמורה בחר (או מהמאגר): מנסים כמה סידורים עד שהאותיות שלה נמצאות בתשבץ
     const teacherP = String(ctx.L.p || '').split(/[,،]/).map(s => s.trim()).filter(Boolean);
     const fits = (lay0, w) => { const cnt = {}; lay0.cells.forEach(c => { cnt[c.ch] = (cnt[c.ch] || 0) + 1; }); return letters(w).split('').every(ch => cnt[ch]-- > 0); };
     let lay = layout(words, r);

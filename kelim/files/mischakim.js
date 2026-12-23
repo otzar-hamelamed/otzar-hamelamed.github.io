@@ -183,7 +183,7 @@ window.M = (function () {
   function printPage(title, body, opts) {
     opts = opts || {};
     const head = opts.noName ? '' : `<div class="pr-name"><span>שם: ____________________</span><span>כיתה: ________</span></div>`;
-    $('print').innerHTML = `<div class="pr-brand"><span class="pr-mark">א</span> אוצר המלמד · ${SITE}</div>
+    $('print').innerHTML = `<div class="pr-brand"><span class="pr-mark">א</span> אוצר למורה · ${SITE}</div>
       <div class="pr-bsd">בס"ד</div>
       ${title ? `<h1 class="pr-title">${esc(title)}</h1>` : ''}${head}${body}`;
     document.body.classList.toggle('pr-land', !!opts.land);
@@ -311,7 +311,7 @@ window.M = (function () {
 
   /* ---------- הוראה לבינה מלאכותית ---------- */
   function aiPrompt(topic) {
-    return `אני מלמד בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
+    return `אני מורה בתלמוד תורה, ומכין לתלמידים שלי משחקי לימוד: תפזורת, תשבץ, משחק זיכרון, בינגו, גלגל שאלות וחידון.
 הנושא: ${topic || '(כתבו כאן את הנושא ואת הכיתה)'}
 
 הכן לי רשימה של 12 עד 16 מילים על הנושא, ולכל מילה הסבר קצר או שאלה.
@@ -496,7 +496,7 @@ window.M = (function () {
       <div class="mk-ai">
         <b>🤖 לא רוצים להקליד? בינה מלאכותית תכין את הרשימה</b>
         <div class="row"><button class="btn gold" id="mk-ainow">✨ בנה לי עם AI</button>
-          <small class="muted" style="flex:1;min-width:180px">כותבים או מקליטים את הנושא, והרשימה נכנסת לבד. לכל מלמד יש מספר יצירות ביום. חובה לבדוק את התוצאה.</small></div>
+          <small class="muted" style="flex:1;min-width:180px">כותבים או מקליטים את הנושא, והרשימה נכנסת לבד. לכל מורה יש מספר יצירות ביום. חובה לבדוק את התוצאה.</small></div>
         <div class="row"><input type="text" id="mk-topic" placeholder="על מה? למשל: פרשת וישב, כיתה ד" style="flex:1;min-width:160px">
           <button class="btn ghost sm" id="mk-ai">📋 העתקת הוראה</button></div>
         <small class="muted">בלי יצירות: מדביקים את ההוראה בצ'אט של קלוד או של כל בינה מלאכותית אחרת, מעתיקים את התשובה, ומדביקים אותה כאן בתיבת המילים.</small>
@@ -650,11 +650,11 @@ window.M = (function () {
     const pg = G[Q.get('play') || ''];
     if (x && pg) {
       const ctx = makeCtx(pg, x, Q.get('v') || x.lvl, +Q.get('s') || newSeed());
-      ctx.lock = Q.get('k') || '';            // סוג נעול שהמלמד בחר למשימה (למשל בתפזורת: w = רק מילים, c = רק הסברים)
+      ctx.lock = Q.get('k') || '';            // סוג נעול שהמורה בחר למשימה (למשל בתפזורת: w = רק מילים, c = רק הסברים)
       if (!TASK) L = x;
       return play(pg, ctx);
     }
-    if (TASK) { app.innerHTML = '<div class="mk-empty" style="margin:40px auto">לא הצלחתי לפתוח את המשחק. בקשו מהמלמד לשלוח את המשימה שוב.</div>'; return; }
+    if (TASK) { app.innerHTML = '<div class="mk-empty" style="margin:40px auto">לא הצלחתי לפתוח את המשחק. בקשו מהמורה לשלוח את המשימה שוב.</div>'; return; }
     L = x || restore();
     if (x && x.src && x.src.d && x.items.length) {   // קישור עם רשימה של מישהו אחר: שומרים אותה אצלי
       const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', lvl: 2, d: Date.now() };

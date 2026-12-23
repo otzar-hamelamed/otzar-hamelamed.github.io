@@ -64,7 +64,7 @@
         <h2>ברוכים הבאים<br>לכיתה הווירטואלית שלנו!</h2>
         <div class="ez-wel-dm dm-wave" aria-hidden="true">${(window.Dmut && window.Dmut.svgCopy && window.Dmut.svgCopy()) || ''}</div>
         <p class="ez-wel-hi">שלום! אני <b>שלוימי</b>, ואני אהיה איתך כל הדרך.</p>
-        <p>כאן פותרים משימות מהמלמד, אוספים נקודות וכוכבים, ועולים מדרגה לדרגה.</p>
+        <p>כאן פותרים משימות מהמורה, אוספים נקודות וכוכבים, ועולים מדרגה לדרגה.</p>
         <button class="btn gold ez-wel-go" id="ez-wel-go">נכנסים ←</button>
       </div>`);
     D.hide();
@@ -162,7 +162,7 @@
           ${t.max ? `<div class="ez-pts">${!t.attempts ? `אפשר להרוויח עד <b>${t.max}</b> נקודות${t.maxStars ? ` ועד ${t.maxStars} ★` : ''}`
             : t.got >= t.max ? `<b>${t.got}</b> מתוך ${t.max} נקודות · קיבלת את כל הנקודות ✓`
             : `<b>${t.got}</b> מתוך ${t.max} נקודות · <span class="ez-more-pts">אפשר להרוויח עוד ${t.max - t.got}</span>${N ? ` <button class="nk-link" data-why="${esc(t.kod)}">למה לא קיבלתי הכל?</button>` : ''}`}</div>` : ''}
-          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : (t.last.of ? `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>` : '✍️ נשלח למלמד')} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
+          ${t.last ? `<div class="ez-score">${t.stars ? `<span class="ez-stars">★</span>${t.stars} · ` : ''}${t.tool ? (t.toolDone ? '✓ התוכנה הושלמה' : '') + (t.lastQ ? ` · <span class="${grade(t.lastQ.correct, t.lastQ.of)}">ביקורת: ${t.lastQ.correct} מתוך ${t.lastQ.of}</span>` : t.count && t.toolDone ? ' · <b class="due-late">נשארו שאלות ביקורת</b>' : '') : (t.last.of ? `<span class="${grade(t.last.correct, t.last.of)}">${t.last.correct} מתוך ${t.last.of}</span>` : '✍️ נשלח למורה')} · ${time(t.last.sec)}${t.attempts > 1 ? ` · ${t.attempts} פעמים` : ''}</div>` : ''}
         </div>
         <span class="ez-task-btns">
           ${t.tool && t.count && t.toolDone && !t.lastQ ? `<button class="btn gold" data-kod="${esc(t.kod)}" data-part="questions">לשאלות הביקורת ←</button>` : ''}
@@ -184,10 +184,10 @@
       <h2 class="section-title">משימות לביצוע</h2>
       ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}
-      ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמלמד</h2><div class="ez-files">${data.files.map(f =>
+      ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמורה</h2><div class="ez-files">${data.files.map(f =>
         `<button class="ez-file" data-file="${esc(f.id)}"><span class="ez-ficon">${fileIcon(f.mime, f.name)}</span><span>${esc(f.name)}</span></button>`).join('')}</div>` : ''}
       ${T2 ? T2.end(data) : ''}
-      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למלמד</button>${T2 ? ' <button class="btn ghost" id="ez-ask-btn">✉️ שאלה פרטית לרב</button>' : ''}</p>`);
+      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למורה</button>${T2 ? ' <button class="btn ghost" id="ez-ask-btn">✉️ שאלה פרטית לרב</button>' : ''}</p>`);
     const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
     const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
     const fresh = newMsgs(), reached = newGoals(), replies = T2 ? T2.newReplies(data) : [];
@@ -232,7 +232,7 @@
       [null, 'שלום ' + first + '!', 'אני שלוימי. בוא אראה לך איך עובדים באזור התלמיד. לוחצים "הבא" כדי להמשיך.'],
       ['.ez-prog', 'הכרטיס שלך', 'כאן רואים את הדרגה שלך, כמה נקודות וכוכבים אספת, וכמה משימות סיימת.'],
       ['#ez-lvbar', 'הפס של הדרגה', 'הפס מתמלא כשאוספים נקודות. כשהוא מתמלא עד הסוף, עולים לדרגה הבאה!'],
-      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. לפעמים המלמד קובע כמה נקודות וכוכבים יש במשימה, וזה כתוב בה. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
+      ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. לפעמים המורה קובע כמה נקודות וכוכבים יש במשימה, וזה כתוב בה. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
       ['#ez-nek-btn', 'הנקודות שלי', 'כאן רואים מאיפה באה כל נקודה, על מה מקבלים וכמה. נדמה לך שלא קיבלת מה שמגיע לך? לוחצים כאן, ואז "חסר לי משהו?". אפשר גם לבקש מהרב לבדוק.'],
       ['#ez-ladder-btn', 'כל הדרגות', 'כאן רואים את כל הדרגות' + (E.BADGES.length ? ' וההצטיינויות' : '') + ', ומה צריך כדי להגיע לכל אחת.'],
       ['#ez-cert-btn', 'תעודת הצטיינות', 'כאן מדפיסים תעודת הצטיינות על הדרגה שלך.'],
@@ -243,12 +243,12 @@
       ['.ez-yom', 'שאלת היום', 'בכל יום יש שאלה חדשה. מחפשים את התשובה בספרים, ויש שני ניסיונות. אחרי ניסיון אחד מופיע רמז איפה לחפש. מי שעונה נכון על הרבה שאלות נהיה "חוקר התורה"!'],
       ['.ez-omer', 'ספירת העומר', 'בימי ספירת העומר מסמנים כאן כל יום שספרת, ומקבלים נקודות.'],
       ['.ez-chaz', 'אתגר חזרה', 'שאלות שטעית בהן חוזרות אחרי יום, אחרי שבוע ואחרי חודש. זה רשות, וכל תשובה נכונה נותנת נקודות.'],
-      ['.ez-task', 'משימה', 'זו משימה מהמלמד. כתוב מה צריך לעשות, עד מתי להגיש, וכמה נקודות אפשר להרוויח.'],
+      ['.ez-task', 'משימה', 'זו משימה מהמורה. כתוב מה צריך לעשות, עד מתי להגיש, וכמה נקודות אפשר להרוויח.'],
       ['.ez-task .ez-task-btns', 'נכנסים למשימה', 'לוחצים כאן כדי להתחיל. משימה שסיימת עוברת למטה, ל"משימות שסיימתי", ואפשר לפתור אותה שוב.'],
       [null, 'איך עובדים בתוך משימה?', 'לוחצים "יוצאים לדרך". בכל שאלה בוחרים תשובה, או כותבים אותה, ולוחצים "המשך". בסוף כל שלב רואים מה נכון ומקבלים עד 3 כוכבים. בסוף המשימה אפשר ללחוץ "לתרגל את מה שטעיתי".'],
       [null, 'משימה עם 🎮', 'במשימה כזאת משחקים או לומדים בתוכנה מהאתר. כשמסיימים, האתר מזהה לבד, ולפעמים יש אחר כך כמה שאלות קצרות.'],
-      ['.ez-files', 'קבצים מהמלמד', 'כאן פותחים קבצים שהמלמד שלח לך.'],
-      ['#ez-send-btn', 'שליחת קובץ', 'כאן שולחים קובץ למלמד, למשל עבודה שהכנת.'],
+      ['.ez-files', 'קבצים מהמורה', 'כאן פותחים קבצים שהמורה שלח לך.'],
+      ['#ez-send-btn', 'שליחת קובץ', 'כאן שולחים קובץ למורה, למשל עבודה שהכנת.'],
       ['#ez-ask-btn', 'שאלה פרטית לרב', 'כאן שואלים את הרב שאלה. רק הרב רואה אותה, והתשובה מופיעה כאן.'],
       ['#ez-out', 'יציאה', 'כשמסיימים, לוחצים "יציאה". ככה אף אחד אחר לא ייכנס בשמך.'],
       ['.dm-sound', 'הקולות', 'כאן מכבים או מדליקים את הקולות.'],
@@ -326,12 +326,12 @@
           <div><b>${done ? 'הגענו ליעד!' : 'יעד ' + (g.lemi === 'כולם' ? 'כיתתי' : 'כיתה ' + esc(g.lemi))}</b>
           <div>הפרס: <b>${esc(g.prize)}</b></div></div></div>
         <div class="ez-progress big"><span style="width:${pct}%"></span></div>
-        <div class="small">${done ? 'כל הכבוד לכולם! עכשיו מחכים לפרס מהמלמד 🎁' : `הכיתה אספה <b>${g.got}</b> מתוך <b>${g.need}</b> נקודות. כל נקודה שלך מקרבת את כולם לפרס!`}</div>
+        <div class="small">${done ? 'כל הכבוד לכולם! עכשיו מחכים לפרס מהמורה 🎁' : `הכיתה אספה <b>${g.got}</b> מתוך <b>${g.need}</b> נקודות. כל נקודה שלך מקרבת את כולם לפרס!`}</div>
       </div>`;
     }).join('');
   }
 
-  /* ---------- קבצים מהמלמד ---------- */
+  /* ---------- קבצים מהמורה ---------- */
   function fileIcon(mime, name) {
     const n = String(name || '').toLowerCase(), m = String(mime || '');
     return /pdf/.test(m) || /\.pdf$/.test(n) ? '📕' : /presentation|powerpoint/.test(m) || /\.pptx?$/.test(n) ? '📊'
@@ -425,7 +425,7 @@
         <h2>${esc(q.q)}</h2>
         ${q.type === 'open'
           ? `<form id="ez-free" class="ez-free ez-open"><textarea name="a" rows="5" maxlength="3000" required placeholder="כתבו כאן את התשובה"></textarea>
-              <p class="ez-hint">✍️ את התשובה הזאת המלמד יקרא ויבדוק</p><button class="btn gold">שליחה ←</button></form>`
+              <p class="ez-hint">✍️ את התשובה הזאת המורה יקרא ויבדוק</p><button class="btn gold">שליחה ←</button></form>`
           : q.type === 'match'
           ? `<p class="ez-hint">לוחצים על משהו בטור אחד, ואז על מה שמתאים לו בטור השני. לחיצה נוספת מבטלת.</p>
             <div class="ez-match"><div class="ez-mcol">${q.left.map((t, j) => `<button class="ez-mi" data-l="${j}">${esc(t)}</button>`).join('')}</div>
@@ -529,7 +529,7 @@
     try { r = await api('check', Object.assign({ kod: run.kod, answers: ans.map(a => ({ i: a.i, a: a.a })) }, me)); }
     catch (err) { return showError(err.message, () => stageDone(stage)); }
     const graded = r.results.filter(x => !x.pending);
-    if (!graded.length) { run.stageStars[stage] = 0; return next(); }   // רק שאלות פתוחות: המלמד יבדוק
+    if (!graded.length) { run.stageStars[stage] = 0; return next(); }   // רק שאלות פתוחות: המורה יבדוק
     const right = graded.filter(x => x.ok).length, total = graded.length;
     const p = total ? right / total : 0;
     const stars = p === 1 ? 3 : p >= 0.7 ? 2 : p >= 0.4 ? 1 : 0;
@@ -579,7 +579,7 @@
         <h2>${esc(run.shem)}${run.fix ? ' · תיקון טעויות' : ''}</h2>
         ${run.fix ? '' : '<div class="ez-bigstars" id="ez-bs"></div>'}
         ${r.of ? `<div class="ez-big ${grade(r.correct, r.of)}">${r.correct} <small>מתוך</small> ${r.of}</div>` : ''}
-        ${waiting ? `<p class="ez-wait">✍️ ${waiting === 1 ? 'תשובה אחת נשלחה' : waiting + ' תשובות נשלחו'} למלמד לבדיקה</p>` : ''}
+        ${waiting ? `<p class="ez-wait">✍️ ${waiting === 1 ? 'תשובה אחת נשלחה' : waiting + ' תשובות נשלחו'} למורה לבדיקה</p>` : ''}
         <p class="muted">זמן: ${time(r.sec)}${multi || maxSt !== run.stages.length * 3 ? ` · ${r.stars} כוכבים מתוך ${maxSt}` : ''}</p>
         ${perfect ? `<p class="ez-praise">${run.fix ? 'תיקנת הכל! כל הכבוד ✦' : 'כל הכבוד! הכל נכון ✦'}</p>` : ''}
         ${r.mivtza && r.gained > 0 ? `<div class="ez-miv-res">🔥 מבצע ${esc(r.mivtza.shem)}: הנקודות ×${r.mivtza.kefel}!</div>` : ''}
@@ -603,7 +603,7 @@
             <span class="ez-mark">${d.pending ? '✍️' : d.ok ? '✓' : '✗'}</span>
             <div><b>${esc(d.q)}</b>
               <div class="ez-mine">התשובה שלי: ${esc(d.a || '(בלי תשובה)')}</div>
-              ${d.pending ? '<div class="muted small">המלמד יבדוק</div>' : d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
+              ${d.pending ? '<div class="muted small">המורה יבדוק</div>' : d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
             </div>
           </div>`).join('')}
       </div>`);
@@ -614,7 +614,7 @@
     else if (r.correct / r.of < 0.5) setTimeout(K.soft, 400);
     celebrate(r, before, after, perfect);
     const pc = r.of ? r.correct / r.of : 0;
-    D.say(!r.of ? 'יפה מאוד! שלחת את התשובות למלמד' : perfect ? (run.fix ? 'תיקנת הכל! אלוף!' : pick(['יישר כח! הכל נכון!', 'וואו, הכל נכון! כל הכבוד!']))
+    D.say(!r.of ? 'יפה מאוד! שלחת את התשובות למורה' : perfect ? (run.fix ? 'תיקנת הכל! אלוף!' : pick(['יישר כח! הכל נכון!', 'וואו, הכל נכון! כל הכבוד!']))
       : pc >= 0.7 ? 'כל הכבוד! כמעט הכל נכון'
       : wrong.length ? 'כדאי לתרגל את מה שטעית. ביחד נצליח!' : 'ממשיכים ללמוד, ומשתפרים!',
       !r.of ? 'happy' : perfect ? 'cheer' : pc >= 0.7 ? 'happy' : 'comfort', 6000);

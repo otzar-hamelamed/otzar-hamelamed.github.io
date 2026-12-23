@@ -7,11 +7,11 @@ description: תוכנות ומשחקים שפועלים בדפדפן, עם מס�
 <p class="muted">תוכנות ומשחקים שפועלים ישר מהאתר, בלי התקנה. בכל תוכנה יש כפתור "מסך מלא" ללוח החכם.</p>
 {% assign klim = site.kelim | where: "klei_melamed", true | sort: "seder", "last" %}
 {% if klim.size > 0 %}
-<h2 class="section-title">כלים למלמד בכיתה</h2>
+<h2 class="section-title">כלים למורה בכיתה</h2>
 <div class="cards">
   {% for c in klim %}{% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="ico">{{ c.icon }}</span><h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 22 }}</p><span class="go">הפעלה ←</span></a>{% endfor %}
 </div>
-<p class="hd-link"><a class="btn ghost sm" href="/kelim/horada/">⬇️ להוריד את כל כלי המלמד לדיסק און קי (עובד בלי אינטרנט)</a></p>
+<p class="hd-link"><a class="btn ghost sm" href="/kelim/horada/">⬇️ להוריד את כל כלי המורה לדיסק און קי (עובד בלי אינטרנט)</a></p>
 <h2 class="section-title">תוכנות ומשחקי לימוד</h2>
 {% endif %}
 {% assign tools = site.kelim | where_exp: "i", "i.klei_melamed != true" | sort: "date" | reverse %}

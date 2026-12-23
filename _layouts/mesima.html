@@ -1,7 +1,7 @@
 ---
 layout: default
 ---
-{% comment %} דף עבודה אינטראקטיבי: משימה שמלמד שיתף מאזור התלמיד. השאלות בשדה shealot (נכתב מקוד גוגל) {% endcomment %}
+{% comment %} דף עבודה אינטראקטיבי: משימה שמורה שיתף מאזור התלמיד. השאלות בשדה shealot (נכתב מקוד גוגל) {% endcomment %}
 {% assign allk = site.chomarim | concat: site.kelim %}
 <nav class="crumbs"><a href="/sifriya/">ספריית החומרים</a> ‹ <a href="/sifriya/?sug={{ 'דף עבודה' | url_encode }}">דפי עבודה</a>{% if page.nose and page.nose != "" %} ‹ <a href="/sifriya/?nose={{ page.nose | url_encode }}">{{ page.nose }}</a>{% endif %}</nav>
 <article class="panel chomer mesima">
@@ -40,7 +40,7 @@ layout: default
     <button class="btn ghost" onclick="copyLink(location.href)">העתק קישור</button>
     <button class="btn ghost" onclick="shareWhatsApp(document.title.split(' | ')[0], location.href)">שיתוף בווטסאפ</button>
   </div>
-  <p class="muted small no-print">את הדף שיתף מלמד מאזור התלמיד. התשובות נבדקות כאן במחשב ולא נשמרות בשום מקום.</p>
+  <p class="muted small no-print">את הדף שיתף מורה מאזור התלמיד. התשובות נבדקות כאן במחשב ולא נשמרות בשום מקום.</p>
 </article>
 <p class="no-print"><a href="/sifriya/">→ חזרה לספריית החומרים</a></p>
 

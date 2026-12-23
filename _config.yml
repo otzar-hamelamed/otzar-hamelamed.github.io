@@ -1,6 +1,6 @@
 # הגדרות האתר
-title: אוצר המלמד
-description: כלים, משחקים וחומרי לימוד למלמדים - משניות, גמרא, פרשת השבוע ועוד
+title: אוצר למורה
+description: כלים, משחקים וחומרי לימוד למורים - משניות, גמרא, פרשת השבוע ועוד
 lang: he
 url: https://otzar-hamelamed.github.io
 baseurl: ""
@@ -22,7 +22,7 @@ collections:
   kelim:
     output: true
     permalink: /kelim/:name/
-  # דפי עבודה ומשימות שמלמדים שיתפו מאזור התלמיד (נכתבים מקוד גוגל)
+  # דפי עבודה ומשימות שמורים שיתפו מאזור התלמיד (נכתבים מקוד גוגל)
   mesimot:
     output: true
     permalink: /mesimot/:name/

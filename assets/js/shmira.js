@@ -120,7 +120,7 @@
     return new Promise(resolve => {
       let sent = false;
       const w = win('📨 שליחה למנהל האתר', `
-        <p>היצירה שלכם תגיע למנהל האתר. הוא יעבור עליה, ואם היא מתאימה יעלה אותה לאתר כדי שעוד מלמדים ייהנו ממנה.</p>
+        <p>היצירה שלכם תגיע למנהל האתר. הוא יעבור עליה, ואם היא מתאימה יעלה אותה לאתר כדי שעוד מורים ייהנו ממנה.</p>
         <div class="sh-what">📦 <b>${esc(o.sug || 'יצירה')}</b>${o.title ? ': ' + esc(o.title) : ''}</div>
         <label class="sh-l">שם מלא<input data-f="name" maxlength="60" autocomplete="name" value="${esc(pr.name || '')}"></label>
         <label class="sh-l">טלפון או מייל ליצירת קשר<input data-f="kesher" maxlength="80" dir="ltr" autocomplete="tel" value="${esc(pr.kesher || '')}"></label>

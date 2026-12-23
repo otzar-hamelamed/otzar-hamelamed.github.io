@@ -143,7 +143,7 @@ content:
         options:
           values: [חידון, חדר בריחה, משחק, תוכנה]
       - { name: icon, label: סמל (אימוג'י), type: string, description: "למשל 🎲 או 🗝️" }
-      - { name: klei_melamed, label: כלי למלמד בכיתה, type: boolean, description: "מסומן = יופיע למעלה, בקבוצה \"כלים למלמד בכיתה\"" }
+      - { name: klei_melamed, label: כלי למורה בכיתה, type: boolean, description: "מסומן = יופיע למעלה, בקבוצה \"כלים למורה בכיתה\"" }
       - { name: date, component: date }
       - { name: mumlatz, component: mumlatz }
       - { name: body, label: תיאור קצר, type: rich-text }

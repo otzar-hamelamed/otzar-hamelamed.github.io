@@ -27,9 +27,9 @@ window.EzStats = (function () {
   }
   const isDirect = n => !n || /^\((no data|unknown|direct)\)$/i.test(n);
   function page(p) {
-    const t = String(p.title || '').replace(/\s*[|·–-]\s*אוצר המלמד\s*$/, '').trim();
+    const t = String(p.title || '').replace(/\s*[|·–-]\s*אוצר (?:המלמד|למורה)\s*$/, '').trim();
     if (p.path === '/') return 'דף הבית';
-    return t && t !== 'אוצר המלמד' ? t : decodeURIComponent(p.path || '');
+    return t && t !== 'אוצר המלמד' && t !== 'אוצר למורה' ? t : decodeURIComponent(p.path || '');
   }
 
   async function start(target, password) {

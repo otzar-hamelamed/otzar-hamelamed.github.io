@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>סידור ישיבה - כלי למלמד</title>
+<title>סידור ישיבה - כלי למורה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
@@ -269,7 +269,7 @@
   $('mix').onclick = mix;
   $('print1').onclick = () => {
     sel = -1; picked = -1; render(false);
-    $('print').innerHTML = `<h1>סידור ישיבה - ${esc(lists.name)}</h1><div class="board">הלוח</div>${S.kind === 'free' ? freeHtml(false, true) : html(S.seats[lists.name], false)}<div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+    $('print').innerHTML = `<h1>סידור ישיבה - ${esc(lists.name)}</h1><div class="board">הלוח</div>${S.kind === 'free' ? freeHtml(false, true) : html(S.seats[lists.name], false)}<div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
     setTimeout(() => window.print(), 60);
   };
   K.mountLists($('lists'));

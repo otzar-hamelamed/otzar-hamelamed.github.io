@@ -1,4 +1,4 @@
-// בינגו: מדפיסים כרטיסים לתלמידים, והמלמד מגריל על הלוח הסבר (או מילה). אפשר לבדוק כרטיס לפי המספר שלו.
+// בינגו: מדפיסים כרטיסים לתלמידים, והמורה מגריל על הלוח הסבר (או מילה). אפשר לבדוק כרטיס לפי המספר שלו.
 (function () {
   'use strict';
   const { esc, letters, rng, shuffle, hash, mm } = M;
@@ -54,7 +54,7 @@
       </div>`;
     ctx.tools.innerHTML = (hasC ? `<span class="seg" id="bg-say"><button data-s="c">קוראים הסבר</button><button data-s="w">קוראים מילה</button></span>` : '') +
       `<button class="btn ghost sm" id="bg-hide"></button><button class="btn ghost sm" id="bg-reset">🔄 מתחילים מחדש</button>`;
-    // הסתרת "מה כבר יצא": כשהמלמד קורא הסברים, הרשימה בצד מגלה לתלמידים את התשובות. נשמר לפעם הבאה
+    // הסתרת "מה כבר יצא": כשהמורה קורא הסברים, הרשימה בצד מגלה לתלמידים את התשובות. נשמר לפעם הבאה
     let hide = localStorage.getItem('mk_bg_hide') === '1';
     const hideBtn = document.getElementById('bg-hide');
     const setHide = () => {
@@ -103,7 +103,7 @@
   function print(ctx, st, kind, o) {
     if (kind === 'list') {
       const hasC = st.all.every(x => x.c);
-      return { title: 'בינגו - ' + ctx.L.t + ' - רשימה למלמד', noName: true,
+      return { title: 'בינגו - ' + ctx.L.t + ' - רשימה למורה', noName: true,
         html: `<ol class="pr-clues">${st.all.map(x => `<li><b>${esc(x.w)}</b>${hasC ? ' - ' + esc(x.c) + mm(x.m) : ''} <span class="pr-box"></span></li>`).join('')}</ol>` };
     }
     const cnt = Math.max(1, Math.min(60, Math.floor(+(o && o.n) || 30)));
@@ -119,7 +119,7 @@
     playLabel: 'מגריל על הלוח', printLabel: 'כרטיסים',
     line: 'מדפיסים כרטיסים, ועל הלוח מגרילים הסבר. מי שמילא שורה - בינגו!',
     check(L) { return words(L).length < 9 ? 'בבינגו צריך לפחות 9 מילים' : ''; },
-    printOpts: [['cards', 'כרטיסים לתלמידים'], ['list', 'רשימה למלמד']],
+    printOpts: [['cards', 'כרטיסים לתלמידים'], ['list', 'רשימה למורה']],
     printForm: () => `<label class="mk-lbl">כמה כרטיסים? <input type="number" data-o="n" value="30" min="1" max="60" style="width:100px"></label>`,
     build, mount, print,
     help: () => `<ul class="mk-help">
