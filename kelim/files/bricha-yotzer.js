@@ -842,7 +842,33 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     const list = lsGet(LS, []);
     $('mine').innerHTML = list.length ? list.map(x => `<div class="it"><b>🗝️ ${esc(x.S.title || 'חדר בלי שם')}</b><small>${esc(x.d || '')}${x.S.site ? ' · באתר' : ''}</small>
       <button class="btn small ghost" data-open="${esc(x.S.id)}">✏️ עריכה</button><button class="btn small ghost" data-del="${esc(x.S.id)}" aria-label="מחיקה">🗑️</button></div>`).join('')
-      : '<div class="empty">עוד אין חדרים שמורים במחשב הזה.</div>';
+      : '<div class="empty">עוד אין חדרים שמורים.</div>';
+    $('mineTop').textContent = '🗂️ החדרים שלי' + (list.length ? ' (' + list.length + ')' : '');
+    cloudLine();
+  }
+  /* ---------- ענן: האם מחוברים, וכניסה ---------- */
+  const inCloud = () => { try { return !!(localStorage.getItem('otzar_anan_kod') || '').trim(); } catch (e) { return false; } };
+  function bar() { try { return parent !== window && parent.OtzarBar ? parent.OtzarBar : window.OtzarBar; } catch (e) { return null; } }
+  function cloudLine() {
+    const on = inCloud(), b = bar();
+    document.querySelectorAll('[data-cloudline]').forEach(x => {
+      x.classList.toggle('on', on);
+      x.innerHTML = on ? '<span>☁️ <b>אתם מחוברים לענן.</b> כל חדר ששומרים נשמר גם שם, ונפתח בכל מחשב שנכנסים בו עם אותו קוד.</span>'
+        : '<span>💻 <b>החדרים נשמרים רק במחשב הזה.</b> כדי שיישמרו גם בענן וייפתחו בכל מחשב, נכנסים לענן.</span>' + (b && b.cloud ? '<button type="button" class="btn small" data-knisa>☁️ כניסה לענן</button>' : '');
+    });
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-knisa]')) { const b = bar(); if (b && b.cloud) b.cloud(); } });
+  // נכנסו לענן (או התנתקו), או הגיעו חדרים מהמחשב השני
+  window.addEventListener('storage', e => { if (e.key === 'otzar_anan_kod') cloudLine(); if (e.key === LS) mine(); });
+
+  /* ---------- החדר שבעבודה לא הולך לאיבוד ---------- */
+  const hasWork = () => !!(S.text.trim() || S.story.trim() || S.rooms.some(r => r.img));
+  function unsaved() { const x = lsGet(LS, []).find(x => x.S.id === S.id); return hasWork() && !(x && JSON.stringify(x.S) === JSON.stringify(S)); }
+  // לפני שפותחים חדר אחר במקומו: שומרים את החדר שבעבודה ב"החדרים שלי". false = לא הצליח, ולכן לא ממשיכים
+  function keepWork() {
+    if (!unsaved() || saveLocal(true)) return true;
+    toast('⚠️ אין מקום בדפדפן לשמור את החדר שבעבודה, ולכן לא פתחתי חדר אחר. שמרו אותו כקובץ ("שמירה ושיתוף"), או מחקו חדרים ישנים.', 9000);
+    return false;
   }
   function saveLocal(silent) {
     const list = lsGet(LS, []).filter(x => x.S.id !== S.id);
@@ -851,6 +877,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     const ok = lsSet(LS, list.slice(0, 60));
     mine();
     if (!silent) say('saveMsg', ok ? '✓ נשמר במחשב הזה. החדר מופיע בלשונית "📂 העלאה מהמחשב", ב"החדרים שלי".' : 'לא הצלחתי לשמור בדפדפן. אפשר להוריד את קובץ החדר.', ok ? 'ok' : 'bad');
+    return ok;
   }
 
   /* ---------- קישור דחוס ---------- */
@@ -1413,7 +1440,10 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     $('prev').classList.add('on');
   };
   $('prevClose').onclick = () => { $('prev').classList.remove('on'); $('prevFrame').src = 'about:blank'; };
-  $('saveBtn').onclick = () => { saveLocal(true); toast('✓ נשמר במחשב הזה, ב"החדרים שלי" (בלשונית "העלאה מהמחשב"). עם ☁️ שמירה בענן הוא נפתח בכל מחשב.', 6000); };
+  $('saveBtn').onclick = () => {
+    if (!saveLocal(true)) { toast('⚠️ אין מקום בדפדפן לשמור את החדר. אפשר לשמור אותו כקובץ, בחלק "שמירה ושיתוף".', 7000); return; }
+    toast(inCloud() ? '✓ נשמר ב"🗂️ החדרים שלי", וגם בענן.' : '✓ נשמר ב"🗂️ החדרים שלי", במחשב הזה. כדי שייפתח גם במחשב אחר: "☁️ כניסה לענן" בסרגל שלמטה.', 6000);
+  };
   $('saveFileBtn').onclick = () => {
     const d = data(true);   // עותק עבודה מלא: גם חדרים ריקים, סימונים ומקומות שה-AI מצא
     if (window.Shmira && Shmira.download) { Shmira.download(d, { sug: 'חדר בריחה', title: d.title }); }
@@ -1422,10 +1452,10 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   };
   $('cloudBtn').onclick = () => {
     saveLocal(true);
-    let w = null; try { w = parent !== window && parent.OtzarBar ? parent.OtzarBar : window.OtzarBar; } catch (e) {}
+    const w = bar();
     if (w && w.cloud) { w.cloud(); return; }
     if (window.Shmira && Shmira.cloud) { Shmira.cloud(); return; }
-    say('saveMsg', 'החדר נשמר במחשב הזה. כדי שייפתח בכל מחשב, לוחצים "☁️ שמירה בענן" בסרגל שבתחתית המסך ומתחברים עם קוד אישי.', 'ok');
+    say('saveMsg', 'החדר נשמר במחשב הזה. כדי שייפתח בכל מחשב, לוחצים "☁️ כניסה לענן" בסרגל שבתחתית המסך ומתחברים עם קוד אישי.', 'ok');
   };
   $('shareBtn').onclick = async () => {
     if (window.Ai && !Ai.guard('bricha')) return;
@@ -1495,7 +1525,24 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   $('siteBtn').onclick = siteSave;
   $('pw').onkeydown = e => { if (e.key === 'Enter') siteSave(); };
 
-  $('newBtn').onclick = () => { if ((S.text.trim() || P.length) && !confirm('להתחיל חדר חדש? מה שלא נשמר ב"💾 שמירה" יימחק מהטופס.')) return; S = blank(); cur = 0; reparse(true); fill(); render(); draft(); goTab('studio'); toast('✓ חדר חדש. בוחרים עולם, ומוסיפים חידות ב"➕ חידה חדשה".', 5000); };
+  /* ---------- ➕ חדר חדש ---------- */
+  function newRoomSet() {
+    $('newDlg').classList.remove('on');
+    S = blank(); PS = null; cur = 0; reparse(true); fill(); render(); draft(); goTab('studio');
+    toast('✓ חדר חדש. בוחרים עולם, ומוסיפים חידות ב"➕ חידה חדשה".', 5000);
+  }
+  function startNew() {
+    if (!unsaved()) return newRoomSet();   // ריק, או כבר שמור כמו שהוא: אין מה לשאול
+    $('newTxt').innerHTML = `יש עכשיו חדר בעבודה: <b>${esc(S.title || 'חדר בלי שם')}</b>, והשינויים האחרונים בו עוד לא נשמרו. מה לעשות איתו?`;
+    cloudLine(); $('newDlg').classList.add('on'); $('newSave').focus();
+  }
+  $('newBtn').onclick = $('newTop').onclick = startNew;
+  $('newSave').onclick = () => { if (keepWork()) newRoomSet(); };
+  $('newDrop').onclick = newRoomSet;
+  $('newNo').onclick = () => $('newDlg').classList.remove('on');
+  $('newDlg').addEventListener('click', e => { if (e.target === $('newDlg')) $('newDlg').classList.remove('on'); });
+  $('newDlg').addEventListener('keydown', e => { if (e.key === 'Escape') $('newDlg').classList.remove('on'); });
+  $('mineTop').onclick = () => { goTab('upload'); $('mine-panel').scrollIntoView({ block: 'start' }); };
 
   /* ---------- עריכה דרך הנתונים: חידה חדשה, עריכה, מחיקה, ומחיקה או הזזה של חדר ---------- */
   // לוקחים את כל החדר כנתונים, משנים, וטוענים בחזרה. כך כל הסימונים (חפץ, מקום, רמז, אזור בתמונה) נשמרים
@@ -1647,6 +1694,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   // תבנית: השם, הסיפור והחדרים של התבנית. מה שהמלמד בחר (כיתות, נושא, תצוגה, קושי, רמה, זמן, שם) נשאר
   function useTmpl(t, text, quiet) {
     if (!quiet && (S.title.trim() || S.story.trim() || P.length) && !confirm(`להשתמש בתבנית "${t.name}"?\nהשם, הסיפור והחדרים יוחלפו בשל התבנית. השאלות שכבר כתבתם יישארו.`)) return false;
+    if (!quiet && !keepWork()) return false;
     if (text == null) text = S.text;
     const was = S;
     S = blank();
@@ -1685,6 +1733,7 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
       if (!t) t = TV.find(x => x.kitot.some(k => S.kitot.includes(k))) || TV[0];
       const body = text.replace(/^\s*\**\s*תבנית\s*[:：].*$/m, '').trim();
       if (!parseBlock(body).out.length) return 'לא מצאתי חידות בתשובה של ה-AI.';
+      if (!keepWork()) return 'לא הצלחתי לשמור את החדר שבעבודה, ולכן החדר החדש לא נפתח.';
       useTmpl(t, body, true);
       if (!P.length) return 'לא מצאתי חידות בתשובה של ה-AI.';
       goTab('studio');
@@ -1692,6 +1741,8 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
       return true;
     }
     if (!/(^|\n)\s*(חדר|חפץ|ש|שלב|התאמה|סדר|אותיות|צופן|השלמה|נכון או לא)\s*:/.test(text)) return 'התשובה של ה-AI לא הייתה בצורה של חדר בריחה.';
+    if (!keepWork()) return 'לא הצלחתי לשמור את החדר שבעבודה, ולכן החדר החדש לא נפתח.';
+    if (S.text.trim()) Object.assign(S, { id: blank().id, site: null, title: '', story: '', end: '', hdr: null });   // חדר חדש, ולא גרסה של החדר הקודם
     $('material').value = text; S.text = text; PS = null; cur = 0; reparse(true); fill(); render(); draft();
     if (!P.length) return 'לא מצאתי חידות בתשובה של ה-AI.';
     goTab('studio');
@@ -1700,13 +1751,12 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
   }
   function aiOpen(mode) {
     if (!window.Ai) { toast('ה-AI לא נטען. נסו לרענן את הדף, או השתמשו ב"📋 העתקה למודל אחר".'); return; }
-    if (P.length && !confirm('יש כבר חדר בעבודה. החדר החדש יחליף אותו (אפשר לשמור קודם ב"💾 שמירה"). להמשיך?')) return;
     const t = TV[tsel];
     Ai.open({
       id: 'bricha', title: mode === 'tmpl' ? (t ? 'חידות לתבנית "' + t.name + '"' : 'חדר מתבנית') : mode === 'draw' ? 'חדר חדש עם ציורים' : 'חדר חדש',
       ask: 'על מה החדר? כתבו או הדביקו את החומר' + (S.kitot.length ? '' : ' (ואת הכיתה)'),
       example: 'למשל: משנה סוכה פרק ג משנה א. לולב הגזול והיבש פסול...',
-      note: (mode === 'tmpl' ? '' : 'יצירה של חדר חדש לוקחת עד דקה וחצי' + (mode === 'draw' ? ', ועם ציורים יותר. ' : '. ')) + 'הנושא, הכיתות, התצוגה, סגנון החיפוש והקושי שבחרתם נכנסים לבקשה. ' + MODEL_NOTE,
+      note: (unsaved() ? 'החדר שבעבודה יישמר לבד ב"🗂️ החדרים שלי", והחדר החדש ייפתח במקומו. ' : '') + (mode === 'tmpl' ? '' : 'יצירה של חדר חדש לוקחת עד דקה וחצי' + (mode === 'draw' ? ', ועם ציורים יותר. ' : '. ')) + 'הנושא, הכיתות, התצוגה, סגנון החיפוש והקושי שבחרתם נכנסים לבקשה. ' + MODEL_NOTE,
       pasteTip: 'ואת כל התשובה מדביקים בלשונית "יצירה עם AI", באפשרות ד',
       prompt: m => (mode === 'tmpl' ? tmplPrompt(tsel) : fullPrompt(mode === 'draw')) + m,
       apply: text => applyAi(text, mode, tsel)
@@ -1737,7 +1787,6 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
   $('pasteGo').onclick = () => {
     const t = $('pasteIn').value.trim();
     if (!t) { say('pasteMsg', 'הדביקו קודם את התשובה של הבינה המלאכותית.', 'bad'); return; }
-    if (P.length && !confirm('יש כבר חדר בעבודה. החדר מהתשובה יחליף אותו. להמשיך?')) return;
     const r = applyAi(t, /^\s*\**\s*תבנית\s*[:：]/m.test(t) ? 'tmpl' : '', -1);
     if (r !== true) { say('pasteMsg', esc(r), 'bad'); return; }
     say('pasteMsg', '', ''); $('pasteIn').value = '';
@@ -1755,6 +1804,7 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
       d = JSON.parse(m[1]);
     } else d = JSON.parse(txt);
     if (d && d.otzar && d.data) d = d.data;
+    if (!keepWork()) return;
     loadData(d, null, true); cur = 0; render(); goTab('studio');
     toast('✓ החדר נפתח. אפשר לערוך אותו, ולשמור.', 4500);
   }
@@ -1767,12 +1817,12 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { await openFile(f); } catch (x) { toast('לא הצלחתי לפתוח את הקובץ: ' + x.message, 5000); }
   };
-  $('linkBtn').onclick = async () => { try { await openLink($('linkIn').value); $('linkIn').value = ''; cur = 0; render(); goTab('studio'); toast('✓ החדר נפתח'); } catch (x) { toast(x.message, 5000); } };
+  $('linkBtn').onclick = async () => { if (!keepWork()) return; try { await openLink($('linkIn').value); $('linkIn').value = ''; cur = 0; render(); goTab('studio'); toast('✓ החדר נפתח'); } catch (x) { toast(x.message, 5000); } };
   $('mine').onclick = e => {
     const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
     const list = lsGet(LS, []);
-    if (o) { const x = list.find(x => x.S.id === o.dataset.open); if (x) { S = Object.assign(blank(), x.S); PS = null; cur = 0; reparse(false); fill(); render(); draft(); goTab('studio'); toast('✓ החדר נפתח לעריכה'); } }
-    if (d) { const x = list.find(x => x.S.id === d.dataset.del); if (x && confirm(`למחוק את "${x.S.title || 'חדר בלי שם'}" מהמחשב הזה?`)) { lsSet(LS, list.filter(y => y !== x)); mine(); } }
+    if (o) { const x = list.find(x => x.S.id === o.dataset.open); if (x && keepWork()) { S = Object.assign(blank(), x.S); PS = null; cur = 0; reparse(false); fill(); render(); draft(); goTab('studio'); toast('✓ החדר נפתח לעריכה'); } }
+    if (d) { const x = list.find(x => x.S.id === d.dataset.del); if (x && confirm(`למחוק את "${x.S.title || 'חדר בלי שם'}"?` + (inCloud() ? '\nהוא יימחק גם מהענן.' : ''))) { lsSet(LS, list.filter(y => y !== x)); mine(); } }
   };
 
   /* ---------- לשוניות והדרכה ---------- */
@@ -1807,6 +1857,8 @@ ${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + 
   /* ---------- התחלה ---------- */
   mine();
   tmplCards();
+  // נכנסו מקישור לחדר: החדר שהיה בעבודה נשמר קודם ב"החדרים שלי"
+  if (location.hash.length > 3) { const dr = lsGet(DRAFT, null); if (dr && dr.rooms) { S = Object.assign(blank(), dr); keepWork(); S = blank(); } }
   const start = location.hash.length > 3 ? openLink(location.hash).then(() => 'studio') : Promise.reject();
   start.catch(() => {
     const dr = lsGet(DRAFT, null);

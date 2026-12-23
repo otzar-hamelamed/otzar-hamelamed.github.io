@@ -135,6 +135,8 @@
     el.innerHTML = title + (def.raw && def.raw(item) ? `<div class="wb" style="position:relative;padding:${c.noTitle ? '1.5cqh' : '1cqh'} 2cqw 2cqh">${body}</div>` : `<div class="wb"><div class="wi">${body}</div></div>`) +
       `<div class="wtools"><button data-t="set" title="הגדרות">⚙️</button><button data-t="dup" title="שכפול">⧉</button><button data-t="top" title="להביא קדימה">⤒</button><button data-t="del" title="מחיקה">🗑</button></div><div class="rs" title="משיכה להגדלה"></div>` +
       (!vis ? '<span class="badge">⏰ מוסתר עכשיו</span>' : '');
+    // כתובת המסגרת נקבעת כאן ולא בתוך הטקסט: בקובץ שירד לדיסק הכתובת מוחלפת בכלי שבקובץ, ורק כך היא נכונה מהרגע הראשון
+    el.querySelectorAll('iframe[data-ifr]').forEach(f => { f.src = f.dataset.ifr; });
     if (def.bind) try { def.bind(el, item, ctx); } catch (e) {}
     fit(el);
   }
@@ -696,7 +698,7 @@
       box.innerHTML = `<p style="margin:0">שומרים את הסידור של הלוח בקובץ, ושולחים אותו למלמד אחר. הוא פותח את הקובץ כאן, והלוח נכנס אצלו ככיתה חדשה.</p>
         <label class="chk"><input type="checkbox" data-priv> לצרף גם את ימי ההולדת, היומן, הנוכחות, ההערות והפתקים למורה (בדרך כלל לא צריך, כשמשתפים מלמד אחר)</label>
         <div class="row"><button class="btn gold" data-a="out">📤 שמירה בקובץ</button><button class="btn" data-a="in">📥 פתיחת קובץ של לוח</button></div><input type="file" accept=".json,application/json" hidden data-file>
-        <p class="muted small" style="margin:0">הקובץ שומר גם גיבוי. כדי לפתוח את אותו לוח בבית ובכיתה: ☁️ שמירה בענן, בסרגל שלמטה.</p>`;
+        <p class="muted small" style="margin:0">הקובץ שומר גם גיבוי. כדי לפתוח את אותו לוח בבית ובכיתה: ☁️ כניסה לענן, בסרגל שלמטה, בשני המחשבים ועם אותו קוד.</p>`;
       box.onclick = e => {
         const b = e.target.closest('[data-a]'); if (!b) return;
         if (b.dataset.a === 'out') {
