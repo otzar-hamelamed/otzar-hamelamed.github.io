@@ -1,124 +1,82 @@
 ---
 layout: default
-description: כלים, משחקים וחומרי לימוד חינמיים למלמדים - היכל המשנה, היכל הגמרא ופרקים מוכנים
+description: כלים, משחקים וחומרי לימוד חינמיים לכיתה - היכל המשנה, היכל הגמרא, יוצר המשחקים, חדרי בריחה וספריית חומרים
 ---
-<section class="hero">
-  <svg class="hero-arch" viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="#b8892f" stroke-width="2.5">
-    <path d="M10 78V38a50 34 0 0 1 100 0v40"/><path d="M26 78V42a34 24 0 0 1 68 0v36"/>
-    <path d="M44 78V50h32v28"/><path d="M60 50V78"/><path d="M4 78h112"/>
-  </svg>
-  <h1>אוצר המלמד</h1>
-  <p>כלים ומשחקים לכיתה, פרקים מוכנים וחומרי לימוד - בחינם, לזיכוי הרבים.</p>
-  <p style="margin-top:10px"><button type="button" class="btn" id="argaz-open" title="גלגל הגרלות, שעון, לוח נקודות, מי עונה ועוד - בסרגל בצד המסך">🧰 כלים למלמד</button>
-    <button type="button" class="btn ghost" id="hd-atar">🧭 הדרכה: מה יש באתר ואיך משתמשים בו</button></p>
-  <form class="hero-search" action="/chipus/" method="get" role="search">
-    <input type="search" name="q" placeholder="חיפוש בכל האתר: שם, נושא, פרשה או מועד..." aria-label="חיפוש בכל האתר">
-    <button class="btn gold" type="submit">🔍 חיפוש</button>
-  </form>
-</section>
-
-<div class="luach" id="luach">
-  <span class="luach-date" id="luach-date"></span>
-  <span class="luach-item" id="luach-parasha" hidden></span>
-  <span class="luach-item" id="luach-moed" hidden></span>
-</div>
-
+{% comment %} דף הבית: ריבועים לפי נושאים, ומשמאל "סרגל היום". ריבוע = _includes/bait/sq.html, שורת חומר = _includes/bait/it.html {% endcomment %}
 {% assign hodaot = site.data.hodaot | sort: "date" | reverse %}
-{% for h in hodaot %}
-<div class="hodaa{% if h.chashuv %} chashuv{% endif %}" data-until="{{ h.until | date: '%Y-%m-%d' }}">
-  <span class="hodaa-ico">{% if h.chashuv %}📢{% else %}✦{% endif %}</span>
-  <div><b>{{ h.title }}</b>{% if h.text %} <span>{{ h.text }}</span>{% endif %}{% if h.link %} <a href="{{ h.link }}">לפרטים ←</a>{% endif %}</div>
-</div>
-{% endfor %}
-
-{% comment %} פס "מה חדש": נבנה אוטומטית מהפריטים האחרונים שנוספו לאתר {% endcomment %}
-{% assign recent = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | sort: "date" | reverse %}
-{% if recent.size > 0 %}
-<div class="news" aria-label="מה חדש">
-  <a class="news-label" href="/girsaot/" title="כל מה שנוסף לאתר, לפי גרסאות">מה חדש</a>
-  <div class="news-win"><ul>
-    {% for n in recent limit:12 %}
-    {% include sug.html c=n %}<li><a href="{{ n.url }}"><span title="{{ sug }}">{{ sug_icon }}</span> {{ n.title }}</a><time datetime="{{ n.date | date: '%Y-%m-%d' }}">{{ n.date | date: "%d/%m" }}</time></li>
-    {% endfor %}
-  </ul></div>
-</div>
-{% endif %}
-
-
+{% for h in hodaot %}{% include bait/hodaa.html h=h %}{% endfor %}
 {% assign allc = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | sort: "date" | reverse %}
-{% assign kinds = "parasha,moed" | split: "," %}
-{% for kind in kinds %}
-<section id="upcoming-{{ kind }}" hidden>
-  <h2 class="section-title up-title"></h2>
-  <div class="cards">
-  {% for c in allc %}{% assign v = c[kind] %}{% if v and v != "" %}
-    {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}" data-{{ kind }}="|{{ v | join: '|' }}|" hidden><span class="tag">{{ sug_icon }} {{ sug }}</span><h3>{{ c.title }}</h3>{% if c.takzir %}<p>{{ c.takzir }}</p>{% endif %}<span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
-  {% endif %}{% endfor %}
+<div class="bait">
+  <div class="bait-main">
+    <h1>כל מה שצריך לשיעור, במקום אחד</h1>
+    <div class="bait-top">
+      <form class="hero-search" action="/chipus/" method="get" role="search">
+        <input type="search" name="q" placeholder="מה מחפשים? שם, נושא, פרשה או מועד" aria-label="חיפוש בכל האתר">
+        <button class="btn" type="submit">חיפוש</button>
+      </form>
+      <button type="button" class="btn ghost" id="hd-atar" title="מה יש באתר ואיך משתמשים בו">🧭 הדרכה</button>
+    </div>
+
+    <h2>משחקים בכיתה <small>על הלוח החכם, כולם יחד</small></h2>
+    <div class="sqs">
+      {% include bait/sq.html href="/mishna/" icon="📜" name="היכל המשנה" color="#b8892f" %}
+      {% include bait/sq.html href="/gemara/" icon="📖" name="היכל הגמרא" color="#b8892f" %}
+      {% include bait/sq.html href="/kelim/yotzer-mischakim/" icon="🧩" name="יוצר המשחקים" color="#16a3a3" %}
+      {% include bait/sq.html href="/sifriya/?sug=חדר בריחה" icon="🔐" name="חדרי בריחה" color="#7b5cd6" %}
+      {% include bait/sq.html href="/kelim/" icon="🎲" name="עוד משחקים" color="#e4572e" %}
+    </div>
+
+    <h2>כלים לכיתה <small>נקודות, הגרלות וסדר בכיתה</small></h2>
+    <div class="sqs">
+      {% include bait/sq.html href="/kelim/kita-shelanu/" icon="🏫" name="הכיתה שלנו" color="#d08c00" %}
+      {% include bait/sq.html href="/kelim/mi-oneh/" icon="🙋" name="מי עונה?" color="#d08c00" %}
+      {% include bait/sq.html href="/kelim/shaon/" icon="⏱️" name="שעון" color="#d08c00" %}
+      {% include bait/sq.html href="/kelim/nekudot/" icon="⭐" name="לוח נקודות" color="#d08c00" %}
+      <button type="button" class="sq" style="--sc:#d08c00" id="argaz-open" title="גלגל הגרלות, שעון, לוח נקודות ועוד - בסרגל בצד המסך"><span class="sq-i">🧰</span><b>כל הכלים</b></button>
+    </div>
+
+    <h2>מכינים שיעור <small>יוצרים לבד או לוקחים מוכן</small></h2>
+    <div class="sqs">
+      {% include bait/sq.html href="/kelim/yotzer-chadrei-bricha/" icon="🗝️" name="יוצר חדרי בריחה" color="#7b5cd6" %}
+      {% include bait/sq.html href="/kelim/chidon-io/" icon="❓" name="יוצר חידונים" color="#2f80d1" %}
+      {% include bait/sq.html href="/sifriya/" icon="🗂️" name="ספריית חומרים" color="#3d9a4a" %}
+      <span class="sq soon"><span class="sq-i">📝</span><b>יוצר דפי עבודה</b><em>בקרוב</em></span>
+      <span class="sq soon"><span class="sq-i">📋</span><b>יוצר מערכי שיעור</b><em>בקרוב</em></span>
+    </div>
+
+    <div class="bait-wide">
+      <a href="/chiddushim/"><span>💡</span><span><b>חידושי תורה</b><small>לפי פרשה ומועד</small></span></a>
+      <a href="/talmid/"><span>🎒</span><span><b>אזור תלמיד</b><small>משימות, נקודות וכוכבים</small></span></a>
+    </div>
+
+    {% assign mumlatzim = allc | where: "mumlatz", true %}{% if mumlatzim.size > 0 %}
+    <h2>מומלצים</h2>
+    <div class="its">{% for c in mumlatzim limit:6 %}{% include bait/it.html c=c %}{% endfor %}</div>{% endif %}
   </div>
-  <p style="text-align:center;margin-top:12px"><a class="btn ghost up-more" href="/sifriya/">לכל החומרים ←</a> <a class="btn ghost up-more-ch" href="/chiddushim/">לכל חידושי התורה ←</a></p>
-</section>
-{% endfor %}
 
-{% assign mumlatzim = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot | where_exp: "i", "i.mumlatz == true" | sort: "date" | reverse %}
-{% if mumlatzim.size > 0 %}
-<h2 class="section-title">⭐ מומלצים</h2>
-<div class="cards">
-  {% for c in mumlatzim limit:6 %}
-  {% include sug.html c=c %}<a class="card mumlatz sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><p>{% if c.takzir %}{{ c.takzir }}{% else %}{{ c.content | strip_html | truncatewords: 18 }}{% endif %}</p><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
-  {% endfor %}
+  <aside class="bait-side" aria-label="היום">
+    <div class="luach" id="luach">
+      <span class="luach-date" id="luach-date"></span>
+      <span class="luach-item" id="luach-parasha" hidden></span>
+      <span class="luach-item" id="luach-moed" hidden></span>
+    </div>
+    <button type="button" class="btn ghost" data-anan-knisa hidden>☁ כניסה לענן</button>
+    {% comment %} luach.js מציג כאן את מה שמתאים לפרשת השבוע ולמועדים הקרובים {% endcomment %}
+    {% assign kinds = "parasha,moed" | split: "," %}
+    {% for kind in kinds %}
+    <section class="up" id="upcoming-{{ kind }}" hidden>
+      <h3 class="up-title"></h3>
+      <div class="its">{% for c in allc %}{% assign v = c[kind] %}{% if v and v != "" %}{% include bait/it.html c=c kind=kind %}{% endif %}{% endfor %}</div>
+      <p class="bait-more"><a class="up-more" href="/sifriya/">לכל החומרים ←</a> <a class="up-more-ch" href="/chiddushim/">לחידושי התורה ←</a></p>
+    </section>
+    {% endfor %}
+    <section class="side-new">
+      <h3>חדש באתר</h3>
+      <div class="its">{% for c in allc limit:5 %}{% include bait/it.html c=c %}{% endfor %}</div>
+      <p class="bait-more"><a href="/girsaot/">כל מה שנוסף לאתר ←</a></p>
+    </section>
+  </aside>
 </div>
-{% endif %}
-
-<h2 class="section-title">התוכנות לכיתה</h2>
-<div class="cards">
-  <a class="card" href="/mishna/">
-    <span class="ico">📜</span>
-    <h3>היכל המשנה</h3>
-    <p>חזרה על משניות בדרך של משחק: סידור המשנה, זיהוי כותרת, אומר, מקרה, דין וטעם, ושאלות חזרה.</p>
-    <span class="go">כניסה לתוכנה ←</span>
-  </a>
-  <a class="card" href="/gemara/">
-    <span class="ico">📖</span>
-    <h3>היכל הגמרא</h3>
-    <p>מערכת השקלא וטריא: מהלך הסוגיא, זיהוי קושיא ותירוץ, טריוויה, מילים בארמית ועוד.</p>
-    <span class="go">כניסה לתוכנה ←</span>
-  </a>
-  <a class="card" href="/kelim/">
-    <span class="ico">🎲</span>
-    <h3>עוד תוכנות ומשחקים</h3>
-    <p>גלגל הגרלות לכיתה, מחולל תפזורות, חדרי בריחה לפרשת השבוע, משחק מילים בארמית ועוד.</p>
-    <span class="go">לכל התוכנות ←</span>
-  </a>
-  <a class="card" href="/perakim/">
-    <span class="ico">📚</span>
-    <h3>פרקים מוכנים</h3>
-    <p>פרקי משנה וסוגיות גמרא מוכנים לטעינה בתוכנות, בלחיצה אחת. לכל פרק קישור קבוע לשיתוף.</p>
-    <span class="go">לרשימת הפרקים ←</span>
-  </a>
-</div>
-
-<h2 class="section-title">ספריית החומרים</h2>
-<div class="cards">
-  {% assign last = site.chomarim | concat: site.kelim | concat: site.mesimot | sort: "date" | reverse %}
-  {% for c in last limit:3 %}
-  {% include sug.html c=c %}<a class="card sug" style="--sc:{{ sug_color }}" href="{{ c.url }}"><span class="tag">{{ sug_icon }} {{ sug }}{% if c.nose %} · {{ c.nose }}{% endif %}</span><h3>{{ c.title }}</h3><span class="go">{% if c.collection == "kelim" %}הפעלה ←{% elsif c.collection == "mesimot" %}לפתרון ←{% else %}לפרטים ←{% endif %}</span></a>
-  {% endfor %}
-</div>
-<p style="text-align:center;margin-top:16px"><a class="btn" href="/sifriya/">לכל הספרייה ←</a></p>
-
-<h2 class="section-title">חידושי תורה</h2>
-{% assign ch = site.chiddushim | sort: "date" | reverse %}
-{% if ch.size > 0 %}
-<div class="cards">
-  {% for c in ch limit:3 %}
-  <a class="card" href="{{ c.url }}">{% if c.nose %}<span class="tag">{{ c.nose }}</span>{% endif %}<h3>{{ c.title }}</h3><p>{{ c.content | strip_html | truncatewords: 20 }}</p><span class="go">להמשך קריאה ←</span></a>
-  {% endfor %}
-</div>
-<p style="text-align:center;margin-top:16px"><a class="btn" href="/chiddushim/">לכל החידושים ←</a></p>
-{% else %}
-<div class="card soon"><span class="tag">בקרוב</span><h3>חידושי תורה</h3><p>דברי תורה ורעיונות לשיעור יעלו כאן בעזרת ה'.</p></div>
-{% endif %}
-
 
 <script src="/assets/js/hadracha.js"></script>
 <script src="/assets/js/hadracha-tochniot.js"></script>
