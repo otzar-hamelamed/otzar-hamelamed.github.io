@@ -400,7 +400,6 @@ window.RECHIVIM = (function () {
    */
   const GCOL = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#b8892f', '#2c3e50', '#e84393', '#7f8c8d'];
   const namesOf = ctx => { const l = ctx.K.lists.of(ctx.list); return l ? l.names.slice() : []; };
-  const absentSet = ctx => new Set(((ctx.kita.absent || {})[ctx.I.iso(ctx.today())]) || []);
   const noNames = ctx => EMPTY(ctx.mode === 'show' ? '—' : 'קודם מקלידים את שמות התלמידים: ⚙️ ← 👦 התלמידים');
   const toolBtn = (ctx, f, txt) => ctx.mode === 'free' ? `<div class="wrow"><button class="wbtn on" data-tool="${f}">${txt}</button></div>` : '';
   const bindTools = (el, ctx) => el.querySelectorAll('[data-tool]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.tool(b.dataset.tool); });
@@ -440,28 +439,27 @@ window.RECHIVIM = (function () {
   // כפתור של ילד (במפה וברשימה). לחיצה: נקודה / נוכחות / כרטיס, לפי מה שבחרו
   function seatBtn(n, ctx, it, ab) {
     if (!n) return '<span class="km-seat empty"></span>';
-    const r = ctx.run(it), p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
-    return `<button class="km-seat${ab.has(n) ? ' ab' : ''}${r.flash === n ? ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+    const r = ctx.run(it), st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
+    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
   }
   const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
-  function actBar(ctx, it, ab, n) {
+  function actBar(ctx, it, n) {
     if (ctx.mode !== 'free') return '';
     const a = ctx.run(it).act || it.c.act || 'pts';
     return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}">${x[1]}</button>`).join('')}</span>` +
-      `<span class="km-sum">${a === 'ab' ? (ab.size ? 'חסרים היום: ' + ab.size + ' · נוכחים: ' + (n - ab.size) : 'כולם כאן ✔') : a === 'pts' ? 'לחיצה על ילד = נקודה' : 'לחיצה על ילד פותחת את הכרטיס שלו'}</span></div>`;
+      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : `<span class="km-sum">${a === 'pts' ? 'לחיצה על ילד = נקודה' : 'לחיצה על ילד פותחת את הכרטיס שלו'}</span>`) + '</div>';
   }
   function bindSeats(el, it, ctx) {
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.rerender(it); });
+    NOCHECHUT.bindBar(el, ctx);
     el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       if (ctx.mode !== 'free') return;
       const n = b.dataset.n, a = ctx.run(it).act || it.c.act || 'pts';
       if (a === 'card') return ctx.card(n);
       if (a === 'ab') {
-        const k = ctx.kita, iso = ctx.I.iso(ctx.today()); k.absent = k.absent || {};
-        const s = new Set(k.absent[iso] || []); s.has(n) ? s.delete(n) : s.add(n);
-        if (s.size) k.absent[iso] = [...s]; else delete k.absent[iso];
-        ctx.K.snd.tick(); ctx.save(); ctx.rerender(it); return;
+        const k = ctx.kita; NOCHECHUT.toggle(k, NOCHECHUT.today(), NOCHECHUT.key(k), n);
+        ctx.K.snd.tick(); ctx.save(); ctx.live(); return;
       }
       ctx.useList(); ctx.run(it).flash = n; ctx.K.snd.up();
       ctx.K.points.add(n, 1);
@@ -479,12 +477,12 @@ window.RECHIVIM = (function () {
   T.mapa = {
     name: 'מפת הכיתה', icon: '🪑', cat: 'הכיתה', desc: 'סידור הישיבה מהכלי "סידור ישיבה". לחיצה על ילד נותנת נקודה, מסמנת נוכחות או פותחת את הכרטיס שלו.', size: [18, 11], title: '🪑 מפת הכיתה',
     def: { color: '#8a5a2b', act: 'pts', pts: true, front: true },
-    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['pts', '⭐ נותנים לו נקודה'], ['ab', '✅ מסמנים שהוא חסר היום'], ['card', '👤 פותחים את הכרטיס שלו']] },
+    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['pts', '⭐ נותנים לו נקודה'], ['ab', '✅ מסמנים אם הוא חסר או איחר'], ['card', '👤 פותחים את הכרטיס שלו']] },
       { k: 'pts', label: 'להראות את הנקודות של כל ילד', type: 'check' }, { k: 'front', label: 'להראות איפה הלוח (קדמת הכיתה)', type: 'check' }],
     raw: () => true, live: true,
     html(it, ctx) {
       const N = namesOf(ctx); if (!N.length) return `<div class="wi">${noNames(ctx)}</div>`;
-      const s = seating(ctx), ab = absentSet(ctx);
+      const s = seating(ctx), ab = NOCHECHUT.now(ctx.kita).m;
       let room;
       if (s.kind === 'free') {
         let k = 0;
@@ -495,7 +493,7 @@ window.RECHIVIM = (function () {
         const sw = (96 - 2.4 * cols) / (cols * s.per) - .6, sh = 96 / rows - 6;
         room = `<div class="km-room" style="grid-template-columns:repeat(${cols},auto);--sw:${sw.toFixed(2)}cqw;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .21).toFixed(2)}cqw,${(sh * .3).toFixed(2)}cqh)">${desks.map(d => `<div class="km-desk">${d.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>`).join('')}</div>`;
       }
-      return `<div class="km">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, ab, N.length)}</div>`;
+      return `<div class="km">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, N.length)}</div>`;
     },
     bind: bindSeats
   };
@@ -503,14 +501,14 @@ window.RECHIVIM = (function () {
   T.talmidim = {
     name: 'התלמידים', icon: '👦', cat: 'הכיתה', desc: 'כל השמות של הכיתה. לחיצה על ילד נותנת נקודה, מסמנת נוכחות או פותחת את הכרטיס שלו (גם בלי סידור ישיבה).', size: [16, 9], title: '👦 התלמידים',
     def: { color: '#2f80c9', act: 'ab', pts: false },
-    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['ab', '✅ מסמנים שהוא חסר היום'], ['pts', '⭐ נותנים לו נקודה'], ['card', '👤 פותחים את הכרטיס שלו']] },
+    fields: [{ k: 'act', label: 'מה קורה בלחיצה על ילד (אפשר להחליף גם על הלוח)', type: 'select', opts: [['ab', '✅ מסמנים אם הוא חסר או איחר'], ['pts', '⭐ נותנים לו נקודה'], ['card', '👤 פותחים את הכרטיס שלו']] },
       { k: 'pts', label: 'להראות את הנקודות של כל ילד', type: 'check' }],
     raw: () => true, live: true,
     html(it, ctx) {
       const N = namesOf(ctx); if (!N.length) return `<div class="wi">${noNames(ctx)}</div>`;
-      const ab = absentSet(ctx), { cols, rows } = dims(N.length, it, 2.6);
+      const ab = NOCHECHUT.now(ctx.kita).m, { cols, rows } = dims(N.length, it, 2.6);
       const sw = 98 / cols, sh = Math.min(96 / rows - 1.6, 40);
-      return `<div class="km"><div class="km-room list" style="grid-template-columns:repeat(${cols},1fr);--sw:auto;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .12).toFixed(2)}cqw,${(sh * .38).toFixed(2)}cqh)">${N.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>${actBar(ctx, it, ab, N.length)}</div>`;
+      return `<div class="km"><div class="km-room list" style="grid-template-columns:repeat(${cols},1fr);--sw:auto;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .12).toFixed(2)}cqw,${(sh * .38).toFixed(2)}cqh)">${N.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>${actBar(ctx, it, N.length)}</div>`;
     },
     bind: bindSeats
   };
@@ -603,5 +601,5 @@ window.RECHIVIM = (function () {
   };
 
   const CATS = ['תאריך ושעה', 'לימוד', 'הכיתה', 'כלים קטנים', 'הודעות', 'קישורים'];
-  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobOf, absentSet, namesOf };
+  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobOf, namesOf };
 })();
