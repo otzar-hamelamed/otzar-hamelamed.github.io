@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>הגרלת תורנים - כלי למלמד</title>
+<title>הגרלת תורנים - כלי למורה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
@@ -141,7 +141,7 @@
     $('print').innerHTML = `<h1>🧹 לוח התורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div>
       <table class="board"><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}<th>⭐ מצטיין השבוע</th></tr>${rows}</table>
       <div class="note">בכל יום שהתורן עשה את התפקיד כמו שצריך - מדביקים לו מדבקה בריבוע של היום.</div>
-      <div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+      <div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
     // הדף לרוחב רק בהדפסה הזאת
     const pg = document.createElement('style'); pg.textContent = '@page{size:A4 landscape;margin:10mm}'; document.head.appendChild(pg);
     setTimeout(() => { window.print(); setTimeout(() => pg.remove(), 500); }, 60);
@@ -151,7 +151,7 @@
   $('print1').onclick = () => {
     $('print').className = '';
     const last = L().last; if (!last) return K.toast('קודם מגרילים');
-    $('print').innerHTML = `<h1>תורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div><table><tr><th>תפקיד</th><th>תורנים</th></tr>${last.jobs.map(j => `<tr><td><b>${esc(j.name)}</b></td><td>${j.who.map(esc).join(', ')}</td></tr>`).join('')}</table><div class="foot">א אוצר המלמד · otzar-hamelamed.github.io</div>`;
+    $('print').innerHTML = `<h1>תורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div><table><tr><th>תפקיד</th><th>תורנים</th></tr>${last.jobs.map(j => `<tr><td><b>${esc(j.name)}</b></td><td>${j.who.map(esc).join(', ')}</td></tr>`).join('')}</table><div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
     setTimeout(() => window.print(), 60);
   };
   K.mountLists($('lists'));

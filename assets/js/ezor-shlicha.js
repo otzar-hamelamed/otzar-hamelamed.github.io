@@ -1,5 +1,5 @@
-// שליחת קובץ למלמד: תלמיד מחובר (בלי קוד), או כל אחד אחר עם קוד שליחה שהמלמד נתן לו.
-// הקובץ נשמר בתיקייה פרטית בדרייב של המלמד. שום דבר לא עולה לאתר לבד.
+// שליחת קובץ למורה: תלמיד מחובר (בלי קוד), או כל אחד אחר עם קוד שליחה שהמורה נתן לו.
+// הקובץ נשמר בתיקייה פרטית בדרייב של המורה. שום דבר לא עולה לאתר לבד.
 window.EzSend = function (box, me, back) {
   const E = window.Ezor;
   const { esc, api } = E;
@@ -7,10 +7,10 @@ window.EzSend = function (box, me, back) {
   const MAX = 15 * 1024 * 1024;
   box.innerHTML = `
     <form class="panel ez-send" id="ez-send">
-      <h2>📤 שליחת קובץ למלמד</h2>
-      <p class="muted">משחק, מצגת, דף עבודה או כל חומר אחר. הקובץ מגיע רק למלמד. הוא בודק אותו, ואם מתאים מעלה לאתר.</p>
+      <h2>📤 שליחת קובץ למורה</h2>
+      <p class="muted">משחק, מצגת, דף עבודה או כל חומר אחר. הקובץ מגיע רק למורה. הוא בודק אותו, ואם מתאים מעלה לאתר.</p>
       ${me ? '' : `
-        <label>הקוד לשליחה (מקבלים מהמלמד)<input name="code" required autocomplete="off" spellcheck="false"></label>
+        <label>הקוד לשליחה (מקבלים מהמורה)<input name="code" required autocomplete="off" spellcheck="false"></label>
         <label>שם מלא<input name="sender" required autocomplete="name"></label>
         <label>טלפון<input name="phone" required inputmode="tel" autocomplete="tel"></label>`}
       <label>מה בקובץ? (לא חובה)<textarea name="note" rows="3" maxlength="500" placeholder="למשל: חידון על פרשת השבוע לכיתה ד'"></textarea></label>
@@ -37,7 +37,7 @@ window.EzSend = function (box, me, back) {
       else Object.assign(body, { code: f.code.value, sender: f.sender.value, phone: f.phone.value });
       await api('sendFile', body);
       f.reset();
-      say('הקובץ נשלח למלמד. תודה רבה!', true);
+      say('הקובץ נשלח למורה. תודה רבה!', true);
       if (E.confetti) E.confetti(40);
     } catch (err) { say(err.message); }
     btn.disabled = false; btn.textContent = 'שליחה ←';

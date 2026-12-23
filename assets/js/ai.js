@@ -2,11 +2,11 @@
 # הקובץ עובר דרך Jekyll, כדי לקבל את כתובת השרת של אזור התלמיד מ-_data/hagdarot.yml
 ---
 // ✨ "בנה לי עם AI": חלון אחד לכל התוכנות (חדרי בריחה, היכל המשנה, היכל הגמרא, יוצר המשחקים).
-// המלמד כותב או מקליט את החומר, והשרת של האתר (קוד הגוגל) שולח לג'ימני, ואם צריך לגיבוי.
-// המפתחות לא נמצאים באתר. כל מלמד מזוהה לפי הקוד האישי של השמירה בענן, ויש לו מספר יצירות ביום.
+// המורה כותב או מקליט את החומר, והשרת של האתר (קוד הגוגל) שולח לג'ימני, ואם צריך לגיבוי.
+// המפתחות לא נמצאים באתר. כל מורה מזוהה לפי הקוד האישי של השמירה בענן, ויש לו מספר יצירות ביום.
 //
 // Ai.open({ id, title, ask, example, note, choices:[[ערך, תיאור]], prompt(material, choice) → טקסט ההנחיה, apply(text) → true או הודעת שגיאה, pasteTip })
-// Ai.guard(id) → false אם יש תוכן מ-AI שהמלמד עוד לא סימן שבדק (ואז מוצגת לו תזכורת)
+// Ai.guard(id) → false אם יש תוכן מ-AI שהמורה עוד לא סימן שבדק (ואז מוצגת לו תזכורת)
 (function () {
   if (window.Ai) return;
   const API_URL = '{{ site.data.hagdarot.ezor_talmid | default: "" | strip }}';
@@ -240,7 +240,7 @@
     }
     function needKod() {
       const k = $('.ai-kod'); k.hidden = false;
-      $('.ai-cred').className = 'ai-cred'; $('.ai-cred').innerHTML = 'כדי להשתמש ב-AI צריך <b>קוד אישי</b>: אותו קוד של השמירה בענן ☁️. לכל מלמד יש מספר יצירות ביום לפי הקוד שלו.';
+      $('.ai-cred').className = 'ai-cred'; $('.ai-cred').innerHTML = 'כדי להשתמש ב-AI צריך <b>קוד אישי</b>: אותו קוד של השמירה בענן ☁️. לכל מורה יש מספר יצירות ביום לפי הקוד שלו.';
       k.innerHTML = `<label class="ai-l" for="ai-kod">הקוד האישי שלך</label>
         <div class="ai-row"><input type="password" id="ai-kod" autocomplete="off" placeholder="8 תווים לפחות" style="flex:1;min-width:180px"><button type="button" class="ai-btn" data-a="kod">חיבור</button></div>
         <div class="ai-sm">אין לכם עדיין קוד? ממציאים עכשיו קוד חדש (לא סיסמה של משהו אחר). הוא שומר גם את מה שאתם מכינים, כך שייפתח בכל מחשב.</div>`;
@@ -294,7 +294,7 @@
 
     function material(withAudio) {
       let t = $('#ai-txt').value.trim();
-      if (withAudio) t += (t ? '\n\n' : '') + '(המלמד גם הקליט את החומר בקול, וההקלטה מצורפת. הקשב לה היטב, וכתוב לפיה בדיוק. אם משהו בהקלטה לא ברור, אל תנחש.)';
+      if (withAudio) t += (t ? '\n\n' : '') + '(המורה גם הקליט את החומר בקול, וההקלטה מצורפת. הקשב לה היטב, וכתוב לפיה בדיוק. אם משהו בהקלטה לא ברור, אל תנחש.)';
       return t;
     }
     const choice = () => { const c = sh.querySelector('input[name="ai-ch"]:checked'); return c ? c.value : ''; };
@@ -334,7 +334,7 @@
     return { close };
   }
 
-  // אם המלמד רענן את הדף לפני שסימן שבדק: הפס הצהוב חוזר
+  // אם המורה רענן את הדף לפני שסימן שבדק: הפס הצהוב חוזר
   function remind(id) { if (ss.get(PK(id))) banner(id); }
 
   window.Ai = { open, guard, mark, remind };

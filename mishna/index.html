@@ -433,7 +433,7 @@ details.quick summary{cursor:pointer;color:#67e8f9;font-weight:700;font-size:14p
           <h3>🤖 ייבוא, ייצוא ו-AI</h3>
           <p class="hint"><b style="color:#a5b4fc">בניית פרק חדש עם AI:</b> לוחצים "צור פרומפט", מדביקים אותו ב-AI, משלימים בסוף את שם המסכת והפרק (ועדיף גם את נוסח המשניות עצמו, כדי שה-AI לא ינחש את הלשון), ואפשר לבקש שם גם כמה שאלות יהיו ובמה להתמקד. את התשובה מדביקים כאן ולוחצים "הדבק כפרק חדש".</p>
           <textarea id="io-area" class="in" dir="ltr" style="height:260px;font-family:monospace;font-size:13px;color:#86efac"></textarea>
-          <div class="ai-now-box"><b>✨ בנה לי עם AI</b> <span class="hint" style="margin:0">כותבים או מקליטים בקול את המשניות, וה-AI בונה את כל הפרק לבד. אפשר גם לבקש כמה שאלות יהיו ובמה להתמקד, למשל: "5 שאלות לכל משנה". לכל מלמד יש מספר יצירות ביום. חובה לעבור על התוצאה.</span>
+          <div class="ai-now-box"><b>✨ בנה לי עם AI</b> <span class="hint" style="margin:0">כותבים או מקליטים בקול את המשניות, וה-AI בונה את כל הפרק לבד. אפשר גם לבקש כמה שאלות יהיו ובמה להתמקד, למשל: "5 שאלות לכל משנה". לכל מורה יש מספר יצירות ביום. חובה לעבור על התוצאה.</span>
             <div class="btns" style="margin:8px 0 0"><button class="tb amber" onclick="aiBuild()">✨ בנה לי עם AI</button></div></div>
           <div class="btns">
             <button class="tb indigo" onclick="genPrompt()">🤖 צור פרומפט ל-AI</button>
@@ -1355,7 +1355,7 @@ function exportFile(){
     const blob = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = (D.general.mainTitle || 'mishna').replace(/[^֐-׿a-zA-Z0-9]+/g,'_') + '.json';
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-    toast('הקובץ ירד למחשב. אפשר לשלוח אותו גם למלמד אחר.');
+    toast('הקובץ ירד למחשב. אפשר לשלוח אותו גם למורה אחר.');
   } catch(e) { copyJSON(); }
 }
 function importFile(inp){

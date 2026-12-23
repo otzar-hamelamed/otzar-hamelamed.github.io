@@ -1,4 +1,4 @@
-// ⬇️ הורדת כלי המלמד למחשב או לדיסק און קי: קובץ HTML אחד שעובד בלי אינטרנט.
+// ⬇️ הורדת כלי המורה למחשב או לדיסק און קי: קובץ HTML אחד שעובד בלי אינטרנט.
 //
 // Horada.build({ ids: 'all' | ['galgal', ...], base: '' או כתובת האתר, data: {מפתח: ערך} או null, at })
 //   → טקסט של קובץ HTML אחד, עם כל הכלים, הקוד, הגופנים והנתונים בתוכו.
@@ -102,7 +102,7 @@
       base: opts.data && Object.keys(opts.data).length ? { at: opts.at || Date.now(), d: opts.data } : null
     };
     say('מכין את הקובץ...');
-    return page(payload, all ? 'כלי המלמד - אוצר המלמד' : tools[0].title + ' - אוצר המלמד');
+    return page(payload, all ? 'כלי המורה - אוצר למורה' : tools[0].title + ' - אוצר למורה');
   }
 
   function page(payload, title) {
@@ -129,7 +129,7 @@
     const data = opts.withData === false ? null : snapshot();
     const html = await build({ ids, base: opts.base || '', data, progress: opts.progress });
     const one = ids !== 'all' && ids.length === 1;
-    const name = one ? (opts.title || ids[0]) + ' - אוצר המלמד.html' : 'כלי המלמד - אוצר המלמד.html';
+    const name = one ? (opts.title || ids[0]) + ' - אוצר למורה.html' : 'כלי המורה - אוצר למורה.html';
     saveBlob(html, name.replace(/[\\/:*?"<>|]/g, ''));
     return { name, size: html.length };
   }
@@ -263,7 +263,7 @@
       if (!connected()) return false;
       var at = +ls.get('otzar_off_at') || Date.now();
       try {
-        await writeFile(DATA_FILE, '// הנתונים של כלי המלמד (אוצר המלמד). לא למחוק: כאן נשמרות רשימות התלמידים.\nwindow.OTZAR_NETUNIM = ' + JSON.stringify({ at: at, file: FILE, d: snapshot() }) + ';\n');
+        await writeFile(DATA_FILE, '// הנתונים של כלי המורה (אוצר למורה). לא למחוק: כאן נשמרות רשימות התלמידים.\nwindow.OTZAR_NETUNIM = ' + JSON.stringify({ at: at, file: FILE, d: snapshot() }) + ';\n');
         diskAt = at; fire(); return true;
       } catch (e) { perm = 'none'; fire(); return false; }
     }
@@ -386,7 +386,7 @@
         '#off-menu a:hover,#off-menu button:hover{background:#f6ecd4}#off-menu button:disabled{opacity:.5;cursor:default}#off-menu .nw{color:#2f80c9}';
       document.head.appendChild(st);
       var box = document.createElement('div'); box.id = 'off-pill'; box.hidden = true;
-      box.innerHTML = '<button id="off-save" hidden></button><button id="off-logo" title="אוצר המלמד: חזרה לכל הכלים, שמירה בדיסק ועדכון">א<i></i></button>';
+      box.innerHTML = '<button id="off-save" hidden></button><button id="off-logo" title="אוצר למורה: חזרה לכל הכלים, שמירה בדיסק ועדכון">א<i></i></button>';
       var menu = document.createElement('div'); menu.id = 'off-menu'; menu.hidden = true;
       document.body.appendChild(box); document.body.appendChild(menu);
       var logo = box.querySelector('#off-logo'), sv = box.querySelector('#off-save'), cur = null;
@@ -395,12 +395,12 @@
         logo.querySelector('i').className = !FS && !d ? 'n' : d ? 'w' : '';
         sv.hidden = !d || c || busy;
         sv.textContent = perm === 'prompt' ? '💾 להמשיך לשמור בדיסק' : '💾 לשמור בדיסק';
-        menu.innerHTML = '<b>' + esc(cur ? cur.icon + ' ' + cur.title : 'כלי המלמד') + '</b><small>אוצר המלמד · עובד גם בלי אינטרנט</small>' +
+        menu.innerHTML = '<b>' + esc(cur ? cur.icon + ' ' + cur.title : 'כלי המורה') + '</b><small>אוצר למורה · עובד גם בלי אינטרנט</small>' +
           (home ? '<button data-a="home">🏠 לכל הכלים</button>' : ONE ? '' : '<a href="?">🏠 לכל הכלים</a>') +
           '<button data-a="fs">⛶ מסך מלא</button>' +
           '<button data-a="save">' + (c ? (d ? '💾 שומר בדיסק...' : '✓ הכל נשמר על הדיסק') : (FS ? '💾 חיבור לתיקייה בדיסק' : '💾 שמירת הנתונים לקובץ')) + '</button>' +
           '<button data-a="upd"' + (busy ? ' disabled' : '') + '>🔄 עדכון מהאתר' + (newer ? ' <span class="nw">(יש חדש!)</span>' : '') + '</button>' +
-          '<a href="' + SITE + '/kelim/" target="_blank" rel="noopener">🌐 לאתר אוצר המלמד</a>';
+          '<a href="' + SITE + '/kelim/" target="_blank" rel="noopener">🌐 לאתר אוצר למורה</a>';
       }
       subs.push(render); render();
       logo.onclick = function () { menu.hidden = !menu.hidden; if (!menu.hidden) checkNew(); };
@@ -422,7 +422,7 @@
     var cards = O.tools.map(function (t) {
       return '<a class="card" href="#' + encodeURIComponent(t.id) + '"><span class="ico">' + esc(t.icon) + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></a>';
     }).join('');
-    document.write('<title>' + (ONE ? esc(O.tools[0].title) : 'כלי המלמד') + ' - אוצר המלמד</title><style>' + O.A['fonts.css'] + '\n' + CSS_COMMON +
+    document.write('<title>' + (ONE ? esc(O.tools[0].title) : 'כלי המורה') + ' - אוצר למורה</title><style>' + O.A['fonts.css'] + '\n' + CSS_COMMON +
       ':root{--brown:#5a3414;--brown-d:#3f240d;--gold:#b8892f;--gold-l:#e8cf8a;--gold-xl:#f6ecd4;--ink:#2b1a0b;--muted:#6b5a45;--line:#e3d3ad}' +
       '*{box-sizing:border-box}html,body{margin:0}body{background:#faf5ea;color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;direction:rtl}' +
       '.bsd{position:absolute;top:6px;left:14px;font-size:14px;color:var(--gold-l);z-index:2}' +
@@ -446,20 +446,20 @@
       'body.in-tool{overflow:hidden}' +
       '@media(max-width:700px){.state{grid-template-columns:1fr}h1{font-size:28px}}' +
       '</style><div class="bsd">בס"ד</div>' +
-      '<header><div class="wrap logo"><span class="mark">א</span><div><h1>כלי המלמד</h1><p>אוצר המלמד · ' + O.tools.length + ' כלים לכיתה · עובד גם בלי אינטרנט</p></div></div></header>' +
+      '<header><div class="wrap logo"><span class="mark">א</span><div><h1>כלי המורה</h1><p>אוצר למורה · ' + O.tools.length + ' כלים לכיתה · עובד גם בלי אינטרנט</p></div></div></header>' +
       '<div class="wrap state">' +
       '<section class="box"><h2>💾 רשימות התלמידים והנתונים</h2><p id="st-save-t"></p><button class="btn gold" id="st-save-b"></button></section>' +
       '<section class="box"><h2>🔄 עדכון מהאתר</h2><p>הקובץ הזה הורד ב־' + esc(built) + (O.girsa ? ' (גרסה ' + esc(O.girsa) + ' של האתר)' : '') + '. כשיש אינטרנט, אפשר להכניס את הכלים החדשים והשדרוגים. הרשימות שלכם נשארות.</p>' +
       '<span class="nw" id="st-new" hidden></span><p id="st-upd-t" aria-live="polite"></p><button class="btn" id="st-upd">🔄 עדכון מהאתר</button></section>' +
       '</div><main class="wrap"><h2 class="t">הכלים</h2><div class="cards">' + cards + '</div>' +
       '<details><summary>❔ איך זה עובד</summary><ol>' +
-      '<li>שמים את הקובץ הזה <b>בתוך תיקייה</b> בדיסק און קי (למשל תיקייה בשם "אוצר המלמד"), ופותחים אותו בלחיצה כפולה. הכי טוב בכרום או באדג\'.</li>' +
+      '<li>שמים את הקובץ הזה <b>בתוך תיקייה</b> בדיסק און קי (למשל תיקייה בשם "אוצר למורה"), ופותחים אותו בלחיצה כפולה. הכי טוב בכרום או באדג\'.</li>' +
       '<li>בפעם הראשונה לוחצים "💾 חיבור לתיקייה בדיסק", בוחרים את התיקייה שבה נמצא הקובץ, ומאשרים (בחלון שנפתח: "בחירת תיקייה", ואחר כך "עריכת קבצים" או "שמירת השינויים").</li>' +
       '<li>מעכשיו רשימות התלמידים, הנקודות, סידור הישיבה, התורנים וכל השאר נשמרים גם בקובץ <bdi dir="ltr">' + DATA_FILE + '</bdi> שליד הקובץ הזה. לא למחוק אותו.</li>' +
       '<li>במחשב אחר פותחים את אותו קובץ מהדיסק, והכל כבר שם. כדי שגם השינויים במחשב החדש יישמרו בדיסק, לוחצים שם פעם אחת "💾 חיבור לתיקייה בדיסק".</li>' +
       '<li>בתוך כל כלי, הכפתור "א" שבפינה למטה מחזיר לכאן, מראה אם הכל נשמר (נקודה ירוקה), ומעדכן מהאתר.</li>' +
       '<li>מה שצריך אינטרנט (ייבוא כיתה מאזור התלמיד, שמירה בענן, בינה מלאכותית, שליחת משימה) עובד רק כשיש חיבור.</li></ol></details>' +
-      '</main><footer>אוצר המלמד · <a href="' + SITE + '/" target="_blank" rel="noopener">otzar-hamelamed.github.io</a></footer>' +
+      '</main><footer>אוצר למורה · <a href="' + SITE + '/" target="_blank" rel="noopener">otzar-hamelamed.github.io</a></footer>' +
       '<div id="off-tool" hidden><iframe id="off-frame" title="כלי" allow="fullscreen; autoplay; clipboard-write; microphone"></iframe></div>');
     document.addEventListener('DOMContentLoaded', function () {
       var t = document.getElementById('st-save-t'), b = document.getElementById('st-save-b'), u = document.getElementById('st-upd'), ut = document.getElementById('st-upd-t'), nw = document.getElementById('st-new');
@@ -481,8 +481,8 @@
         if (id === open) return;
         open = id;
         var tl = O.tools.filter(function (x) { return x.id === id; })[0];
-        if (id) { frame.src = '?kli=' + encodeURIComponent(id); wrapT.hidden = false; document.body.classList.add('in-tool'); document.title = tl.title + ' - אוצר המלמד'; P.set(tl); P.show(true); setTimeout(function () { try { frame.focus(); } catch (e) { /* */ } }, 300); }
-        else { frame.src = 'about:blank'; wrapT.hidden = true; document.body.classList.remove('in-tool'); document.title = 'כלי המלמד - אוצר המלמד'; P.show(false); }
+        if (id) { frame.src = '?kli=' + encodeURIComponent(id); wrapT.hidden = false; document.body.classList.add('in-tool'); document.title = tl.title + ' - אוצר למורה'; P.set(tl); P.show(true); setTimeout(function () { try { frame.focus(); } catch (e) { /* */ } }, 300); }
+        else { frame.src = 'about:blank'; wrapT.hidden = true; document.body.classList.remove('in-tool'); document.title = 'כלי המורה - אוצר למורה'; P.show(false); }
       }
       window.addEventListener('hashchange', route); route();
       subs.push(render); render();

@@ -695,8 +695,8 @@
       const c = box.querySelector('[data-copy]'); if (c) c.onclick = () => { navigator.clipboard.writeText(txt).then(() => K.toast('הועתק'), () => K.toast('לא הצלחתי להעתיק')); };
     },
     share(box, d) {
-      box.innerHTML = `<p style="margin:0">שומרים את הסידור של הלוח בקובץ, ושולחים אותו למלמד אחר. הוא פותח את הקובץ כאן, והלוח נכנס אצלו ככיתה חדשה.</p>
-        <label class="chk"><input type="checkbox" data-priv> לצרף גם את ימי ההולדת, היומן, הנוכחות, ההערות והפתקים למורה (בדרך כלל לא צריך, כשמשתפים מלמד אחר)</label>
+      box.innerHTML = `<p style="margin:0">שומרים את הסידור של הלוח בקובץ, ושולחים אותו למורה אחר. הוא פותח את הקובץ כאן, והלוח נכנס אצלו ככיתה חדשה.</p>
+        <label class="chk"><input type="checkbox" data-priv> לצרף גם את ימי ההולדת, היומן, הנוכחות, ההערות והפתקים למורה (בדרך כלל לא צריך, כשמשתפים מורה אחר)</label>
         <div class="row"><button class="btn gold" data-a="out">📤 שמירה בקובץ</button><button class="btn" data-a="in">📥 פתיחת קובץ של לוח</button></div><input type="file" accept=".json,application/json" hidden data-file>
         <p class="muted small" style="margin:0">הקובץ שומר גם גיבוי. כדי לפתוח את אותו לוח בבית ובכיתה: ☁️ כניסה לענן, בסרגל שלמטה, בשני המחשבים ועם אותו קוד.</p>`;
       box.onclick = e => {

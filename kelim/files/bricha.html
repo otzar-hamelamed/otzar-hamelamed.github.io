@@ -264,7 +264,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     <h2 id="cRoom"></h2>
     <div class="c-stars" id="cStars"></div>
     <p class="c-meta" id="cMeta"></p>
-    <div class="c-foot"><span id="cDate"></span><span>אוצר המלמד</span></div>
+    <div class="c-foot"><span id="cDate"></span><span>אוצר למורה</span></div>
   </div></div>
   <div class="cert-act noprint"><button id="printBtn">🖨️ הדפסה</button><button id="certX">✕ חזרה</button></div>
 </div>
@@ -303,7 +303,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   // לחידת צופן: סדר האותיות והגימטריה שלהן
   const ALEF = 'אבגדהוזחטיכלמנסעפצקרשת', GEM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400];
   function makeCode(lock, n, word) {
-    // במנעול אותיות המלמד יכול לבחור מילה. אם האורך לא מתאים למספר החידות, האותיות אקראיות
+    // במנעול אותיות המורה יכול לבחור מילה. אם האורך לא מתאים למספר החידות, האותיות אקראיות
     if (lock === 'letters') { const w = lettersOf(word); if (w.length === n) return { code: w, word: true }; }
     const K = LOCKS[lock].keys;
     return { code: Array.from({ length: n }, () => K[Math.floor(Math.random() * K.length)]), word: false };
@@ -335,7 +335,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   const sTap = () => soundOn && tone(880, .08, 'triangle', .08);
   const sDoor = () => soundOn && [196, 247, 294, 392].forEach((f, i) => tone(f, .5, 'triangle', .13, i * .13));
   const sWin = () => soundOn && [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .35, 'triangle', .15, i * .14));
-  // מנגינות רקע מקוריות (נכתבו כאן בקוד, בלי הקלטות). המלמד בוחר אחת
+  // מנגינות רקע מקוריות (נכתבו כאן בקוד, בלי הקלטות). המורה בוחר אחת
   const TUNES = {
     shaket: { step: .34, wave: 'triangle', mel: [62, 65, 69, 70, 69, 65, 62, 0, 64, 65, 67, 69, 67, 64, 62, 0, 69, 70, 72, 74, 72, 70, 69, 0, 67, 65, 64, 65, 62, 0, 0, 0], bass: [38, 38, 41, 41, 43, 43, 45, 45] },
     mistori: { step: .44, wave: 'sine', mel: [62, 0, 63, 0, 66, 63, 62, 0, 58, 0, 62, 0, 60, 58, 57, 0, 62, 0, 66, 0, 67, 66, 63, 62, 60, 0, 58, 0, 57, 0, 0, 0], bass: [38, 38, 34, 34, 36, 36, 33, 33] },
@@ -465,16 +465,16 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       // ציור חופשי: תמונה (או העולם המצויר) עם אזורים שקופים במקום חפצים
       const free = !!r.free, img = free && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(r.img || '') ? r.img : '';
       const spots = free ? (r.spots || []).filter(sp => sp && A.ok(sp.a) && SPOT[sp.act]).slice(0, 12) : [];
-      // מאגר חידות: בחדר יכולות להיות עד 12 חידות, ובכל משחק נבחרות כמה מהן באקראי (לפי הסדר של המלמד)
+      // מאגר חידות: בחדר יכולות להיות עד 12 חידות, ובכל משחק נבחרות כמה מהן באקראי (לפי הסדר של המורה)
       let src = r.puzzles.slice(0, 12);
       const k = Math.max(1, Math.min(6, src.length, +r.pick || 6)), bank = k < src.length;
       if (bank) src = shuffle(src.map((p, i) => i)).slice(0, k).sort((a, b) => a - b).map(i => src[i]);
-      // מיקום שהמלמד קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
+      // מיקום שהמורה קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
       const used = [];
       // חידה בלי חפץ: חפץ מגוון מהעולם לפי נוסח השאלה. חידה ישנה שיש לה כבר רמז למקום נשארת עם החפץ הקבוע של העולם
       const auto = Olamot.autoKinds(w.id, src.map(p => p.q || ''));
       const puzzles = src.map((p, i) => {
-        // חפץ משלי: תמונה שהמלמד העלה. אם התמונה לא תקינה, חפץ רגיל (והרמז שנכתב לתמונה כבר לא מתאים)
+        // חפץ משלי: תמונה שהמורה העלה. אם התמונה לא תקינה, חפץ רגיל (והרמז שנכתב לתמונה כבר לא מתאים)
         const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
         let kind = own ? 'own' : Olamot.KINDS.includes(p.kind) ? p.kind : p.where ? kinds[i % kinds.length] : auto[i], where = p.kind === 'own' && !own ? '' : p.where;
         // במצב חיפוש אסור שיהיו שני חפצים זהים: הרמז צריך להוביל לחפץ אחד
@@ -608,7 +608,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
   }
 
   /* ---------- לאן עכשיו: רמז לחפץ הבא, ועזרה רק אחרי זמן ---------- */
-  // הרמז לחפץ: מה שהמלמד כתב, או חידה מוכנה לפי הגיל
+  // הרמז לחפץ: מה שהמורה כתב, או חידה מוכנה לפי הגיל
   const riddle = p => p.where || (p.kind === 'own' ? (p.oname ? 'חפשו בחדר: ' + p.oname : 'חפשו בחדר את החפץ שנראה אחרת מכל השאר.') : Olamot.riddleFor(p.kind, Olamot.levelOf(D))) || 'חפשו בחדר.';
   // המקום שהתלמיד צריך להגיע אליו עכשיו (מספר חפץ, או -1 = הדלת)
   function aim(r) {
@@ -1023,7 +1023,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     $('teamNum').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { teamN = +b.dataset.n; teamForm(); } };
     $('teamGo').onclick = () => start([...document.querySelectorAll('#teamNames input')].map((x, k) => ({ name: x.value.trim() || 'קבוצה ' + 'אבגד'[k], color: TCOL[k], pts: 0 })));
     cur = 0; draw();
-    // המלמד יכול לנעול את התצוגה: אז אין כפתור החלפה
+    // המורה יכול לנעול את התצוגה: אז אין כפתור החלפה
     if (Bricha3D.supported() && !d.viewLock) $('viewBtn').hidden = false;
     if (d.view === '3d' && Bricha3D.supported()) set3D(true);
   }).catch(e => { $('startCard').innerHTML = `<div id="err" style="color:var(--dark)">${esc(e.message)}</div>`; });

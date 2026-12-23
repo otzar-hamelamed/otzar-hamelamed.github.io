@@ -1013,14 +1013,14 @@
       return `<li><b>${esc(q.q)}</b>${a}</li>`;
     }).join('');
     const ans = withAns ? `<div class="ws-page"><h2>תשובות: ${esc(t.shem)}</h2><ol>${qs.map(q => `<li>${esc(q.q)}: <b>${esc(q.kind === 'התאמה' || q.kind === 'סדר' ? q.right.replace(/\s*\|\s*/g, ' · ') : q.right || '(שאלה פתוחה)')}</b></li>`).join('')}</ol></div>` : '';
-    return `<div class="ez-ws"><div class="ws-head"><span class="ws-brand"><span class="logo-mark">א</span> אוצר המלמד</span><span>שם: ____________ &nbsp; כיתה: ______ &nbsp; תאריך: ________</span></div>
+    return `<div class="ez-ws"><div class="ws-head"><span class="ws-brand"><span class="logo-mark">א</span> אוצר למורה</span><span>שם: ____________ &nbsp; כיתה: ______ &nbsp; תאריך: ________</span></div>
       <h1>${esc(t.shem)}</h1>${t.hesber ? `<p>${esc(t.hesber)}</p>` : ''}<ol class="ws-qs">${body}</ol></div>${ans}`;
   }
 
   /* ---------- 🌐 שיתוף משימה לכל האתר ---------- */
   function sharePanel(t, qs, kitot) {
     const p = panel(`<h3>🌐 שיתוף "${esc(t.shem)}" באתר</h3>
-      <p class="small">המשימה תופיע באתר כדף עבודה אינטראקטיבי: כל אחד יוכל לפתור אותה ולבדוק את עצמו, ומלמדים אחרים יוכלו לשלוח אותה לתלמידים שלהם. היא תופיע גם בספריית החומרים${t.tool ? ', וליד החומר שבמשימה' : ''}.</p>
+      <p class="small">המשימה תופיע באתר כדף עבודה אינטראקטיבי: כל אחד יוכל לפתור אותה ולבדוק את עצמו, ומורים אחרים יוכלו לשלוח אותה לתלמידים שלהם. היא תופיע גם בספריית החומרים${t.tool ? ', וליד החומר שבמשימה' : ''}.</p>
       <p class="small due-late">שימו לב: באתר אפשר לראות את התשובות (זה דף תרגול). הנקודות ושמות התלמידים לא מתפרסמים.</p>
       <div class="ez-form">
         <label>שם באתר<input id="sh-title" class="ez-in" value="${esc(t.shem)}"></label>

@@ -288,7 +288,7 @@ window.RECHIVIM = (function () {
     };
   }
   T.yaad = meter('יעד כיתתי', '🎯', 'יעד משותף לכל הכיתה עם מד התקדמות ופרס.', { color: '#2f80c9', label: '', target: 100, cur: 0, unit: '', step: 1, prize: '' });
-  T.mivtza = meter('מבצע כיתתי', '🚀', 'מבצע (בעל פה, תפילה, מצוות) עם מד גדול שהמלמד ממלא.', { color: '#e0901a', label: 'מבצע', target: 50, cur: 0, unit: '', step: 1, prize: '' });
+  T.mivtza = meter('מבצע כיתתי', '🚀', 'מבצע (בעל פה, תפילה, מצוות) עם מד גדול שהמורה ממלא.', { color: '#e0901a', label: 'מבצע', target: 50, cur: 0, unit: '', step: 1, prize: '' });
 
   T.maarechet = {
     name: 'מערכת שעות', icon: '🔔', cat: 'הכיתה', desc: 'מה עכשיו, מה אחר כך, וכמה זמן נשאר. ממלאים בהגדרות ⚙️ ← מערכת שעות.', size: [12, 6], title: '🔔 מערכת שעות',
@@ -332,7 +332,7 @@ window.RECHIVIM = (function () {
   };
 
   T.petek = {
-    name: 'פתק למורה', icon: '📌', cat: 'הודעות', desc: 'תזכורת שרק המלמד רואה. במצב הקרנה הפתק נעלם.', size: [8, 5], title: '📌 רק למורה',
+    name: 'פתק למורה', icon: '📌', cat: 'הודעות', desc: 'תזכורת שרק המורה רואה. במצב הקרנה הפתק נעלם.', size: [8, 5], title: '📌 רק למורה',
     def: { color: '#e0b000', style: 'soft', text: '' }, teacher: true,
     fields: [{ k: 'text', label: 'מה לזכור', type: 'textarea' }],
     html(it) { return it.c.text ? F(br(it.c.text), .6, 'sans ink left') : EMPTY('לוחצים כאן וכותבים תזכורת'); },
@@ -347,7 +347,7 @@ window.RECHIVIM = (function () {
 
   /* ===== קישורים ===== */
   T.kishurim = {
-    name: 'כפתורי קישורים', icon: '🔗', cat: 'קישורים', desc: 'כפתורים לכל מה שהמלמד צריך: משחק, מצגת, היכל המשנה, או אתר אחר.', size: [14, 7], title: '🔗 קישורים',
+    name: 'כפתורי קישורים', icon: '🔗', cat: 'קישורים', desc: 'כפתורים לכל מה שהמורה צריך: משחק, מצגת, היכל המשנה, או אתר אחר.', size: [14, 7], title: '🔗 קישורים',
     def: { color: '#2f80c9', items: [] },
     fields: [{ k: 'items', label: 'הכפתורים', type: 'links' }],
     html(it, ctx) {

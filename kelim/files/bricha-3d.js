@@ -583,7 +583,7 @@ window.Bricha3D = (function () {
     return .75;
   }
 
-  // חפץ משלי: התמונה שהמלמד העלה, עומדת על הבסיס
+  // חפץ משלי: התמונה שהמורה העלה, עומדת על הבסיס
   function ownObj(g, src) {
     const S = .62, pl = mesh(new T.PlaneGeometry(S, S), B({ transparent: true, alphaTest: .05, side: T.DoubleSide, toneMapped: false }), g, 0, S / 2 + .02, 0);
     pl.visible = false;   // עד שהתמונה נטענת

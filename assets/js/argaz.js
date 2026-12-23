@@ -1,6 +1,6 @@
-// ארגז הכלים למלמד: כפתור "🧰 כלים" שפותח סרגל בצד המסך. התוכנה או המצגת מצטמצמות ונשארות גלויות לידו.
+// ארגז הכלים למורה: כפתור "🧰 כלים" שפותח סרגל בצד המסך. התוכנה או המצגת מצטמצמות ונשארות גלויות לידו.
 // כל כלי אפשר להוציא לחלון צף (שגוררים ומגדילים) או לחלון נפרד של הדפדפן (למשל למסך שני).
-// בסרגל: עד 6 "הכלים שלי" ועוד כלים בלחיצה. המלמד בוחר אילו כלים ובאיזה סדר, ויכול להוסיף כלי משלו (קישור).
+// בסרגל: עד 6 "הכלים שלי" ועוד כלים בלחיצה. המורה בוחר אילו כלים ובאיזה סדר, ויכול להוסיף כלי משלו (קישור).
 // Argaz.toggle() / Argaz.open(tool | file) / Argaz.dock(tool) / Argaz.float(tool) / Argaz.win(tool)
 (function () {
   if (window.Argaz) return;
@@ -94,8 +94,8 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const root = document.createElement('div'); root.id = 'ag-root';
-  root.innerHTML = `<div id="ag-dock" role="complementary" aria-label="כלים למלמד">
-      <div class="ag-dh"><b>🧰 כלים למלמד</b><button data-d="hd" title="הדרכה: איך משתמשים בכלים">🧭</button><button data-d="close" title="סגירת הסרגל (הכלים הפתוחים נסגרים)">✕</button></div>
+  root.innerHTML = `<div id="ag-dock" role="complementary" aria-label="כלים למורה">
+      <div class="ag-dh"><b>🧰 כלים למורה</b><button data-d="hd" title="הדרכה: איך משתמשים בכלים">🧭</button><button data-d="close" title="סגירת הסרגל (הכלים הפתוחים נסגרים)">✕</button></div>
       <div class="ag-tabs" role="tablist"></div>
       <div class="ag-body"><div class="ag-home"><div class="ag-e">טוען...</div></div></div>
       <div class="ag-grip" title="גוררים כדי להרחיב או לצמצם את הסרגל"></div></div>`;
@@ -109,7 +109,7 @@
   }
 
   if (FLOAT) {
-    const b = document.createElement('button'); b.id = 'ag-float'; b.innerHTML = '🧰 כלים'; b.title = 'כלים למלמד';
+    const b = document.createElement('button'); b.id = 'ag-float'; b.innerHTML = '🧰 כלים'; b.title = 'כלים למורה';
     b.onclick = e => { e.stopPropagation(); toggle(); };
     root.appendChild(b);
   }
@@ -121,7 +121,7 @@
     return fetch('/kelim/klei.json', { cache: 'no-cache' }).then(r => r.json()).then(j => (site = j.map(t => Object.assign({ key: t.file }, t))));
   }
   const mine = () => (P.mine || []).map(m => ({ key: m.key, title: m.title, icon: m.icon || '🔧', file: m.url, mine: true }));
-  // כל הכלים לפי הסדר שהמלמד בחר
+  // כל הכלים לפי הסדר שהמורה בחר
   function all() {
     const list = (site || []).concat(mine()), by = {};
     list.forEach(t => { by[t.key] = t; });
@@ -366,7 +366,7 @@
   }
   addEventListener('resize', () => Object.values(wins).forEach(keepIn));
 
-  // פתיחת כלי לפי מה שהמלמד בחר (סרגל / חלון צף / חלון נפרד). אפשר להעביר גם כתובת של כלי
+  // פתיחת כלי לפי מה שהמורה בחר (סרגל / חלון צף / חלון נפרד). אפשר להעביר גם כתובת של כלי
   function open(t, how) {
     if (typeof t === 'string') {
       const f = t;

@@ -170,7 +170,7 @@ window.Ezor = (function () {
     return `<div class="ez-cert">
       <div class="ez-cert-in">
         <div class="ez-cert-bsd">בס"ד</div>
-        <div class="ez-cert-brand"><span class="logo-mark">א</span> אוצר המלמד</div>
+        <div class="ez-cert-brand"><span class="logo-mark">א</span> אוצר למורה</div>
         <div class="ez-cert-title">תעודת הצטיינות</div>
         <div class="ez-cert-to">מוענקת בזה לתלמיד היקר</div>
         <div class="ez-cert-name">${esc(name)}</div>
@@ -178,7 +178,7 @@ window.Ezor = (function () {
         <div class="ez-cert-for">על ההתמדה והשקידה בלימוד,<br>ועל העלייה לדרגת</div>
         <div class="ez-cert-lv"><span>${esc(lv.icon)}</span> ${esc(lv.name)}</div>
         <div class="ez-cert-bless">יישר כח! שתזכה להמשיך לעלות במעלות התורה</div>
-        <div class="ez-cert-foot"><span>${esc(hebToday())}</span><span class="ez-cert-sign">המלמד</span></div>
+        <div class="ez-cert-foot"><span>${esc(hebToday())}</span><span class="ez-cert-sign">המורה</span></div>
         ${window.Dmut ? `<div class="ez-cert-dm">${shlomi()}</div>` : ''}
       </div></div>`;
   }
@@ -200,7 +200,7 @@ window.Ezor = (function () {
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
 
-  // הכלים למלמד (גלגל, "מי עונה?", הכיתה שלנו...) מחזיקים רשימות תלמידים שהגיעו מכאן.
+  // הכלים למורה (גלגל, "מי עונה?", הכיתה שלנו...) מחזיקים רשימות תלמידים שהגיעו מכאן.
   // כשכניסת המורה טוענת את התלמידים, משאירים להם העתק (שמות, משתמשים וכיתות, בלי סיסמאות), והרשימות שלהם מתעדכנות לבד.
   // רק במחשב שכבר יש בו רשימה כזאת
   function rememberStudents(studs) {
