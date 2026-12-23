@@ -129,6 +129,7 @@ a.card:hover{transform:translateY(-3px)}
 /* תחתית */
 .site-foot{background:var(--brown-d);color:var(--gold-l);text-align:center;padding:22px 0;font-size:15px;border-top:3px solid var(--gold)}
 .site-foot p{margin:4px 0}
+.site-foot .foot-zchuyot{margin-top:10px;font-size:13px}
 .foot-orn{letter-spacing:10px;color:var(--gold)}
 
 #site-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--brown-d);color:var(--gold-xl);padding:10px 20px;border-radius:10px;box-shadow:var(--shadow);opacity:0;transition:.25s;pointer-events:none;z-index:50}
