@@ -82,7 +82,7 @@ window.MZ = (function () {
     .mzb .ps.st{flex-direction:column;align-items:center;gap:1.5vmin}
     .mzb .pi{width:min(26vmin,240px);height:min(26vmin,240px);border-radius:50%;border:.9vmin solid #f0cd78;background:#fffaf0;margin:0 auto 1.6vmin;display:flex;align-items:center;justify-content:center;font-size:min(15vmin,140px);line-height:1;overflow:hidden;box-shadow:0 0 0 .8vmin rgba(240,205,120,.25),0 2vmin 5vmin rgba(0,0,0,.5)}
     .mzb .pi img{width:100%;height:100%;object-fit:cover}
-    .mzb .n{font:900 var(--fs)/1.1 "Frank Ruhl Libre",serif;color:#fff;text-shadow:0 .5vmin 2vmin rgba(0,0,0,.6);overflow-wrap:anywhere}
+    .mzb .n{font:900 calc(var(--fs)*var(--k,1))/1.1 "Frank Ruhl Libre",serif;color:#fff;text-shadow:0 .5vmin 2vmin rgba(0,0,0,.6);white-space:nowrap}
     .mzb .g{font-weight:800;font-size:min(6vmin,56px);color:#fbeecb;margin-top:2vmin}
     .mzb .w{display:inline-block;margin-top:2.4vmin;padding:1.2vmin 5vmin;border-radius:99px;background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;font-weight:800;font-size:min(7vmin,66px);line-height:1.25;box-shadow:0 1vmin 3vmin rgba(0,0,0,.4)}
     @keyframes mzin{from{opacity:0}}@keyframes mzpop{from{transform:scale(.5);opacity:0}}@keyframes mzspin{to{transform:rotate(360deg)}}
@@ -110,6 +110,10 @@ window.MZ = (function () {
       <div class="g">${o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה'}${o.what ? ' על' : '!'}</div>
       ${o.what ? `<div class="w">${o.ic ? esc(o.ic) + ' ' : ''}${esc(o.what)}</div>` : ''}</div>`;
     host.appendChild(el);
+    // שם ארוך או כמה שמות: מקטינים עד שהכל נכנס במסך
+    const bx = el.querySelector('.bx'), ns = [...el.querySelectorAll('.n')];
+    const wide = () => pics && el.clientWidth > 700 ? ns.reduce((a, n) => a + n.offsetWidth, 0) + (ns.length - 1) * 30 : Math.max(...ns.map(n => n.offsetWidth));
+    for (let k = 1; k > .2 && (bx.offsetHeight > el.clientHeight * .96 || wide() > el.clientWidth * .86); k -= .05) el.style.setProperty('--k', k.toFixed(2));
     const key = e => { if (['Escape', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); close(); } };
     const docs = doc === document ? [doc] : [doc, document];
     const close = () => { clearTimeout(t); el.remove(); docs.forEach(d => d.removeEventListener('keydown', key, true)); closeBig = null; };
@@ -210,7 +214,8 @@ window.MZ = (function () {
     eachDay(list, from, to, (d, R) => Object.keys(R).forEach(n => { const t = T[n] = T[n] || {}; Object.keys(R[n]).forEach(m => { t[m] = (t[m] || 0) + R[n][m]; }); }));
     return T;
   }
-  const ptsOf = (w, name, from, to) => Object.keys(w.d || {}).reduce((s, d) => s + (d >= (from || '') && d <= (to || '9') ? w.d[d][name] || 0 : 0), 0);
+  // נקודות של תורן בתפקיד מסוים באותו שבוע
+  const ptsOf = (w, job, name) => Object.values(w.d || {}).reduce((s, r) => s + (r[job + '|' + name] || 0), 0);
   function data(list, from, to, places) {
     const T = sums(list, from, to), L = (lists.of(list) || {}).names || [];
     const names = L.concat(Object.keys(T).filter(n => !L.includes(n)));
@@ -225,7 +230,7 @@ window.MZ = (function () {
     return {
       list, from, to, names, cats, total, get: (n, m) => (T[n] || {})[m] || 0,
       all: top(total), top: cats.map(c => Object.assign({ places: top(n => (T[n] || {})[c.id] || 0) }, c)),
-      toranim: weeks.map(w => ({ week: w.week, note: w.note || '', jobs: w.jobs.map(j => ({ name: j.name, who: j.who.map(n => ({ name: n, pts: ptsOf(w, n) })) })) }))
+      toranim: weeks.map(w => ({ week: w.week, note: w.note || '', jobs: w.jobs.map(j => ({ name: j.name, who: j.who.map(n => ({ name: n, pts: ptsOf(w, j.id, n) })) })) }))
     };
   }
   // א'-ו' טבת, או א' טבת - ה' שבט

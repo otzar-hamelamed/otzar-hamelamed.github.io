@@ -170,7 +170,7 @@
    * byList[רשימה] = {
    *   jobs: [{ id, ic, name, n, kav }]   kav = תפקיד קבוע: ההגרלה לא נוגעת בו
    *   out: [שמות שלא משתתפים בהגרלה], count: { שם: כמה פעמים היה תורן }
-   *   last: { date, iso, week, jobs: [{ id, name, who: [שמות], fix: [מי מהם קבוע] }], cnt: [מי נספר השבוע], d: { תאריך: { שם: נקודות } }, note }
+   *   last: { date, iso, week, jobs: [{ id, name, who: [שמות], fix: [מי מהם קבוע] }], cnt: [מי נספר השבוע], d: { תאריך: { 'תפקיד|שם': נקודות } }, note }
    *   hist: [השבועות הקודמים, כמו last]
    * }                                                                                                              */
   const S = Object.assign({ jobs: 'ניקוי הלוח\nסדר בכיתה = 2\nחלוקת דפים\nהשקיית הצמחים\nאחראי חלונות ואור', byList: {} }, store.get(KEY, {}));
@@ -213,7 +213,7 @@
   }
   function uncount(n) { const st = L(), c = st.last.cnt = st.last.cnt || [], i = c.indexOf(n); if (i < 0) return; c.splice(i, 1); if (st.count[n] > 0) st.count[n]--; }
   function countIn(n) { const st = L(); (st.last.cnt = st.last.cnt || []).push(n); st.count[n] = (st.count[n] || 0) + 1; }
-  const weekPts = n => L().last ? MZ.ptsOf(L().last, n) : 0;
+  const weekPts = (c, n) => L().last ? MZ.ptsOf(L().last, c.id, n) : 0;
   const face = n => { const u = MZ.img.of(n); return u ? `<img src="${u}" alt="">` : ''; };
 
   /* ---------- הלוח ---------- */
@@ -230,7 +230,7 @@
           const fx = isFix(c, n), roll = anim && !fx;
           return `<div class="tor${roll ? ' spin' : ''}" data-w="${esc(n)}"><button class="nm" data-a="pick" data-k="${k}" title="להחליף תורן">${roll ? '?' : face(n) + esc(n)}</button>
             <div class="bt">${c.n > 1 && !c.kav ? `<button class="pin${fx ? ' on' : ''}" data-a="pin" data-k="${k}" title="${fx ? 'קבוע: ההגרלה לא מחליפה אותו' : 'להשאיר אותו קבוע, גם כשמגרילים'}">📌</button>` : ''}
-              <button data-a="minus" data-k="${k}" title="להוריד נקודה">−</button><b title="הנקודות על התורנות השבוע">⭐ ${weekPts(n)}</b><button data-a="plus" data-k="${k}" title="נקודה לתורן">＋</button></div></div>`;
+              <button data-a="minus" data-k="${k}" title="להוריד נקודה">−</button><b title="הנקודות על התורנות השבוע">⭐ ${weekPts(c, n)}</b><button data-a="plus" data-k="${k}" title="נקודה לתורן">＋</button></div></div>`;
         }).join('')}</div>
         ${who.length > 1 ? `<button class="btn gold all" data-a="all">⭐ נקודה ${who.length === 2 ? 'לשניהם' : 'לכולם'} יחד</button>` : ''}</div>`;
     }).join('') || '<div class="empty">קודם מוסיפים תפקיד</div>';
@@ -304,10 +304,10 @@
   };
   function point(c, who, d) {
     const w = open(), t = today(), D = w.d = w.d || {};
-    if (d < 0 && !weekPts(who[0])) return;
+    if (d < 0 && !weekPts(c, who[0])) return;
     who.forEach(n => {
-      const day = d > 0 || (D[t] || {})[n] ? t : Object.keys(D).reverse().find(x => D[x][n]);
-      D[day] = D[day] || {}; D[day][n] = (D[day][n] || 0) + d; if (!D[day][n]) delete D[day][n];
+      const k = c.id + '|' + n, day = d > 0 || (D[t] || {})[k] ? t : Object.keys(D).reverse().find(x => D[x][k]);
+      D[day] = D[day] || {}; D[day][k] = (D[day][k] || 0) + d; if (!D[day][k]) delete D[day][k];
       P.add(n, d, { m: '@toranut', label: c.name });
     });
     save(); render();
@@ -369,16 +369,16 @@
   const lay = () => Object.assign({ theme: 'zahav', kind: 'plq', title: 'לוח התורנים', stars: false }, L().lay);
   let show = null;
   function luach() {
-    const o = lay(), st = L(), w = st.last, stars = n => { const p = weekPts(n); return o.stars && p ? ` <span class="s">${p > 5 ? '⭐' + p : '⭐'.repeat(p)}</span>` : ''; };
+    const o = lay(), st = L(), w = st.last, stars = (c, n) => { const p = weekPts(c, n); return o.stars && p ? ` <span class="s">${p > 5 ? '⭐' + p : '⭐'.repeat(p)}</span>` : ''; };
     const J = st.jobs, name = n => face(n) + esc(n);
     let body;
     if (o.kind === 'plq') {
       const n = J.length, cols = n <= 3 ? Math.max(1, n) : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols);
-      body = `<div class="pls" style="--cols:${cols};--rows:${rows}">${J.map(c => `<div class="plq"><div class="i">${esc(c.ic)}</div><h2>${esc(c.name)}</h2>${whoOf(c).map(x => `<div class="nn">${name(x)}${stars(x)}</div>`).join('') || '<div class="nn">&nbsp;</div>'}</div>`).join('')}</div>`;
+      body = `<div class="pls" style="--cols:${cols};--rows:${rows}">${J.map(c => `<div class="plq"><div class="i">${esc(c.ic)}</div><h2>${esc(c.name)}</h2>${whoOf(c).map(x => `<div class="nn">${name(x)}${stars(c, x)}</div>`).join('') || '<div class="nn">&nbsp;</div>'}</div>`).join('')}</div>`;
     } else {
       const days = (S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' '), D = (w && w.d) || {};
-      const cell = (x, i) => { const p = o.stars && w && x ? (D[I.iso(I.addDays(new Date(w.week + 'T12:00'), i))] || {})[x] || 0 : 0; return `<td class="st">${p > 2 ? '⭐' + p : '⭐'.repeat(p)}</td>`; };
-      body = `<table><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}</tr>${J.map(c => { const W = whoOf(c).length ? whoOf(c) : ['']; return W.map((x, k) => `<tr>${k ? '' : `<td class="jb" rowspan="${W.length}">${esc(c.ic)} ${esc(c.name)}</td>`}<td class="nn">${x ? name(x) : ''}</td>${days.map((_, i) => cell(x, i)).join('')}</tr>`).join(''); }).join('')}</table>`;
+      const cell = (c, x, i) => { const p = o.stars && w && x ? (D[I.iso(I.addDays(new Date(w.week + 'T12:00'), i))] || {})[c.id + '|' + x] || 0 : 0; return `<td class="st">${p > 2 ? '⭐' + p : '⭐'.repeat(p)}</td>`; };
+      body = `<table><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}</tr>${J.map(c => { const W = whoOf(c).length ? whoOf(c) : ['']; return W.map((x, k) => `<tr>${k ? '' : `<td class="jb" rowspan="${W.length}">${esc(c.ic)} ${esc(c.name)}</td>`}<td class="nn">${x ? name(x) : ''}</td>${days.map((_, i) => cell(c, x, i)).join('')}</tr>`).join(''); }).join('')}</table>`;
     }
     return `<div class="lu" data-t="${o.theme}" data-k="${o.kind}"><div class="f1"></div><div class="f2"></div>${CORNER.repeat(4)}
       <div class="in"><div class="bh">בס"ד</div><div class="hd">${CROWN}<h1>${esc(o.title)}</h1><div>${esc(lists.name)}${w ? ' · ' + esc(weekText(w)) : ''}</div></div><div class="bd">${body}</div><div class="ft">א אוצר למורה · otzar-hamelamed.github.io</div></div></div>`;
