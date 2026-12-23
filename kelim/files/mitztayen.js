@@ -1,0 +1,329 @@
+// לוח הנקודות ולוח התורנים - החלקים המשותפים:
+//   מיומנויות (על מה מקבלים נקודה), תמונות שהמורה מעלה (סמל לתלמיד, רקע לכיתה),
+//   המסך הגדול כשתלמיד מקבל נקודה, ו"מצטייני השבוע" עם ייצוא לאקסל ולדף הקשר.
+// צריך לפניו: klei.js, ivri.js, excel.js
+//
+// לדף הקשר (ולכל כלי אחר): MZ.data(שם הרשימה, מתאריך, עד תאריך) מחזיר את המצטיינים, הטבלה והתורנים.
+window.MZ = (function () {
+  'use strict';
+  const { esc, store, lists } = K, I = window.IVRI;
+  const LK = 'otzar_nekudot_look_v1', TK = 'otzar_tmunot_v1', DK = 'otzar_toranim_v1';
+
+  /* ---------- הגדרות ומראה (נשמר בענן, כל דבר בנפרד) ---------- */
+  const look = {
+    get(k, d) { const v = store.get(LK, {})[k]; return v == null ? d : v; },
+    set(k, v) { const L = store.get(LK, {}); L[k] = v; store.set(LK, L); }
+  };
+  const DEF = { skills: false, big: true, confetti: true, sec: 4 };
+  const opts = () => Object.assign({}, DEF, look.get('opts', {}));
+  const setOpt = (k, v) => {
+    look.set('opts', Object.assign(opts(), { [k]: v }));
+    if (k === 'skills' && v) look.set('skills', allSkills());   // כדי שגם "מי עונה?" ואזור התלמיד יכירו את השמות
+  };
+
+  /* ---------- מיומנויות ---------- */
+  const SKILLS = [['tefila', '📖', 'תפילה'], ['limud', '📚', 'לימוד'], ['hakshava', '🎯', 'הקשבה'], ['ezra', '🤝', 'עזרה לחבר'], ['seder', '🧹', 'סדר וניקיון'], ['zman', '⏰', 'הגעה בזמן']]
+    .map(([id, ic, name]) => ({ id, ic, name }));
+  const FIXED = { _: { id: '_', ic: '⭐', name: 'נקודה כללית' }, '@oneh': { id: '@oneh', ic: '🙋', name: 'תשובות בשיעור' }, '@toranut': { id: '@toranut', ic: '🧹', name: 'תורנות' } };
+  const allSkills = () => look.get('skills', SKILLS);          // כולל כאלה שנמחקו (off), כדי שהשם יישאר בנתונים ישנים
+  const skills = () => allSkills().filter(s => !s.off);
+  const skillOf = m => FIXED[m] || allSkills().find(s => s.id === m) || { id: m, ic: '⭐', name: 'מיומנות שנמחקה' };
+
+  /* ---------- תמונות ---------- */
+  const img = {
+    all() { return store.get(TK, {}); },
+    of(name, kind, list) { return img.all()[(kind || 'p') + ':' + (list || lists.name) + ':' + name] || ''; },
+    bg(list) { return img.all()['bg:' + (list || lists.name)] || ''; },
+    put(id, url) {
+      const T = img.all(); if (url) T[id] = url; else delete T[id];
+      try { localStorage.setItem(TK, JSON.stringify(T)); return true; }
+      catch (e) { K.toast('אין מספיק מקום בדפדפן לעוד תמונה. אפשר להסיר תמונות ישנות.'); return false; }
+    }
+  };
+  const RULE = '<p class="mz-rule">⚠️ מעלים רק תמונה שעומדת בכללי נטפרי ומתאימה לכיתה: עדיף סמל, חפץ, נוף או בעל חיים, ולא צילום של אנשים. התמונה נשמרת רק אצלכם (בדפדפן, ובענן שלכם אם הוא מחובר), ולא מתפרסמת באתר.</p>';
+  // בחירת קובץ מהמחשב → תמונה מוקטנת. sq = ריבוע (סמל לתלמיד), אחרת רקע
+  function pickFile() {
+    return new Promise(res => {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = () => res(i.files[0] || null); i.click();
+    });
+  }
+  async function shrink(file, sq) {
+    let b;
+    try { b = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { throw new Error('לא הצלחתי לפתוח את הקובץ. בוחרים תמונה מסוג JPG או PNG.'); }
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    let sx = 0, sy = 0, sw = b.width, sh = b.height;
+    if (sq) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; c.width = c.height = Math.min(200, s); }
+    else { const k = Math.min(1, 1600 / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); }
+    x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(b, sx, sy, sw, sh, 0, 0, c.width, c.height); b.close();
+    let url = '';
+    for (let q = .84; q > .3; q -= .12) {
+      url = c.toDataURL('image/webp', q);
+      if (!/^data:image\/webp/.test(url)) url = c.toDataURL('image/jpeg', q);   // דפדפן שלא כותב webp
+      if (url.length < (sq ? 20000 : 380000)) break;
+    }
+    return url;
+  }
+  async function upload(id, sq) {
+    const f = await pickFile(); if (!f) return false;
+    try { return img.put(id, await shrink(f, sq)); } catch (e) { K.toast(e.message); return false; }
+  }
+
+  /* ---------- המסך הגדול ---------- */
+  const BIG = `.mzb{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;direction:rtl;cursor:pointer;overflow:hidden;
+      background:radial-gradient(circle at 50% 42%,#7a4a1c 0,#3d210b 48%,#1c0e03 100%);font-family:Assistant,Arial,sans-serif;animation:mzin .25s}
+    .mzb::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(240,205,120,.13) 0 9deg,transparent 9deg 18deg);animation:mzspin 50s linear infinite}
+    .mzb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .mzb .bx{position:relative;text-align:center;padding:4vmin 6vmin;max-width:94vw;animation:mzpop .55s cubic-bezier(.2,1.5,.4,1)}
+    .mzb .t{font:900 min(7vmin,64px)/1.1 "Frank Ruhl Libre",serif;color:#f0cd78;margin-bottom:2.5vmin}
+    .mzb .ps{display:flex;gap:5vmin;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+    .mzb .ps.st{flex-direction:column;align-items:center;gap:1.5vmin}
+    .mzb .pi{width:min(26vmin,240px);height:min(26vmin,240px);border-radius:50%;border:.9vmin solid #f0cd78;background:#fffaf0;margin:0 auto 1.6vmin;display:flex;align-items:center;justify-content:center;font-size:min(15vmin,140px);line-height:1;overflow:hidden;box-shadow:0 0 0 .8vmin rgba(240,205,120,.25),0 2vmin 5vmin rgba(0,0,0,.5)}
+    .mzb .pi img{width:100%;height:100%;object-fit:cover}
+    .mzb .n{font:900 calc(var(--fs)*var(--k,1))/1.1 "Frank Ruhl Libre",serif;color:#fff;text-shadow:0 .5vmin 2vmin rgba(0,0,0,.6);white-space:nowrap}
+    .mzb .g{font-weight:800;font-size:min(6vmin,56px);color:#fbeecb;margin-top:2vmin}
+    .mzb .w{display:inline-block;margin-top:2.4vmin;padding:1.2vmin 5vmin;border-radius:99px;background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;font-weight:800;font-size:min(7vmin,66px);line-height:1.25;box-shadow:0 1vmin 3vmin rgba(0,0,0,.4)}
+    @keyframes mzin{from{opacity:0}}@keyframes mzpop{from{transform:scale(.5);opacity:0}}@keyframes mzspin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.mzb,.mzb::before,.mzb .bx{animation:none}}`;
+  // המסך נפתח על כל החלון, גם כשהכלי עצמו פתוח בחלון קטן בצד
+  function topDoc() {
+    let w = window;
+    try { while (w.parent !== w && w.parent.document && w.parent.document.body) w = w.parent; } catch (e) { /* האתר שמסביב לא שלנו */ }
+    const fs = w.document.fullscreenElement;
+    if (fs && fs.tagName === 'IFRAME') return { doc: document, host: document.fullscreenElement || document.body };
+    return { doc: w.document, host: fs || w.document.body };
+  }
+  let closeBig = null;
+  // o.who = [{ name, img, ic }], o.group = קבוצה, o.what = על מה, o.ic = סמל של "על מה"
+  function big(o) {
+    K.snd.praise();
+    const op = opts(); if (!op.big) return;
+    if (closeBig) closeBig();
+    const { doc, host } = topDoc(), el = doc.createElement('div'), many = o.who.length > 1, pics = o.who.some(p => p.img || p.ic);
+    const longest = Math.max(...o.who.map(p => p.name.length));
+    el.className = 'mzb'; el.setAttribute('role', 'status');
+    el.style.setProperty('--fs', `min(${Math.min(17, (many && pics ? 90 / o.who.length : 130) / Math.max(4, longest) * 1.5).toFixed(1)}vw,${many ? (pics ? 12 : 46 / o.who.length) : 19}vmin)`);
+    el.innerHTML = `<style>${BIG}</style><div class="bx"><div class="t">כל הכבוד!</div>
+      <div class="ps${pics ? '' : ' st'}">${o.who.map(p => `<div>${p.img || p.ic ? `<div class="pi">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.ic)}</div>` : ''}<div class="n">${esc(p.name)}</div></div>`).join('')}</div>
+      <div class="g">${o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה'}${o.what ? ' על' : '!'}</div>
+      ${o.what ? `<div class="w">${o.ic ? esc(o.ic) + ' ' : ''}${esc(o.what)}</div>` : ''}</div>`;
+    host.appendChild(el);
+    // שם ארוך או כמה שמות: מקטינים עד שהכל נכנס במסך
+    const bx = el.querySelector('.bx'), ns = [...el.querySelectorAll('.n')];
+    const wide = () => pics && el.clientWidth > 700 ? ns.reduce((a, n) => a + n.offsetWidth, 0) + (ns.length - 1) * 30 : Math.max(...ns.map(n => n.offsetWidth));
+    for (let k = 1; k > .2 && (bx.offsetHeight > el.clientHeight * .96 || wide() > el.clientWidth * .86); k -= .05) el.style.setProperty('--k', k.toFixed(2));
+    const key = e => { if (['Escape', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); close(); } };
+    const docs = doc === document ? [doc] : [doc, document];
+    const close = () => { clearTimeout(t); el.remove(); docs.forEach(d => d.removeEventListener('keydown', key, true)); closeBig = null; };
+    const t = setTimeout(close, op.sec * 1000);
+    el.onclick = close; closeBig = close;
+    docs.forEach(d => d.addEventListener('keydown', key, true));
+    if (op.confetti && !matchMedia('(prefers-reduced-motion:reduce)').matches) rain(el, doc);
+  }
+  function rain(el, doc) {
+    const c = doc.createElement('canvas'), W = c.width = el.clientWidth, H = c.height = el.clientHeight, x = c.getContext('2d');
+    el.appendChild(c);
+    const COL = ['#f0cd78', '#e74c3c', '#3498db', '#2ecc71', '#9b59b6', '#ffffff', '#e67e22'], z = Math.max(8, Math.min(W, H) / 60);
+    const P = Array.from({ length: 170 }, (_, i) => {   // חצי מכל צד, למעלה ולאמצע
+      const s = i % 2 ? 1 : -1;
+      return { x: s < 0 ? W + z : -z, y: H * (.55 + Math.random() * .3), vx: s * (W * (.25 + Math.random() * .75)), vy: -H * (.7 + Math.random() * .8), r: Math.random() * 6.3, vr: (Math.random() - .5) * 12, w: z * (.6 + Math.random() * .8), c: COL[i % COL.length], d: Math.random() * .35 };
+    });
+    const t0 = performance.now(); let prev = t0;
+    const step = now => {
+      if (!c.isConnected) return;
+      const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+      x.clearRect(0, 0, W, H);
+      P.forEach(p => {
+        if ((now - t0) / 1000 < p.d) return;
+        p.vy += H * 1.1 * dt; p.vx *= 1 - .9 * dt; p.vy = Math.min(p.vy, H * .45); p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.r * 1.7)); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.w / 3, p.w, p.w * .66); x.restore();
+      });
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- "על מה הנקודה?" ---------- */
+  function chooseSkill(name, pic) {
+    return new Promise(res => {
+      const w = week(0), mine = sums(lists.name, w[0], w[1])[name] || {};
+      const cell = s => `<button class="mz-sk" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b>${mine[s.id] > 0 ? `<small>השבוע: ${mine[s.id]}</small>` : ''}</button>`;
+      const d = K.dialog(`<h3>${pic || ''}${esc(name)} - על מה הנקודה?</h3><div class="mz-sks">${skills().map(cell).join('')}${cell(FIXED._)}</div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" data-no>ביטול</button></div>`);
+      d.el.classList.add('mz-mid');
+      let done = false; const end = v => { if (done) return; done = true; d.close(); res(v); };
+      d.el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) end(b.dataset.m); else if (e.target.closest('[data-no]')) end(null); });
+      setTimeout(() => { const b = d.el.querySelector('[data-m]'); if (b) b.focus(); }, 30);
+    });
+  }
+  const ICONS = ['📖', '📚', '🎯', '🤝', '🧹', '⏰', '✏️', '📝', '💛', '🌟', '🏆', '💎', '🕯️', '🎵', '🧠', '🗣️', '🚪', '👕', '🍎', '🌳', '🛡️', '🚀', '🔑', '📐'];
+  // o.skills = false: רק המסך הגדול (בלוח התורנים אין בחירת מיומנות)
+  function settings(after, o) {
+    const sk = !(o && o.skills === false);
+    const d = K.dialog(`${sk ? `<h3>⚙️ הגדרות לוח הנקודות</h3>
+      <label class="chk"><input type="checkbox" data-o="skills"> <b>מיומנויות</b>: בלחיצה על תלמיד בוחרים על מה הנקודה</label>
+      <div data-list></div>` : ''}
+      <h3${sk ? ' style="margin-top:16px"' : ''}>🎉 כשתלמיד מקבל נקודה</h3>
+      <label class="chk"><input type="checkbox" data-o="big"> מסך גדול עם השם שלו</label>
+      <label class="chk"><input type="checkbox" data-o="confetti"> קונפטי</label>
+      <label class="row small">כמה זמן המסך נשאר (לחיצה סוגרת אותו מיד): <select data-o="sec">${[2, 3, 4, 6, 8].map(n => `<option value="${n}">${n} שניות</option>`).join('')}</select></label>
+      <p class="muted small">ההגדרות משותפות ללוח הנקודות וללוח התורנים.</p>
+      <div class="row" style="margin-top:12px"><button class="btn gold" data-no>סיום</button></div>`);
+    d.el.classList.add('mz-mid');
+    const box = d.el.querySelector('[data-list]') || document.createElement('div');
+    const put = (id, p) => { look.set('skills', allSkills().map(s => s.id === id ? Object.assign({}, s, p) : s)); after(); };
+    const draw = () => {
+      box.hidden = !opts().skills;
+      box.innerHTML = skills().map(s => `<div class="mz-row" data-id="${esc(s.id)}"><button class="btn ghost ico" data-a="ic" title="סמל">${esc(s.ic)}</button><input type="text" maxlength="24" value="${esc(s.name)}" aria-label="שם המיומנות"><button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑</button></div>`).join('') +
+        '<button class="btn sm" data-a="new">➕ מיומנות</button>';
+    };
+    d.el.querySelectorAll('[data-o]').forEach(i => {
+      const k = i.dataset.o; if (i.type === 'checkbox') i.checked = opts()[k]; else i.value = String(opts()[k]);
+      i.onchange = () => { setOpt(k, i.type === 'checkbox' ? i.checked : +i.value); draw(); after(); };
+    });
+    box.addEventListener('change', e => { const r = e.target.closest('[data-id]'), v = e.target.value.trim(); if (!r) return; if (v) put(r.dataset.id, { name: v }); else e.target.value = skillOf(r.dataset.id).name; });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const r = b.closest('[data-id]'), id = r && r.dataset.id;
+      if (b.dataset.a === 'new') {
+        look.set('skills', allSkills().concat({ id: 's' + Date.now().toString(36), ic: ICONS[skills().length % ICONS.length], name: 'מיומנות חדשה' }));
+        draw(); after(); const inp = [...box.querySelectorAll('input')].pop(); inp.focus(); inp.select();
+      }
+      if (b.dataset.a === 'del') { put(id, { off: true }); draw(); }
+      if (b.dataset.a === 'ic') {
+        const p = K.dialog(`<h3>סמל למיומנות</h3><div class="syms">${ICONS.map(x => `<button class="btn ghost" data-e="${x}">${x}</button>`).join('')}</div>`);
+        p.el.onclick = ev => { const x = ev.target.closest('[data-e]'); if (!x) return; p.close(); put(id, { ic: x.dataset.e }); draw(); };
+      }
+    });
+    d.el.querySelector('[data-no]').onclick = () => d.close();
+    draw();
+  }
+
+  /* ---------- הנתונים: מצטיינים, טבלה ותורנים ---------- */
+  const iso = d => I.iso(d), day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const sunday = d => I.addDays(d, -d.getDay());
+  function week(back) { const s = I.addDays(sunday(I.today()), -7 * back); return [iso(s), iso(I.addDays(s, 6))]; }
+  function eachDay(list, from, to, fn) {
+    const Y = K.yoman.all(), pre = list + '|';
+    Object.keys(Y).filter(k => k.startsWith(pre) && k.length === pre.length + 10).sort().forEach(k => { const d = k.slice(pre.length); if (d >= from && d <= to) fn(d, Y[k]); });
+  }
+  function sums(list, from, to) {
+    const T = {};
+    eachDay(list, from, to, (d, R) => Object.keys(R).forEach(n => { const t = T[n] = T[n] || {}; Object.keys(R[n]).forEach(m => { t[m] = (t[m] || 0) + R[n][m]; }); }));
+    return T;
+  }
+  // נקודות של תורן בתפקיד מסוים באותו שבוע
+  const ptsOf = (w, job, name) => Object.values(w.d || {}).reduce((s, r) => s + (r[job + '|' + name] || 0), 0);
+  function data(list, from, to, places) {
+    const T = sums(list, from, to), L = (lists.of(list) || {}).names || [];
+    const names = L.concat(Object.keys(T).filter(n => !L.includes(n)));
+    const order = skills().map(s => s.id).concat('@oneh', '@toranut', '_');
+    const has = new Set(); Object.values(T).forEach(t => Object.keys(t).forEach(m => { if (t[m] > 0) has.add(m); }));
+    const cats = order.filter(m => has.has(m)).concat([...has].filter(m => !order.includes(m))).map(skillOf);
+    const total = n => Object.values(T[n] || {}).reduce((a, b) => a + b, 0);
+    // המקומות הראשונים. באותו מספר נקודות - כולם באותו מקום
+    const top = f => { const A = names.map(n => [n, f(n)]).filter(x => x[1] > 0), v = [...new Set(A.map(x => x[1]))].sort((a, b) => b - a).slice(0, places || 1); return v.map((n, i) => ({ place: i + 1, n, names: A.filter(x => x[1] === n).map(x => x[0]) })); };
+    const st = ((store.get(DK, {}).byList || {})[list]) || {};
+    const weeks = (st.hist || []).concat(st.last ? [st.last] : []).filter(w => w.week && w.week <= to && iso(I.addDays(day(w.week), 6)) >= from).sort((a, b) => a.week < b.week ? -1 : 1);
+    return {
+      list, from, to, names, cats, total, get: (n, m) => (T[n] || {})[m] || 0,
+      all: top(total), top: cats.map(c => Object.assign({ places: top(n => (T[n] || {})[c.id] || 0) }, c)),
+      toranim: weeks.map(w => ({ week: w.week, note: w.note || '', jobs: w.jobs.map(j => ({ name: j.name, who: j.who.map(n => ({ name: n, pts: ptsOf(w, j.id, n) })) })) }))
+    };
+  }
+  // א'-ו' טבת, או א' טבת - ה' שבט
+  function span(from, to) {
+    const a = I.parts(day(from)), b = I.parts(day(to)); if (!a || !b) return from + ' - ' + to;
+    if (from === to) return I.text(day(from));
+    const yr = ' ' + I.gim(b.year % 1000), mo = m => m.replace(/׳/g, "'");
+    return a.month === b.month ? I.gim(a.day) + ' - ' + I.gim(b.day) + ' ' + mo(b.month) + yr : I.gim(a.day) + ' ' + mo(a.month) + ' - ' + I.gim(b.day) + ' ' + mo(b.month) + yr;
+  }
+  const PERIODS = {
+    w0: ['השבוע', () => week(0)], w1: ['השבוע שעבר', () => week(1)], d0: ['היום', () => { const t = iso(I.today()); return [t, t]; }],
+    m0: ['החודש', () => { const t = I.today(), p = I.parts(t); return [iso(I.addDays(t, 1 - (p ? p.day : t.getDate()))), iso(t)]; }],
+    all: ['כל הזמן', () => ['0000-00-00', '9999-99-99']]
+  };
+  const nPts = n => n === 1 ? 'נקודה אחת' : n + ' נקודות';
+  const spanOf = k => k === 'all' ? '' : span(...PERIODS[k][1]());
+
+  /* ---------- "מצטיינים וייצוא" ---------- */
+  function report(tab) {
+    let per = 'w0', places = look.get('places', 1), view = tab || 'top';
+    const d = K.dialog(`<h3>🏆 מצטיינים וייצוא</h3><div class="row mz-top">
+        <select data-per aria-label="תקופה">${Object.keys(PERIODS).map(k => `<option value="${k}">${PERIODS[k][0]}</option>`).join('')}</select>
+        <span class="seg" data-view><button data-v="top">מצטיינים</button><button data-v="tbl">כל התלמידים</button><button data-v="tor">תורנים</button></span>
+        <label class="small row">מקומות: <select data-pl>${[1, 2, 3].map(n => `<option>${n}</option>`).join('')}</select></label></div>
+      <div class="mz-body" data-body></div>
+      <div class="row mz-act"><button class="btn gold" data-a="xls">📊 לאקסל</button><button class="btn" data-a="copy">📋 העתקה לדף הקשר</button><button class="btn" data-a="print">🖨️ הדפסה</button><button class="btn ghost" data-a="no">סגירה</button></div>`);
+    d.el.classList.add('mz-wide');
+    const $q = s => d.el.querySelector(s), body = $q('[data-body]');
+    const D = () => data(lists.name, ...PERIODS[per][1](), places);
+    const title = () => PERIODS[per][0] + (spanOf(per) ? ' (' + spanOf(per) + ')' : '');
+    const M = ['🥇', '🥈', '🥉'];
+    const card = (ic, name, P) => `<div class="mz-card"><h4>${esc(ic)} ${esc(name)}</h4>${P.map(p => `<div>${M[p.place - 1]} <b>${p.names.map(esc).join(', ')}</b> <small>${nPts(p.n)}</small></div>`).join('')}</div>`;
+    const HTML = {
+      top: x => x.top.length ? `<div class="mz-cards">${(x.top.length > 1 ? card('🏆', 'הכי הרבה נקודות', x.all) : '') + x.top.map(c => card(c.ic, c.name, c.places)).join('')}</div>` : none(),
+      tbl: x => x.cats.length ? `<table class="mz-tbl"><tr><th>שם</th>${x.cats.map(c => `<th>${esc(c.ic)} ${esc(c.name)}</th>`).join('')}<th>סה"כ</th></tr>${x.names.map(n => `<tr><td>${esc(n)}</td>${x.cats.map(c => `<td>${x.get(n, c.id) || ''}</td>`).join('')}<td><b>${x.total(n)}</b></td></tr>`).join('')}</table>` : none(),
+      tor: x => x.toranim.length ? x.toranim.slice().reverse().map(w => `<h4 class="mz-h">שבוע ${esc(span(w.week, iso(I.addDays(day(w.week), 5))))}</h4><table class="mz-tbl"><tr><th>תפקיד</th><th>תורן</th><th>נקודות</th></tr>${w.jobs.map(j => j.who.map((p, i) => `<tr>${i ? '' : `<td rowspan="${j.who.length}">${esc(j.name)}</td>`}<td>${esc(p.name)}</td><td>${p.pts || ''}</td></tr>`).join('')).join('')}</table>${w.note ? `<p>📝 ${esc(w.note)}</p>` : ''}`).join('') : '<div class="empty">אין תורנים בתקופה הזאת.</div>'
+    };
+    const none = () => `<div class="empty">אין נקודות בתקופה הזאת.<br><span class="small">הרישום לפי ימים ומיומנויות התחיל בגרסה הזאת של הלוח, ולכן נקודות ישנות לא מופיעות כאן.</span></div>`;
+    const draw = () => { d.el.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view)); body.innerHTML = `<div class="muted small">${esc(lists.name)} · ${esc(title())}</div>` + HTML[view](D()); };
+    $q('[data-pl]').value = String(places);
+    $q('[data-pl]').onchange = e => { places = +e.target.value; look.set('places', places); draw(); };
+    $q('[data-per]').onchange = e => { per = e.target.value; draw(); };
+    d.el.addEventListener('click', e => {
+      const v = e.target.closest('[data-v]'); if (v) { view = v.dataset.v; return draw(); }
+      const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a, x = a && D();
+      if (a === 'no') d.close();
+      if (a === 'xls') {
+        if (!x.cats.length && !x.toranim.length) return K.toast('אין מה לייצא בתקופה הזאת');
+        excel(x, title());
+      }
+      if (a === 'copy') copy(text(x, title()));
+      if (a === 'print') printIt(`<h1>${view === 'tor' ? '🧹 התורנים' : '🏆 המצטיינים שלנו'}</h1><div class="mz-sub">${esc(lists.name)} · ${esc(title())}</div>` + HTML[view](x));
+    });
+    draw();
+  }
+  function text(x, title) {
+    const L = ['🏆 המצטיינים של ' + x.list + ' - ' + title];
+    x.top.forEach(c => L.push(c.ic + ' ' + c.name + ': ' + c.places.map(p => p.names.join(', ')).join(' | ')));
+    if (x.toranim.length) {
+      L.push('', '🧹 התורנים');
+      x.toranim.forEach(w => { if (x.toranim.length > 1) L.push('שבוע ' + span(w.week, iso(I.addDays(day(w.week), 5)))); w.jobs.forEach(j => { if (j.who.length) L.push(j.name + ': ' + j.who.map(p => p.name + (p.pts ? ' (' + nPts(p.pts) + ')' : '')).join(', ')); }); if (w.note) L.push(w.note); });
+    }
+    return L.join('\n');
+  }
+  async function copy(t) {
+    try { await navigator.clipboard.writeText(t); }
+    catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+    K.toast('הועתק. עכשיו מדביקים בדף הקשר (Ctrl+V)');
+  }
+  function excel(x, title) {
+    const S = [];
+    if (x.cats.length) {
+      S.push({ name: 'מצטיינים', rows: [['על מה', 'מקום', 'שם', 'נקודות']].concat([{ name: 'הכי הרבה נקודות', places: x.all }].concat(x.top).flatMap(c => c.places.flatMap(p => p.names.map(n => [c.name, p.place, n, p.n])))) });
+      S.push({ name: 'כל התלמידים', rows: [['שם'].concat(x.cats.map(c => c.name), 'סה"כ')].concat(x.names.map(n => [n].concat(x.cats.map(c => x.get(n, c.id)), x.total(n)))) });
+      const R = [['תאריך', 'תאריך לועזי', 'שם', 'על מה', 'נקודות']];
+      eachDay(x.list, x.from, x.to, (d, r) => Object.keys(r).forEach(n => Object.keys(r[n]).forEach(m => R.push([I.text(day(d)), d.split('-').reverse().join('/'), n, skillOf(m).name, r[n][m]]))));
+      S.push({ name: 'לפי ימים', rows: R });
+    }
+    if (x.toranim.length) S.push({ name: 'תורנים', rows: [['שבוע', 'תפקיד', 'תורן', 'נקודות', 'מה היה']].concat(x.toranim.flatMap(w => w.jobs.flatMap(j => j.who.map(p => [span(w.week, iso(I.addDays(day(w.week), 5))), j.name, p.name, p.pts, w.note])))) });
+    Excel.download('מצטיינים - ' + x.list + ' - ' + title, S);
+  }
+  function printIt(html) {
+    let p = document.getElementById('mz-print'); if (!p) { p = document.createElement('div'); p.id = 'mz-print'; document.body.appendChild(p); }
+    p.innerHTML = html + '<div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>';
+    document.body.classList.add('mz-p');
+    const done = () => { document.body.classList.remove('mz-p'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => window.print(), 60);
+  }
+
+  // שינוי מחלון אחר או מהענן
+  const subs = [];
+  window.addEventListener('storage', e => { if ([LK, TK, K.yoman.key].includes(e.key)) subs.forEach(f => f()); });
+
+  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, settings, report, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
+})();

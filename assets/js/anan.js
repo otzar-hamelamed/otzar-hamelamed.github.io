@@ -84,6 +84,10 @@
         return out;
       }
     },
+    // על מה קיבלו נקודות בכל יום, המיומנויות והמראה של לוח הנקודות, והתמונות שהמורה העלה (כל תמונה בנפרד)
+    otzar_yoman_nekudot_v1: Object.assign({ name: 'יומן הנקודות' }, obj),
+    otzar_nekudot_look_v1: Object.assign({ name: 'מיומנויות וסמלים' }, obj),
+    otzar_tmunot_v1: Object.assign({ name: 'תמונות התלמידים והרקע' }, obj),
     otzar_kvutzot_v1: perList('last', 'קבוצות'),
     otzar_toranim_v1: perList('byList', 'תורנים')
   };
