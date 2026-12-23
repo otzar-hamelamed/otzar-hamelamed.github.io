@@ -22,8 +22,17 @@
   /* השלט עצמו */
   .show{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:5vmin;cursor:pointer;text-align:center}
   .show.on{display:flex}
-  .show div{font-family:"Frank Ruhl Libre",serif;font-weight:900;line-height:1.15;white-space:pre-wrap}
+  .show div{font-family:"Frank Ruhl Libre",serif;font-weight:900;line-height:1.15;white-space:pre-wrap;overflow-wrap:normal}
   .show small{position:fixed;bottom:12px;left:0;right:0;font:600 15px Assistant;opacity:.55}
+  /* הקלדה חיה: כותבים ישר על השלט */
+  .show.live{cursor:text}
+  .show.live small{display:none}
+  .show.live>#showTxt{outline:0;min-width:1ch;max-width:100%}
+  .show.live>#showTxt.empty::before{content:"כותבים כאן...";opacity:.35}
+  .show nav{position:fixed;top:12px;left:12px;display:none;gap:8px}
+  .show.live nav{display:flex}
+  .show nav button{min-height:42px;padding:4px 14px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:700 16px Assistant;opacity:.6}
+  .show nav button:hover,.show nav button:focus-visible{opacity:1}
 </style>
 </head>
 <body>
@@ -32,8 +41,9 @@
 <main>
   <div class="wrap">
     <h2 class="k-h">מה לכתוב על השלט?</h2>
-    <textarea id="txt" placeholder="כותבים כאן..."></textarea>
-    <div class="row"><button class="btn gold big" id="go">📺 להציג על כל המסך</button></div>
+    <textarea id="txt" spellcheck="false" placeholder="כותבים כאן..."></textarea>
+    <div class="row"><button class="btn gold big" id="go">📺 להציג על כל המסך</button><button class="btn ghost big" id="live">⌨️ להקליד ישר על הלוח</button></div>
+    <div class="muted small">"להקליד ישר על הלוח": הכיתה רואה כל אות בגדול, תוך כדי ההקלדה.</div>
     <h2 class="k-h">צבעים</h2>
     <div class="themes" id="themes"></div>
     <h2 class="k-h">שלטים מוכנים</h2>
@@ -42,7 +52,8 @@
     <div class="chips" id="recent"></div>
   </div>
 </main>
-<div class="show" id="show"><div id="showTxt"></div><small>לחיצה או מקש Esc לסגירה</small></div>
+<div class="show" id="show"><div id="showTxt" spellcheck="false"></div><small>לחיצה או מקש Esc לסגירה</small>
+  <nav><button id="lvColor">🎨 צבע אחר</button><button id="lvClear">🧽 לנקות</button><button id="lvClose">✕ סגירה</button></nav></div>
 <script src="klei.js"></script>
 <script>
 (function(){
@@ -63,23 +74,60 @@
   document.querySelectorAll('.chips').forEach(c => c.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('txt').value = b.dataset.v; show(); });
 
   // מגדיל את הטקסט עד שהוא ממלא את המסך
+  // בהקלדה חיה יש גודל מרבי, כדי שהאות הראשונה לא תתפוס את כל הלוח
   function fit(){
     const el = $('showTxt'), box = $('show');
-    const W = box.clientWidth * 0.9, H = box.clientHeight * 0.85;
-    let lo = 10, hi = 600;
+    const W = box.clientWidth - 2 * parseFloat(getComputedStyle(box).paddingLeft) + 1, H = box.clientHeight * 0.85;
+    let lo = 10, hi = live ? Math.min(600, box.clientHeight * 0.35) : 600;
     while (hi - lo > 2){ const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; (el.scrollWidth <= W && el.scrollHeight <= H) ? lo = m : hi = m; }
     el.style.fontSize = lo + 'px';
   }
+  let live = false;
+  const isOn = () => $('show').classList.contains('on');
+  function remember(t){
+    if (!t || READY.includes(t)) return;
+    S.recent = [t].concat(S.recent.filter(x => x !== t)).slice(0, 8); save(); renderRecent();
+  }
+  function paint(){ const th = THEMES[S.theme] || THEMES[0], box = $('show'); box.style.background = th[0]; box.style.color = th[1]; }
+  function open(t){ paint(); $('showTxt').textContent = t; $('show').classList.add('on'); }
   function show(){
     const t = $('txt').value.trim(); if (!t) return $('txt').focus();
-    if (!READY.includes(t)){ S.recent = [t].concat(S.recent.filter(x => x !== t)).slice(0, 8); save(); renderRecent(); }
-    const th = THEMES[S.theme] || THEMES[0];
-    const box = $('show'); box.style.background = th[0]; box.style.color = th[1];
-    $('showTxt').textContent = t; box.classList.add('on'); fit();
+    remember(t); open(t); fit();
   }
-  const hide = () => $('show').classList.remove('on');
-  $('go').onclick = show; $('show').onclick = hide;
-  window.addEventListener('resize', () => { if ($('show').classList.contains('on')) fit(); });
+
+  /* ---------- הקלדה חיה ---------- */
+  function caretToEnd(){
+    const el = $('showTxt'); el.focus();
+    const g = getSelection(); g.selectAllChildren(el); g.collapseToEnd();
+  }
+  function onType(){
+    const t = $('showTxt').innerText;
+    $('showTxt').classList.toggle('empty', !t.trim());
+    $('txt').value = t.trim(); fit();
+  }
+  function goLive(){
+    const el = $('showTxt'); live = true;
+    open($('txt').value.trim()); $('show').classList.add('live');
+    try { el.contentEditable = 'plaintext-only'; } catch (e) { el.contentEditable = 'true'; }
+    onType(); caretToEnd();
+  }
+  function hide(){
+    if (!isOn()) return;
+    $('show').classList.remove('on', 'live');
+    if (!live) return;
+    live = false; $('showTxt').contentEditable = 'false'; $('showTxt').classList.remove('empty');
+    remember($('txt').value);
+  }
+  $('showTxt').addEventListener('input', onType);
+  $('live').onclick = goLive;
+  $('lvClear').onclick = () => { remember($('txt').value); $('showTxt').textContent = ''; onType(); caretToEnd(); };
+  $('lvColor').onclick = () => { S.theme = (S.theme + 1) % THEMES.length; save(); renderThemes(); paint(); caretToEnd(); };
+  $('lvClose').onclick = hide;
+
+  $('go').onclick = show;
+  // בהקלדה חיה לחיצה על הלוח מחזירה את הסמן, ולא סוגרת
+  $('show').onclick = e => { if (!live) hide(); else if (e.target === $('show')) caretToEnd(); };
+  window.addEventListener('resize', () => { if (isOn()) fit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   renderThemes(); renderRecent();
 })();
