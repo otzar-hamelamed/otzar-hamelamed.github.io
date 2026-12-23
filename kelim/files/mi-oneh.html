@@ -148,7 +148,7 @@
   };
   $('yes').onclick = () => {
     if (!cur) return;
-    P.add(cur, 1); snd.up(); log(true);
+    P.add(cur, 1, { m: '@oneh' }); snd.up(); log(true);
     const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 800);
     show(cur, 'in'); $('after').hidden = true; cur = null;
   };

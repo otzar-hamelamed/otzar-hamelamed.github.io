@@ -44,6 +44,8 @@ window.K = (function () {
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.18, 'square', 0.08, i * 0.12)); },
     up() { tone(880, 0.12, 'sine', 0.15); tone(1320, 0.2, 'sine', 0.12, 0.08); },
     down() { tone(440, 0.15, 'sine', 0.12); tone(330, 0.2, 'sine', 0.1, 0.1); },
+    // כשתלמיד מקבל נקודה במסך הגדול: פעמונים עולים, ואקורד בסוף
+    praise() { [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, 0.9, 'sine', 0.13, i * 0.11); tone(f * 2, 0.5, 'sine', 0.035, i * 0.11); }); [784, 1047, 1319, 1568].forEach(f => tone(f, 1.8, 'sine', 0.07, 0.66)); },
     bell() { [0, 0.9, 1.8].forEach(d => { tone(1318, 1.4, 'sine', 0.18, d); tone(2637, 0.8, 'sine', 0.05, d); }); },
     buzz() { tone(220, 0.5, 'sawtooth', 0.12); tone(330, 0.5, 'square', 0.05); },
     roll() { for (let i = 0; i < 8; i++) tone(300 + rnd() * 500, 0.03, 'triangle', 0.08, i * 0.07); }
@@ -299,6 +301,37 @@ window.K = (function () {
     set(store.get(key, mini));
   }
 
+  /* ---------- יומן הנקודות: על מה קיבלו, בכל יום (בשביל "מצטייני השבוע" ודף הקשר) ----------
+   * נשמר ב-otzar_yoman_nekudot_v1: { 'שם הרשימה|2026-12-23': { שם: { מיומנות: כמה } } }
+   * מיומנות = מזהה מרשימת המיומנויות של המורה (mitztayen.js), או: '_' נקודה כללית, '@oneh' מ"מי עונה?", '@toranut' תורנות
+   */
+  const YK = 'otzar_yoman_nekudot_v1';
+  function isoToday() {
+    const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  const yoman = {
+    key: YK, last: {},
+    all() { return store.get(YK, {}) || {}; },
+    // נקודה שיורדת בלי לומר על מה: קודם מהמיומנות האחרונה שהוא קיבל עליה היום
+    guess(name, list) {
+      const r = (yoman.all()[(list || lists.name) + '|' + isoToday()] || {})[name] || {}, l = yoman.last[name];
+      return l && r[l] > 0 ? l : r._ > 0 ? '_' : Object.keys(r).find(k => r[k] > 0) || '_';
+    },
+    add(name, m, d, list) {
+      const Y = yoman.all(), k = (list || lists.name) + '|' + isoToday();
+      if (!Y[k]) { const old = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10); Object.keys(Y).forEach(x => { if (x.slice(-10) < old) delete Y[x]; }); Y[k] = {}; }
+      const r = Y[k][name] = Y[k][name] || {};
+      r[m] = (r[m] || 0) + d; if (!r[m]) delete r[m];
+      if (!Object.keys(r).length) delete Y[k][name];
+      if (!Object.keys(Y[k]).length) delete Y[k];
+      if (d > 0) yoman.last[name] = m;
+      store.set(YK, Y);
+    }
+  };
+  // שם המיומנות (לתלמיד, באזור התלמיד)
+  const skillName = m => ((store.get('otzar_nekudot_look_v1', {}).skills || []).find(x => x.id === m) || {}).name || '';
+
   /* ---------- נקודות לתלמידים: משותף ללוח הנקודות, ל"מי עונה?" ולהיכלות ----------
    * נשמר ב-otzar_nekudot_v1 (S.s[רשימה][שם] = נקודות). ברשימה שהגיעה מאזור התלמיד, כל נקודה נשלחת גם לשם
    * (otzar_nekudot_pending עד שנשלח). כל הכלים הפתוחים מתעדכנים יחד (אירוע storage).
@@ -310,35 +343,42 @@ window.K = (function () {
     save(S) { store.set(NK, S); },
     get(name, list) { const S = pts.all(); return ((S.s[list || lists.name] || {})[name]) || 0; },
     // נקודה לתלמיד ברשימה הפתוחה (d = 1 או -1). מחזיר false אם אין מה להוריד
-    add(name, d) {
+    // o.m = על מה (מיומנות), o.label = איך לכתוב את זה באזור התלמיד
+    add(name, d, o) {
+      o = o || {};
       const S = pts.all(), L = lists.name, sc = S.s[L] = S.s[L] || {};
       if (d < 0 && !(sc[name] > 0)) return false;
       sc[name] = (sc[name] || 0) + d; pts.save(S);
-      const u = lists.user(name); if (u) pts.queue(u, d);
+      const m = o.m || (d < 0 ? yoman.guess(name, L) : '_');
+      yoman.add(name, m, d, L);
+      const u = lists.user(name); if (u) pts.queue(u, d, o.label || skillName(m));
       pts.fire();
       return true;
     },
-    queue(u, d) {
+    // מה שמחכה לשליחה: לפי שם משתמש, ואם יש "על מה" - שם המשתמש + טאב + על מה
+    queue(u, d, label) {
       if (!pts.all().sync) return;
-      const pending = store.get(PK, {});
-      pending[u] = (pending[u] || 0) + d; if (!pending[u]) delete pending[u];
+      const pending = store.get(PK, {}), k = label ? u + '\t' + label : u;
+      pending[k] = (pending[k] || 0) + d; if (!pending[k]) delete pending[k];
       store.set(PK, pending);
       clearTimeout(pts._t); pts._t = setTimeout(pts.flush, 2500);
       pts.setState('wait');
     },
-    pending() { return Object.keys(store.get(PK, {})).length; },
+    pending() { return new Set(Object.keys(store.get(PK, {})).map(k => k.split('\t')[0])).size; },
     async flush() {
       if (pts.busy) return;
       const pending = store.get(PK, {});
-      const items = Object.keys(pending).map(u => ({ u, n: pending[u] }));
-      if (!items.length) return pts.setState('ok');
+      const keys = Object.keys(pending);
+      if (!keys.length) return pts.setState('ok');
+      // כל שליחה היא על דבר אחד (השרת רושם "על מה" פעם אחת לכל שליחה). השאר נשלח מיד אחריה
+      const label = keys[0].split('\t')[1] || '', items = keys.filter(k => (k.split('\t')[1] || '') === label).map(k => ({ k, u: k.split('\t')[0], n: pending[k] }));
       const pw = teacherPw();
       if (!pw) return pts.setState('pw');
       pts.busy = true; pts.setState('wait');
       try {
-        await ezor('nekudot', { pw, items, from: document.title.split(' - ')[0] || 'לוח נקודות' });
+        await ezor('nekudot', { pw, items: items.map(x => ({ u: x.u, n: x.n })), from: (document.title.split(' - ')[0] || 'לוח נקודות') + (label ? ': ' + label : '') });
         const now = store.get(PK, {});
-        items.forEach(x => { now[x.u] = (now[x.u] || 0) - x.n; if (!now[x.u]) delete now[x.u]; });
+        items.forEach(x => { now[x.k] = (now[x.k] || 0) - x.n; if (!now[x.k]) delete now[x.k]; });
         store.set(PK, now); pts.busy = false; pts.setState('ok');
         if (Object.keys(now).length) pts.flush();
       } catch (e) {
@@ -370,5 +410,5 @@ window.K = (function () {
     return out;
   }
 
-  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, absentToday };
+  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday };
 })();

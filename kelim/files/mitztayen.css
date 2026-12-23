@@ -1,0 +1,41 @@
+/* לוח הנקודות ולוח התורנים: החלונות המשותפים (mitztayen.js) */
+.dlg.mz-mid{width:min(620px,100%)}
+.dlg.mz-wide{width:min(980px,100%)}
+.mz-rule{background:#fff3d6;border:1px solid var(--gold-l);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:15px;line-height:1.45}
+.mz-pic{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:.3em}
+.mz-sks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mz-sk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:108px;padding:10px 6px;border:2px solid var(--gold-l);border-radius:16px;background:#fff;color:var(--brown-d);font-size:19px;line-height:1.2}
+.mz-sk:hover,.mz-sk:focus-visible{background:var(--gold-xl);border-color:var(--gold);outline:0}
+.mz-sk .i{font-size:36px;line-height:1.15}
+.mz-sk small{color:var(--muted);font-size:14px}
+.mz-row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.mz-row input[type=text]{flex:1;min-width:0;margin:0}
+.syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+.syms .btn{font-size:24px;padding:4px;min-height:46px}
+.mz-top{margin-bottom:10px;gap:10px}
+.mz-body{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
+.mz-act{margin-top:12px}
+.mz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
+.mz-card{border:1px solid var(--gold-l);border-radius:14px;padding:10px 14px;background:linear-gradient(180deg,#fffdf6,#fbf3dc);line-height:1.5}
+.mz-card h4,.mz-h{margin:0 0 4px;font:900 20px "Frank Ruhl Libre",serif;color:var(--brown)}
+.mz-h{margin-top:12px}
+.mz-card small{color:var(--muted)}
+.mz-tbl{border-collapse:collapse;width:100%;margin-top:8px;font-size:16px}
+.mz-tbl th,.mz-tbl td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+.mz-tbl th{background:var(--gold-xl)}
+.mz-tbl td:first-child,.mz-tbl th:first-child{text-align:right;font-weight:700}
+.mz-body .empty{padding:30px 10px}
+#mz-print{display:none}
+@media print{
+  body.mz-p{display:block;overflow:visible;height:auto;background:#fff}
+  body.mz-p>*:not(#mz-print){display:none!important}
+  body.mz-p #mz-print{display:block}
+  #mz-print h1{text-align:center;font:900 26pt "Frank Ruhl Libre",serif;margin:0;color:#5a3414}
+  #mz-print .mz-sub{text-align:center;font-size:14pt;margin:2mm 0 6mm}
+  #mz-print .mz-cards{grid-template-columns:1fr 1fr;gap:5mm}
+  #mz-print .mz-card{break-inside:avoid;font-size:14pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #mz-print .mz-tbl{font-size:12pt}
+  #mz-print tr{break-inside:avoid}
+  #mz-print .foot{text-align:center;margin-top:8mm;font:700 10pt "Frank Ruhl Libre",serif;color:#5a3414}
+}
+@media (max-width:600px){ .mz-sks{grid-template-columns:1fr 1fr} }

@@ -8,43 +8,112 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="klei.css">
+<link rel="stylesheet" href="mitztayen.css">
 <style>
   main{flex:1;display:flex;min-height:0}
   .stage{flex:1;min-width:0;overflow:auto;padding:16px 16px 84px}
   .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
   .week{text-align:center;font:800 22px "Frank Ruhl Libre",serif;color:var(--brown);margin-bottom:14px}
-  .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-  .job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 16px 14px;box-shadow:0 6px 16px rgba(52,28,8,.08);border-top:8px solid var(--c);text-align:center}
-  .job h3{margin:0 0 8px;font:900 24px "Frank Ruhl Libre",serif;color:var(--c)}
-  .job .who{display:flex;flex-direction:column;gap:6px}
-  .job .who span{background:var(--gold-xl);border-radius:12px;padding:6px 8px;font:800 24px Assistant,Arial,sans-serif;color:var(--brown-d)}
-  .job .who span.spin{animation:spin .12s steps(1) infinite;color:var(--muted)}
-  .job .who span.in{animation:in .45s cubic-bezier(.2,1.4,.4,1)}
+  .week .btn{font:700 15px Assistant,Arial,sans-serif;margin-inline-start:10px}
+  .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;box-shadow:0 6px 16px rgba(52,28,8,.08);border-top:8px solid var(--c);text-align:center;display:flex;flex-direction:column}
+  .job h3{margin:0 0 6px;font:900 24px/1.2 "Frank Ruhl Libre",serif;color:var(--c)}
+  .job .who{display:flex;flex-direction:column;gap:8px;flex:1}
+  .job .kv{align-self:center;margin-bottom:10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--muted);padding:3px 14px;font-size:15px;font-weight:700}
+  .job .kv.on,.tor .pin.on{background:var(--brown);border-color:var(--brown);color:var(--gold-xl)}
+  .tor{background:var(--gold-xl);border-radius:12px;padding:6px 8px}
+  .tor .nm{display:block;width:100%;border:0;background:none;padding:2px 4px;font:800 24px/1.25 Assistant,Arial,sans-serif;color:var(--brown-d);overflow-wrap:anywhere}
+  .tor .nm:hover{text-decoration:underline;text-underline-offset:4px}
+  .tor .nm img{width:1.6em;height:1.6em;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:.3em}
+  .tor.spin .nm{color:var(--muted)}
+  .tor.in .nm{animation:in .45s cubic-bezier(.2,1.4,.4,1)}
+  .tor.none{background:none;border:2px dashed var(--line)}
+  .tor.none .nm{color:var(--muted);font-size:18px}
+  .tor .bt{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px}
+  .tor .bt button{border:1px solid var(--gold);border-radius:10px;background:#fff;color:var(--brown);font-weight:800;font-size:16px;min-height:38px;min-width:38px;padding:2px 10px}
+  .tor .bt button:hover{background:var(--gold-l)}
+  .tor .bt .pin{border-color:var(--line);margin-inline-end:auto}
+  .tor .bt b{font-size:18px;color:var(--c);min-width:2.6em}
+  .job .all{margin-top:10px}
   @keyframes in{from{transform:scale(.6);opacity:0}}
   .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:20px;grid-column:1/-1}
-  textarea.jobs-ta{width:100%;min-height:170px;resize:vertical;line-height:1.6}
-  .cnt{font-size:15px;line-height:1.7;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  .jr{display:flex;gap:5px;align-items:center;margin:6px 0}
+  .jr input[type=text]{flex:1;min-width:0}
+  .jr input[type=number]{width:58px;text-align:center;padding:6px 4px}
+  .jr .btn{padding:3px 6px;min-width:36px}
+  .cnt{font-size:15px;max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+  .cnt label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+  .cnt label span{flex:1}
+  .cnt label.off span{color:var(--muted);text-decoration:line-through}
+  .cnt input{width:19px;height:19px;accent-color:var(--brown)}
+  textarea#note{width:100%;min-height:76px;resize:vertical;line-height:1.5}
+
+  /* ---------- הלוח המפואר (על המסך ובהדפסה) ---------- */
+  #show{position:fixed;inset:0;z-index:40;background:#1a0e04;display:flex;flex-direction:column}
+  #show .bar{flex:none;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:var(--paper);border-bottom:2px solid var(--gold);font-size:15px}
+  #show .bar input[type=text]{width:190px}
+  #show .hold{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;container-type:size}
+  #show .lu{width:min(100cqw,141.4cqh)}
+  #show.clean .bar{display:none}
+  #show.clean .hold{padding:0}
+  .lu{--p:#fdf4dc;--p2:#f1dca6;--ink:#4a2a0e;--g:#b0832a;--g2:#e7c978;--pl:#fffdf5;--t:#5a3414;
+    position:relative;aspect-ratio:297/210;container-type:size;direction:rtl;color:var(--ink);font-family:Assistant,Arial,sans-serif;overflow:hidden;
+    background:radial-gradient(ellipse at center,var(--p) 45%,var(--p2) 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lu[data-t=malchut]{--p:#1d2f63;--p2:#0b1433;--ink:#1b2850;--g:#d9ae4e;--g2:#f6e0a0;--pl:#fffaf0;--t:#f6e0a0}
+  .lu[data-t=yaar]{--p:#1f5a43;--p2:#0d2f22;--ink:#12382a;--g:#d9ae4e;--g2:#f6e0a0;--pl:#fffaf0;--t:#f6e0a0}
+  .lu[data-t=argaman]{--p:#7c1f33;--p2:#3f0c19;--ink:#4d1220;--g:#d9ae4e;--g2:#f6e0a0;--pl:#fffaf0;--t:#f6e0a0}
+  .lu[data-t=lavan]{--p:#fff;--p2:#fff;--pl:#fff;--g:#9a7222}
+  .lu .f1{position:absolute;inset:2cqh 1.42cqw;border:.55cqw solid var(--g)}
+  .lu .f2{position:absolute;inset:3.7cqh 2.6cqw;border:.14cqw solid var(--g2)}
+  .lu[data-t=zahav] .f2,.lu[data-t=lavan] .f2{border-color:var(--g)}
+  .lu .cr{position:absolute;width:11cqw;height:11cqw;color:var(--g)}
+  .lu .cr:nth-of-type(1){top:3.4cqh;right:2.4cqw}.lu .cr:nth-of-type(2){top:3.4cqh;left:2.4cqw;transform:scaleX(-1)}
+  .lu .cr:nth-of-type(3){bottom:3.4cqh;right:2.4cqw;transform:scaleY(-1)}.lu .cr:nth-of-type(4){bottom:3.4cqh;left:2.4cqw;transform:scale(-1)}
+  .lu[data-k=tbl] .cr:nth-of-type(3),.lu[data-k=tbl] .cr:nth-of-type(4){display:none}
+  .lu .in{position:absolute;inset:4.6cqh 4.4cqw 4.8cqh;display:flex;flex-direction:column}
+  .lu .bh{position:absolute;top:0;right:9cqw;font:700 1.5cqw "Frank Ruhl Libre",serif;color:var(--t)}
+  .lu .hd{flex:none;text-align:center;color:var(--t);padding:0 10cqw}
+  .lu .hd svg{width:6cqw;height:3.6cqw;color:var(--g);display:block;margin:0 auto -.4cqw}
+  .lu .hd h1{margin:0;font:900 5.6cqw/1.05 "Frank Ruhl Libre",serif;overflow-wrap:anywhere}
+  .lu .hd div{font-size:1.9cqw;font-weight:700;margin-top:.5cqw}
+  .lu .hd div::before,.lu .hd div::after{content:"";display:inline-block;width:9cqw;height:.16cqw;background:linear-gradient(90deg,transparent,var(--g));vertical-align:middle;margin:0 1.4cqw}
+  .lu .hd div::before{transform:scaleX(-1)}
+  .lu .bd{flex:1;min-height:0;margin-top:1.4cqw}
+  .lu .ft{flex:none;text-align:center;font:700 1.15cqw "Frank Ruhl Libre",serif;color:var(--t);opacity:.85;margin-top:.7cqw}
+  /* שלטים */
+  .lu .pls{height:100%;display:flex;flex-wrap:wrap;gap:1.3cqw;justify-content:center}
+  .lu .plq{position:relative;flex:0 0 calc((100% - (var(--cols) - 1)*1.3cqw)/var(--cols));height:calc((100% - (var(--rows) - 1)*1.3cqw)/var(--rows));background:var(--pl);border:.3cqw solid var(--g);border-radius:1.6cqw;
+    box-shadow:inset 0 0 0 .35cqw var(--pl),inset 0 0 0 .46cqw var(--g2);padding:1cqw 1.2cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+  .lu .plq .i{font-size:calc(var(--fs)*1.15);line-height:1.1}
+  .lu .plq h2{margin:.1em 0 .25em;font:900 calc(var(--fs)*.72)/1.15 "Frank Ruhl Libre",serif;color:var(--g)}
+  .lu:not([data-t=zahav]):not([data-t=lavan]) .plq h2{color:#97701f}
+  .lu .plq .nn{font-size:var(--fs);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+  .lu .nn img{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:.25em;border:.12cqw solid var(--g)}
+  .lu .nn .s{font-size:.6em;white-space:nowrap}
+  /* טבלה עם ריבוע לכל יום */
+  .lu table{width:100%;height:100%;border-collapse:separate;border-spacing:0;background:var(--pl);border:.3cqw solid var(--g);border-radius:1.4cqw;overflow:hidden;table-layout:fixed}
+  .lu th{background:var(--g);color:#fff;font:900 1.8cqw "Frank Ruhl Libre",serif;padding:.5cqw .3cqw;height:1px}
+  .lu td{border-top:.12cqw solid var(--g2);border-inline-start:.12cqw solid var(--g2);padding:.2cqw .7cqw;text-align:center;font-size:var(--fs);line-height:1.15}
+  .lu td:first-child,.lu th:first-child{width:23%}.lu th:nth-child(2){width:21%}
+  .lu td.jb{font:900 var(--fs)/1.15 "Frank Ruhl Libre",serif;color:var(--ink);border-inline-start:0;text-align:right}
+  .lu td.nn{font-weight:800;text-align:right;overflow-wrap:anywhere}
+  .lu td.st{font-size:calc(var(--fs)*.9);padding:0}
+
   #print{display:none}
   @media print{
     @page{size:A4;margin:14mm}
-    body{background:#fff;display:block;overflow:visible}
-    body>*:not(#print){display:none!important}
-    #print{display:block;font-family:Assistant,Arial,sans-serif}
+    body{background:#fff;display:block;overflow:visible;height:auto}
+    body>*:not(#print):not(#mz-print){display:none!important}
+    body:not(.mz-p) #print{display:block;font-family:Assistant,Arial,sans-serif}
     #print h1{text-align:center;font:900 24pt "Frank Ruhl Libre",serif;margin:0}
     #print .week{margin:4px 0 14px}
-    #print table{width:100%;border-collapse:collapse;font-size:16pt}
-    #print td,#print th{border:1px solid #777;padding:8px 12px;text-align:right}
+    #print>table{width:100%;border-collapse:collapse;font-size:16pt}
+    #print>table td,#print>table th{border:1px solid #777;padding:8px 12px;text-align:right}
     #print .foot{text-align:center;margin-top:16px;font:700 10pt "Frank Ruhl Libre",serif;color:#5a3414}
-    #print.wide .board{table-layout:fixed;font-size:15pt}
-    #print.wide .board th{background:#f5e8c4;font-size:13pt;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    #print.wide .board td{height:21mm;vertical-align:middle}
-    #print.wide .board .job{font:900 15pt "Frank Ruhl Libre",serif;color:var(--c);border-right:6px solid var(--c);width:34mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    #print.wide .board .nm{font-weight:800;width:38mm}
-    #print.wide .board .st.big{width:34mm}
-    #print.wide .note{text-align:center;margin-top:8px;font-size:12pt;color:#555}
+    #print .lu{width:297mm;height:209.5mm;aspect-ratio:auto}
+    #print .lu h1{font-size:5.6cqw}
   }
-
-  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
+  @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} #show .hold{padding:6px} }
 </style>
 </head>
 <body>
@@ -58,8 +127,8 @@
   <section class="stage">
     <div class="ctrl">
       <button class="btn gold big" id="go">🎲 הגרלת תורנים לשבוע</button>
-      <button class="btn ghost" id="print2" title="דף לרוחב, לכל תורן ריבוע לכל יום להדבקת מדבקה">🖨️ לוח לתלייה עם מדבקות</button>
-      <label class="small muted">ימים: <select id="days" aria-label="כמה ימים בלוח"><option value="6">א-ו</option><option value="5">א-ה</option></select></label>
+      <button class="btn" id="print2" title="לוח מעוצב לתלייה בכיתה או להצגה על המסך">🖼️ לוח מפואר לתלייה</button>
+      <button class="btn ghost" id="rep" title="מה היה בשבועות הקודמים, עם ייצוא לאקסל ולדף הקשר">📅 מה היה וייצוא</button>
       <button class="btn ghost" id="print1">🖨️ רשימה פשוטה</button>
     </div>
     <div class="week" id="week"></div>
@@ -67,98 +136,317 @@
   </section>
   <aside class="k-side" id="panel">
     <h2 class="k-h">התפקידים</h2>
-    <p class="small muted" style="margin:0">תפקיד בכל שורה. כמה תורנים לתפקיד? כותבים מספר אחרי =</p>
-    <textarea class="jobs-ta" id="jobsTa" spellcheck="false"></textarea>
+    <p class="small muted" style="margin:0">סמל, שם התפקיד, וכמה תורנים צריך.</p>
+    <div id="jobsBox"></div>
+    <div class="row"><button class="btn sm" id="addJob">➕ תפקיד</button><button class="btn ghost sm" id="sets">⚙️ המסך הגדול</button></div>
     <h2 class="k-h">התלמידים</h2>
     <div id="lists"></div>
-    <h2 class="k-h">כמה פעמים כל אחד היה תורן</h2>
-    <p class="small muted" style="margin:0 0 4px">ההגרלה מעדיפה את מי שהיה תורן פחות פעמים.</p>
+    <h2 class="k-h">מי משתתף בהגרלה</h2>
+    <p class="small muted" style="margin:0 0 4px">מי שלא מסומן לא ייבחר. המספר: כמה פעמים כל אחד היה תורן. ההגרלה מעדיפה את מי שהיה פחות.</p>
     <div class="cnt" id="cnt"></div>
     <button class="btn ghost sm" id="reset" style="margin-top:6px">↺ איפוס הספירה</button>
+    <h2 class="k-h">מה היה השבוע</h2>
+    <textarea id="note" placeholder="לדף הקשר, למשל: הכיתה הייתה נקייה כל השבוע. כל הכבוד!"></textarea>
   </aside>
 </main>
 <div id="print"></div>
 <script src="klei.js"></script>
 <script src="ivri.js"></script>
+<script src="excel.js"></script>
+<script src="mitztayen.js"></script>
 <script>
 (function(){
   'use strict';
-  const { $, esc, store, shuffle, snd, lists } = K;
+  const { $, esc, store, shuffle, snd, lists } = K, I = IVRI, P = K.points;
   const KEY = 'otzar_toranim_v1';
   const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50'];
+  const ICONS = ['🧽','🧹','📄','🪴','💡','🚪','📚','🍎','💧','🗑️','🪑','🔔','🧴','🧥','🖍️','📦','🗝️','🎒','🕯️','🧺','📋','🖥️','❄️','⭐'];
+  const GUESS = [[/לוח/,'🧽'],[/סדר|ניקיון|טאטוא|רצפה/,'🧹'],[/דפים|חוברות/,'📄'],[/צמח|עציץ|השק/,'🪴'],[/אור|חשמל/,'💡'],[/חלון|דלת/,'🚪'],[/ספר|סידור|חומש/,'📚'],[/אוכל|ארוחה|פירות/,'🍎'],[/מים|נטיל/,'💧'],[/פח|אשפה/,'🗑️'],[/כיסא|שולחן|ספסל/,'🪑'],[/צלצול|פעמון/,'🔔'],[/מזגן/,'❄️'],[/ציוד/,'📦']];
+  const guess = n => (GUESS.find(g => g[0].test(n)) || [0,'⭐'])[1];
+  const uid = () => 'j' + Date.now().toString(36) + Math.floor(K.rnd() * 1e6).toString(36);
+  const today = () => I.iso(I.today()), sun = (d, w) => I.iso(I.addDays(MZ.sunday(d), 7 * (w || 0)));
+
+  /* ---------- הנתונים ----------
+   * byList[רשימה] = {
+   *   jobs: [{ id, ic, name, n, kav }]   kav = תפקיד קבוע: ההגרלה לא נוגעת בו
+   *   out: [שמות שלא משתתפים בהגרלה], count: { שם: כמה פעמים היה תורן }
+   *   last: { date, iso, week, jobs: [{ id, name, who: [שמות], fix: [מי מהם קבוע] }], cnt: [מי נספר השבוע], d: { תאריך: { שם: נקודות } }, note }
+   *   hist: [השבועות הקודמים, כמו last]
+   * }                                                                                                              */
   const S = Object.assign({ jobs: 'ניקוי הלוח\nסדר בכיתה = 2\nחלוקת דפים\nהשקיית הצמחים\nאחראי חלונות ואור', byList: {} }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
-  const L = () => S.byList[lists.name] || (S.byList[lists.name] = { count: {}, last: null });
-  const jobs = () => S.jobs.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = /^(.+?)\s*=\s*(\d+)$/.exec(l); return m ? { name: m[1], n: Math.max(1, Math.min(9, +m[2])) } : { name: l, n: 1 }; });
-
-  function render(anim) {
-    const last = L().last;
-    $('week').textContent = last ? 'תורנים לשבוע של ' + last.date : '';
-    if (!last) { $('jobs').innerHTML = '<div class="empty">' + (lists.names.length ? 'לוחצים "הגרלת תורנים לשבוע"' : 'קודם מקלידים את שמות התלמידים ברשימה') + '</div>'; }
-    else $('jobs').innerHTML = last.jobs.map((j, i) => `<div class="job" style="--c:${COLORS[i % COLORS.length]}"><h3>${esc(j.name)}</h3><div class="who">${j.who.map(w => `<span class="${anim ? 'spin' : ''}" data-w="${esc(w)}">${anim ? '?' : esc(w)}</span>`).join('')}</div></div>`).join('');
-    const c = L().count, names = lists.names.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0));
-    $('cnt').innerHTML = names.length ? names.map(n => `${esc(n)}: <b>${c[n] || 0}</b>`).join('<br>') : '<span class="muted">אין שמות</span>';
+  const fromText = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = /^(.+?)\s*=\s*(\d+)$/.exec(l), name = m ? m[1] : l; return { id: uid(), ic: guess(name), name, n: m ? Math.max(1, Math.min(9, +m[2])) : 1 }; });
+  function L() {
+    const st = S.byList[lists.name] || (S.byList[lists.name] = { count: {}, last: null });
+    st.count = st.count || {};
+    // מה שנשמר לפני הגרסה הזאת: רשימת התפקידים הייתה טקסט אחד, ולהגרלה היה רק תאריך עברי
+    if (!st.jobs) st.jobs = fromText(S.jobs);
+    const w = st.last;
+    if (w && !w.week) {
+      let i = 0; while (i < 400 && I.text(I.addDays(I.today(), -i)) !== w.date) i++;
+      const d = I.addDays(I.today(), i < 400 ? -i : -7);
+      w.iso = I.iso(d); w.week = sun(d); w.d = {};
+      w.cnt = w.counted ? w.jobs.flatMap(j => j.who) : []; delete w.counted;
+      w.jobs.forEach(j => { const c = st.jobs.find(x => x.name === j.name); j.id = c ? c.id : uid(); j.fix = []; });
+    }
+    return st;
   }
-  function draw() {
-    const names = lists.names, J = jobs();
+  const jobOf = (w, c) => w && w.jobs.find(j => j.id === c.id);
+  const whoOf = c => { const j = jobOf(L().last, c); return j ? j.who : []; };
+  const isFix = (c, n) => !!c.kav || ((jobOf(L().last, c) || {}).fix || []).includes(n);
+  const fixed = () => new Set(L().jobs.flatMap(c => whoOf(c).filter(n => isFix(c, n))));
+  // השבוע הפתוח. עבר שבוע ולא הגרילו: השבוע הקודם נשמר בהיסטוריה, ואותם תורנים ממשיכים לשבוע חדש
+  function open(week) {
+    const st = L(), w = st.last, now = week || (w && w.week > sun(I.today()) ? w.week : sun(I.today()));
+    if (w && w.week === now) return w;
+    if (w) { st.hist = (st.hist || []).concat(w).slice(-60); }
+    st.last = { date: I.text(I.today()), iso: today(), week: now, jobs: st.jobs.map(c => { const j = jobOf(w, c); return { id: c.id, name: c.name, who: j ? j.who.slice() : [], fix: j ? (j.fix || []).slice() : [] }; }), cnt: [], d: {}, note: '' };
+    return st.last;
+  }
+  function entry(c) { const w = open(); let j = jobOf(w, c); if (!j) { j = { id: c.id, name: c.name, who: [], fix: [] }; w.jobs.push(j); } j.fix = j.fix || []; return j; }
+  // אחרי שינוי ברשימת התפקידים: התורנים של השבוע מתיישרים לפיה
+  function align() {
+    const st = L(), w = st.last; if (!w) return;
+    const had = w.jobs.flatMap(j => j.who);
+    w.jobs = st.jobs.map(c => { const j = jobOf(w, c) || { id: c.id, who: [], fix: [] }; j.name = c.name; j.who = j.who.slice(0, c.n); j.fix = (j.fix || []).filter(n => j.who.includes(n)); return j; });
+    const now = w.jobs.flatMap(j => j.who); had.filter(n => !now.includes(n)).forEach(uncount);
+  }
+  function uncount(n) { const st = L(), c = st.last.cnt = st.last.cnt || [], i = c.indexOf(n); if (i < 0) return; c.splice(i, 1); if (st.count[n] > 0) st.count[n]--; }
+  function countIn(n) { const st = L(); (st.last.cnt = st.last.cnt || []).push(n); st.count[n] = (st.count[n] || 0) + 1; }
+  const weekPts = n => L().last ? MZ.ptsOf(L().last, n) : 0;
+  const face = n => { const u = MZ.img.of(n); return u ? `<img src="${u}" alt="">` : ''; };
+
+  /* ---------- הלוח ---------- */
+  function weekText(w) { return MZ.span(w.week, I.iso(I.addDays(new Date(w.week + 'T12:00'), 5))); }
+  function render(anim) {
+    const st = L(), w = st.last, thisW = sun(I.today());
+    $('week').innerHTML = !w ? '' : w.week < thisW ? `התורנים של שבוע ${esc(weekText(w))} <span class="muted small">(התחיל שבוע חדש)</span>` : `תורנים לשבוע ${esc(weekText(w))}${w.week > thisW ? ' <span class="muted small">(השבוע הבא)</span>' : ''}`;
+    $('jobs').innerHTML = !lists.names.length && !w ? '<div class="empty">קודם מקלידים את שמות התלמידים ברשימה</div>' : st.jobs.map((c, i) => {
+      const who = whoOf(c), slots = Array.from({ length: Math.max(c.n, who.length) }, (_, k) => who[k] || '');
+      return `<div class="job" style="--c:${COLORS[i % COLORS.length]}" data-j="${i}"><h3>${esc(c.ic)} ${esc(c.name)}</h3>
+        <button class="kv${c.kav ? ' on' : ''}" data-a="kav" title="${c.kav ? 'התורנים כאן קבועים, וההגרלה לא משנה אותם. לחיצה מחזירה להגרלה' : 'התורנים כאן מתחלפים בהגרלה. לחיצה הופכת אותם לקבועים'}">${c.kav ? '📌 קבוע' : '🎲 בהגרלה'}</button>
+        <div class="who">${slots.map((n, k) => {
+          if (!n) return `<div class="tor none"><button class="nm" data-a="pick" data-k="${k}">＋ לבחור תורן</button></div>`;
+          const fx = isFix(c, n), roll = anim && !fx;
+          return `<div class="tor${roll ? ' spin' : ''}" data-w="${esc(n)}"><button class="nm" data-a="pick" data-k="${k}" title="להחליף תורן">${roll ? '?' : face(n) + esc(n)}</button>
+            <div class="bt">${c.n > 1 && !c.kav ? `<button class="pin${fx ? ' on' : ''}" data-a="pin" data-k="${k}" title="${fx ? 'קבוע: ההגרלה לא מחליפה אותו' : 'להשאיר אותו קבוע, גם כשמגרילים'}">📌</button>` : ''}
+              <button data-a="minus" data-k="${k}" title="להוריד נקודה">−</button><b title="הנקודות על התורנות השבוע">⭐ ${weekPts(n)}</b><button data-a="plus" data-k="${k}" title="נקודה לתורן">＋</button></div></div>`;
+        }).join('')}</div>
+        ${who.length > 1 ? `<button class="btn gold all" data-a="all">⭐ נקודה ${who.length === 2 ? 'לשניהם' : 'לכולם'} יחד</button>` : ''}</div>`;
+    }).join('') || '<div class="empty">קודם מוסיפים תפקיד</div>';
+    const c = st.count, fx = fixed(), out = new Set(st.out || []);
+    $('cnt').innerHTML = lists.names.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0)).map(n => `<label class="${out.has(n) ? 'off' : ''}"><input type="checkbox" data-n="${esc(n)}"${out.has(n) || fx.has(n) ? '' : ' checked'}${fx.has(n) ? ' disabled' : ''}><span>${esc(n)}${fx.has(n) ? ' 📌' : ''}</span><b>${c[n] || 0}</b></label>`).join('') || '<span class="muted">אין שמות</span>';
+    if (document.activeElement !== $('note')) $('note').value = w && w.week >= thisW ? w.note || '' : '';
+    if (show) drawShow();
+  }
+
+  /* ---------- הגרלה: רק למקומות שבהגרלה, ורק ממי שמשתתף ---------- */
+  // לאיזה שבוע מגרילים: השבוע. ביום חמישי והלאה, אם כבר יש תורנים לשבוע הזה - לשבוע הבא
+  function target() {
+    const w = L().last, now = sun(I.today()), next = sun(I.today(), 1), wd = I.today().getDay();
+    if (w && w.week > now) return w.week;
+    if (w && w.week === now && w.iso === today()) return now;
+    return wd >= 5 || (wd === 4 && w && w.week === now) ? next : now;
+  }
+  async function draw() {
+    if (rolling) return;
+    const st = L(), names = lists.names;
     if (!names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
-    if (!J.length) return K.toast('קודם כותבים את התפקידים');
-    const st = L(), c = st.count, date = IVRI.text(IVRI.today());
-    // הגרלה שנייה באותו יום (למשל כי משהו לא התאים): קודם מבטלים את הספירה של ההגרלה הקודמת
-    if (st.last && st.last.date === date && st.last.counted) st.last.jobs.forEach(j => j.who.forEach(w => { if (c[w] > 0) c[w]--; }));
-    const prev = new Set(st.last && st.last.date !== date ? st.last.jobs.flatMap(j => j.who) : (st.before || []));
-    st.before = [...prev];
+    if (!st.jobs.length) return K.toast('קודם מוסיפים תפקיד');
+    if (st.jobs.every(c => c.kav)) return K.toast('כל התפקידים מסומנים "קבוע". כדי להגריל, מחזירים לפחות תפקיד אחד ל"בהגרלה".');
+    const fx = fixed(), out = new Set(st.out || []), pool = names.filter(n => !fx.has(n) && !out.has(n));
+    if (!pool.length) return K.toast('אין אף תלמיד שמשתתף בהגרלה');
+    const wk = target(), again = st.last && st.last.week === wk;
+    if (again && st.last.iso !== today() && !(await sure())) return;
+    const w = open(wk), before = (st.hist || []).slice(-1)[0], prev = new Set(before ? before.jobs.flatMap(j => j.who) : []);
+    align();
+    // הגרלה חוזרת לאותו שבוע: קודם מבטלים את הספירה של ההגרלה הקודמת
+    if (again) w.cnt.slice().forEach(uncount);
+    w.date = I.text(I.today()); w.iso = today(); w.cnt = [];
+    st.jobs.forEach(c => { if (!c.kav) { const j = jobOf(w, c); j.who = j.who.filter(n => j.fix.includes(n)); } });
     // חלוקה שווה: תמיד בוחרים ממי שהיה תורן הכי מעט פעמים. בשוויון - מי שלא היה בשבוע שעבר קודם, ואחר כך בהגרלה.
     // כך אף תלמיד לא מקבל יותר מתורנות אחת מעל האחרים.
-    const order = () => shuffle(names).sort((a, b) => ((c[a] || 0) - (c[b] || 0)) || (prev.has(a) - prev.has(b)));
-    const out = J.map(j => ({ name: j.name, who: [] }));
-    J.forEach((j, i) => {
-      for (let k = 0; k < j.n; k++) {
-        const used = new Set(out.flatMap(o => o.who));
+    const c = st.count, order = () => shuffle(pool).sort((a, b) => ((c[a] || 0) - (c[b] || 0)) || (prev.has(a) - prev.has(b)));
+    st.jobs.forEach(cf => {
+      if (cf.kav) return;
+      const j = jobOf(w, cf);
+      while (j.who.length < cf.n) {
+        const used = new Set(w.jobs.flatMap(o => o.who));
         // קודם מי שעוד לא קיבל תפקיד השבוע; רק כשיש יותר תפקידים מתלמידים - תלמיד מקבל עוד אחד
-        const w = order().find(n => !used.has(n) && !out[i].who.includes(n)) || order().find(n => !out[i].who.includes(n));
-        if (!w) break;
-        out[i].who.push(w); c[w] = (c[w] || 0) + 1;
+        const n = order().find(x => !used.has(x)) || order().find(x => !j.who.includes(x));
+        if (!n) break;
+        j.who.push(n); countIn(n);
       }
     });
-    st.last = { date, jobs: out, counted: true }; save();
-    render(true);
-    const spans = [...document.querySelectorAll('.job .who span')];
-    let t = 0;
-    const roll = setInterval(() => { spans.forEach(s => { if (s.classList.contains('spin')) s.textContent = names[Math.floor(K.rnd() * names.length)]; }); snd.tick(); }, 90);
-    spans.forEach((s, i) => setTimeout(() => { s.classList.remove('spin'); s.classList.add('in'); s.textContent = s.dataset.w; if (i === spans.length - 1) { clearInterval(roll); snd.win(); } }, 700 + i * 350));
+    save(); render(true);
+    const el = [...document.querySelectorAll('.tor.spin')], N = pool;
+    if (!el.length) return;
+    rolling = true;
+    const roll = setInterval(() => { el.forEach(s => { if (s.classList.contains('spin')) s.querySelector('.nm').textContent = N[Math.floor(K.rnd() * N.length)]; }); snd.tick(); }, 90);
+    el.forEach((s, i) => setTimeout(() => { s.classList.remove('spin'); s.classList.add('in'); s.querySelector('.nm').innerHTML = face(s.dataset.w) + esc(s.dataset.w); if (i === el.length - 1) { clearInterval(roll); rolling = false; snd.win(); } }, 700 + i * 350));
   }
-  $('go').onclick = draw;
-  $('jobsTa').value = S.jobs;
-  $('jobsTa').addEventListener('input', () => { S.jobs = $('jobsTa').value; save(); });
-  $('reset').onclick = () => { L().count = {}; save(); render(false); K.toast('הספירה התאפסה'); };
-  // לוח לתלייה לרוחב: לכל תורן שורה, ולכל יום ריבוע גדול למדבקת הצטיינות
-  $('print2').onclick = () => {
-    const last = L().last; if (!last) return K.toast('קודם מגרילים');
-    const days = (S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' ');
-    const rows = last.jobs.flatMap((j, i) => j.who.map((w, k) => `<tr style="--c:${COLORS[i % COLORS.length]}">${k ? '' : `<td class="job" rowspan="${j.who.length}">${esc(j.name)}</td>`}<td class="nm">${esc(w)}</td>${days.map(() => '<td class="st"></td>').join('')}<td class="st big"></td></tr>`)).join('');
-    $('print').className = 'wide';
-    $('print').innerHTML = `<h1>🧹 לוח התורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div>
-      <table class="board"><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}<th>⭐ מצטיין השבוע</th></tr>${rows}</table>
-      <div class="note">בכל יום שהתורן עשה את התפקיד כמו שצריך - מדביקים לו מדבקה בריבוע של היום.</div>
-      <div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
-    // הדף לרוחב רק בהדפסה הזאת
-    const pg = document.createElement('style'); pg.textContent = '@page{size:A4 landscape;margin:10mm}'; document.head.appendChild(pg);
-    setTimeout(() => { window.print(); setTimeout(() => pg.remove(), 500); }, 60);
+  let rolling = false;
+  const sure = () => new Promise(res => {
+    const d = K.dialog('<h3>כבר יש תורנים לשבוע הזה</h3><p>להגריל מחדש? התורנים שבהגרלה יוחלפו, והקבועים יישארו.</p><div class="row"><button class="btn gold" data-y>להגריל מחדש</button><button class="btn ghost" data-no>ביטול</button></div>');
+    d.el.onclick = e => { const y = e.target.closest('[data-y]'); if (y || e.target.closest('[data-no]')) { d.close(); res(!!y); } };
+  });
+
+  /* ---------- לחיצות על תורן ---------- */
+  $('jobs').onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b || rolling) return;
+    const c = L().jobs[+b.closest('[data-j]').dataset.j], who = whoOf(c), n = who[+b.dataset.k], a = b.dataset.a;
+    if (a === 'kav') { c.kav = !c.kav; save(); return render(); }
+    if (a === 'pin') { const f = entry(c); f.fix = f.fix.includes(n) ? f.fix.filter(x => x !== n) : f.fix.concat(n); save(); return render(); }
+    if (a === 'pick') return pick(c, +b.dataset.k);
+    if (a === 'plus') return point(c, [n], 1);
+    if (a === 'minus') return point(c, [n], -1);
+    if (a === 'all') return point(c, who.slice(), 1);
   };
-  $('days').value = String(S.days || 6);
-  $('days').onchange = () => { S.days = +$('days').value; save(); };
+  function point(c, who, d) {
+    const w = open(), t = today(), D = w.d = w.d || {};
+    if (d < 0 && !weekPts(who[0])) return;
+    who.forEach(n => {
+      const day = d > 0 || (D[t] || {})[n] ? t : Object.keys(D).reverse().find(x => D[x][n]);
+      D[day] = D[day] || {}; D[day][n] = (D[day][n] || 0) + d; if (!D[day][n]) delete D[day][n];
+      P.add(n, d, { m: '@toranut', label: c.name });
+    });
+    save(); render();
+    if (d < 0) return snd.down();
+    const sym = MZ.look.get('sym:s:' + lists.name, {});
+    MZ.big({ who: who.map(n => ({ name: n, img: MZ.img.of(n), ic: sym[n] || '' })), what: c.name, ic: c.ic });
+  }
+  // בחירה ביד (לתפקיד קבוע, או החלפה)
+  function pick(c, k) {
+    if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
+    const cur = whoOf(c)[k], busy = {}; L().jobs.forEach(x => whoOf(x).forEach(n => { busy[n] = x.name; }));
+    const d = K.dialog(`<h3>${esc(c.ic)} ${esc(c.name)} - מי התורן?</h3><div class="kitot">${lists.names.map(n => `<button class="btn ${n === cur ? 'gold' : 'ghost'}" data-n="${esc(n)}"${busy[n] && n !== cur ? ` title="כבר תורן: ${esc(busy[n])}"` : ''}>${esc(n)}${busy[n] && n !== cur ? ' •' : ''}</button>`).join('')}</div>
+      <p class="muted small">• = כבר יש לו תפקיד השבוע</p><div class="row">${cur ? '<button class="btn ghost" data-n="">להשאיר ריק</button>' : ''}<button class="btn ghost" data-no>ביטול</button></div>`);
+    d.el.classList.add('mz-mid');
+    d.el.onclick = e => {
+      if (e.target.closest('[data-no]')) return d.close();
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      const n = b.dataset.n, j = entry(c), at = cur ? j.who.indexOf(cur) : j.who.length;
+      if (n && n !== cur && j.who.includes(n)) return K.toast('הוא כבר תורן בתפקיד הזה');
+      d.close(); if (n === cur) return;
+      const wasFix = j.fix.includes(cur);
+      if (cur) { uncount(cur); j.fix = j.fix.filter(x => x !== cur); }
+      if (n) { j.who[at] = n; if (wasFix) j.fix.push(n); else if (!c.kav) countIn(n); } else j.who.splice(at, 1);
+      save(); render();
+    };
+  }
+
+  /* ---------- התפקידים ---------- */
+  function drawJobs() {
+    $('jobsBox').innerHTML = L().jobs.map((c, i) => `<div class="jr" data-i="${i}"><button class="btn ghost ico" data-a="ic" title="סמל">${esc(c.ic)}</button><input type="text" maxlength="30" value="${esc(c.name)}" aria-label="שם התפקיד"><input type="number" min="1" max="9" value="${c.n}" title="כמה תורנים" aria-label="כמה תורנים"><button class="btn ghost ico" data-a="del" title="מחיקה">🗑</button></div>`).join('');
+  }
+  $('jobsBox').addEventListener('input', e => {
+    const c = L().jobs[+e.target.closest('[data-i]').dataset.i];
+    if (e.target.type === 'number') { const n = Math.round(+e.target.value); if (!(n >= 1)) return; c.n = Math.min(9, n); }
+    else { if (!e.target.value.trim()) return; c.name = e.target.value.trim(); }
+    align(); save(); render();
+  });
+  // ערך שלא מתאים חוזר למה שהיה (בלי לצייר מחדש, כדי שלחיצה על כפתור ליד לא תלך לאיבוד)
+  $('jobsBox').addEventListener('change', e => { const c = L().jobs[+e.target.closest('[data-i]').dataset.i]; e.target.value = e.target.type === 'number' ? c.n : c.name; });
+  $('jobsBox').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const J = L().jobs, i = +b.closest('[data-i]').dataset.i;
+    if (b.dataset.a === 'del') {
+      if (whoOf(J[i]).length && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '✓?'; b.title = 'ללחוץ שוב כדי למחוק'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '🗑'; } }, 4000); return; }
+      J.splice(i, 1); align(); save(); drawJobs(); return render();
+    }
+    const d = K.dialog(`<h3>סמל לתפקיד</h3><div class="syms">${ICONS.map(x => `<button class="btn ghost" data-e="${x}">${x}</button>`).join('')}</div>`);
+    d.el.onclick = ev => { const x = ev.target.closest('[data-e]'); if (!x) return; d.close(); J[i].ic = x.dataset.e; save(); drawJobs(); render(); };
+  });
+  $('addJob').onclick = () => { L().jobs.push({ id: uid(), ic: '⭐', name: 'תפקיד חדש', n: 1 }); align(); save(); drawJobs(); render(); const f = [...$('jobsBox').querySelectorAll('input[type=text]')].pop(); f.focus(); f.select(); };
+  $('cnt').onchange = e => { const n = e.target.dataset.n; if (!n) return; const o = new Set(L().out || []); e.target.checked ? o.delete(n) : o.add(n); L().out = [...o]; save(); render(); };
+  $('reset').onclick = () => { L().count = {}; if (L().last) L().last.cnt = []; save(); render(); K.toast('הספירה התאפסה'); };
+  $('note').addEventListener('input', () => { open().note = $('note').value.trim(); save(); });
+
+  /* ---------- הלוח המפואר ---------- */
+  const THEMES = { zahav: 'קלף וזהב', malchut: 'כחול מלכותי', yaar: 'ירוק וזהב', argaman: 'ארגמן', lavan: 'לבן (חוסך דיו)' };
+  const CORNER = '<svg class="cr" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M98 4C60 4 42 10 34 30 28 46 40 56 50 48 58 41 50 31 43 36"/><path d="M96 98C96 60 90 42 70 34 54 28 44 40 52 50 59 58 69 50 64 43"/><path d="M92 9C74 12 62 20 62 38M91 8C88 26 80 38 62 38"/><path d="M98 4 70 30" stroke-width="1.4"/><circle cx="62" cy="38" r="3.2" fill="currentColor"/><path d="M34 30C26 26 18 20 6 19M70 66C74 74 80 82 81 94" /><circle cx="6" cy="19" r="2.2" fill="currentColor"/><circle cx="81" cy="94" r="2.2" fill="currentColor"/></svg>';
+  const CROWN = '<svg viewBox="0 0 100 60" fill="currentColor"><path d="M10 48 4 16l22 14L50 4l24 26 22-14-6 32z"/><rect x="10" y="51" width="80" height="6" rx="2"/><circle cx="4" cy="13" r="4"/><circle cx="50" cy="4" r="4"/><circle cx="96" cy="13" r="4"/></svg>';
+  const lay = () => Object.assign({ theme: 'zahav', kind: 'plq', title: 'לוח התורנים', stars: false }, L().lay);
+  let show = null;
+  function luach() {
+    const o = lay(), st = L(), w = st.last, stars = n => { const p = weekPts(n); return o.stars && p ? ` <span class="s">${p > 5 ? '⭐' + p : '⭐'.repeat(p)}</span>` : ''; };
+    const J = st.jobs, name = n => face(n) + esc(n);
+    let body;
+    if (o.kind === 'plq') {
+      const n = J.length, cols = n <= 3 ? Math.max(1, n) : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols);
+      body = `<div class="pls" style="--cols:${cols};--rows:${rows}">${J.map(c => `<div class="plq"><div class="i">${esc(c.ic)}</div><h2>${esc(c.name)}</h2>${whoOf(c).map(x => `<div class="nn">${name(x)}${stars(x)}</div>`).join('') || '<div class="nn">&nbsp;</div>'}</div>`).join('')}</div>`;
+    } else {
+      const days = (S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' '), D = (w && w.d) || {};
+      const cell = (x, i) => { const p = o.stars && w && x ? (D[I.iso(I.addDays(new Date(w.week + 'T12:00'), i))] || {})[x] || 0 : 0; return `<td class="st">${p > 2 ? '⭐' + p : '⭐'.repeat(p)}</td>`; };
+      body = `<table><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}</tr>${J.map(c => { const W = whoOf(c).length ? whoOf(c) : ['']; return W.map((x, k) => `<tr>${k ? '' : `<td class="jb" rowspan="${W.length}">${esc(c.ic)} ${esc(c.name)}</td>`}<td class="nn">${x ? name(x) : ''}</td>${days.map((_, i) => cell(x, i)).join('')}</tr>`).join(''); }).join('')}</table>`;
+    }
+    return `<div class="lu" data-t="${o.theme}" data-k="${o.kind}"><div class="f1"></div><div class="f2"></div>${CORNER.repeat(4)}
+      <div class="in"><div class="bh">בס"ד</div><div class="hd">${CROWN}<h1>${esc(o.title)}</h1><div>${esc(lists.name)}${w ? ' · ' + esc(weekText(w)) : ''}</div></div><div class="bd">${body}</div><div class="ft">א אוצר למורה · otzar-hamelamed.github.io</div></div></div>`;
+  }
+  // הגודל הכי גדול של האותיות שבו הכל נכנס
+  function fit(root) {
+    const lu = root.querySelector('.lu'), bd = lu.querySelector('.bd');
+    const over = () => { const t = bd.querySelector('table'); if (t) return t.offsetHeight > bd.clientHeight + 1 || [...t.querySelectorAll('td')].some(x => x.scrollWidth > x.clientWidth + 1); return [...bd.querySelectorAll('.plq')].some(x => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1); };
+    for (let f = lay().kind === 'plq' ? 4.6 : 3; f >= .8; f -= .1) { lu.style.setProperty('--fs', f.toFixed(1) + 'cqw'); if (!over()) break; }
+  }
+  function drawShow() { const h = show.querySelector('.hold'); h.innerHTML = luach(); fit(h); }
+  function openShow() {
+    if (!L().jobs.some(c => whoOf(c).length)) return K.toast('קודם מגרילים, או בוחרים תורנים');
+    const o = lay(), el = show = document.createElement('div'); el.id = 'show';
+    el.innerHTML = `<div class="bar"><button class="btn gold" data-a="print">🖨️ הדפסה</button><button class="btn" data-a="full" title="רק הלוח, על כל המסך">⛶ להציג על המסך</button>
+      <label>עיצוב <select data-o="theme">${Object.keys(THEMES).map(k => `<option value="${k}">${THEMES[k]}</option>`).join('')}</select></label>
+      <label>צורה <select data-o="kind"><option value="plq">שלטים</option><option value="tbl">טבלה עם ריבוע לכל יום (למדבקות)</option></select></label>
+      <label id="daysBox">ימים <select data-o="days"><option value="6">א-ו</option><option value="5">א-ה</option></select></label>
+      <label>כותרת <input type="text" data-o="title" maxlength="40"></label>
+      <label class="chk" style="margin:0"><input type="checkbox" data-o="stars"> הנקודות של השבוע</label>
+      <button class="btn ghost" data-a="close">סגירה</button></div><div class="hold"></div>`;
+    document.body.appendChild(el);
+    const days = () => { el.querySelector('#daysBox').hidden = lay().kind !== 'tbl'; };
+    el.querySelectorAll('[data-o]').forEach(i => {
+      const k = i.dataset.o; if (i.type === 'checkbox') i.checked = o[k]; else i.value = k === 'days' ? String(S.days || 6) : o[k];
+      i.oninput = () => { if (k === 'days') S.days = +i.value; else L().lay = Object.assign(lay(), { [k]: i.type === 'checkbox' ? i.checked : i.value }); save(); days(); drawShow(); };
+    });
+    const clean = on => { el.classList.toggle('clean', on); drawShow(); };
+    const fsOut = () => { if (!document.fullscreenElement) clean(false); };
+    const size = () => fit(el);
+    const close = () => { if (document.fullscreenElement) document.exitFullscreen(); document.removeEventListener('fullscreenchange', fsOut); document.removeEventListener('keydown', key); window.removeEventListener('resize', size); el.remove(); show = null; };
+    const key = e => { if (e.key === 'Escape' && !document.querySelector('.shade')) el.classList.contains('clean') ? clean(false) : close(); };
+    document.addEventListener('fullscreenchange', fsOut); document.addEventListener('keydown', key); window.addEventListener('resize', size);
+    el.onclick = e => {
+      const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a;
+      if (a === 'close') close();
+      if (a === 'print') printLu();
+      if (a === 'full') { clean(true); if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
+      if (!a && el.classList.contains('clean')) { if (document.fullscreenElement) document.exitFullscreen(); clean(false); }
+    };
+    days(); drawShow();
+  }
+  function printLu() {
+    $('print').innerHTML = luach();
+    // האותיות נמדדו על המסך, ביחס לרוחב הדף, ולכן מתאימות גם להדפסה
+    $('print').querySelector('.lu').style.setProperty('--fs', show.querySelector('.lu').style.getPropertyValue('--fs'));
+    // הדף לרוחב ובלי שוליים, רק בהדפסה הזאת
+    const pg = document.createElement('style'); pg.textContent = '@page{size:A4 landscape;margin:0}'; document.head.appendChild(pg);
+    setTimeout(() => { window.print(); setTimeout(() => pg.remove(), 500); }, 80);
+  }
   $('print1').onclick = () => {
-    $('print').className = '';
-    const last = L().last; if (!last) return K.toast('קודם מגרילים');
-    $('print').innerHTML = `<h1>תורנים</h1><div class="week">לשבוע של ${esc(last.date)} · ${esc(lists.name)}</div><table><tr><th>תפקיד</th><th>תורנים</th></tr>${last.jobs.map(j => `<tr><td><b>${esc(j.name)}</b></td><td>${j.who.map(esc).join(', ')}</td></tr>`).join('')}</table><div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
+    const J = L().jobs.filter(c => whoOf(c).length); if (!J.length) return K.toast('קודם מגרילים');
+    $('print').innerHTML = `<h1>תורנים</h1><div class="week">לשבוע ${esc(weekText(L().last))} · ${esc(lists.name)}</div><table><tr><th>תפקיד</th><th>תורנים</th></tr>${J.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${whoOf(c).map(esc).join(', ')}</td></tr>`).join('')}</table><div class="foot">א אוצר למורה · otzar-hamelamed.github.io</div>`;
     setTimeout(() => window.print(), 60);
   };
+
+  $('go').onclick = draw;
+  $('print2').onclick = openShow;
+  $('rep').onclick = () => MZ.report('tor');
+  $('sets').onclick = () => MZ.settings(() => render(), { skills: false });
   K.mountLists($('lists'));
-  lists.on(() => render(false));
+  let was = lists.name;
+  lists.on(() => { if (was !== lists.name) { was = lists.name; drawJobs(); } render(); });
+  MZ.on(() => render());
   K.soundButton($('sound'));
   K.sideToggle($('togglePanel'), $('panel'));
-  render(false);
+  if (P.pending()) P.flush();
+  drawJobs(); render();
 })();
 </script>
 </body>
