@@ -1,0 +1,4 @@
+{% assign h = include.h %}<div class="hodaa{% if h.chashuv %} chashuv{% endif %}" data-until="{{ h.until | date: '%Y-%m-%d' }}">
+  <span class="hodaa-ico">{% if h.chashuv %}📢{% else %}✦{% endif %}</span>
+  <div><b>{{ h.title }}</b>{% if h.text %} <span>{{ h.text }}</span>{% endif %}{% if h.link %} <a href="{{ h.link }}">לפרטים ←</a>{% endif %}</div>
+</div>
