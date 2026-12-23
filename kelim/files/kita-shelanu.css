@@ -212,3 +212,28 @@ html.show .km-seat{cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .klist .r-names{min-height:150px}
 #syncBtn.bad{background:#fbe3dc;color:#a12a1a;border-color:#e3a594}
+
+/* ---------- נוכחות לפי שיעור ---------- */
+.km-seat.late{background:#fdefd5;border-color:#e0901a}
+.km-seat.late::after{content:'⏰';position:absolute;top:0;left:.15em;font-size:.75em}
+.kn-sel{min-height:0;font:700 clamp(10px,min(4.2cqh,2.4cqw),17px) Assistant,Arial,sans-serif;padding:.15em .4em;max-width:26cqw}
+.km-bar .kn-ok{background:#2f9e6e;border-color:#2f9e6e;color:#fff}
+.dlg.mid.wide{width:min(980px,100%)}
+.dlg input[type=date][data-r]{width:auto}
+.kn-day{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.kn-day b{font-family:"Frank Ruhl Libre",serif;font-size:20px;color:var(--brown-d);min-width:210px;text-align:center}
+.kn-hint{margin:6px 0}
+.kn-x{color:#a12a1a;font-weight:700}.kn-l{color:#9a5b00;font-weight:700}.kn-j{color:#5b6470;font-weight:700}
+.kn-wrap{overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.kn{border-collapse:separate;border-spacing:0;width:100%;font-size:16px}
+.kn th,.kn td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:3px;text-align:center}
+.kn thead th{position:sticky;top:0;z-index:2;background:var(--gold-xl);color:var(--brown-d);min-width:84px;vertical-align:top;padding:5px 4px}
+.kn thead th span,.kn thead th small{display:block;line-height:1.25}
+.kn thead .btn{min-height:28px;font-size:13px;padding:1px 6px;margin-top:3px}
+.kn tbody th{position:sticky;right:0;z-index:1;background:var(--paper);text-align:right;padding:3px 10px;white-space:nowrap}
+.kn thead th:first-child{right:0;z-index:3;text-align:right;padding-right:10px}
+.kn-c{width:100%;min-height:36px;border:0;border-radius:6px;background:transparent;color:#1f7a4d;font-weight:800;line-height:1.1}
+.kn-c small{display:block;font-size:11px}
+.kn-c.kn-x{background:#fbe3df;color:#a12a1a}.kn-c.kn-l{background:#fdefd5;color:#9a5b00}.kn-c.kn-j{background:#eceef0;color:#5b6470}
+.kn-c.pale{opacity:.38}
+.kn-c:hover{outline:2px solid var(--gold)}
