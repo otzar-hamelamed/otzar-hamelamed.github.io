@@ -8,6 +8,8 @@
 //   • דף פתיחה עם כל הכלים. כל כלי נפתח באותו קובץ עם ?kli=שם (כך אין צורך בקבצים נוספים).
 //   • הנתונים (רשימות תלמידים, נקודות, סידור ישיבה...) נשמרים בדפדפן, וגם בקובץ otzar-netunim.txt
 //     ליד הקובץ בדיסק (אחרי "חיבור לתיקייה"). במחשב אחר הקובץ הזה נטען לבד, והנתונים עוברים איתו.
+//   • "להציף מעל הכל" פותח חלון קטן שנשאר מעל כל התוכנות במחשב (Document Picture-in-Picture, כרום ואדג').
+//   • "פתיחת קובץ מהמחשב" מציג תמונה, PDF, סרטון או הקלטה בתוך הדף. הקובץ לא נשמר בשום מקום.
 //   • "עדכון מהאתר" טוען את הקוד הזה מהאתר, בונה קובץ חדש וכותב אותו במקום הישן (הנתונים נשארים).
 (function () {
   'use strict';
@@ -361,6 +363,70 @@
       });
     }
 
+    /* ---------- חלון צף: הכלים מעל כל מה שפתוח במחשב (כרום ואדג'). כלי שנפתח בו ממשיך לרוץ גם כשעוברים לכלי אחר ---------- */
+    var floatW = null;
+    async function floatTools(id) {
+      if (floatW && !floatW.closed) { if (id) floatW.otzarOpen(id); return true; }
+      if (!window.documentPictureInPicture) { msg('הדפדפן הזה לא יודע להציף חלון מעל הכל. פותחים את הקובץ בכרום או באדג\' מעודכנים.', 8000); return false; }
+      var w;
+      try { w = await window.documentPictureInPicture.requestWindow({ width: 430, height: 560 }); }
+      catch (e) { msg('החלון הצף לא נפתח. לוחצים שוב על הכפתור.', 6000); return false; }
+      floatW = w;
+      var d = w.document, base = location.href.split(/[?#]/)[0], frames = {}, small = false;
+      d.documentElement.lang = 'he'; d.documentElement.dir = 'rtl'; d.title = 'כלי המורה';
+      var st = d.createElement('style');
+      st.textContent = O.A['fonts.css'] + '*{box-sizing:border-box}html,body{margin:0;height:100%}' +
+        'body{display:flex;flex-direction:column;background:#faf5ea;color:#2b1a0b;font:16px Assistant,Arial,sans-serif;overflow:hidden}' +
+        '[hidden]{display:none!important}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #2f80c9;outline-offset:-3px}' +
+        '#bar{flex:none;display:flex;align-items:center;gap:4px;background:#5a3414;padding:4px 6px}' +
+        '#bar button{flex:none;min-width:40px;height:40px;border:0;border-radius:9px;background:none;color:#fff;font-weight:700;padding:0 10px}' +
+        '#bar button:hover{background:#7a4c22}#bar button[aria-pressed=true]{background:#e8cf8a;color:#3f240d}' +
+        '#tabs{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#tabs button{font-size:22px;padding:0 6px}' +
+        '@media(max-width:400px){.t{display:none}}' +
+        '#main{flex:1;min-height:0;position:relative}' +
+        '#main iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden}#main iframe.on{visibility:visible}' +
+        // בחלון קטן מאוד מקטינים את הכלי כולו, כדי שיראו את השעון ולא רק את הכותרת
+        '@media(max-width:380px){#main iframe{width:200%;height:200%;transform:scale(.5);transform-origin:100% 0;inset:0 0 auto auto}}' +
+        '#list{position:absolute;inset:0;overflow:auto;z-index:2;background:#faf5ea;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-content:start}' +
+        '#list button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:8px 4px;background:#fff;border:1px solid #e3d3ad;border-radius:12px;color:#2b1a0b;font-weight:600;font-size:15px;line-height:1.2}' +
+        '#list button:hover{background:#f6ecd4;border-color:#b8892f}#list span{font-size:30px;line-height:1.2}';
+      d.head.appendChild(st);
+      d.body.innerHTML = '<div id="bar"><button id="all" aria-pressed="true" title="כל הכלים" aria-label="כל הכלים">🧰<span class="t"> כל הכלים</span></button><div id="tabs"></div><button id="size" title="להקטין או להגדיל את החלון" aria-label="להקטין או להגדיל את החלון">⤡<span class="t"> להקטין</span></button></div>' +
+        '<div id="main"><div id="list">' + O.tools.map(function (t) { return '<button data-id="' + esc(t.id) + '"><span>' + esc(t.icon) + '</span>' + esc(t.title) + '</button>'; }).join('') + '</div></div>';
+      var $ = function (x) { return d.getElementById(x); };
+      function show(k) {
+        var t = O.tools.filter(function (x) { return x.id === k; })[0];
+        if (t && !frames[k]) {
+          var f = d.createElement('iframe');
+          // בקובץ מקומי, בלי הכוכביות הדפדפן חוסם את המיקרופון בתוך מסגרת
+          f.title = t.title; f.allow = 'autoplay *; clipboard-write *; microphone *'; f.src = base + '?kli=' + encodeURIComponent(k);
+          $('main').appendChild(f);
+          var b = d.createElement('button'); b.textContent = t.icon; b.title = t.title; b.setAttribute('aria-label', t.title);
+          b.onclick = function () { show(k); };
+          $('tabs').appendChild(b); frames[k] = { f: f, b: b };
+        }
+        Object.keys(frames).forEach(function (x) { frames[x].f.className = x === k ? 'on' : ''; frames[x].b.setAttribute('aria-pressed', String(x === k)); });
+        $('list').hidden = !!t; $('all').setAttribute('aria-pressed', String(!t));
+        if (t) frames[k].b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      }
+      $('all').onclick = function () { show(''); };
+      $('list').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) show(b.dataset.id); };
+      $('size').onclick = function () {
+        small = !small; this.innerHTML = small ? '⤢<span class="t"> להגדיל</span>' : '⤡<span class="t"> להקטין</span>';
+        try { w.resizeTo(small ? 320 : 460, small ? 300 : 640); } catch (e) { /* דפדפן ישן: מגדילים בגרירה */ }
+      };
+      w.otzarOpen = show;
+      // יש דפדפנים שפותחים את החלון גדול מדי, ומרשים להקטין אותו רק אחרי לחיצה בתוכו
+      // (אם המורה כבר שינה את הגודל בגרירה, לא נוגעים)
+      var bigW = 0;
+      setTimeout(function () { bigW = w.outerWidth; }, 1000);
+      d.addEventListener('click', function () { if (!small && w.outerWidth > 700 && (!bigW || w.outerWidth === bigW)) try { w.resizeTo(460, 640); } catch (e) { /* */ } }, { once: true, capture: true });
+      if (ONE) $('all').hidden = true;
+      w.addEventListener('pagehide', function () { floatW = null; if (connected() && dirty()) save(); });
+      show(id || (ONE ? O.tools[0].id : ''));
+      return true;
+    }
+
     /* ---------- 5א. כלי שנפתח לבד (?kli=): התוכנה עצמה ---------- */
     if (KLI) {
       var tool = O.tools.filter(function (t) { return t.id === KLI; })[0];
@@ -397,6 +463,7 @@
         sv.textContent = perm === 'prompt' ? '💾 להמשיך לשמור בדיסק' : '💾 לשמור בדיסק';
         menu.innerHTML = '<b>' + esc(cur ? cur.icon + ' ' + cur.title : 'כלי המורה') + '</b><small>אוצר למורה · עובד גם בלי אינטרנט</small>' +
           (home ? '<button data-a="home">🏠 לכל הכלים</button>' : ONE ? '' : '<a href="?">🏠 לכל הכלים</a>') +
+          '<button data-a="float">🪟 להציף מעל הכל</button>' +
           '<button data-a="fs">⛶ מסך מלא</button>' +
           '<button data-a="save">' + (c ? (d ? '💾 שומר בדיסק...' : '✓ הכל נשמר על הדיסק') : (FS ? '💾 חיבור לתיקייה בדיסק' : '💾 שמירת הנתונים לקובץ')) + '</button>' +
           '<button data-a="upd"' + (busy ? ' disabled' : '') + '>🔄 עדכון מהאתר' + (newer ? ' <span class="nw">(יש חדש!)</span>' : '') + '</button>' +
@@ -409,6 +476,8 @@
         var b = e.target.closest('[data-a]'); if (!b) return;
         menu.hidden = true;
         if (b.dataset.a === 'home') location.hash = '';
+        // הכלי עובר לחלון הצף, ולכן נסגר כאן (שלא יפעל פעמיים)
+        if (b.dataset.a === 'float') floatTools(cur && cur.id).then(function (ok) { if (ok && home && cur && cur.id) location.hash = ''; });
         if (b.dataset.a === 'fs') { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); }
         if (b.dataset.a === 'save') { if (!connected()) connect(); else save().then(function (ok) { msg(ok ? '✓ נשמר על הדיסק' : 'לא הצלחתי לשמור. האם הדיסק עדיין מחובר?'); }); }
         if (b.dataset.a === 'upd') update(function (t) { msg(t, 6000); });
@@ -443,11 +512,22 @@
       'details{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 18px}summary{cursor:pointer;font-weight:700;color:var(--brown);font-size:18px}details ol{margin:10px 0 4px;padding-inline-start:22px}details li{margin:6px 0}' +
       'footer{text-align:center;color:var(--muted);font-size:14px;padding:0 18px 26px}footer a{color:var(--brown)}' +
       '#off-tool{position:fixed;inset:0;z-index:2147483000;background:#fff}#off-tool[hidden]{display:none}#off-frame{width:100%;height:100%;border:0;display:block}' +
+      '#off-files{position:fixed;inset:0;z-index:2147483000;background:#2b1a0b;display:flex;flex-direction:column}#off-files[hidden]{display:none}' +
+      '#fl-bar{flex:none;display:flex;gap:6px;align-items:center;overflow-x:auto;background:var(--brown);padding:6px 10px}' +
+      '#fl-bar button{flex:none;max-width:260px;min-height:40px;border:0;border-radius:9px;padding:6px 14px;background:#7a4c22;color:#fff;font:600 16px Assistant,Arial,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#fl-bar button:hover{background:#8d5a2b}#fl-bar button.on{background:var(--gold-l);color:var(--brown-d)}#fl-bar .sp{flex:1}' +
+      '#fl-view{flex:1;min-height:0;display:grid;place-items:center;overflow:auto}#fl-view>iframe{width:100%;height:100%;border:0;background:#fff}#fl-view>img,#fl-view>video{width:100%;height:100%;object-fit:contain;min-height:0}#fl-view>audio{width:min(90%,700px)}' +
+      '#fl-view pre{align-self:stretch;justify-self:stretch;margin:0;background:#fff;color:var(--ink);padding:24px;overflow:auto;white-space:pre-wrap;font:22px/1.7 Assistant,Arial,sans-serif}' +
+      '#fl-view .no{background:#fff;border-radius:16px;padding:24px 28px;margin:16px;max-width:620px;font-size:18px}#fl-view .no h2{margin:0 0 8px;color:var(--brown)}#fl-view .no .btn{margin:14px 0 0}' +
+      '.state.two{margin-top:14px}body.drag::after{content:"לשחרר כאן, והקובץ ייפתח";position:fixed;inset:12px;z-index:2147483640;display:grid;place-items:center;border:4px dashed var(--gold);border-radius:20px;background:rgba(250,245,234,.94);color:var(--brown);font:700 34px Assistant,Arial,sans-serif;pointer-events:none}' +
       'body.in-tool{overflow:hidden}' +
       '@media(max-width:700px){.state{grid-template-columns:1fr}h1{font-size:28px}}' +
       '</style><div class="bsd">בס"ד</div>' +
       '<header><div class="wrap logo"><span class="mark">א</span><div><h1>כלי המורה</h1><p>אוצר למורה · ' + O.tools.length + ' כלים לכיתה · עובד גם בלי אינטרנט</p></div></div></header>' +
       '<div class="wrap state">' +
+      '<section class="box"><h2>🪟 הכלים מעל כל מסך</h2><p>חלון קטן עם כל הכלים, שנשאר מעל כל מה שפתוח במחשב, גם מעל מצגת. אפשר לגרור אותו ולשנות את גודלו. את הדף הזה משאירים פתוח מאחור.</p><button class="btn gold" id="st-float">🪟 להציף מעל הכל</button></section>' +
+      '<section class="box"><h2>📂 קובץ מהמחשב</h2><p>תמונה, PDF, סרטון או הקלטה נפתחים כאן מיד, בלי להעתיק לדיסק. אפשר גם לגרור לכאן קובץ.</p><button class="btn gold" id="st-file">📂 פתיחת קובץ מהמחשב</button><input type="file" id="fl-in" multiple hidden></section>' +
+      '</div><div class="wrap state two">' +
       '<section class="box"><h2>💾 רשימות התלמידים והנתונים</h2><p id="st-save-t"></p><button class="btn gold" id="st-save-b"></button></section>' +
       '<section class="box"><h2>🔄 עדכון מהאתר</h2><p>הקובץ הזה הורד ב־' + esc(built) + (O.girsa ? ' (גרסה ' + esc(O.girsa) + ' של האתר)' : '') + '. כשיש אינטרנט, אפשר להכניס את הכלים החדשים והשדרוגים. הרשימות שלכם נשארות.</p>' +
       '<span class="nw" id="st-new" hidden></span><p id="st-upd-t" aria-live="polite"></p><button class="btn" id="st-upd">🔄 עדכון מהאתר</button></section>' +
@@ -457,10 +537,13 @@
       '<li>בפעם הראשונה לוחצים "💾 חיבור לתיקייה בדיסק", בוחרים את התיקייה שבה נמצא הקובץ, ומאשרים (בחלון שנפתח: "בחירת תיקייה", ואחר כך "עריכת קבצים" או "שמירת השינויים").</li>' +
       '<li>מעכשיו רשימות התלמידים, הנקודות, סידור הישיבה, התורנים וכל השאר נשמרים גם בקובץ <bdi dir="ltr">' + DATA_FILE + '</bdi> שליד הקובץ הזה. לא למחוק אותו.</li>' +
       '<li>במחשב אחר פותחים את אותו קובץ מהדיסק, והכל כבר שם. כדי שגם השינויים במחשב החדש יישמרו בדיסק, לוחצים שם פעם אחת "💾 חיבור לתיקייה בדיסק".</li>' +
-      '<li>בתוך כל כלי, הכפתור "א" שבפינה למטה מחזיר לכאן, מראה אם הכל נשמר (נקודה ירוקה), ומעדכן מהאתר.</li>' +
+      '<li>בתוך כל כלי, הכפתור "א" שבפינה למטה מחזיר לכאן, מציף את הכלי מעל כל מסך, מראה אם הכל נשמר (נקודה ירוקה), ומעדכן מהאתר.</li>' +
+      '<li>"🪟 להציף מעל הכל" עובד בכרום ובאדג\'. פותחים מצגת בפאוורפוינט כרגיל, והכלים נשארים מעליה. כלי שהתחיל לפעול (למשל השעון) ממשיך גם כשעוברים לכלי אחר בחלון. אם סוגרים את הדף הזה, גם החלון הצף נסגר.</li>' +
+      '<li>קובץ פאוורפוינט או וורד לא נפתח בתוך הדפדפן. פותחים אותו במחשב ומציפים מעליו את הכלים, או שומרים אותו כ־PDF.</li>' +
       '<li>מה שצריך אינטרנט (ייבוא כיתה מאזור התלמיד, שמירה בענן, בינה מלאכותית, שליחת משימה) עובד רק כשיש חיבור.</li></ol></details>' +
       '</main><footer>אוצר למורה · <a href="' + SITE + '/" target="_blank" rel="noopener">otzar-hamelamed.github.io</a></footer>' +
-      '<div id="off-tool" hidden><iframe id="off-frame" title="כלי" allow="fullscreen; autoplay; clipboard-write; microphone"></iframe></div>');
+      '<div id="off-tool" hidden><iframe id="off-frame" title="כלי" allow="fullscreen *; autoplay *; clipboard-write *; microphone *"></iframe></div>' +
+      '<div id="off-files" hidden><div id="fl-bar"></div><div id="fl-view"></div></div>');
     document.addEventListener('DOMContentLoaded', function () {
       var t = document.getElementById('st-save-t'), b = document.getElementById('st-save-b'), u = document.getElementById('st-upd'), ut = document.getElementById('st-upd-t'), nw = document.getElementById('st-new');
       var wrapT = document.getElementById('off-tool'), frame = document.getElementById('off-frame'), P = pill(!ONE), open = '';
@@ -477,13 +560,69 @@
       function route() {
         var id = decodeURIComponent(location.hash.slice(1));
         if (!O.T[id] && ONE) id = O.tools[0].id;
-        if (!O.T[id]) id = '';
+        if (!O.T[id] && !(id === 'kovetz' && files.length)) id = '';
         if (id === open) return;
         open = id;
+        filesW.hidden = id !== 'kovetz'; if (id !== 'kovetz') clearView();
+        if (id === 'kovetz') { frame.src = 'about:blank'; wrapT.hidden = true; document.body.classList.add('in-tool'); P.show(false); showFile(startAt); return; }
         var tl = O.tools.filter(function (x) { return x.id === id; })[0];
         if (id) { frame.src = '?kli=' + encodeURIComponent(id); wrapT.hidden = false; document.body.classList.add('in-tool'); document.title = tl.title + ' - אוצר למורה'; P.set(tl); P.show(true); setTimeout(function () { try { frame.focus(); } catch (e) { /* */ } }, 300); }
         else { frame.src = 'about:blank'; wrapT.hidden = true; document.body.classList.remove('in-tool'); document.title = 'כלי המורה - אוצר למורה'; P.show(false); }
       }
+      /* קבצים מהמחשב: נשארים בזיכרון של הדף עד שסוגרים אותו, ולא נשמרים בשום מקום */
+      var files = [], cur = -1, blobUrl = '', filesW = document.getElementById('off-files'), bar = document.getElementById('fl-bar'), view = document.getElementById('fl-view'), pick = document.getElementById('fl-in');
+      function clearView() { view.textContent = ''; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
+      function kind(f) {
+        var x = (/\.([a-z0-9]+)$/i.exec(f.name) || ['', ''])[1].toLowerCase();
+        if (f.type === 'application/pdf' || x === 'pdf') return 'pdf';
+        if (/^(pptx?|ppsx?|docx?|xlsx?|odp|odt)$/.test(x)) return 'office';
+        if (/^image\/(png|jpe?g|gif|webp|svg|bmp|avif)/.test(f.type)) return 'img';
+        if (/^video\//.test(f.type)) return 'video';
+        if (/^audio\//.test(f.type)) return 'audio';
+        if (x === 'txt') return 'txt';
+        return '';
+      }
+      function cant(f, k) {
+        view.innerHTML = '<div class="no"><h2>' + (k ? 'קובץ כזה לא נפתח בתוך הדפדפן' : 'הדפדפן לא יודע להציג את הקובץ הזה') + '</h2><p><bdi>' + esc(f.name) + '</bdi></p>' +
+          '<p>' + (k ? 'פותחים אותו במחשב כרגיל, ומציפים מעליו את הכלים. אפשר גם לשמור אותו שם כ־PDF ולפתוח כאן את ה־PDF.' : 'אפשר לפתוח אותו במחשב כרגיל, ולהציף מעליו את הכלים.') + '</p><button class="btn gold" data-f="float">🪟 להציף את הכלים מעל הכל</button></div>';
+      }
+      function showFile(i) {
+        clearView(); cur = i; var f = files[i]; if (!f) return;
+        document.title = f.name + ' - אוצר למורה';
+        bar.innerHTML = '<button data-f="home">🏠 לכל הכלים</button><button data-f="float">🪟 להציף כלים</button><button data-f="add">📂 עוד קובץ</button>' +
+          files.map(function (x, n) { return '<button data-n="' + n + '" class="' + (n === i ? 'on' : '') + '" title="' + esc(x.name) + '"><bdi>' + esc(x.name) + '</bdi></button>'; }).join('') + '<span class="sp"></span><button data-f="fs">⛶ מסך מלא</button>';
+        var k = kind(f), el;
+        if (!k || k === 'office') return cant(f, k);
+        if (k === 'txt') { el = document.createElement('pre'); el.dir = 'auto'; view.appendChild(el); f.text().then(function (t) { el.textContent = t; }); return; }
+        blobUrl = URL.createObjectURL(k === 'pdf' && f.type !== 'application/pdf' ? new Blob([f], { type: 'application/pdf' }) : f);
+        el = document.createElement({ pdf: 'iframe', img: 'img', video: 'video', audio: 'audio' }[k]);
+        if (k === 'img') el.alt = f.name; else el.title = f.name;
+        if (k === 'video' || k === 'audio') el.controls = true;
+        if (k !== 'pdf') el.onerror = function () { if (cur === i) cant(f, ''); };
+        el.src = blobUrl + (k === 'pdf' ? '#navpanes=0&view=FitH' : '');
+        view.appendChild(el);
+      }
+      function addFiles(list) {
+        var a = [].slice.call(list || []); if (!a.length) return;
+        var first = files.length; files = files.concat(a);
+        if (open === 'kovetz') showFile(first); else { startAt = first; location.hash = 'kovetz'; }
+      }
+      var startAt = 0;
+      document.getElementById('st-float').onclick = function () { floatTools(''); };
+      document.getElementById('st-file').onclick = function () { pick.click(); };
+      pick.onchange = function () { addFiles(pick.files); pick.value = ''; };
+      filesW.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.n) showFile(+b.dataset.n);
+        if (b.dataset.f === 'home') location.hash = '';
+        if (b.dataset.f === 'float') floatTools('');
+        if (b.dataset.f === 'add') pick.click();
+        if (b.dataset.f === 'fs') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); }
+      });
+      var hasF = function (e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types, 'Files') >= 0; };
+      window.addEventListener('dragover', function (e) { if (hasF(e)) { e.preventDefault(); document.body.classList.add('drag'); } });
+      window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+      window.addEventListener('drop', function (e) { if (hasF(e)) { e.preventDefault(); document.body.classList.remove('drag'); addFiles(e.dataTransfer.files); } });
       window.addEventListener('hashchange', route); route();
       subs.push(render); render();
       b.onclick = function () { if (connected()) save().then(function (ok) { msg(ok ? '✓ נשמר על הדיסק' : 'לא הצלחתי לשמור. האם הדיסק עדיין מחובר?'); }); else connect(); };

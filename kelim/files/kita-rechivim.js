@@ -583,7 +583,7 @@ window.RECHIVIM = (function () {
   const kliOf = f => KLIM.find(x => x[0] === f) || KLIM[0];
   function frameTool(f) {
     const k = kliOf(f);
-    return `<iframe data-ifr="/kelim/files/${k[0]}.html?argaz=1" title="${esc(k[2])}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff" allow="fullscreen; autoplay; microphone"></iframe>
+    return `<iframe data-ifr="/kelim/files/${k[0]}.html?argaz=1" title="${esc(k[2])}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff" allow="fullscreen *; autoplay *; microphone *"></iframe>
       <button class="wbtn on" data-big style="position:absolute;bottom:6px;left:6px;z-index:2;font-size:14px" title="לפתוח בגדול">⛶ הגדלה</button>`;
   }
   T.mioneh = {
