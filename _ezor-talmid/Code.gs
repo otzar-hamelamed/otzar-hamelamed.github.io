@@ -222,6 +222,7 @@ var ACTIONS = {
 
     // המורה קבע כמה נקודות וכוכבים המשימה שווה, ומבצע שפועל עכשיו
     var sc = taskScale(task, st.lvl), part = type === T_TOOL ? 'tool' : 'q', mv = null;
+    var raw = { points: points, stars: stars };
     if (type !== T_FIX) {
       stars = sc.stars(part, stars);
       points = sc.points(part, points);
@@ -229,6 +230,8 @@ var ACTIONS = {
       if (mv) points = Math.round(points * mv.kefel);
       row[12] = stars; row[13] = points;
     }
+    // החישוב כמו שהוא, כדי שהתלמיד יראה למה קיבל כמה שקיבל
+    var calc = type === T_FIX ? null : { points: points, raw: raw.points, rawStars: raw.stars, scaled: sc.fp !== 1, prev: bestBefore(st.u, task.kod, part) };
 
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -249,7 +252,7 @@ var ACTIONS = {
     return {
       ok: true, type: type, correct: correct, of: of, sec: totalSec, stars: stars, details: details,
       stageStars: stageStars || [], gained: after.points - before.points, before: before, progress: after,
-      mivtza: mv ? { shem: mv.shem, kefel: mv.kefel } : null
+      mivtza: mv ? { shem: mv.shem, kefel: mv.kefel } : null, calc: calc
     };
   },
 
@@ -355,7 +358,7 @@ var ACTIONS = {
       for (var j = 1; j < rv.length; j++) {
         if (String(rv[j][0]) !== String(req.id)) continue;
         var c = (Number(rv[j][7]) || 0) + dc, of = (Number(rv[j][8]) || 0) + dof;
-        var per = rv[j][11] === T_FIX ? P_FIX : P_RIGHT;
+        var per = rv[j][11] === T_FIX ? P_FIX : openPoints(rv[j]);
         rs.getRange(j + 1, 8, 1, 3).setValues([[c, of, of ? Math.round(100 * c / of) : 0]]);
         rs.getRange(j + 1, 14).setValue((Number(rv[j][13]) || 0) + per * dc);
         break;
@@ -366,6 +369,16 @@ var ACTIONS = {
     return { ok: true };
   }
 };
+
+// כמה נקודות שווה תשובה נכונה לשאלה פתוחה: לפי מה שהמורה קבע למשימה, ולפי המבצע שהיה ביום ההגשה
+function openPoints(row) {
+  var t = rows('משימות').map(taskObj).filter(function (x) { return norm(x.kod) === norm(row[5]); })[0];
+  if (!t) return P_RIGHT;
+  var r = rows('תלמידים').filter(function (x) { return norm(x[0]) === norm(row[2]); })[0];
+  var st = { u: String(row[2]), kita: r ? r[3].trim() : String(row[4]), lvl: r ? levelOf(r[4]) || 2 : 2 };
+  var mv = mivtzaFor(st, t, dateOf(row[1]));
+  return Math.round(P_RIGHT * taskScale(t, st.lvl).fp * (mv ? mv.kefel : 1));
+}
 
 /* ---------- נקודות והתקדמות ---------- */
 
@@ -750,6 +763,7 @@ function tasksFor(st, results) {
     var sc = taskScale(t, st.lvl), mv = mivtzaFor(st, t), kefel = mv ? mv.kefel : 1;
     return {
       max: Math.round(sc.max * kefel), got: (b.t || 0) + (b.q || 0), maxStars: sc.maxStars, mivtza: mv ? mv.kefel : 0,
+      fp: Math.round(sc.fp * kefel * 1000) / 1000,   // פי כמה מהרגיל שווה כל דבר במשימה הזאת
       kod: t.kod, shem: t.shem, hesber: t.hesber, ad: t.ad, tool: !!t.tool,
       count: questions(t.kod, st.lvl).length, attempts: x.attempts || 0, stars: x.stars || 0,
       first: x.first || '', last: x.last || null, toolDone: !!x.toolDone, lastQ: x.lastQ || null
@@ -1852,11 +1866,15 @@ function aiBdika() {
 
 // כמה המשימה שווה מעצמה (בלי מה שהמורה קבע), לפי השאלות שבאמת מופיעות לתלמיד ברמה שלו
 function naturalMax(t, lvl) {
-  var qs = questions(t.kod, lvl), stages = {}, qStages = {};
-  qs.forEach(function (q) { stages[q.stage] = 1; if (q.kind !== K_OPEN) qStages[q.stage] = 1; });
+  var qs = questions(t.kod, lvl), qStages = {};
+  qs.forEach(function (q) { if (q.kind !== K_OPEN) qStages[q.stage] = 1; });
+  // משימת צפייה בלבד (מצגת, סרטון או דף): כוכב לכל דבר שצפו בו. בכל תוכנה אחרת אפשר להגיע ל-3
+  var steps = String(t.tool || '').split(/\s+/).filter(String), view = steps.length && steps.every(function (p) { return /^\/sifriya\//.test(p); });
+  var toolStars = !steps.length ? 0 : view ? Math.min(3, steps.length) : 3;
   return {
-    tool: t.tool ? P_TOOL + 3 * P_STAR : 0, toolStars: t.tool ? 3 : 0,
-    q: qs.length * P_RIGHT + Object.keys(stages).length * 3 * P_STAR, qStars: Object.keys(qStages).length * 3
+    tool: t.tool ? P_TOOL + toolStars * P_STAR : 0, toolStars: toolStars,
+    // שלב שכולו שאלות פתוחות: בלי כוכבים, ולכן גם בלי הנקודות של הכוכבים
+    q: qs.length * P_RIGHT + Object.keys(qStages).length * 3 * P_STAR, qStars: Object.keys(qStages).length * 3
   };
 }
 
@@ -1866,6 +1884,7 @@ function taskScale(t, lvl) {
   var fp = t.nekudot === '' || t.nekudot == null || !nat ? 1 : t.nekudot / nat;
   var fs = t.kochavim === '' || t.kochavim == null || !natStars ? 1 : t.kochavim / natStars;
   return {
+    fp: fp,
     max: fp === 1 && (t.nekudot === '' || t.nekudot == null) ? nat : Number(t.nekudot),
     maxStars: fs === 1 && (t.kochavim === '' || t.kochavim == null) ? natStars : Number(t.kochavim),
     points: function (part, p) { return Math.round(p * fp); },
@@ -1988,8 +2007,8 @@ function mivList() {
       kefel: Math.max(1, Math.min(10, Number(String(r[5]).replace(/[^\d.]/g, '')) || 2)), al: r[6].trim(), active: yes(r[7]) };
   }).reverse();
 }
-function mivNow(m) {
-  var t = today();
+function mivNow(m, day) {
+  var t = day || today();
   return m.active && (!m.me || m.me <= t) && (!m.ad || t <= m.ad);
 }
 function mivMatch(m, task) {
@@ -1998,10 +2017,10 @@ function mivMatch(m, task) {
   return !parts.length || parts.some(function (p) { return p === norm(task.kod) || (task.nose && p === norm(task.nose)); });
 }
 // המבצע הכי טוב שפועל עכשיו לתלמיד במשימה הזאת
-function mivtzaFor(st, task) {
+function mivtzaFor(st, task, day) {
   var best = null;
   mivList().forEach(function (m) {
-    if (mivNow(m) && isAssigned({ lemi: m.lemi }, st) && mivMatch(m, task) && (!best || m.kefel > best.kefel)) best = m;
+    if (mivNow(m, day) && isAssigned({ lemi: m.lemi }, st) && mivMatch(m, task) && (!best || m.kefel > best.kefel)) best = m;
   });
   return best;
 }
@@ -2058,6 +2077,67 @@ function extraAdd(st, n, src, prat) {
   var sh = sheetOf('נקודות נוספות', H_EXTRA);
   sh.appendRow([nowText(), st.u, st.name, st.kita, String(n), src, prat]);
 }
+
+/* ---------- "הנקודות שלי": מאיפה באה כל נקודה ---------- */
+
+// תאריך ושעה בצורה אחת (yyyy-MM-dd HH:mm), גם אם הגיליון הציג אותם אחרת. כך המיון נכון
+function dateTime(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
+  var p = String(v || '').trim().split(/[\sT]+/), t = /^(\d{1,2}):(\d{2})/.exec(p[1] || '');
+  return (isoDate(p[0]) || p[0]) + (t ? ' ' + pad(t[1]) + ':' + t[2] : '');
+}
+
+// הפעם הכי טובה של התלמיד עד עכשיו בחלק הזה של המשימה (tool = התוכנה, q = השאלות). null = עוד לא היה
+function bestBefore(u, kod, part) {
+  var best = null;
+  rows('תוצאות').map(resultObj).forEach(function (r) {
+    if (norm(r.u) !== norm(u) || norm(r.kod) !== norm(kod) || r.type === T_FIX || (r.type === T_TOOL ? 'tool' : 'q') !== part) return;
+    if (best === null || r.points > best) best = r.points;
+  });
+  return best;
+}
+
+ACTIONS.nekudotSheli = function (req) {
+  var st = student(req), me = norm(st.u), log = [], best = {}, wait = {}, shemot = {}, src = { mesimot: 0, kita: 0, yom: 0, chazara: 0, omer: 0 };
+  rows('משימות').forEach(function (r) { shemot[norm(r[0])] = r[1].trim() || r[0].trim(); });
+  // תשובות פתוחות שהרב עוד לא בדק
+  rows('תשובות').forEach(function (r) { if (r[7] === PENDING && norm(r[1]) === me) wait[r[0]] = (wait[r[0]] || 0) + 1; });
+  rows('תוצאות').forEach(function (row) {
+    var r = resultObj(row);
+    if (norm(r.u) !== me) return;
+    var part = r.type === T_TOOL ? 't' : 'q', k = norm(r.kod);
+    var e = { date: dateTime(r.date), src: 'mesima', shem: shemot[k] || row[6] || r.kod, part: part, points: r.points, stars: r.stars, correct: r.correct, of: r.of,
+      wait: wait[r.id] || 0, fix: r.type === T_FIX, auto: /^זוהה סיום/.test(r.note), gained: 0, prev: 0 };
+    if (!e.fix) {
+      var b = best[k] = best[k] || {}, was = b[part];
+      e.prev = was ? was.points : 0;
+      e.gained = Math.max(0, r.points - e.prev);
+      if (!was || r.points > was.points) b[part] = { points: r.points, stars: r.stars, correct: r.correct, of: r.of, wait: e.wait, auto: e.auto };
+      else if (e.wait) was.wait = Math.max(was.wait, e.wait);
+      src.mesimot += e.gained;
+    }
+    log.push(e);
+  });
+  var sh = SpreadsheetApp.getActive().getSheetByName('נקודות כיתה');
+  if (sh && sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
+    var n = Number(r[4]) || 0;
+    if (norm(r[1]) !== me || !n) return;
+    src.kita += n * P_KITA;
+    log.push({ date: dateTime(r[0]), src: 'kita', from: String(r[5] || ''), n: n, gained: n * P_KITA });
+  });
+  src.kita = Math.max(0, src.kita);
+  extraRows().forEach(function (r) {
+    if (norm(r[1]) !== me) return;
+    var k = r[5] === X_YOM ? 'yom' : r[5] === X_CHAZ ? 'chazara' : r[5] === X_OMER ? 'omer' : '', n = Number(r[4]) || 0;
+    if (!k) return;
+    src[k] += n;
+    log.push({ date: dateTime(r[0]), src: k, gained: n, day: k === 'omer' ? Number(String(r[6]).split(':')[2]) || 0 : 0 });
+  });
+  // החדש למעלה. באותה דקה: מה שנרשם אחרון קודם
+  log = log.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return a.x.date < b.x.date ? 1 : a.x.date > b.x.date ? -1 : b.i - a.i; }).map(function (o) { return o.x; });
+  var set = settings();
+  return { ok: true, src: src, best: best, on: { yom: yomOn(set) && yomList().length > 0, chazara: chazaraOn(set), omer: omerPts(set) }, log: log.slice(0, 60), more: Math.max(0, log.length - 60), points: progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap()).points };
+};
 
 /* ---------- שאלה פרטית לרב ---------- */
 var H_SHEELA = ['מזהה', 'תאריך', 'שם משתמש', 'שם', 'כיתה', 'השאלה', 'התשובה של הרב', 'תאריך התשובה'];
@@ -2144,7 +2224,9 @@ function yomState(st, y) {
   var opts = y.wrong.length ? seeded([y.right[0]].concat(y.wrong), y.id + today()) : null;
   var over = done || tries.length >= 2;
   return { id: y.id, nose: y.nose, q: y.q, options: opts, hint: tries.length || done ? y.hint : '', hasHint: !!y.hint,
-    tries: tries.length, done: done, over: over, right: over ? y.right[0] : '', pts: P_YOM };
+    tries: tries.length, done: done, over: over, right: over ? y.right[0] : '', pts: P_YOM,
+    // כשנגמרו השאלות החדשות, חוזרת שאלה שכבר קיבל עליה נקודות ביום אחר
+    again: extraRows().some(function (r) { return norm(r[1]) === norm(st.u) && r[5] === X_YOM && r[6] === 'יום:' + y.id && dateTime(r[0]).slice(0, 10) !== today(); }) };
 }
 // ערבוב קבוע (אותו סדר בכל כניסה באותו יום)
 function seeded(a, key) {
@@ -2315,9 +2397,10 @@ ACTIONS.omer = function (req) {
   var day = Math.round(Number(req.day) || 0);
   // ביום אפשר לסמן את היום של אמש, ובערב גם את היום שסופרים הלילה
   if (day < 1 || day > 49 || (day !== now.day && day !== now.day + 1)) throw new Error('אפשר לסמן רק את הספירה של הלילה הזה או של אמש');
-  if (!extraHas(st, X_OMER, 'עומר:' + now.year + ':' + day)) extraAdd(st, pts, X_OMER, 'עומר:' + now.year + ':' + day);
+  var had = extraHas(st, X_OMER, 'עומר:' + now.year + ':' + day);
+  if (!had) extraAdd(st, pts, X_OMER, 'עומר:' + now.year + ':' + day);
   var bonus = bonusMap();
-  return { ok: true, omer: omerFor(st, set), gained: pts, progress: progressOf(st.u, rows('תוצאות').map(resultObj), bonus) };
+  return { ok: true, omer: omerFor(st, set), gained: had ? 0 : pts, progress: progressOf(st.u, rows('תוצאות').map(resultObj), bonus) };
 };
 
 /* ---------- בנק שאלות: כל השאלות מכל המשימות, לשימוש חוזר ---------- */

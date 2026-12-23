@@ -41,12 +41,12 @@ window.EzT2 = (function () {
   function yomHtml(d) {
     const y = d.yom;
     if (!y) return '';
-    const body = y.done ? `<p class="ez-yom-ok">✓ נכון! ${y.tries > 1 ? `קיבלת ${Math.round(y.pts / 2)} נקודות.` : `קיבלת ${y.pts} נקודות.`} מחר יש שאלה חדשה.</p>`
+    const body = y.done ? `<p class="ez-yom-ok">✓ נכון! ${y.again ? 'על השאלה הזאת כבר קיבלת נקודות ביום אחר, אז הפעם זו חזרה בלי נקודות.' : y.tries > 1 ? `קיבלת ${Math.round(y.pts / 2)} נקודות.` : `קיבלת ${y.pts} נקודות.`} מחר יש שאלה חדשה.</p>`
       : y.over ? `<p class="ez-yom-no">התשובה: <b>${esc(y.right)}</b>. מחר יש שאלה חדשה, בהצלחה!</p>`
       : `${y.options ? `<div class="ez-yom-opts">${y.options.map(o => `<button class="ez-opt" data-yom="${esc(o)}">${esc(o)}</button>`).join('')}</div>`
         : `<form class="ez-yom-form" id="ez-yom-form"><input class="ez-in" name="a" placeholder="התשובה שלך" autocomplete="off"><button class="btn gold">בדיקה</button></form>`}
         ${y.hint ? `<p class="ez-yom-hint">💡 איפה לחפש: ${esc(y.hint)}</p>` : y.hasHint ? '<p class="small muted">צריך עזרה? אחרי ניסיון אחד יופיע רמז איפה לחפש.</p>' : ''}
-        <p class="small muted">${y.tries ? 'נשאר עוד ניסיון אחד.' : `תשובה נכונה = ${y.pts} נקודות. יש שני ניסיונות.`}</p>`;
+        <p class="small muted">${y.tries ? 'נשאר עוד ניסיון אחד.' : y.again ? 'על השאלה הזאת כבר קיבלת נקודות ביום אחר. הפעם זו חזרה בלי נקודות.' : `תשובה נכונה = ${y.pts} נקודות, ובניסיון השני ${Math.round(y.pts / 2)}.`}</p>`;
     return `<div class="panel ez-yom" id="ez-yom">
       <div class="ez-yom-h"><span aria-hidden="true">❓</span><b>שאלת היום</b>${y.nose ? `<span class="tag">${esc(y.nose)}</span>` : ''}</div>
       <p class="ez-yom-q">${esc(y.q)}</p>
@@ -196,6 +196,7 @@ window.EzT2 = (function () {
     mid: d => topHtml(d) + yomHtml(d) + omerHtml(d) + chazaraHtml(d),
     end: d => sheelotHtml(d),
     newReplies,
+    ask: askRav,
     bind(ctx) {
       c = ctx;
       const y = document.getElementById('ez-yom');
