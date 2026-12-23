@@ -122,6 +122,7 @@
     return t + '…';
   }
   function draw(){
+    if (size < 20) return; // החלון עוד סגור או קטן מדי לציור
     const n = N.length, c = size/2, R = c - 6;
     ctx.clearRect(0,0,size,size);
     ctx.beginPath(); ctx.arc(c,c,R+4,0,Math.PI*2); ctx.fillStyle = '#b8892f'; ctx.fill();

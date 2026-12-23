@@ -55,7 +55,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--brown)}
 .r-top{display:flex;gap:6px;align-items:center}
 .r-top select{flex:1;min-width:0}
 .r-src{margin-top:6px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.r-src[hidden]{display:none}
+[hidden]{display:none!important}
 .r-count{color:var(--muted);font-size:15px;margin:8px 0 2px}
 .r-names{width:100%;min-height:200px;resize:vertical;line-height:1.55;margin-top:6px}
 
@@ -70,7 +70,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--brown)}
 .dlg .err{color:#a12a1a;font-weight:700;margin:6px 0}
 .dlg .kitot{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:60;background:var(--brown-d);color:var(--gold-xl);border:1px solid var(--gold);
-  padding:10px 20px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+  padding:10px 20px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;width:max-content;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 
 @media (max-width:800px){

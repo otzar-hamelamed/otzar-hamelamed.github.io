@@ -61,8 +61,9 @@
   let busy = false, coinTurn = 0, vals = [];
 
   $('dn').innerHTML = [1,2,3,4].map(n => `<button data-n="${n}">${n}</button>`).join('');
-  $('dn').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; S.n = +b.dataset.n; save(); vals = []; setup(); };
-  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.mode = b.dataset.m; save(); vals = []; setup(); };
+  // באמצע הטלה לא מחליפים (אחרת ההטלה נתקעת)
+  $('dn').onclick = e => { const b = e.target.closest('[data-n]'); if (!b || busy) return; S.n = +b.dataset.n; save(); vals = []; setup(); };
+  $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || busy) return; S.mode = b.dataset.m; save(); vals = []; setup(); };
   $('from').value = S.from; $('to').value = S.to;
   $('from').onchange = $('to').onchange = () => { S.from = Math.round(+$('from').value || 0); S.to = Math.round(+$('to').value || 0); save(); };
 

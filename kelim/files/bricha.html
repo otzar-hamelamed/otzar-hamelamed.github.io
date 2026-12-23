@@ -70,7 +70,7 @@ header h2{color:#fff;margin:0;font-size:20px;flex:1;text-shadow:0 2px 6px #000;w
 #list button{background:#fffaf0f0;border:3px solid var(--lgold);border-radius:12px;font:800 17px Assistant;min-height:46px;padding:4px 10px;color:var(--dark);cursor:pointer}
 #list button.done{border-color:var(--ok);background:#e3f3e2}
 #list button.door{background:var(--brown);color:#fff;border-color:var(--gold)}
-#msg{white-space:pre-line;position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#341c08ee;color:#fff;font:700 21px Assistant;padding:10px 18px;border-radius:12px;display:none;z-index:30;max-width:90vw;text-align:center;border:2px solid var(--lgold)}
+#msg{white-space:pre-line;position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#341c08ee;color:#fff;font:700 21px Assistant;padding:10px 18px;border-radius:12px;display:none;z-index:30;width:max-content;max-width:90vw;text-align:center;border:2px solid var(--lgold)}
 .ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(ellipse at center,#0008,#000c)}
 .ov[hidden]{display:none}
 .card{background:linear-gradient(#fffaf0,#f6ecd6);border:3px solid var(--lgold);border-radius:20px;padding:20px 22px;max-width:820px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000c}
@@ -446,7 +446,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     if (qs.get('preview')) { const s = localStorage.getItem('otzar_bricha_preview'); if (s) return JSON.parse(s); throw new Error('אין חדר לתצוגה'); }
     const room = qs.get('room');
     if (room) {
-      if (!/^\/[\w\-\/.]+\.json$/.test(room)) throw new Error('קישור לא תקין');
+      if (!/^\/(?!\/)[\w\-\/.]+\.json$/.test(room)) throw new Error('קישור לא תקין');
       const r = await fetch(room, { cache: 'no-cache' }); if (!r.ok) throw new Error('החדר לא נמצא'); return r.json();
     }
     throw new Error('לא נבחר חדר. אפשר ליצור חדר ב"יוצר חדרי בריחה".');

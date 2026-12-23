@@ -4,7 +4,8 @@
 // הכל מצויר בקוד, בלי תמונות ובלי דמויות של אנשים.
 window.Bricha3D = (function () {
   'use strict';
-  const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  // קודם מהאתר עצמו. בקובץ שהורד מהיוצר ונפתח מהמחשב (או מאתר אחר): מהרשת
+  const SRC = ['/assets/vendor/three-r128.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
   const R = 6;                       // רדיוס החדר במטרים
   let T = null, renderer = null, scene = null, camera = null, canvas = null, H = {};
   let room = null, on = false, raf = 0, last = 0, clock = 0;
@@ -22,10 +23,13 @@ window.Bricha3D = (function () {
   function load() {
     if (window.THREE) return Promise.resolve();
     return loading || (loading = new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = SRC; s.onload = () => (window.THREE ? ok() : no(new Error('three')));
-      s.onerror = () => { loading = null; no(new Error('three')); };
-      document.head.appendChild(s);
+      const next = i => {
+        if (i >= SRC.length) { loading = null; no(new Error('three')); return; }
+        const s = document.createElement('script');
+        s.src = SRC[i]; s.onload = () => (window.THREE ? ok() : next(i + 1)); s.onerror = () => next(i + 1);
+        document.head.appendChild(s);
+      };
+      next(0);
       setTimeout(() => no(new Error('timeout')), 20000);
     }));
   }
