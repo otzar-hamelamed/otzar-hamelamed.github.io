@@ -379,6 +379,7 @@ window.M = (function () {
           <button class="btn sm" data-a="play">▶ ${g.playLabel || 'על הלוח'}</button>
           <button class="btn ghost sm" data-a="print">🖨️ ${g.printLabel || 'הדפסה'}</button>
           ${g.task === false ? '' : '<button class="btn ghost sm" data-a="task">📤 משימה</button>'}
+          ${window.OTZAR_OFF ? '' : '<button class="btn ghost sm" data-a="daf" title="להוסיף את המשחק לדף עבודה, למבחן או לחוברת">📄 לדף עבודה</button>'}
           <button class="btn ghost sm" data-a="site" title="לשמור את המשחק הזה בחומרים שלי באתר, עם נושא, פרשה או מועד">⭐ לחומרים שלי</button>
         </div>
       </div>`).join('');
@@ -391,6 +392,7 @@ window.M = (function () {
       if (a.dataset.a === 'play') play(g, ctx);
       else if (a.dataset.a === 'print') printDialog(g, ctx);
       else if (a.dataset.a === 'site') siteSave(g, ctx);
+      else if (a.dataset.a === 'daf') toDaf(g, ctx);
       else sendTask(g, ctx);
     });
     srcView();
@@ -579,6 +581,11 @@ window.M = (function () {
     return { g, L: Lx, lvl: Math.min(3, Math.max(1, +lvl || 2)), seed: seed || newSeed(), task: TASK, done: null };
   }
 
+  // לדף עבודה: הרשימה עוברת דרך הדפדפן ל"מבחנים, דפי עבודה וכרטיסיות" (mivchanim.js, fromMaker)
+  function toDaf(g, ctx) {
+    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: g.id, t: ctx.L.t, lv: ctx.lvl, sd: ctx.seed, ev: ctx.L.ev || (ctx.L.z ? ctx.L.items.map(x => x.c || x.w) : []), items: ctx.L.items.map(x => [x.w, x.c || '']) })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
+    if (!window.open('/kelim/mivchanim/', '_blank')) window.top.location.href = '/kelim/mivchanim/';
+  }
   function play(g, ctx) {
     stopPlay();
     theme(themeOf(g.id));
@@ -594,6 +601,7 @@ window.M = (function () {
         <span id="mk-theme"></span>
         <button class="btn ghost sm ico" id="mk-ghelp" title="איך משחקים">❔</button>
         ${TASK ? '' : `<button class="btn ghost sm ico" id="mk-print" title="הדפסה">🖨️</button>
+        ${window.OTZAR_OFF ? '' : '<button class="btn ghost sm ico" id="mk-daf" title="להוסיף לדף עבודה, למבחן או לחוברת">📄</button>'}
         <button class="btn ghost sm ico" id="mk-link" title="קישור למשחק הזה">🔗</button>
         ${g.task === false ? '' : '<button class="btn ghost sm" id="mk-task" title="לשלוח לתלמידים כמשימה">📤 משימה</button>'}
         <button class="btn ghost sm ico" id="mk-site" title="לשמור בחומרים שלי באתר">⭐</button>
@@ -611,6 +619,7 @@ window.M = (function () {
     if (!TASK) {
       $('mk-back').onclick = () => { history.replaceState(null, '', location.pathname + (ONLY ? '?game=' + ONLY : '')); maker(); };
       $('mk-print').onclick = () => printDialog(g, ctx, inst && inst.state);
+      if ($('mk-daf')) $('mk-daf').onclick = () => toDaf(g, ctx);
       $('mk-link').onclick = () => shareLink(g, ctx);
       if ($('mk-task')) $('mk-task').onclick = () => sendTask(g, ctx);
       $('mk-site').onclick = () => siteSave(g, ctx);
