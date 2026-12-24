@@ -9,7 +9,7 @@
 //   • הנתונים (רשימות תלמידים, נקודות, סידור ישיבה...) נשמרים בדפדפן, וגם בקובץ otzar-netunim.txt
 //     ליד הקובץ בדיסק (אחרי "חיבור לתיקייה"). במחשב אחר הקובץ הזה נטען לבד, והנתונים עוברים איתו.
 //   • "להציף מעל הכל" פותח חלון קטן שנשאר מעל כל התוכנות במחשב (Document Picture-in-Picture, כרום ואדג').
-//   • "פתיחת קובץ מהמחשב" מציג תמונה, PDF, סרטון או הקלטה בתוך הדף. הקובץ לא נשמר בשום מקום.
+//   • "פתיחת קובץ מהמחשב" מציג מצגת פאוורפוינט (matzeget.js), תמונה, PDF, סרטון או הקלטה בתוך הדף. הקובץ לא נשמר בשום מקום.
 //   • "סידור הכלים": המורה גורר את הכלים בדף הפתיחה לסדר שנוח לו (otzar_seder_kelim_v1, נשמר גם על הדיסק).
 //   • "עדכון מהאתר" טוען את הקוד הזה מהאתר, בונה קובץ חדש וכותב אותו במקום הישן (הנתונים נשארים).
 (function () {
@@ -87,6 +87,8 @@
     if (T['kita-shelanu'] && !all) {
       for (const t of R.tools) if (!T[t.id]) T[t.id] = await packTool(base, t.file, A);
     }
+    // הצגת פאוורפוינט: בלוח "הכיתה שלנו" ובדף הפתיחה (matzeget.js כבר הגיע עם הלוח)
+    if (T['kita-shelanu']) { const p = '/assets/vendor/pptx/pptx.min.js'; A[p] = safeJs(await getText(base + p)); }
     say('מוסיף גופנים ונתונים...');
     const faces = [];
     for (const [fam, f, range] of FONTS) faces.push(`@font-face{font-family:'${fam}';font-style:normal;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,${await getB64(base + '/assets/fonts/' + f + '.woff2')}) format('woff2');unicode-range:${range}}`);
@@ -541,7 +543,7 @@
       '<header><div class="wrap logo"><span class="mark">א</span><div><h1>כלי המורה</h1><p>אוצר למורה · ' + O.tools.length + ' כלים לכיתה · עובד גם בלי אינטרנט</p></div></div></header>' +
       '<div class="wrap state">' +
       '<section class="box"><h2>🪟 הכלים מעל כל מסך</h2><p>חלון קטן עם כל הכלים, שנשאר מעל כל מה שפתוח במחשב, גם מעל מצגת. אפשר לגרור אותו ולשנות את גודלו. את הדף הזה משאירים פתוח מאחור.</p><button class="btn gold" id="st-float">🪟 להציף מעל הכל</button></section>' +
-      '<section class="box"><h2>📂 קובץ מהמחשב</h2><p>תמונה, PDF, סרטון או הקלטה נפתחים כאן מיד, בלי להעתיק לדיסק. אפשר גם לגרור לכאן קובץ.</p><button class="btn gold" id="st-file">📂 פתיחת קובץ מהמחשב</button><input type="file" id="fl-in" multiple hidden></section>' +
+      '<section class="box"><h2>📂 קובץ מהמחשב</h2><p>מצגת פאוורפוינט, PDF, תמונה, סרטון או הקלטה נפתחים כאן מיד, בלי להעתיק לדיסק. אפשר גם לגרור לכאן קובץ.</p><button class="btn gold" id="st-file">📂 פתיחת קובץ מהמחשב</button><input type="file" id="fl-in" multiple hidden></section>' +
       '</div><div class="wrap state two">' +
       '<section class="box"><h2>💾 רשימות התלמידים והנתונים</h2><p id="st-save-t"></p><button class="btn gold" id="st-save-b"></button></section>' +
       '<section class="box"><h2>🔄 עדכון מהאתר</h2><p>הקובץ הזה הורד ב־' + esc(built) + (O.girsa ? ' (גרסה ' + esc(O.girsa) + ' של האתר)' : '') + '. כשיש אינטרנט, אפשר להכניס את הכלים החדשים והשדרוגים. הרשימות שלכם נשארות.</p>' +
@@ -555,7 +557,7 @@
       '<li>בתוך כל כלי, הכפתור "א" שבפינה למטה מחזיר לכאן, מציף את הכלי מעל כל מסך, מראה אם הכל נשמר (נקודה ירוקה), ומעדכן מהאתר.</li>' +
       '<li>"🪟 להציף מעל הכל" עובד בכרום ובאדג\'. פותחים מצגת בפאוורפוינט כרגיל, והכלים נשארים מעליה. כלי שהתחיל לפעול (למשל השעון) ממשיך גם כשעוברים לכלי אחר בחלון. אם סוגרים את הדף הזה, גם החלון הצף נסגר.</li>' +
       '<li>"↕️ סידור הכלים" (מעל הכלים) מסדר אותם לפי מה שנוח לכם. הסדר נשמר גם על הדיסק.</li>' +
-      '<li>קובץ פאוורפוינט או וורד לא נפתח בתוך הדפדפן. פותחים אותו במחשב ומציפים מעליו את הכלים, או שומרים אותו כ־PDF.</li>' +
+      '<li>מצגת פאוורפוינט נפתחת כאן בלי הנפשות: כל שקופית מופיעה שלמה. כדי לראות הנפשות פותחים אותה בפאוורפוינט ומציפים מעליה את הכלים. מסמך וורד לא נפתח בדפדפן: שומרים אותו כ־PDF.</li>' +
       '<li>מה שצריך אינטרנט (ייבוא כיתה מאזור התלמיד, שמירה בענן, בינה מלאכותית, שליחת משימה) עובד רק כשיש חיבור.</li></ol></details>' +
       '</main><footer>אוצר למורה · <a href="' + SITE + '/" target="_blank" rel="noopener">otzar-hamelamed.github.io</a></footer>' +
       '<div id="off-tool" hidden><iframe id="off-frame" title="כלי" allow="fullscreen *; autoplay *; clipboard-write *; microphone *"></iframe></div>' +
@@ -630,10 +632,12 @@
       }
       /* קבצים מהמחשב: נשארים בזיכרון של הדף עד שסוגרים אותו, ולא נשמרים בשום מקום */
       var files = [], cur = -1, blobUrl = '', filesW = document.getElementById('off-files'), bar = document.getElementById('fl-bar'), view = document.getElementById('fl-view'), pick = document.getElementById('fl-in');
-      function clearView() { view.textContent = ''; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
+      var closeM = null, turn = 0;
+      function clearView() { turn++; if (closeM) { closeM(); closeM = null; } view.textContent = ''; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
       function kind(f) {
         var x = (/\.([a-z0-9]+)$/i.exec(f.name) || ['', ''])[1].toLowerCase();
         if (f.type === 'application/pdf' || x === 'pdf') return 'pdf';
+        if (/^(pptx|ppsx|pptm|ppsm)$/.test(x) && O.A['/assets/js/matzeget.js']) return 'pptx';
         if (/^(pptx?|ppsx?|docx?|xlsx?|odp|odt)$/.test(x)) return 'office';
         if (/^image\/(png|jpe?g|gif|webp|svg|bmp|avif)/.test(f.type)) return 'img';
         if (/^video\//.test(f.type)) return 'video';
@@ -643,7 +647,7 @@
       }
       function cant(f, k) {
         view.innerHTML = '<div class="no"><h2>' + (k ? 'קובץ כזה לא נפתח בתוך הדפדפן' : 'הדפדפן לא יודע להציג את הקובץ הזה') + '</h2><p><bdi>' + esc(f.name) + '</bdi></p>' +
-          '<p>' + (k ? 'פותחים אותו במחשב כרגיל, ומציפים מעליו את הכלים. אפשר גם לשמור אותו שם כ־PDF ולפתוח כאן את ה־PDF.' : 'אפשר לפתוח אותו במחשב כרגיל, ולהציף מעליו את הכלים.') + '</p><button class="btn gold" data-f="float">🪟 להציף את הכלים מעל הכל</button></div>';
+          '<p>' + (k ? 'פותחים אותו במחשב כרגיל, ומציפים מעליו את הכלים. אפשר גם לשמור אותו שם כ־PDF ולפתוח כאן את ה־PDF.' + (/\.pps?$/i.test(f.name) ? ' מצגת בפורמט ישן (ppt) נפתחת כאן אחרי ששומרים אותה בפאוורפוינט בסוג הרגיל (pptx).' : '') : 'אפשר לפתוח אותו במחשב כרגיל, ולהציף מעליו את הכלים.') + '</p><button class="btn gold" data-f="float">🪟 להציף את הכלים מעל הכל</button></div>';
       }
       function showFile(i) {
         clearView(); cur = i; var f = files[i]; if (!f) return;
@@ -652,6 +656,12 @@
           files.map(function (x, n) { return '<button data-n="' + n + '" class="' + (n === i ? 'on' : '') + '" title="' + esc(x.name) + '"><bdi>' + esc(x.name) + '</bdi></button>'; }).join('') + '<span class="sp"></span><button data-f="fs">⛶ מסך מלא</button>';
         var k = kind(f), el;
         if (!k || k === 'office') return cant(f, k);
+        if (k === 'pptx') {
+          var me = turn;
+          if (!window.MATZEGET) { var sc = document.createElement('script'); sc.textContent = O.A['/assets/js/matzeget.js']; document.head.appendChild(sc); }
+          window.MATZEGET.show(view, f).then(function (c) { if (me !== turn) c(); else closeM = c; }, function () { if (me === turn) cant(f, 'office'); });
+          return;
+        }
         if (k === 'txt') { el = document.createElement('pre'); el.dir = 'auto'; view.appendChild(el); f.text().then(function (t) { el.textContent = t; }); return; }
         blobUrl = URL.createObjectURL(k === 'pdf' && f.type !== 'application/pdf' ? new Blob([f], { type: 'application/pdf' }) : f);
         el = document.createElement({ pdf: 'iframe', img: 'img', video: 'video', audio: 'audio' }[k]);

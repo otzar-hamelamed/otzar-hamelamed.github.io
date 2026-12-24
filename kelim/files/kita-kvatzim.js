@@ -3,6 +3,8 @@
 // שתי דרכים, כי לדפדפן יש כלל אחר בכל מקום:
 //   • באתר: הדפדפן לא מרשה לאתר לפתוח קובץ לפי נתיב. לכן המורה בוחר את הקובץ פעם אחת, והדפדפן זוכר
 //     את המקום שלו (FileSystemFileHandle, ב-IndexedDB של המחשב הזה). בפתיחה הדפדפן עשוי לבקש אישור.
+//   • מצגת פאוורפוינט מוצגת בעזרת matzeget.js, וצריך את תוכן הקובץ. בקובץ שירד למחשב הדפדפן לא מרשה לקרוא
+//     קובץ לפי נתיב, ולכן נשמר שם עותק של המצגת בדפדפן (IndexedDB) אחרי שבוחרים אותה פעם אחת.
 //   • בקובץ שירד למחשב (כלי המורה בלי אינטרנט): פותחים לפי הנתיב עצמו, או לפי שם אם הקובץ באותה תיקייה.
 //
 // קישור כזה נראה כך: { name, icon, how: 'board', url: נתיב או '', f: { k: מפתח, n: שם הקובץ } }
@@ -14,8 +16,8 @@ window.KVATZIM = (function () {
   const MEM = new Map();   // קבצים שנבחרו בדפדפן שלא יודע לזכור (פיירפוקס, ספארי): עד שסוגרים את הדף
 
   /* ---------- סוג הקובץ ---------- */
-  const EXT = { pdf: 'pdf', img: 'png jpg jpeg gif webp svg bmp avif', video: 'mp4 webm m4v mov ogv', audio: 'mp3 wav ogg m4a aac flac', html: 'html htm', txt: 'txt', office: 'ppt pptx pps ppsx doc docx xls xlsx odp odt ods' };
-  const ICON = { pdf: '📄', img: '🖼️', video: '🎬', audio: '🎵', html: '🌐', txt: '📝', office: '📊', '': '📁' };
+  const EXT = { pptx: 'pptx ppsx pptm ppsm', pdf: 'pdf', img: 'png jpg jpeg gif webp svg bmp avif', video: 'mp4 webm m4v mov ogv', audio: 'mp3 wav ogg m4a aac flac', html: 'html htm', txt: 'txt', office: 'ppt pps doc docx xls xlsx odp odt ods' };
+  const ICON = { pptx: '📊', pdf: '📄', img: '🖼️', video: '🎬', audio: '🎵', html: '🌐', txt: '📝', office: '📊', '': '📁' };
   const ext = n => (/\.([a-z0-9]+)$/i.exec(n || '') || ['', ''])[1].toLowerCase();
   const kind = n => Object.keys(EXT).find(k => EXT[k].split(' ').includes(ext(n))) || '';
   const icon = n => /^docx?$|^odt$/.test(ext(n)) ? '📝' : ICON[kind(n)];
@@ -48,6 +50,7 @@ window.KVATZIM = (function () {
       };
     });
   }
+  const keep = async (k, file) => { MEM.set(k, file); try { await db(s => s.put(file, 'm:' + k)); } catch (e) { /* אין מקום: עד שסוגרים את הדף */ } };
   const uid = () => 'f' + Date.now().toString(36) + Math.floor(K.rnd() * 1e6).toString(36);
   const link = (n, url, k) => ({ name: n.replace(/\.[a-z0-9]+$/i, ''), icon: icon(n), url: url || '', how: 'board', f: { k: k || uid(), n } });
 
@@ -87,7 +90,7 @@ window.KVATZIM = (function () {
       const inp = d.el.querySelector('[data-path]'), err = d.el.querySelector('[data-err]');
       inp.value = cur || '';
       const done = v => { d.close(); res(v); };
-      d.el.querySelector('[data-near]').onclick = async () => { const f = await input(multiple); if (f.length) done(f.map(x => link(x.name, x.name))); };
+      d.el.querySelector('[data-near]').onclick = async () => { const f = await input(multiple); if (!f.length) return; const L = f.map(x => link(x.name, x.name)); for (let i = 0; i < L.length; i++) if (kind(f[i].name) === 'pptx') await keep(L[i].f.k, f[i]); done(L); };
       const ok = () => {
         const p = clean(inp.value), n = base(p);
         if (!ext(n)) { err.hidden = false; err.textContent = p ? 'חסר כאן שם הקובץ עם הסוף שלו, למשל ‎.pdf. מעתיקים את הנתיב של הקובץ עצמו, לא של התיקייה.' : 'מדביקים קודם את הנתיב.'; return inp.focus(); }
@@ -112,8 +115,8 @@ window.KVATZIM = (function () {
 
   /* ---------- הצגת הקובץ בתוך box ----------
    * o.onUrl(url): כתובת לפתיחה בלשונית (או '' אם אין). o.changed(): המורה בחר קובץ אחר, צריך לשמור. */
-  let turn = 0, blobUrl = '';
-  function clear(box) { turn++; box.textContent = ''; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
+  let turn = 0, blobUrl = '', closeM = null;
+  function clear(box) { turn++; if (closeM) { closeM(); closeM = null; } box.textContent = ''; if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } }
   async function mount(box, l, o) {
     o = o || {}; clear(box);
     const me = turn, n = (l.f && l.f.n) || base(l.url), kd = kind(n), tell = u => o.onUrl && o.onUrl(u);
@@ -125,12 +128,12 @@ window.KVATZIM = (function () {
     };
     const again = () => mount(box, l, o);
     const other = ['📂 לבחור את הקובץ', async () => { if (await replace(l)) { if (o.changed) o.changed(); again(); } }];
-    let url = '';
+    let url = '', file = null;
     if (OFF) {
       if (!l.url) return panel('עוד לא כתוב איפה הקובץ', 'הכפתור הזה נעשה באתר. כאן, בכלים שבלי אינטרנט, מראים פעם אחת איפה הקובץ נמצא.', [other]);
       url = toUrl(l.url);
     } else {
-      let file = l.f && MEM.get(l.f.k);
+      file = l.f && MEM.get(l.f.k);
       if (!file) {
         let h = null;
         try { h = l.f && await db(s => s.get(l.f.k)); } catch (e) { /* אין זיכרון בדפדפן */ }
@@ -147,11 +150,23 @@ window.KVATZIM = (function () {
       if (me !== turn) return;
       url = blobUrl = URL.createObjectURL(kd === 'pdf' && file.type !== 'application/pdf' ? new Blob([file], { type: 'application/pdf' }) : file);
     }
-    // פאוורפוינט, וורד, וכל מה שהדפדפן לא יודע להציג: יורד עותק, ונפתח בתוכנה שלו
+    const copy = () => { const a = document.createElement('a'); a.href = url; a.download = n; if (OFF) a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); };
+    if (kd === 'pptx') {
+      if (OFF) {
+        file = l.f && MEM.get(l.f.k);
+        if (!file && l.f) try { file = await db(s => s.get('m:' + l.f.k)); } catch (e) { /* אין זיכרון בדפדפן */ }
+        if (me !== turn) return;
+        if (!file) return panel('עוד רגע המצגת על הלוח', 'כדי להציג מצגת פאוורפוינט על הלוח בוחרים אותה פעם אחת במחשב הזה, והדפדפן שומר עותק שלה. אחרי שמשנים את המצגת, בוחרים אותה שוב.', [
+          ['📂 לבחור את המצגת', async () => { const [f] = await input(false); if (!f) return; if (kind(f.name) !== 'pptx') return K.toast('זה לא קובץ של מצגת פאוורפוינט'); if (!l.f) l.f = { k: uid(), n: f.name }; await keep(l.f.k, f); if (o.changed) o.changed(); again(); }],
+          ['↗ לפתוח בפאוורפוינט', copy]]);
+      }
+      try { const c = await MATZEGET.show(box, file, { open: copy }); if (me !== turn) c(); else closeM = c; return; }
+      catch (e) { if (me !== turn) return; return panel('המצגת הזאת לא נפתחת על הלוח', 'אפשר לפתוח אותה בפאוורפוינט, או לשמור אותה שם כ־PDF ולבחור את ה־PDF.', [['↗ לפתוח בפאוורפוינט', copy], other]); }
+    }
+    // פאוורפוינט ישן, וורד, וכל מה שהדפדפן לא יודע להציג: יורד עותק, ונפתח בתוכנה שלו
     if (!kd || kd === 'office') {
-      const go = () => { const a = document.createElement('a'); a.href = url; a.download = n; if (OFF) a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); };
-      go();
-      return panel('הקובץ נפתח בתוכנה שלו, לא בדפדפן', 'הדפדפן הוריד עותק של הקובץ. לוחצים עליו ברשימת ההורדות (למעלה), והוא נפתח. כדי שמצגת או מסמך ייפתחו ישר על הלוח, שומרים אותם בפאוורפוינט או בוורד כ־PDF, ובוחרים את ה־PDF.', [['⬇️ עוד פעם', go], other]);
+      copy();
+      return panel('הקובץ נפתח בתוכנה שלו, לא בדפדפן', 'הדפדפן הוריד עותק של הקובץ. לוחצים עליו ברשימת ההורדות (למעלה), והוא נפתח. ' + (/^pps?$/.test(ext(n)) ? 'זו מצגת בפורמט ישן. אם שומרים אותה בפאוורפוינט בשם חדש, בסוג הרגיל (pptx), היא נפתחת ישר על הלוח.' : 'כדי שמסמך ייפתח ישר על הלוח, שומרים אותו כ־PDF, ובוחרים את ה־PDF.'), [['⬇️ עוד פעם', copy], other]);
     }
     const el = document.createElement(kd === 'img' ? 'img' : kd === 'video' ? 'video' : kd === 'audio' ? 'audio' : 'iframe');
     if (kd === 'img') el.alt = n; else el.title = n;
