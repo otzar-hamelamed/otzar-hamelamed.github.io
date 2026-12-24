@@ -272,6 +272,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 
 <script src="bricha-olamot.js"></script>
 <script src="bricha-tosafot.js"></script>
+<script src="bricha-kirot.js"></script>
 <script src="bricha-3d.js"></script>
 <script>
 (function () {
@@ -471,9 +472,9 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       const k = Math.max(1, Math.min(6, src.length, +r.pick || 6)), bank = k < src.length;
       if (bank) src = shuffle(src.map((p, i) => i)).slice(0, k).sort((a, b) => a - b).map(i => src[i]);
       // מיקום שהמורה קבע (x, y), או המקום הרגיל בעולם. במאגר החפצים מתחלפים, ולכן תמיד במקום הרגיל
-      const used = [];
+      const used = [], door = Array.isArray(r.door) && num(r.door[0]) && num(r.door[1]) ? pos(r.door[0], r.door[1]) : w.doorAt;
       // חידה בלי חפץ: חפץ מגוון מהעולם לפי נוסח השאלה. חידה ישנה שיש לה כבר רמז למקום נשארת עם החפץ הקבוע של העולם
-      const auto = Olamot.autoKinds(w.id, src.map(p => p.q || ''));
+      const auto = Olamot.autoKinds(w.id, src.map(p => p.q || ''), !!d.wk);
       const puzzles = src.map((p, i) => {
         // חפץ משלי: תמונה שהמורה העלה. אם התמונה לא תקינה, חפץ רגיל (והרמז שנכתב לתמונה כבר לא מתאים)
         const own = p.kind === 'own' && Olamot.ownOk(p.oimg);
@@ -481,14 +482,18 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         // במצב חיפוש אסור שיהיו שני חפצים זהים: הרמז צריך להוביל לחפץ אחד
         if (hunt && !own && used.includes(kind)) { kind = auto.concat(kinds, Olamot.KINDS).find(x => !used.includes(x)); where = ''; }
         if (!own) used.push(kind);
-        const at = !bank && num(p.x) && num(p.y) ? pos(p.x, p.y) : w.slots[i];
         if (free && !where) where = 'חפשו בתמונה את המקום שמסתתרת בו החידה.';
         // חידה נעולה: נפתחת רק אחרי חידה קודמת (after), או רק עם חפץ מהתיק (needs)
         const after = !bank && !hunt && p.after >= 1 && p.after <= i ? p.after : 0;
         const needs = !bank && free && spots[p.needs] && spots[p.needs].act === 'item' ? p.needs : -1;
-        return Object.assign({}, p, { kind, where, n: i + 1, pos: at, area: free ? (!bank && A.ok(p.area) ? p.area : A.around(at[0], at[1])) : null, after, needs });
+        return Object.assign({}, p, { kind, where, n: i + 1, after, needs });
       });
-      const door = Array.isArray(r.door) && num(r.door[0]) && num(r.door[1]) ? pos(r.door[0], r.door[1]) : w.doorAt;
+      // המקום של כל חפץ: על הרצפה, על הקיר או על התקרה
+      const mounts = puzzles.map(p => free ? '' : Olamot.mountOf(p));
+      Olamot.places(w, mounts, puzzles.map(p => !bank && num(p.x) && num(p.y) ? [p.x, p.y] : null), door).forEach((at, i) => {
+        const p = puzzles[i]; p.pos = at; p.mount = mounts[i];
+        p.area = free ? (!bank && A.ok(p.area) ? p.area : A.around(at[0], at[1])) : null;
+      });
       // מצב חיפוש: עוד חפצים בחדר רק לקישוט, כדי שיהיה צריך לגלות לפי הרמז על מה ללחוץ
       const decoys = [];
       if (hunt && !free) {
@@ -497,9 +502,14 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         const spots = shuffle(Olamot.EXTRA.concat(w.slots));
         // כמה שפחות חידות בחדר, יותר חפצים שרק מבלבלים (4 עד 6)
         const nd = Math.max(4, Math.min(6, 10 - puzzles.length));
-        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id, topic + ' ' + (r.name || '') + ' ' + (r.text || '')))).slice(0, nd).forEach(kind => {
-          const pt = spots.find(far); if (!pt) return;
-          taken.push(pt); decoys.push({ kind, pos: pt });
+        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id, topic + ' ' + (r.name || '') + ' ' + (r.text || '')))).some(kind => {
+          if (decoys.length >= nd) return true;
+          // על הקיר ועל התקרה: עד 3 חפצי קישוט, ומהם עד 2 על התקרה
+          const mount = Olamot.MOUNT[kind] || '';
+          if (mount && (decoys.filter(x => x.mount).length >= 3 || mount === 'ceil' && decoys.filter(x => x.mount === 'ceil').length >= 2)) return false;
+          const pt = mount ? Olamot.freeSpot(w, mount, taken, door) : spots.find(far); if (!pt) return false;
+          taken.push(pt); decoys.push({ kind, pos: pt, mount });
+          return false;
         });
       }
       const n = puzzles.length;
@@ -568,11 +578,14 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       s += `<g class="door" id="door" tabindex="0" role="button" aria-label="הדלת">${Olamot.door(w.door, dA[0], dA[1])}${r.open ? '' : doorLbl(dA[0], dA[1] - 250, r)}</g>`;
       if (r.open) s += doorLbl(dA[0], dA[1] - 250, r);
       const glow = glowOf(r);
-      things(r).forEach((p, i) => {
+      // קודם מה שעל הקיר ועל התקרה, ואחר כך מה שעומד לפניהם
+      const T = things(r), ws = r.bg ? {} : w;
+      T.map((p, i) => i).sort((a, b) => (T[a].mount ? 0 : 1) - (T[b].mount ? 0 : 1)).forEach(i => {
+        const p = T[i];
         if (hidden(i)) return;
         const [x, y] = p.pos;
         const sc = y < 520 ? .85 : 1, done = r.solved[i], tag = !r.hunt || done, ring = r.hunt ? glow === i : !done;
-        s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(kindName(p))}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc, '', p.oimg)}
+        s += `<g class="obj${done ? ' done' : ''}${r.reveal === i ? ' appear' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(kindName(p))}${r.hunt ? '' : ' ' + (i + 1)}">${Olamot.object(p.kind, x, y, sc, '', p.oimg, p.mount, ws)}
           ${tag ? tagSvg(x + 70 * sc, y - 70 * sc, done ? '✓' : i + 1, done ? '#2f7a3a' : '#b8892f') : ''}
           ${!done && (i === lk || (!r.hunt && blocked(r, i))) ? lockSvg(x - 74 * sc, y - 50 * sc, sc) : ''}
           ${ring ? `<circle class="pulse" cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#ffd35a" stroke-width="${r.hunt ? 7 : 4}" opacity=".7"/>` : ''}</g>`;

@@ -367,15 +367,41 @@ window.Olamot = (function () {
   const decoyOk = (kind, world, txt) => (POOL[world] || []).includes(kind) || (PLACE[kind] || []).includes(world) || !!(SEASON[kind] && txt && SEASON[kind].test(txt));
   // חפצים לחידות שהמורה לא בחר להן חפץ: לכל חידה חפץ אחר מהעולם, לפי נוסח השאלה (כך שבכל חדר חפצים אחרים, ובכל פעם אותו חפץ לאותה שאלה)
   function hash(t) { let h = 7; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
-  function autoKinds(world, texts) {
-    const pool = POOL[world] || POOL.lishka, used = [];
+  // all = גם חפצים של הקיר והתקרה (עד 3 בחדר). חדר שנשמר לפני שהיו כאלה נשאר בדיוק כמו שהיה
+  function autoKinds(world, texts, all) {
+    const pool = (POOL[world] || POOL.lishka).filter(k => all || !MOUNT[k]), used = [];
     return (texts || []).map(t => {
       let j = hash(t) % pool.length, n = 0;
-      while (used.includes(pool[j]) && n++ < pool.length) j = (j + 1) % pool.length;
+      const full = used.filter(k => MOUNT[k]).length >= 3;
+      while ((used.includes(pool[j]) || full && MOUNT[pool[j]]) && n++ < pool.length) j = (j + 1) % pool.length;
       used.push(pool[j]); return pool[j];
     });
   }
   const ORDER = { ohel: ['kad', 'sal', 'teiva', 'ner', 'megila', 'mapa'], lishka: ['pach', 'luach', 'teiva', 'kad', 'ner', 'megila'], sifriya: ['sefer', 'megila', 'shaon', 'mapa', 'kufsa', 'ner'], meara: ['teiva', 'kad', 'kufsa', 'luach', 'ner', 'mapa'], teiva: ['sal', 'teiva', 'kad', 'shaon', 'ner', 'kufsa'], beitmidrash: ['sefer', 'megila', 'ner', 'kufsa', 'shaon', 'pach'] };
+
+  /* ---------- חפצים של הקיר ושל התקרה (bricha-kirot.js) ----------
+     MOUNT: wall = תלוי על הקיר, in = חלק מהקיר, low = חלק מהקיר שמגיע לרצפה, ceil = תלוי מהתקרה */
+  const MOUNT = {}, BOX = {}, SPOTS = {};
+  const mountOf = p => p.kind === 'own' ? (p.omount === 'wall' || p.omount === 'ceil' ? p.omount : '') : MOUNT[p.kind] || '';
+  const openWall = w => !!(w && w.w3 && w.w3.walls === 'pano');
+  const openSky = w => openWall(w) || !!(w && w.w3 && /^sky/.test(w.w3.top || ''));
+  const spotsOf = w => SPOTS[w && w.id] || SPOTS['*'] || { wall: [[400, 400], [1200, 400]], ceil: [[330, 200], [1270, 200]] };
+  const ceilTop = (w, x) => { const t = w && w.id ? spotsOf(w).top : 0; return typeof t === 'function' ? t(x) : t || 0; };
+  // מקום שהמורה או ה-AI קבעו: חפץ קיר נשאר על הקיר, וחפץ תקרה למעלה
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const FIT = { wall: [150, 520], in: [150, 520], low: [500, 560], ceil: [110, 400] };
+  const fit = (m, x, y) => { const f = FIT[m] || [180, 840]; return [clamp(x, 80, 1520), clamp(y, f[0], f[1])]; };
+  // המקום של כל החפצים בחדר. fixed[i] = מקום שנקבע מראש (או ריק). חפץ רגיל: המקום הקבוע של העולם
+  function places(w, mounts, fixed, door) {
+    const out = mounts.map((m, i) => fixed && fixed[i] ? fit(m, fixed[i][0], fixed[i][1]) : m ? null : w.slots[i % w.slots.length]);
+    mounts.forEach((m, i) => { if (!out[i]) out[i] = freeSpot(w, m, out.filter(Boolean), door) || spotList(w, m)[i % spotList(w, m).length]; });
+    return out;
+  }
+  const spotList = (w, m) => m === 'low' ? [[420, 535], [1180, 535], [150, 535], [1450, 535], [570, 535], [1030, 535]] : m === 'ceil' ? spotsOf(w).ceil : spotsOf(w).wall;
+  function freeSpot(w, m, taken, door) {
+    const d = door || w.doorAt;
+    return spotList(w, m).find(p => taken.every(t => Math.hypot(t[0] - p[0], t[1] - p[1]) > 145) && !(Math.abs(p[0] - d[0]) < 175 && p[1] > d[1] - 200 && p[1] < d[1] + 300));
+  }
 
   const byId = id => W.find(w => w.id === id) || W[0];
 
@@ -427,10 +453,13 @@ window.Olamot = (function () {
   function modelOk(m) {
     if (!Array.isArray(m) || !m.length) return null;
     const out = m.slice(0, 16).map(x => {
-      if (!x || !['b', 'c', 'k', 's', 't'].includes(x.s) || !Array.isArray(x.p) || !Array.isArray(x.d) || !x.d.length) return null;
+      if (!x || !['b', 'c', 'k', 's', 't', 'w'].includes(x.s) || !Array.isArray(x.p) || !Array.isArray(x.d) || !x.d.length) return null;
       const o = { s: x.s, p: [0, 1, 2].map(i => num(x.p[i], -2, 3, 0)), d: x.d.slice(0, 3).map(v => num(v, .005, 2, .1)), c: hex(x.c) || '#9a6532' };
       if (Array.isArray(x.r)) o.r = [0, 1, 2].map(i => num(x.r[i], -360, 360, 0));
       if (x.m) o.m = 1;
+      if (x.e) o.e = 1;
+      // כיתוב: רק מילה קצרה באותיות עבריות או מספרים
+      if (x.s === 'w') { o.t = String(x.t || '').replace(/[^א-ת0-9 '"׳״.-]/g, '').slice(0, 14); if (!o.t.trim()) return null; }
       return o;
     }).filter(Boolean);
     return out.length ? out : null;
@@ -442,17 +471,29 @@ window.Olamot = (function () {
     if (x.s === 'c') return d.length >= 3 ? { rt: d[0], rb: d[1], h: d[2] } : { rt: d[0], rb: d[0], h: g(1, .3) };
     if (x.s === 'k') return { rt: 0, rb: d[0], h: g(1, .3) };
     if (x.s === 's') return { r: d[0] };
+    if (x.s === 'w') return { w: d[0] * .62 * Math.max(1, String(x.t || '').length), h: d[0], dp: .005 };
     return { R: d[0], t: g(1, d[0] / 5) };
   }
   // ציור מלפנים של הדגם (בשביל התצוגה הרגילה, כשאין ציור של החפץ)
-  function modelSvg(m) {
+  // הגודל של הציור שיוצא (box), בשביל חבל שמתחבר לראש החפץ
+  function modelSvg(m, box) {
     m = modelOk(m); if (!m) return '';
     const dark = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.substr(i, 2), 16) * .55).toString(16).padStart(2, '0')).join('');
     const near90 = v => Math.abs(Math.abs(v) - 90) < 30;
+    const wordEl = (x, X, Y, k) => `<text x="${X}" y="${Y + x.d[0] * k * .3}" text-anchor="middle" font-size="${x.d[0] * k}" font-family="Frank Ruhl Libre, serif" font-weight="900" stroke="none">${x.t.replace(/"/g, '&quot;')}</text>`;
     const parts = m.map(x => {
       const D = dims(x), rx = x.r ? x.r[0] : 0, rz = x.r ? x.r[2] : 0;
       let w, h, el;
-      if (x.s === 'b') { w = near90(rz) ? D.h : D.w; h = near90(rz) ? D.w : near90(rx) ? D.dp : D.h; el = (X, Y, k) => `<rect x="${X - w * k / 2}" y="${Y - h * k / 2}" width="${w * k}" height="${h * k}"/>`; }
+      // צורה מוטה (לא ישרה ולא שוכבת): מציירים אותה ישרה ומסובבים
+      const tilt = Math.abs(rx) < 30 && rz && x.s !== 's' && x.s !== 't' && (x.s === 'k' || !near90(rz) && Math.abs(Math.abs(rz) - 180) > 4) ? rz : x.s === 'k' && Math.abs(Math.abs(rx) - 180) < 30 ? 180 : 0;
+      if (tilt) {
+        const u = Math.abs(Math.sin(tilt * Math.PI / 180)), v = Math.abs(Math.cos(tilt * Math.PI / 180));
+        const W0 = x.s === 'b' || x.s === 'w' ? D.w : Math.max(D.rt, D.rb) * 2, H0 = D.h;
+        w = W0 * v + H0 * u; h = W0 * u + H0 * v;
+        el = (X, Y, k) => `<g transform="rotate(${-tilt} ${X} ${Y})">${x.s === 'b' ? `<rect x="${X - W0 * k / 2}" y="${Y - H0 * k / 2}" width="${W0 * k}" height="${H0 * k}"/>` : x.s === 'w' ? wordEl(x, X, Y, k) : `<path d="M${X - D.rt * k} ${Y - H0 * k / 2} L${X + D.rt * k} ${Y - H0 * k / 2} L${X + D.rb * k} ${Y + H0 * k / 2} L${X - D.rb * k} ${Y + H0 * k / 2} Z"/>`}</g>`;
+      }
+      else if (x.s === 'w') { w = D.w; h = D.h; el = (X, Y, k) => wordEl(x, X, Y, k); }
+      else if (x.s === 'b') { w = near90(rz) ? D.h : D.w; h = near90(rz) ? D.w : near90(rx) ? D.dp : D.h; el = (X, Y, k) => `<rect x="${X - w * k / 2}" y="${Y - h * k / 2}" width="${w * k}" height="${h * k}"/>`; }
       else if (x.s === 'c' || x.s === 'k') {
         const R = Math.max(D.rt, D.rb);
         if (near90(rz)) { w = D.h; h = R * 2; el = (X, Y, k) => `<rect x="${X - w * k / 2}" y="${Y - h * k / 2}" width="${w * k}" height="${h * k}" rx="${Math.min(w, h) * k / 4}"/>`; }
@@ -470,16 +511,35 @@ window.Olamot = (function () {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     parts.forEach(q => { x0 = Math.min(x0, q.x - q.w / 2); x1 = Math.max(x1, q.x + q.w / 2); y0 = Math.min(y0, q.y - q.h / 2); y1 = Math.max(y1, q.y + q.h / 2); });
     const k = 170 / Math.max(.05, x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (box) { box.top = -(y1 - y0) * k / 2; box.w = (x1 - x0) * k; box.h = (y1 - y0) * k; }
     const f = v => Math.round(v * 10) / 10;
     // מאחור קודם, ואז מה שקרוב יותר
     const body = parts.sort((a, b) => a.z - b.z).map(q => `<g fill="${q.ring ? 'none' : q.c}" stroke="${dark(q.c)}" stroke-width="3" stroke-linejoin="round">${q.el(f((q.x - cx) * k), f(-(q.y - cy) * k), k)}</g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">${body}</svg>`;
   }
 
-  function object(kind, x, y, scale, attrs, img) {
+  // m = איך החפץ תלוי (קיר / תקרה), w = העולם. בעולם פתוח אין קיר ואין תקרה: חפץ קיר עומד על לוח עץ, וחפץ תקרה תלוי מעמוד
+  function object(kind, x, y, scale, attrs, img, m, w) {
     const body = kind === 'own' && ownOk(img) ? `<image href="${img}" x="-100" y="-104" width="200" height="180" preserveAspectRatio="xMidYMid meet"/>` : (O[kind] || O.teiva)();
+    if (m) return hung(kind, x, y, scale || 1, attrs, body, m, w);
     // משטח שקוף: לוחצים בכל מקום בתוך החפץ, גם ברווח שבתוך שופר או סולם
     return `<g transform="translate(${x} ${y}) scale(${scale || 1})" ${attrs || ''}><rect x="-88" y="-96" width="176" height="176" fill="transparent"/><ellipse cx="0" cy="78" rx="96" ry="18" fill="rgba(0,0,0,.28)"/>${body}</g>`;
+  }
+
+  function hung(kind, x, y, sc, attrs, body, m, w) {
+    const b = BOX[kind] || { top: -88, w: 170, h: 170 }, floorY = (640 - y) / sc, wood = 'fill="#7a4a22" stroke="#3e2410" stroke-width="4"';
+    let back = '';
+    if (m === 'ceil') {
+      const pole = openSky(w), top = pole ? b.top - 34 : Math.min(b.top, (ceilTop(w, x) - y) / sc);
+      if (pole) back = `<rect x="-116" y="${top - 26}" width="14" height="${Math.max(60, floorY - top + 26)}" ${wood}/><rect x="-124" y="${top - 12}" width="138" height="12" ${wood}/><path d="M-104 ${top + 34} L-66 ${top}" stroke="#3e2410" stroke-width="8"/>`;
+      back += `<path d="M0 ${top} V${b.top + 4}" stroke="#2e2014" stroke-width="5"/><circle cx="0" cy="${top + 2}" r="6" fill="#4a4a4a"/>`;
+    } else if (openWall(w)) {
+      const W = Math.max(110, b.w + 24), h = Math.max(90, b.h + 24);
+      back = m === 'low' ? `<rect x="${-W / 2}" y="${-h / 2}" width="${W}" height="${h}" rx="4" ${wood}/>` : `<rect x="-9" y="${-h / 2 - 12}" width="18" height="${Math.max(60, floorY + h / 2 + 12)}" ${wood}/><rect x="${-W / 2}" y="${-h / 2}" width="${W}" height="${h}" rx="6" fill="#a0703e" stroke="#4a2c12" stroke-width="5"/>`;
+    }
+    // חפץ שתלוי על הקיר מטיל צל קטן עליו
+    const shade = m === 'wall' ? ' style="filter:drop-shadow(5px 7px 3px rgba(0,0,0,.4))"' : '';
+    return `<g transform="translate(${x} ${y}) scale(${sc})" ${attrs || ''}><rect x="-92" y="-96" width="184" height="188" fill="transparent"/>${back}<g${shade}>${body}</g></g>`;
   }
 
   // רמזים מוכנים במצב חיפוש: חידה שמובילה אל החפץ בלי לכתוב את שמו. לכל חפץ שלוש רמות: קל (א-ב), בינוני (ג-ה), קשה (ו-ח)
@@ -564,11 +624,13 @@ window.Olamot = (function () {
   const MODELS = {};
   const modelBody = m => modelSvg(m).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   function add(o) {
+    Object.assign(SPOTS, o.spots || {});
     (o.kinds || []).forEach(x => {
       if (O[x.id]) return;
       const m = modelOk(x.model); if (!m) return;
       MODELS[x.id] = m; let body = '';
       O[x.id] = () => body || (body = modelBody(m));
+      if (x.mount) { MOUNT[x.id] = x.mount; modelSvg(m, BOX[x.id] = {}); }
       KINDS.push(x.id); KIND_NAMES[x.id] = x.name;
       if (x.rid) { RID[x.id] = x.rid; RIDDLES[x.id] = x.rid[1]; }
       if (x.season) SEASON[x.id] = x.season;
@@ -584,5 +646,5 @@ window.Olamot = (function () {
   }
   const H = { rect, stones, planks, glow, torch, stars, mix, rnd };
 
-  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, modelLine, modelOk, modelSvg, dims, KINDS, KIND_NAMES, CATS, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS, add, MODELS, H };
+  return { list: W, byId, door: (type, x, y) => (DOORS[type] || DOORS.wood)(x, y), object, ownOk, bgOk, svgUrl, modelLine, modelOk, modelSvg, dims, KINDS, KIND_NAMES, CATS, MOUNT, mountOf, openWall, openSky, fit, places, freeSpot, spotsOf, RIDDLES, riddleFor, levelOf, decoyOk, autoKinds, EXTRA, AREA, kindsFor: id => ORDER[id] || KINDS, add, MODELS, H };
 })();
