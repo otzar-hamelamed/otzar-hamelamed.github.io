@@ -675,6 +675,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
         const out = { name: all ? r.name : r.name.trim() || Olamot.byId(r.world).name, world: r.world, text: all ? r.text : r.text.trim(), seq: !!r.seq, door: r.door || undefined, lock, word: lock === 'letters' && String(r.word || '').trim() ? String(r.word).trim() : undefined, key: r.key && pick >= 2 ? true : undefined, pick: pick < list.length ? pick : undefined,
           bg: (all || !r.free) && Olamot.bgOk(r.bg) ? r.bg : undefined,
           free: r.free ? true : undefined, img: (all || r.free) && r.img ? r.img : undefined, doorArea: (all || r.free) && Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: spots.length ? spots : undefined,
+          decoys: Array.isArray(r.decoys) && r.decoys.length ? r.decoys.slice(0, 12) : undefined,
           puzzles: list.map((i, j) => puzzleOut(i, r.free || all ? smap : null, j)) };
         if (all) { if (Array.isArray(r.objs)) out.objs = r.objs.slice(); if (Array.isArray(r.found) && r.found.length) out.found = r.found.map(x => Object.assign({}, x)); }
         return out;
@@ -713,6 +714,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     if (kind) p.kind = kind;
     if (own) { p.oimg = oimgOf(i); const on = onameOf(i).trim(); if (on) p.oname = on; const om = omodelOf(i); if (om) p.omodel = om; if (omountOf(i)) p.omount = omountOf(i); }
     const wh = String(m.where || P[i].where || '').trim(); if (wh) p.where = wh;
+    ['m', 'pasuk'].forEach(f => { const t = String(m[f] || '').trim(); if (t) p[f] = t; });   // מראה מקום, והפסוק שמופיע אחרי הפתרון
     if (m.x != null) { p.x = Math.round(m.x); p.y = Math.round(m.y); }
     else if (P[i].xy) { p.x = P[i].xy[0]; p.y = P[i].xy[1]; }
     return p;
@@ -745,11 +747,11 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', mode: d.mode === 'hunt' ? 'hunt' : 'easy', end: String(d.end || ''), ambient: d.ambient !== false, video: String(d.video || ''), endVideo: String(d.endVideo || ''), level: +d.level || 0, viewLock: !!d.viewLock, parasha: tagList(d.parasha, PARASHOT), moed: tagList(d.moed, MOADIM) });
     const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && (all || r.puzzles.length)).slice(0, MAXR).map(r => Object.assign({}, r, { puzzles: all ? r.puzzles.slice() : r.puzzles.slice(0, MAXB) }));
     S.text = serialize({ rooms });
-    S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {}, Olamot.bgOk(r.bg) ? { bg: r.bg } : {},
+    S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {}, Array.isArray(r.decoys) ? { decoys: r.decoys.filter(x => Olamot.KINDS.includes(x)).slice(0, 12) } : {}, Olamot.bgOk(r.bg) ? { bg: r.bg } : {},
       r.free || all ? { free: r.free ? true : undefined, img: /^data:image\//.test(r.img || '') ? r.img : undefined, doorArea: Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: (r.spots || []).filter(sp => sp && (all || Olamot.AREA.ok(sp.a)) && SPOT[sp.act]).slice(0, 12).map(sp => Object.assign({}, sp)) } : {},
       all && Array.isArray(r.objs) ? { objs: r.objs.slice() } : {}, all && Array.isArray(r.found) ? { found: r.found.filter(x => x && Olamot.AREA.ok(x.a)).slice(0, 12) } : {})) : [newRoom(0)];
     S.meta = [];
-    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}, p.omount ? { omount: p.omount } : {}) : {}, p.where ? { where: String(p.where) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
+    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}, p.omount ? { omount: p.omount } : {}) : {}, p.where ? { where: String(p.where) } : {}, p.m ? { m: String(p.m).slice(0, 60) } : {}, p.pasuk ? { pasuk: String(p.pasuk).slice(0, 400) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
       p.after > 0 ? { after: +p.after } : {}, Olamot.AREA.ok(p.area) ? { area: p.area } : {}, p.needs >= 0 ? { needs: +p.needs } : {})); }));
     Object.assign(S, extra || {});
     reparse(false);
@@ -805,8 +807,8 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
   // רשימת העולמות: המוכנים, ואחריהם החדשים (bricha-tosafot.js)
   const worldOpts = sel => {
     const opt = o => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${o.icon} ${esc(o.name)}</option>`;
-    const a = W.filter(w => !w.extra), b = W.filter(w => w.extra);
-    return b.length ? `<optgroup label="עולמות">${a.map(opt).join('')}</optgroup><optgroup label="עוד עולמות">${b.map(opt).join('')}</optgroup>` : W.map(opt).join('');
+    const a = W.filter(w => !w.extra), b = W.filter(w => w.extra && !w.pic), c = W.filter(w => w.pic);
+    return b.length ? `<optgroup label="עולמות">${a.map(opt).join('')}</optgroup><optgroup label="עוד עולמות">${b.map(opt).join('')}</optgroup>${c.length ? `<optgroup label="📖 מקומות מהפרשות">${c.map(opt).join('')}</optgroup>` : ''}` : W.map(opt).join('');
   };
   function roomBox() {
     const k = cur, r = S.rooms[k], w = Olamot.byId(r.world), mine = inRoom(k), len = Math.min(mine.length, MAXB), per = pickOf(r, len), bank = per < len;
@@ -1451,7 +1453,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
   $('roomBox').addEventListener('change', e => {
     const t = e.target;
     const room = t.closest('.room') ? S.rooms[+t.closest('.room').dataset.k] : null;
-    if (t.dataset.f === 'world') { room.world = t.value; render(); draft(); }
+    if (t.dataset.f === 'world') { room.world = t.value; delete room.decoys; render(); draft(); }
     else if (t.dataset.f === 'lock') { room.lock = t.value; render(); draft(); }
     else if (t.dataset.f === 'free') { room.free = !!t.value; render(); draft(); if (room.free) toast(room.img ? '✏️ בוחרים בסרגל מה מסמנים, ומציירים על התמונה.' : '🖼️ מעלים תמונה בסרגל: "📷 העלאת תמונה". רק תמונה בלי דמויות אדם (כללי נטפרי).', 6000); }
     else if (t.dataset.f === 'key') { room.key = t.checked; render(); draft(); }
@@ -1525,10 +1527,10 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     $('expBtn').disabled = true;
     try {
       const get = async f => { const r = await fetch(new URL(f, location.href).href, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return r.text(); };
-      const [html, ol, ts, kr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-3d.js')]);
+      const [html, ol, ts, kr, pr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-parashot.js'), get('bricha-3d.js')]);
       const safe = t => t.replace(/<\/script/gi, '<\\/script');
       const json = JSON.stringify(d).replace(/</g, '\\u003c');
-      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`)
+      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`).replace('<script src="bricha-parashot.js"></script>', () => `<script>${safe(pr)}</script>`)
         .replace('<script src="bricha-3d.js"></script>', () => `<script>${safe(td)}</script>\n<script>window.BRICHA_DATA = ${json};</script>`);
       if (!out.includes('window.BRICHA_DATA')) throw new Error('bad player');
       download(out, fileName(d) + '.html', 'text/html');
@@ -1630,6 +1632,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
       $('pzKind').innerHTML = kindOptions(i >= 0 ? RoomEd.kindOf(i) : '', i < 0);
       $('pzKind').parentElement && ($('pzKind').previousElementSibling.hidden = $('pzKind').hidden = free);
       $('pzWhere').value = i >= 0 ? (S.meta[i].where || P[i].where || '') : (extra && extra.where) || '';
+      $('pzMekor').value = i >= 0 ? S.meta[i].m || '' : ''; $('pzPasuk').value = i >= 0 ? S.meta[i].pasuk || '' : '';
       $('pzWhereBox').hidden = S.mode === 'easy';
       $('pzDel').hidden = i < 0; $('pzErr').textContent = '';
       $('pzDlg').classList.add('on');
@@ -1672,6 +1675,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
         if (kind === 'own') { if (!Olamot.ownOk(tgt.oimg)) { wantOwn = true; delete tgt.kind; } else tgt.kind = 'own'; }
         else if (kind != null) { if (kind) tgt.kind = kind; else delete tgt.kind; delete tgt.oimg; delete tgt.oname; delete tgt.omodel; delete tgt.omount; }
         if (where && S.mode !== 'easy') tgt.where = where; else if (!where) delete tgt.where;
+        [['m', 'pzMekor'], ['pasuk', 'pzPasuk']].forEach(([f, id]) => { const t = $(id).value.trim(); if (t) tgt[f] = t; else delete tgt[f]; });
         if (extra && extra.area) tgt.area = extra.area;
         if (editI >= 0) L[j] = tgt; else L.push(tgt);
         if (extra && extra.found != null && d.rooms[k].found) d.rooms[k].found.splice(extra.found, 1);
@@ -1705,18 +1709,30 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
   const TV = window.BrichaTavniot || [];
   const kitaRange = k => k.length > 1 ? `${k[0]}-${k[k.length - 1]}` : k[0] || '';
   let tsel = -1, tfilter = '';
-  const AGES = [['', 'הכל'], ['אב', 'א-ב'], ['גדה', 'ג-ה'], ['וזח', 'ו-ח'], ['moed', '🗓️ חגים ומועדים']];
+  const AGES = [['', 'הכל'], ['אב', 'א-ב'], ['גדה', 'ג-ה'], ['וזח', 'ו-ח'], ['moed', '🗓️ חגים ומועדים'], ['parasha', '📖 פרשות השבוע']];
+  let tchumash = '';
   function tmplCards() {
-    $('tmplFilter').innerHTML = AGES.map(a => `<button type="button" class="chip${a[0] === tfilter ? ' on' : ''}" data-tf="${a[0]}">${a[1]}</button>`).join('');
-    const show = t => !tfilter || (tfilter === 'moed' ? !!t.moed : t.kitot.some(k => tfilter.includes(k)));
+    $('tmplFilter').innerHTML = AGES.map(a => `<button type="button" class="chip${a[0] === tfilter ? ' on' : ''}" data-tf="${a[0]}">${a[1]}</button>`).join('') +
+      (tfilter === 'parasha' ? '<br>' + [...new Set(TV.map(t => t.chumash).filter(Boolean))].map(c => `<button type="button" class="chip${c === tchumash ? ' on' : ''}" data-tc="${c}">${c}</button>`).join('') : '');
+    // תבניות של פרשות מופיעות רק בסינון שלהן, כדי שהרשימה הכללית תישאר קצרה
+    const show = t => tfilter === 'parasha' ? !!t.parasha && (!tchumash || t.chumash === tchumash) : t.parasha ? false : !tfilter || (tfilter === 'moed' ? !!t.moed : t.kitot.some(k => tfilter.includes(k)));
     $('tmplList').innerHTML = `<div class="tmpl-card${tsel < 0 ? ' on' : ''}"><span class="ic">🤖</span><b>ה-AI יבחר</b><small>ה-AI בוחר את התבנית שהכי מתאימה לחומר ולכיתה.</small><button class="btn small${tsel < 0 ? '' : ' ghost'}" type="button" data-t="-1">${tsel < 0 ? '✓ נבחר' : 'בוחרים'}</button></div>` +
       TV.map((t, n) => show(t) ? `<div class="tmpl-card${tsel === n ? ' on' : ''}"><span class="ic">${t.icon}</span><b>${esc(t.name)}</b>
       <span class="tg">כיתות ${esc(kitaRange(t.kitot))}${t.moed ? ' · ' + esc(t.moed) : ''}</span><small>${esc(t.tip)}</small>
       <small>${t.rooms.length} חדרים: ${t.rooms.map(r => esc(r.name)).join(' ← ')}</small>
-      <button class="btn small${tsel === n ? '' : ' ghost'}" type="button" data-t="${n}">${tsel === n ? '✓ נבחרה' : 'בוחרים'}</button></div>` : '').join('');
+      <button class="btn small${tsel === n ? '' : ' ghost'}" type="button" data-t="${n}">${tsel === n ? '✓ נבחרה' : t.file ? 'רק התבנית, בלי החידות' : 'בוחרים'}</button>${t.file ? `<button class="btn small gold" type="button" data-tr="${n}">📖 לפתוח עם כל החידות</button>` : ''}</div>` : '').join('');
   }
-  $('tmplFilter').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; tfilter = b.dataset.tf; tmplCards(); };
-  $('tmplList').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tsel = +b.dataset.t; tmplCards(); };
+  $('tmplFilter').onclick = e => { const c = e.target.closest('[data-tc]'); if (c) { tchumash = c.dataset.tc === tchumash ? '' : c.dataset.tc; tmplCards(); return; } const b = e.target.closest('[data-tf]'); if (!b) return; tfilter = b.dataset.tf; tmplCards(); };
+  // חדר מוכן של פרשה: נפתח כחדר חדש עם כל החידות, ואפשר לשנות בו הכל
+  async function openReady(t) {
+    if (!keepWork()) return;
+    try {
+      const r = await fetch(new URL(t.file, location.href).href); if (!r.ok) throw new Error(r.status);
+      loadData(await r.json()); goTab('studio');
+      toast(`✓ "${t.title}" נפתח עם כל החידות. אפשר לשנות, להוסיף ולמחוק, ואז לשמור.`, 7000);
+    } catch (e) { toast('⚠️ החדר לא נטען. בדקו את החיבור לאינטרנט ונסו שוב.', 6000); }
+  }
+  $('tmplList').onclick = e => { const rd = e.target.closest('[data-tr]'); if (rd) { openReady(TV[+rd.dataset.tr]); return; } const b = e.target.closest('[data-t]'); if (!b) return; tsel = +b.dataset.t; tmplCards(); };
   // תבנית: השם, הסיפור והחדרים של התבנית. מה שהמורה בחר (כיתות, נושא, תצוגה, קושי, רמה, זמן, שם) נשאר
   function useTmpl(t, text, quiet) {
     if (!quiet && (S.title.trim() || S.story.trim() || P.length) && !confirm(`להשתמש בתבנית "${t.name}"?\nהשם, הסיפור והחדרים יוחלפו בשל התבנית. השאלות שכבר כתבתם יישארו.`)) return false;
@@ -1726,6 +1742,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     S = blank();
     Object.assign(S, { title: was.title.trim() || t.title, story: t.story, end: t.end, minutes: +was.minutes || t.minutes, music: t.music, view: was.view || t.view, mode: was.mode || 'hunt', level: was.level, nose: was.nose, kitot: was.kitot.length ? was.kitot.slice() : t.kitot.slice(), viewLock: was.viewLock, text });
     if (t.moed && MOADIM.includes(t.moed)) S.moed = [t.moed];
+    if (t.parasha && PARASHOT.includes(t.parasha)) { S.parasha = [t.parasha]; if (!S.nose) S.nose = 'חומש'; }
     S.rooms = t.rooms.map(r => ({ name: r.name, world: r.world, text: r.text, lock: r.lock || '', key: !!r.key, objs: r.objs.slice() }));
     const h = headers(text); S.hdr = h.H; S.rhdr = JSON.stringify(h.R);   // שורות כותרת ישנות בחומר לא דורסות את התבנית
     PS = null; cur = 0; reparse(true); fill(); render(); draft();
@@ -1745,7 +1762,7 @@ ${rooms(t)}
       : `אני מורה בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}. יש לי תבניות מוכנות (סיפור, חדרים וחפצים).
 קודם בחר את התבנית שהכי מתאימה לחומר ולגיל, וכתוב בשורה הראשונה: "תבנית:" ואת השם שלה בדיוק. אחר כך כתוב חידות מתוך החומר לכל חדר של התבנית, בסדר שלה, ובראש כל חדר את השורה "שלב:" עם השם שלו בדיוק.
 התבניות:
-${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + x.moed : ''}): ${x.tip}\n${rooms(x).split('\n').map(l => '  ' + l).join('\n')}`).join('\n')}
+${TV.filter(x => !x.parasha || S.parasha.includes(x.parasha)).map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + x.moed : ''}): ${x.tip}\n${rooms(x).split('\n').map(l => '  ' + l).join('\n')}`).join('\n')}
 `;
     return head + '\n' + AI_PROMPT.replace(/^אני מורה ובונה חדר בריחה לתלמידים שלי\. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי\.\n\nשלב: שם החדר\n\(.*?\)\n/s, 'החידות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי' + (t ? '' : ' (חוץ מהשורה "תבנית:")') + '.\n\n');
   }
