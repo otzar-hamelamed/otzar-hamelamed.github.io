@@ -102,3 +102,6 @@ body.view .bsd{position:static;text-align:center;color:var(--brown);padding-top:
 .qr .btn{min-height:38px;min-width:36px;padding:2px 6px}
 .qr b{color:var(--brown)}
 .sd .kitot{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* הפס "בדקתי את התוכן" (ai.js): למטה, כדי שלא יסתיר את כפתורי ההדפסה והשליחה */
+body #ai-check{top:auto;bottom:74px}
