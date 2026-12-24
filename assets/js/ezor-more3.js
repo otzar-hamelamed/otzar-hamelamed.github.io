@@ -112,6 +112,13 @@
           <p class="ez-actions"><button class="btn sm" id="o-save">שמירה</button></p>
           ${omerStuds().length ? `<p class="small"><b>מי סימן:</b> ${omerStuds().map(s => `${esc(s.name)} (${s.progress.omer})`).join(', ')}</p>` : ''}
         </section>
+
+        <section class="panel">
+          <h2>⏱️ זמן סביר במשחק</h2>
+          <p class="small muted">במשימה בתוכנה, סיום של משחק נחשב רק אחרי הזמן הזה. תלמיד שסיים מהר יותר מחכה כמה שניות, והסיום נרשם לבד. במשימה עם כמה משחקים הזמן נספר לכל משחק.</p>
+          <div class="ez-form"><label>שניות לכל משחק <small class="muted">(0 = בלי הגבלה)</small><input id="g-min" type="number" min="0" max="1800" class="ez-in" value="${esc(S['זמן מינימום למשחק (שניות)'] || '60')}"></label></div>
+          <p class="ez-actions"><button class="btn sm" id="g-save">שמירה</button></p>
+        </section>
       </div>`;
 
       el.querySelectorAll('[data-top]').forEach(b => b.onclick = () => saveSet({ 'חמשת הראשונים': b.dataset.top }));
@@ -173,6 +180,7 @@
       });
       el.querySelector('#c-on').onchange = e => saveSet({ 'אתגר חזרה': e.target.checked ? 'כן' : 'לא' });
       el.querySelector('#o-save').onclick = e => saveSet({ 'ספירת העומר - נקודות ליום': String(Math.max(0, Math.round(+v('#o-pts') || 0))) }, e.target);
+      el.querySelector('#g-save').onclick = e => saveSet({ 'זמן מינימום למשחק (שניות)': String(Math.max(0, Math.round(+v('#g-min') || 0))) }, e.target);
     }
     load();
   };

@@ -22,6 +22,11 @@ var P_YOM = 10;        // שאלת היום: תשובה נכונה בניסיו�
 var P_CHAZARA = 5;     // אתגר חזרה: כל שאלה שעונים נכון
 var P_OMER = 5;        // ספירת העומר: כל יום שהתלמיד סימן (המורה יכול לשנות בהגדרות)
 
+// אבטחה
+var ST_FAILS = 5;      // אחרי כמה סיסמאות שגויות הכניסה של אותו תלמיד ננעלת
+var ST_LOCK = 900;     // לכמה זמן (שניות)
+var MIN_VIEW = 20, MIN_MANUAL = 30;   // כמה שניות לפחות בכל שלב: צפייה במצגת, "סיימתי" בלי זיהוי. (משחק שהאתר זיהה: בהגדרות)
+
 var HEADERS = {
   'תלמידים': ['שם משתמש', 'סיסמה', 'שם', 'כיתה', 'רמה (1 קל / 2 רגיל / 3 מתקדם)'],
   'משימות': ['קוד', 'שם המשימה', 'הסבר לתלמיד', 'למי (כיתה / שמות משתמש / כולם)', 'פעילה', 'תאריך הגשה', 'קישור לתוכנה באתר (לא חובה)', 'נושא (לא חובה)', 'מותר ללחוץ "סיימתי" (כן/לא)', 'כמה נקודות המשימה שווה (ריק = לבד)', 'כמה כוכבים לכל היותר (ריק = לבד)'],
@@ -115,7 +120,10 @@ var ACTIONS = {
     var res = rows('תוצאות').map(resultObj);
     var bonus = bonusMap();
     var set = settings();
-    return { ok: true, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
+    // אישור למכשיר הזה: מי שכבר בפנים לא נתקע אם מישהו אחר ינסה סיסמאות על השם שלו
+    var tok = Utilities.getUuid();
+    CacheService.getScriptCache().put('st_ok_' + tok, norm(st.u), 21600);
+    return { ok: true, t: tok, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
       msgs: msgsFor(st), goals: goalsFor(st, res, bonus), top: topFor(st, res, bonus, set), mivtzaim: mivtzaimFor(st), sheelot: sheelotFor(st),
       yom: yomFor(st, set), chazara: chazaraCount(st, set), omer: omerFor(st, set), choker: chokerOf(st, bonus, set) };
   },
@@ -129,6 +137,9 @@ var ACTIONS = {
     // משימה בתוכנה: קודם התוכנה, ואחריה (אם יש) שאלות ביקורת
     if (task.tool && req.part !== 'questions') {
       base.tool = task.tool; base.manual = task.manual; base.checkQ = all.length;
+      // רושמים מתי התחיל, כדי שסיום ייחשב רק אחרי זמן סביר
+      CacheService.getScriptCache().put(startKey(st, task), String(Date.now()), 21600);
+      base.minGame = minGame();
       return base;
     }
     var only = onlyList(req.only, Q_MAX_I);
@@ -147,7 +158,7 @@ var ACTIONS = {
     return base;
   },
 
-  // בדיקת שלב באמצע משימה (לא נשמר)
+  // בדיקת שלב באמצע משימה (לא נשמר). מחזיר רק נכון או לא נכון. התשובות הנכונות נשלחות רק אחרי ההגשה
   check: function (req) {
     var st = student(req);
     var task = findTask(st, req.kod);
@@ -155,8 +166,8 @@ var ACTIONS = {
     var out = (req.answers || []).map(function (a) {
       var q = all[a.i];
       if (!q) return null;
-      if (q.kind === K_OPEN) return { i: a.i, ok: false, pending: true, right: '' };
-      return { i: a.i, ok: isRight(q, a.a), right: q.show };
+      if (q.kind === K_OPEN) return { i: a.i, ok: false, pending: true };
+      return { i: a.i, ok: isRight(q, a.a) };
     }).filter(Boolean);
     return { ok: true, results: out };
   },
@@ -174,9 +185,10 @@ var ACTIONS = {
 
     if (task.tool && req.part !== 'questions') {
       if (!req.auto && !task.manual && !questions(task.kod, st.lvl).length) throw new Error('במשימה הזאת צריך לסיים את התוכנה עד הסוף');
+      checkTime(st, task, !!req.auto);
       type = T_TOOL;
       stars = clamp(Math.round(Number(req.stars) || 0), 0, 3);
-      points = req.auto ? P_TOOL + P_STAR * stars : (req.view ? P_TOOL : P_MANUAL);
+      points = req.auto ? P_TOOL + P_STAR * stars : (steps(task).every(isViewStep) ? P_TOOL : P_MANUAL);
       correct = 1; of = 1;
       var done = (req.done || []).slice(0, 20).map(function (x) { return String(x).slice(0, 60); }).join(', ');
       var note = req.auto ? 'זוהה סיום' + (done ? ': ' + done : '') : (task.manual ? 'סימן שסיים' : 'עבר לשאלות');
@@ -248,7 +260,8 @@ var ACTIONS = {
     // שאלות שטעה בהן נכנסות לאתגר החזרה
     if (type === T_FULL || type === T_FIX) try { chazaraAdd(st, task, details); } catch (e) {}
     var after = progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap());
-    details.forEach(function (d) { if (d.pending) d.right = ''; });
+    // התשובה הנכונה נשלחת רק על שאלה שהתלמיד ענה עליה
+    details.forEach(function (d) { if (d.pending || !norm(d.a)) d.right = ''; });
     return {
       ok: true, type: type, correct: correct, of: of, sec: totalSec, stars: stars, details: details,
       stageStars: stageStars || [], gained: after.points - before.points, before: before, progress: after,
@@ -587,11 +600,42 @@ function pad(x) { return String(x).length < 2 ? '0' + x : String(x); }
 
 function student(req) {
   var u = norm(req.u), p = String(req.p == null ? '' : req.p).trim();
-  var r = u && p ? rows('תלמידים').filter(function (r) {
-    return norm(r[0]) === u && String(r[1]).trim() === p;
-  })[0] : null;
-  if (!r) { Utilities.sleep(800); throw new Error('שם המשתמש או הסיסמה לא נכונים'); }
+  if (!u || !p) throw new Error('שם המשתמש או הסיסמה לא נכונים');
+  var mine = rows('תלמידים').filter(function (r) { return norm(r[0]) === u; });
+  var r = mine.filter(function (r) { return String(r[1]).trim() === p; })[0];
+  // נעילה: אחרי 5 סיסמאות שגויות השם הזה נעול ל-15 דקות. סיסמה חדשה מהמורה משחררת מיד
+  var cache = CacheService.getScriptCache();
+  var key = 'st_f_' + sha(u + '|' + mine.map(function (r) { return String(r[1]).trim(); }).join('|'));
+  var fails = Number(cache.get(key) || 0);
+  var inside = !!req.t && cache.get('st_ok_' + String(req.t).slice(0, 40)) === u;
+  var locked = 'הוקשה סיסמה לא נכונה ' + ST_FAILS + ' פעמים, ולכן הכניסה נעולה ל-15 דקות. אפשר לחכות, או לבקש מהמורה סיסמה חדשה.';
+  if (fails >= ST_FAILS && !inside) throw new Error(locked);
+  if (!r) {
+    cache.put(key, String(++fails), ST_LOCK);
+    Utilities.sleep(800);
+    var left = ST_FAILS - fails;
+    throw new Error(left <= 0 ? locked : 'שם המשתמש או הסיסמה לא נכונים. ' + (left === 1 ? 'נשאר עוד ניסיון אחד.' : 'נשארו עוד ' + left + ' ניסיונות.'));
+  }
+  if (fails && !inside) cache.remove(key);
   return { u: r[0].trim(), name: r[2].trim() || r[0].trim(), kita: r[3].trim(), lvl: levelOf(r[4]) || 2 };
+}
+
+function sha(s) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
+}
+
+/* ---------- זמן סביר בתוכנה ---------- */
+function steps(task) { return String(task.tool || '').split(/\s+/).filter(String); }
+function isViewStep(p) { return /^\/sifriya\//.test(p); }   // מצגת, סרטון או דף
+function startKey(st, task) { return 'ts_' + sha(norm(st.u) + '|' + norm(task.kod)); }
+function minGame() { var n = Number(settings()[SET_MIN]); return isNaN(n) ? 60 : clamp(Math.round(n), 0, 1800); }
+function checkTime(st, task, auto) {
+  var cache = CacheService.getScriptCache(), key = startKey(st, task), from = Number(cache.get(key) || 0), need = 0, game = minGame();
+  steps(task).forEach(function (p) { need += isViewStep(p) ? MIN_VIEW : auto ? game : Math.min(game, MIN_MANUAL); });
+  // אין רישום של ההתחלה (למשל עברו יותר מ-6 שעות): מתחילים לספור עכשיו
+  if (!from) { from = Date.now(); cache.put(key, String(from), 21600); }
+  var left = Math.ceil(need - (Date.now() - from) / 1000);
+  if (left > 0) throw new Error('עבר מעט מדי זמן מאז שהמשימה נפתחה. מחכים עוד ' + left + ' שניות ושולחים שוב.');
 }
 
 function checkTeacher(req) {
@@ -1893,7 +1937,9 @@ function taskScale(t, lvl) {
 }
 
 /* ---------- הגדרות שהמורה קובע מהאתר ---------- */
+var SET_MIN = 'זמן מינימום למשחק (שניות)';
 var SET_DEFS = [
+  [SET_MIN, '60', 'סיום משחק במשימה נחשב רק אחרי הזמן הזה. 0 = בלי הגבלה'],
   ['חמשת הראשונים', 'כיתה', 'טבלת חמשת הראשונים באזור התלמיד: כיתה (רק מהכיתה שלו) / כולם / לא'],
   ['חמשת הראשונים לפי', 'הכל', 'הכל = כל הנקודות מתחילת השנה, שבוע = רק הנקודות של השבוע'],
   ['אתגר חזרה', 'כן', 'שאלות שהתלמיד טעה בהן חוזרות אחרי יום, שבוע וחודש (רשות לתלמיד). כן / לא'],
@@ -2253,6 +2299,7 @@ ACTIONS.yomAnswer = function (req) {
   var s0 = yomState(st, y);
   if (s0.over) return { ok: true, yom: s0 };
   var a = String(req.a == null ? '' : req.a).slice(0, 300);
+  if (!norm(a)) throw new Error('עוד לא כתבת תשובה');
   var ok = y.right.some(function (r) { return norm(r) === norm(a); });
   sheetOf('תשובות שאלת היום', H_YOM_ANS).appendRow([nowText(), st.u, y.id, a, ok ? 'כן' : 'לא']);
   var pts = 0;
@@ -2361,6 +2408,7 @@ ACTIONS.chazaraAnswer = function (req) {
   var q = chazaraQ(v[row][1], v[row][2]);
   if (!q) throw new Error('השאלה כבר לא קיימת במשימה');
   if (!(v[row][4] && v[row][4] <= today()) || (Number(v[row][3]) || 1) >= 4) return { ok: true, skip: true };
+  if (!norm(req.a)) throw new Error('עוד לא כתבת תשובה');
   var ok = isRight(q, String(req.a == null ? '' : req.a).slice(0, 300));
   var stage = ok ? (Number(v[row][3]) || 1) + 1 : 1;
   sh.getRange(row + 1, 4, 1, 2).setValues([[String(stage), stage >= 4 ? '' : addDays(today(), CHAZ_GAP[stage])]]);

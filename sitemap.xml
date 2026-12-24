@@ -1,0 +1,11 @@
+---
+layout: null
+permalink: /sitemap.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for p in site.pages %}{% if p.layout and p.noindex != true %}<url><loc>{{ site.url }}{{ p.url }}</loc></url>
+{% endif %}{% endfor %}<url><loc>{{ site.url }}/mishna/</loc></url>
+<url><loc>{{ site.url }}/gemara/</loc></url>
+{% assign all = site.chomarim | concat: site.kelim | concat: site.chiddushim | concat: site.mesimot %}{% for c in all %}{% unless c.noindex %}<url><loc>{{ site.url }}{{ c.url | xml_escape }}</loc>{% if c.date %}<lastmod>{{ c.date | date: "%Y-%m-%d" }}</lastmod>{% endif %}</url>
+{% endunless %}{% endfor %}</urlset>

@@ -1,0 +1,10 @@
+---
+layout: null
+permalink: /robots.txt
+---
+# אזור התלמיד וכניסת המורה מוסתרים מגוגל בתג noindex שבתוך הדף (_includes/seo.html).
+# לא חוסמים אותם כאן: דף חסום גוגל לא קורא, ואז הוא גם לא רואה את התג.
+User-agent: *
+Allow: /
+
+Sitemap: {{ site.url }}/sitemap.xml
