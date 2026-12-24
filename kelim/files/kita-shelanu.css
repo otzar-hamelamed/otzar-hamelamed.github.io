@@ -1,4 +1,4 @@
-/* הכיתה שלנו - לוח רכיבים שהמורה מסדר בעצמו */
+/* לוח דיגיטלי לכיתה - רכיבים שהמורה מסדר בעצמו */
 .k-head{gap:8px;padding-top:8px;padding-bottom:8px}
 .k-head h1{flex:none}
 .ks-kita select{min-height:36px;background:rgba(255,255,255,.1);color:var(--gold-xl);border-color:var(--gold);font-weight:700;max-width:180px}
