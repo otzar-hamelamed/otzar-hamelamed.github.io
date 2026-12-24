@@ -661,6 +661,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
         const out = { name: all ? r.name : r.name.trim() || Olamot.byId(r.world).name, world: r.world, text: all ? r.text : r.text.trim(), seq: !!r.seq, door: r.door || undefined, lock, word: lock === 'letters' && String(r.word || '').trim() ? String(r.word).trim() : undefined, key: r.key && pick >= 2 ? true : undefined, pick: pick < list.length ? pick : undefined,
           bg: (all || !r.free) && Olamot.bgOk(r.bg) ? r.bg : undefined,
           free: r.free ? true : undefined, img: (all || r.free) && r.img ? r.img : undefined, doorArea: (all || r.free) && Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: spots.length ? spots : undefined,
+          decoys: Array.isArray(r.decoys) && r.decoys.length ? r.decoys.slice(0, 12) : undefined,
           puzzles: list.map((i, j) => puzzleOut(i, r.free || all ? smap : null, j)) };
         if (all) { if (Array.isArray(r.objs)) out.objs = r.objs.slice(); if (Array.isArray(r.found) && r.found.length) out.found = r.found.map(x => Object.assign({}, x)); }
         return out;
@@ -697,6 +698,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     if (kind) p.kind = kind;
     if (own) { p.oimg = oimgOf(i); const on = onameOf(i).trim(); if (on) p.oname = on; const om = omodelOf(i); if (om) p.omodel = om; }
     const wh = String(m.where || P[i].where || '').trim(); if (wh) p.where = wh;
+    ['m', 'pasuk'].forEach(f => { const t = String(m[f] || '').trim(); if (t) p[f] = t; });   // מראה מקום, והפסוק שמופיע אחרי הפתרון
     if (m.x != null) { p.x = Math.round(m.x); p.y = Math.round(m.y); }
     else if (P[i].xy) { p.x = P[i].xy[0]; p.y = P[i].xy[1]; }
     return p;
@@ -728,11 +730,11 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', mode: d.mode === 'hunt' ? 'hunt' : 'easy', end: String(d.end || ''), ambient: d.ambient !== false, video: String(d.video || ''), endVideo: String(d.endVideo || ''), level: +d.level || 0, viewLock: !!d.viewLock, parasha: tagList(d.parasha, PARASHOT), moed: tagList(d.moed, MOADIM) });
     const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && (all || r.puzzles.length)).slice(0, MAXR).map(r => Object.assign({}, r, { puzzles: all ? r.puzzles.slice() : r.puzzles.slice(0, MAXB) }));
     S.text = serialize({ rooms });
-    S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {}, Olamot.bgOk(r.bg) ? { bg: r.bg } : {},
+    S.rooms = rooms.length ? rooms.map((r, k) => Object.assign({ name: String(r.name || ''), world: Olamot.byId(r.world).id, text: String(r.text || ''), seq: !!r.seq, lock: lockOf(r.lock === 'letters' ? 'אות' : r.lock === 'colors' ? 'צבע' : r.lock === 'arrows' ? 'חץ' : ''), word: String(r.word || ''), key: !!r.key, pick: +r.pick || 0 }, okXY(r.door) ? { door: r.door.slice(0, 2) } : {}, Array.isArray(r.decoys) ? { decoys: r.decoys.filter(x => Olamot.KINDS.includes(x)).slice(0, 12) } : {}, Olamot.bgOk(r.bg) ? { bg: r.bg } : {},
       r.free || all ? { free: r.free ? true : undefined, img: /^data:image\//.test(r.img || '') ? r.img : undefined, doorArea: Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: (r.spots || []).filter(sp => sp && (all || Olamot.AREA.ok(sp.a)) && SPOT[sp.act]).slice(0, 12).map(sp => Object.assign({}, sp)) } : {},
       all && Array.isArray(r.objs) ? { objs: r.objs.slice() } : {}, all && Array.isArray(r.found) ? { found: r.found.filter(x => x && Olamot.AREA.ok(x.a)).slice(0, 12) } : {})) : [newRoom(0)];
     S.meta = [];
-    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}) : {}, p.where ? { where: String(p.where) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
+    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}) : {}, p.where ? { where: String(p.where) } : {}, p.m ? { m: String(p.m).slice(0, 60) } : {}, p.pasuk ? { pasuk: String(p.pasuk).slice(0, 400) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
       p.after > 0 ? { after: +p.after } : {}, Olamot.AREA.ok(p.area) ? { area: p.area } : {}, p.needs >= 0 ? { needs: +p.needs } : {})); }));
     Object.assign(S, extra || {});
     reparse(false);
@@ -1425,7 +1427,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   $('roomBox').addEventListener('change', e => {
     const t = e.target;
     const room = t.closest('.room') ? S.rooms[+t.closest('.room').dataset.k] : null;
-    if (t.dataset.f === 'world') { room.world = t.value; render(); draft(); }
+    if (t.dataset.f === 'world') { room.world = t.value; delete room.decoys; render(); draft(); }
     else if (t.dataset.f === 'lock') { room.lock = t.value; render(); draft(); }
     else if (t.dataset.f === 'free') { room.free = !!t.value; render(); draft(); if (room.free) toast(room.img ? '✏️ בוחרים בסרגל מה מסמנים, ומציירים על התמונה.' : '🖼️ מעלים תמונה בסרגל: "📷 העלאת תמונה". רק תמונה בלי דמויות אדם (כללי נטפרי).', 6000); }
     else if (t.dataset.f === 'key') { room.key = t.checked; render(); draft(); }
@@ -1604,6 +1606,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       $('pzKind').innerHTML = kindOptions(i >= 0 ? RoomEd.kindOf(i) : '', i < 0);
       $('pzKind').parentElement && ($('pzKind').previousElementSibling.hidden = $('pzKind').hidden = free);
       $('pzWhere').value = i >= 0 ? (S.meta[i].where || P[i].where || '') : (extra && extra.where) || '';
+      $('pzMekor').value = i >= 0 ? S.meta[i].m || '' : ''; $('pzPasuk').value = i >= 0 ? S.meta[i].pasuk || '' : '';
       $('pzWhereBox').hidden = S.mode === 'easy';
       $('pzDel').hidden = i < 0; $('pzErr').textContent = '';
       $('pzDlg').classList.add('on');
@@ -1646,6 +1649,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
         if (kind === 'own') { if (!Olamot.ownOk(tgt.oimg)) { wantOwn = true; delete tgt.kind; } else tgt.kind = 'own'; }
         else if (kind != null) { if (kind) tgt.kind = kind; else delete tgt.kind; delete tgt.oimg; delete tgt.oname; delete tgt.omodel; }
         if (where && S.mode !== 'easy') tgt.where = where; else if (!where) delete tgt.where;
+        [['m', 'pzMekor'], ['pasuk', 'pzPasuk']].forEach(([f, id]) => { const t = $(id).value.trim(); if (t) tgt[f] = t; else delete tgt[f]; });
         if (extra && extra.area) tgt.area = extra.area;
         if (editI >= 0) L[j] = tgt; else L.push(tgt);
         if (extra && extra.found != null && d.rooms[k].found) d.rooms[k].found.splice(extra.found, 1);

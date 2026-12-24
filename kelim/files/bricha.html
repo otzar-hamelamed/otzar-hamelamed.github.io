@@ -88,6 +88,9 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 .center{text-align:center}
 .q{font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 2px);font-weight:700;margin-bottom:12px;white-space:pre-line}
 .found{font:800 18px Assistant;color:#7a5a2a;margin-bottom:6px}
+.mekor{display:inline-block;background:#fff3d2;color:#6b430f;border:1px solid #e0c27a;border-radius:20px;padding:2px 14px;font:700 17px Assistant;margin:0 0 8px}
+.pasuk{background:#fff8e6;border-inline-start:5px solid #b8892f;border-radius:10px;padding:10px 14px;margin:10px 0;font-family:'Frank Ruhl Libre',serif;font-size:calc(var(--fs) + 1px);line-height:1.8;text-align:start}
+.pasuk small{display:block;font:700 16px Assistant;color:#7a5a2a}
 .opts{display:grid;gap:10px}
 .opt{background:#fff;border:3px solid var(--lgold);border-radius:14px;font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);text-align:right;min-height:56px;padding:8px 16px;cursor:pointer;color:var(--dark)}
 .opt.ok{border-color:var(--ok);background:#e3f3e2}.opt.bad{border-color:var(--bad);background:#f8e1df;opacity:.6}
@@ -497,7 +500,9 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
         const spots = shuffle(Olamot.EXTRA.concat(w.slots));
         // כמה שפחות חידות בחדר, יותר חפצים שרק מבלבלים (4 עד 6)
         const nd = Math.max(4, Math.min(6, 10 - puzzles.length));
-        shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id, topic + ' ' + (r.name || '') + ' ' + (r.text || '')))).slice(0, nd).forEach(kind => {
+        // חדר מוכן מהמאגר יכול לקבוע בעצמו אילו חפצים מקשטים אותו (decoys)
+        const mine = (Array.isArray(r.decoys) ? r.decoys : []).filter(k => Olamot.KINDS.includes(k) && !used.includes(k));
+        (mine.length >= 4 ? shuffle(mine) : shuffle(Olamot.KINDS.filter(k => !used.includes(k) && Olamot.decoyOk(k, w.id, topic + ' ' + (r.name || '') + ' ' + (r.text || ''))))).slice(0, nd).forEach(kind => {
           const pt = spots.find(far); if (!pt) return;
           taken.push(pt); decoys.push({ kind, pos: pt });
         });
@@ -718,7 +723,9 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     if (p.after > 0 && !r.solved[p.after - 1]) { sBad(); msg(`🔒 החידה הזאת נפתחת רק אחרי שפותרים את חידה מספר ${p.after}.`, 3500); return; }
     if (p.needs >= 0 && !r.items.includes(p.needs)) { const sp = r.spots[p.needs]; sBad(); msg(`🔒 כדי לפתוח את זה צריך: ${sp.icon || '🎒'} ${sp.name || 'חפץ'}.\nחפשו אותו בחדר.`, 4000); return; }
     const where = r.free ? (r.hunt ? '🔍 מצאתם! כאן הסתתר פתק:' : `🔍 חידה מספר ${i + 1}:`) : r.hunt ? `🔍 מצאתם! ב${kindName(p)} היה פתק:` : `🔍 ב${kindName(p)} (מספר ${i + 1}) מצאתם פתק:`;
-    const head = `${turnTag()}<div class="found">${where}</div>`;
+    // מראה מקום: איפה התלמיד יכול לחפש את התשובה
+    const mekor = String(p.m || '').trim();
+    const head = `${turnTag()}<div class="found">${where}</div>${mekor ? `<div class="mekor">📖 איפה מחפשים? ${esc(mekor)}</div><br>` : ''}`;
     const c = $('qCard');
     let wrong = 0, usedHint = 0;
     const foot = `<div class="fb" id="fb"></div><div class="center"><button class="btn soft" id="hBtn">💡 רמז</button><button class="btn" id="xBtn">סגירה</button></div>`;
@@ -824,8 +831,10 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     // בקבוצות: חידה בלי טעויות ובלי רמזים = 10 נקודות, ופחות על כל טעות ורמז
     const pts = score(Math.max(2, 10 - 3 * (wrong || 0) - 2 * (used || 0))), tn = passTurn();
     const a = aim(r);
+    // אחרי שפותרים: הפסוק (או המקור) שממנו באה התשובה
+    const ps = r.puzzles[i], src = String(ps.pasuk || '').trim() ? `<div class="pasuk"><small>📖 כך כתוב${ps.m ? ' ב' + esc(ps.m) : ''}:</small>"${esc(ps.pasuk)}"</div>` : '';
     const nx = r.hunt && left && a >= 0 ? `<div class="how"><div>📜 <b>הרמז לחפץ הבא:</b> ${esc(riddle(things(r)[a]))}</div></div>` : '';
-    $('qCard').innerHTML = `<div class="reward"><div class="big">🎉</div><h1>נכון!</h1>${pts}
+    $('qCard').innerHTML = `<div class="reward"><div class="big">🎉</div><h1>נכון!</h1>${pts}${src}
       <p>מצאתם ${secret(r)} של הדלת:</p><div class="dg">${symHtml(r.lock, r.code[i])}</div>${r.lock === 'colors' ? `<p style="font:800 20px Assistant;margin:0">${COLORS[r.code[i]][1]}</p>` : ''}
       <p style="font:700 19px Assistant">${L(r).fem ? 'היא נכנסה' : 'הוא נכנס'} למקום מספר ${i + 1} בקוד, למטה.</p>
       ${extra}${nx || `<p>${left ? (r.seq ? `✨ התגלה חפץ חדש בחדר! חפשו אותו. ${left === 1 ? 'נשארה עוד חידה אחת.' : `נשארו עוד ${left} חידות.`}` : left === 1 ? 'נשארה עוד חידה אחת בחדר.' : `נשארו עוד ${left} חידות בחדר.`) : 'פתרתם את כל החידות בחדר! עכשיו לוחצים על הדלת ומכניסים את הקוד.'}</p>`}
