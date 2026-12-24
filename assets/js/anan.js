@@ -89,7 +89,9 @@
     otzar_nekudot_look_v1: Object.assign({ name: 'מיומנויות וסמלים' }, obj),
     otzar_tmunot_v1: Object.assign({ name: 'תמונות התלמידים והרקע' }, obj),
     otzar_kvutzot_v1: perList('last', 'קבוצות'),
-    otzar_toranim_v1: perList('byList', 'תורנים')
+    otzar_toranim_v1: perList('byList', 'תורנים'),
+    // דפי הקשר: הדף של כל שבוע, המראה הקבוע של כל כיתה, והתבניות של המורה - כל אחד בנפרד
+    otzar_daf_kesher_v1: Object.assign({ name: 'דף קשר' }, obj)
   };
 
   const ls = {
