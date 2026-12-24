@@ -248,7 +248,12 @@
 המספרים הם התיבה של החפץ בתמונה, בין 0 ל-1000 (כמו בזיהוי עצמים). בלי שום טקסט נוסף לפני או אחרי.`;
   const EXAMPLE = document.querySelector('.help pre').textContent;
   const WORLD_NAMES = W.map(w => w.name).join(' / ');
-  const KIND_LIST = Olamot.KINDS.map(k => Olamot.KIND_NAMES[k]).join(' / ');
+  const kindNames = f => Olamot.KINDS.filter(k => f(Olamot.MOUNT[k] || '')).map(k => Olamot.KIND_NAMES[k]).join(' / ');
+  // שלוש רשימות להנחיה: חפצים שעומדים, חפצים על הקיר (או חלק ממנו), וחפצים שתלויים מהתקרה
+  const KIND_LIST = `אחד מהרשימות האלה, בשם המדויק:
+  חפצים שעומדים בחדר: ${kindNames(m => !m)}
+  חפצים שתלויים על הקיר, או שהם חלק מהקיר: ${kindNames(m => m && m !== 'ceil')}
+  חפצים שתלויים מהתקרה: ${kindNames(m => m === 'ceil')}`;
 
   // איך כותבים לכל גיל: הסיפור והרמזים לחפצים
   const AGE = {
@@ -299,7 +304,8 @@ ${draw ? `עולם: המקום שבו נמצא החדר, בכמה מילים. כ
 ${draw ? `חפץ: שם החפץ במילה או שתיים (חפץ חדש שמתאים לסיפור ולחדר, למשל: קנקן שמן, תיבת נגינה, שעון קיר)
 ציור החפץ: ציור SVG של החפץ (ההוראות למטה, ב"ציורים")
 דגם החפץ: אותו חפץ בתלת מימד, בנוי מצורות פשוטות, כל צורה בשורה משלה (ההוראות למטה, ב"דגם בתלת מימד")
-מיקום: איפה החפץ עומד בציור של החדר, בשני מספרים: x, y` : `חפץ: אחד מאלה בדיוק: ${KIND_LIST}`}
+תלייה: אחת מאלה: רצפה / קיר / תקרה (איפה החפץ נמצא: עומד על הרצפה, תלוי על הקיר, או תלוי מהתקרה)
+מיקום: איפה החפץ נמצא בציור של החדר, בשני מספרים: x, y` : `חפץ: ${KIND_LIST}`}
 רמז למקום: חידה שמובילה אל החפץ הזה, בלי לכתוב את השם שלו (ההוראות למטה, ב"רמזים לחפצים")
 ש: שאלה עם תשובות לבחירה
 ✓: התשובה הנכונה
@@ -362,7 +368,8 @@ ${draw ? `ציורים (כל ציור הוא קוד SVG שלם ותקין: מת�
 - ציור החדר עשיר וברור: לפחות 15 צורות (חלונות, קורות, אבנים, מדפים, צמחים, אור), בצבעים שרואים היטב. גם מקום חשוך (מרתף, מערה, לילה) מציירים באור חם של נרות או מנורות, ולא רקע כהה כמעט שחור. כל חדר מפורט כמו החדר הראשון.
 - הכתובת ב-xmlns נכתבת בדיוק כמו כאן, כטקסט רגיל ולא כקישור.
 - ציור החפץ: <svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">. חפץ אחד גדול וברור, בלי רקע, בצבעים חיים ועם קו מתאר כהה. כל חפץ שונה מהאחרים בצורה ובצבע, כדי שיהיה אפשר להבחין ביניהם.
-- מיקום: x בין 150 ל-1450, ו-y בין 600 ל-830 על הרצפה (או גובה המדף או השולחן שציירת). לא ליד הדלת (x בין 650 ל-950), ולפחות 250 בין חפץ לחפץ.
+- מיקום: x בין 150 ל-1450. חפץ שעל הרצפה: y בין 600 ל-830 (או גובה המדף או השולחן שציירת). חפץ שתלוי על הקיר: y בין 250 ל-450, במקום שבו הקיר פנוי. חפץ שתלוי מהתקרה: y בין 150 ל-250 (החבל שלו מצויר לבד).
+- בכל חדר חפץ אחד או שניים תלויים על הקיר או מהתקרה (למשל: תמונה, שעון קיר, מדף, מנורה תלויה, סל תלוי), והשאר על הרצפה. לא ליד הדלת (x בין 650 ל-950), ולפחות 250 בין חפץ לחפץ.
 - רק צורות פשוטות: rect, circle, ellipse, path, polygon, line, ו-linearGradient. בלי תמונות מבחוץ, בלי סקריפטים ובלי טקסט באנגלית.
 - בלי דמויות אדם, בלי פנים ובלי ידיים (כללי נטפרי). מותר לצייר חפצים, צמחים, בעלי חיים פשוטים ונוף.
 - ציור קצר: עד 40 שורות לחדר ועד 20 שורות לחפץ, כדי שהתשובה לא תיחתך. אם בכל זאת נחתכה, אכתוב "המשך", ותמשיך בדיוק מהמקום שבו עצרת.
@@ -391,7 +398,8 @@ ${draw ? `ציורים (כל ציור הוא קוד SVG שלם ותקין: מת�
 - גוון גם בין המנעולים: בכל חדר מנעול אחר. במנעול אותיות, מילת הקוד קשורה לחומר, ומספר האותיות שלה שווה בדיוק למספר החידות בחדר.
 - בחדר אחד או שניים כתוב "מפתח: כן".
 - בחר לכל חידה חפץ שמתאים לה ולסיפור, ואל תחזור על אותו חפץ באותו חדר.
-${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל חדר חפצים אחרים, ולא תמיד את הראשונים ברשימה.
+${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל חדר חפצים אחרים, ולא תמיד את הראשונים ברשימה.
+- בכל חדר בחר חפץ אחד או שניים מהקיר ואחד מהתקרה, והשאר חפצים שעומדים. בחר רק מה שמתאים לעולם: עוגן והגה בספינה, גומחה ואבן זזה בחדר אבן, צמת שום במטבח. ברמז לחפץ כזה אפשר לרמוז שצריך להסתכל על הקיר או למעלה.
 `}- חפצים של חג (חנוכייה, סביבון, רעשן, קערת פסח, אתרוג, שופר) ומנורה רק כשהם קשורים לנושא.
 - לכל חידה כתוב "חפץ:" ו"רמז למקום:" לפני השאלה.
 - החדר הראשון קל, וכל חדר קצת יותר מאתגר מהקודם.
@@ -413,13 +421,18 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       'ספל': 'netla', 'נטלה': 'netla', 'קופה': 'tzedaka', 'צדקה': 'tzedaka', 'פושקע': 'tzedaka', 'סביבון': 'sevivon', 'רעשן': 'raashan', 'אתרוג': 'etrog', 'רמון': 'rimon', 'דבש': 'dvash', 'צנצנת': 'dvash',
       'קערה': 'kaara', 'קערת הסדר': 'kaara', 'כנור': 'kinor', 'נבל': 'kinor', 'חצוצרה': 'chatzotzra', 'כד נחושת': 'kanan', 'מאזנים': 'moznayim', 'משקל': 'moznayim',
       'זכוכית': 'zchuchit', 'קסת': 'kolmus', 'דיו': 'kolmus', 'נוצה': 'kolmus', 'קולמוס': 'kolmus', 'כדור הארץ': 'globus', 'עששית': 'panas', 'פנס': 'panas', 'תיק': 'ilkut', 'ילקוט': 'ilkut',
+      'תמונה': 'tmunatnof', 'שטיח': 'shtichkir', 'מגן': 'magen', 'קשת': 'keshetchetz', 'כובע': 'kova', 'מתלה': 'mitleh', 'מפתח': 'mafteachanak', 'מפתחות': 'luachmaftechot', 'מטאטא': 'matatee', 'מצקת': 'matzakot', 'מדף': 'madafsfarim', 'תבלינים': 'madaftavlinim', 'שום': 'shum',
+      'הגה': 'hege', 'רשת': 'reshet', 'מגבת': 'magevet', 'טלפון': 'telefonyashan', 'עזרה ראשונה': 'ezrarishona', 'דגלון': 'nes', 'מנדולינה': 'mandolina', 'צלחת': 'tzalachatkir', 'נאד': 'nodmayim', 'צוהר': 'tzohar', 'ויטראז': 'vitrage', 'סורגים': 'chalonsoragim', 'תריס': 'tris', 'תריסים': 'tris', 'גומחה': 'gumcha', 'לבנה זזה': 'evenzaza',
+      'אח': 'kamin', 'קמין': 'kamin', 'כספת': 'kaspet', 'מזרקה': 'mizraka', 'מתג': 'mateg', 'ידית': 'manof', 'מנוף': 'manof', 'כפתור': 'kaftor', 'כתובת': 'ketovet', 'גבישים': 'gvish', 'גביש': 'gvish', 'מעיין': 'maayan', 'קיסוס': 'kisos', 'קן': 'kentzipor', 'קן ציפור': 'kentzipor', 'צינור': 'tzinorot',
+      'מנורה תלויה': 'menorattikra', 'נורה': 'nura', 'מאוורר': 'meavrer', 'עכביש': 'korim', 'עציץ על התקרה': 'atzitztaluy', 'סירים': 'sirimtluyim', 'כוכבים': 'kochavim', 'כוכבי לכת': 'kochaveilechet', 'נטיף': 'netif', 'עטלף': 'atalef', 'גלגלת': 'galgelet', 'שרשרת': 'sharsheretbarzel', 'כלוב': 'kluv', 'פעמון רוח': 'paamoneiruach', 'מטוס': 'matosdegem',
       'צמח': 'atzits', 'עציץ': 'atzits', 'סולם': 'sulam', 'דלי': 'dli', 'מגירה': 'shida', 'מגירות': 'shida', 'ארונית': 'shida' });
     return m;
   })();
   const KIND_KEYS = Object.keys(KIND_BY).sort((a, b) => b.length - a.length);
   function kindOfName(v) {
     v = clean(v); if (KIND_BY[v]) return KIND_BY[v];
-    const k = KIND_KEYS.find(n => v.includes(n)); return k ? KIND_BY[k] : '';
+    // שם קצר של חפץ קיר או תקרה (ברז, קן) נחשב רק כמילה שלמה, כדי שלא יימצא בתוך מילה אחרת (ברזל)
+    const k = KIND_KEYS.find(n => Olamot.MOUNT[KIND_BY[n]] && n.length < 6 ? (' ' + v + ' ').includes(' ' + n + ' ') : v.includes(n)); return k ? KIND_BY[k] : '';
   }
   // מקום שהבינה המלאכותית המציאה (כשהיא מציירת את החדר בעצמה): העולם הקרוב ביותר, בשביל הצלילים והדלת
   const WORLD_BY = [['אוהל', 'ohel'], ['מדבר', 'ohel'], ['לשכ', 'lishka'], ['אבן', 'lishka'], ['ספרי', 'sifriya'], ['מער', 'meara'], ['תיב', 'teiva'], ['מדרש', 'beitmidrash'],
@@ -440,18 +453,18 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   }
   const QSTART = /^(\s*(?:(?:ש|שאלה|התאמה|התאם|התאימו|סדר|סידור|סדרו|שאלה פתוחה|פתוחה)\s*[:：-]|\d+\s*[.)]))\s*/;
   // שורות שמתחילות חלק חדש: אם ציור SVG לא נסגר עד אליהן, הוא נחתך
-  const NEXT = /^\s*\**\s*(חפץ|רמז למקום|ש|שאלה|חדר|שלב|ציור החפץ|ציור החדר|דגם החפץ|מיקום|עולם)\s*[:：]/;
+  const NEXT = /^\s*\**\s*(חפץ|רמז למקום|ש|שאלה|חדר|שלב|ציור החפץ|ציור החדר|דגם החפץ|מיקום|תליי?ה|עולם)\s*[:：]/;
   function headers(text) {
     const H = {}, R = {}, out = [], marks = [], bad = [];
-    let stage = '', pend = '', pendW = '', seenQ = false, pendImg = '', pendName = '', pendXY = null, cap = null, pendModel = null, pendBad = '', inModel = false;
+    let stage = '', pend = '', pendW = '', seenQ = false, pendImg = '', pendName = '', pendXY = null, cap = null, pendMount = '', pendModel = null, pendBad = '', inModel = false;
     const room = () => (R[stage] = R[stage] || {});
     const mark = extra => {
       // דגם בלי ציור (או ציור שנחתך): מציירים את החפץ מהדגם
       const model = Olamot.modelOk(pendModel);
       if (!pendImg && model) pendImg = Olamot.svgUrl(Olamot.modelSvg(model));
       else if (pendBad) bad.push(pendBad);
-      marks.push(Object.assign({ kind: pend, where: pendW, oimg: pendImg, oname: pendName, xy: pendXY, omodel: pendImg ? model : null }, extra || {}));
-      pend = pendW = pendImg = pendName = pendBad = ''; pendXY = pendModel = null;
+      marks.push(Object.assign({ kind: pend, where: pendW, oimg: pendImg, oname: pendName, xy: pendXY, omodel: pendImg ? model : null, omount: pendMount }, extra || {}));
+      pend = pendW = pendImg = pendName = pendBad = pendMount = ''; pendXY = pendModel = null;
     };
     // ציור (SVG) של החדר או של החפץ: אוספים שורות עד </svg>
     function endCap(ok) {
@@ -485,6 +498,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
           return;
         }
         if (/^(דגם החפץ|דגם|דגם בתלת מימד|תלת מימד)$/.test(k)) { pendModel = []; inModel = true; const o = Olamot.modelLine(v); if (o) pendModel.push(o); return; }
+        if (/^(תליי?ה|איך תלוי)$/.test(k)) { pendMount = /תקרה/.test(v) ? 'ceil' : /קיר/.test(v) ? 'wall' : ''; return; }
         if (/^(מיקום|מיקום החפץ)$/.test(k)) { const m = /(\d{2,4})\D+(\d{2,4})/.exec(v); if (m) pendXY = [Math.max(80, Math.min(1520, +m[1])), Math.max(180, Math.min(840, +m[2]))]; return; }
         if (k === 'שם החדר' && !stage || k === 'כותרת' || k === 'שם' && !stage && !seenQ) { H.title = v; return; }
         if (/^(סיפור|סיפור הפתיחה|פתיחה)$/.test(k)) { H.story = v; return; }
@@ -537,7 +551,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   let S = blank(), P = [], skipped = [], badDraw = [];
 
   function blank() {
-    return { id: 'r' + Date.now(), title: '', nose: '', kitot: [], story: '', minutes: 0, music: '', view: '2d', mode: 'hunt', end: '', ambient: true, video: '', endVideo: '', level: 0, parasha: [], moed: [], hdr: {}, rhdr: '{}', text: '', rooms: [{ name: '', world: W[0].id, text: '' }], assign: [], site: null };
+    return { id: 'r' + Date.now(), title: '', nose: '', kitot: [], story: '', minutes: 0, music: '', view: '2d', mode: 'hunt', end: '', ambient: true, video: '', endVideo: '', level: 0, wk: 1, parasha: [], moed: [], hdr: {}, rhdr: '{}', text: '', rooms: [{ name: '', world: W[0].id, text: '' }], assign: [], site: null };
   }
 
   function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms || 3000); }
@@ -605,7 +619,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       if (c.p) {
         const x = { p: c.p, stage: q.stage || '', kind: Olamot.KINDS.includes(kind) ? kind : '', where: mk.where || '' };
         // חפץ שהבינה המלאכותית ציירה
-        if (Olamot.ownOk(mk.oimg)) Object.assign(x, { kind: 'own', oimg: mk.oimg, oname: mk.oname || '' }, mk.omodel ? { omodel: mk.omodel } : {});
+        if (Olamot.ownOk(mk.oimg)) Object.assign(x, { kind: 'own', oimg: mk.oimg, oname: mk.oname || '' }, mk.omodel ? { omodel: mk.omodel } : {}, mk.omount ? { omount: mk.omount } : {});
         if (mk.xy) x.xy = mk.xy;
         P.push(x);
       }
@@ -649,7 +663,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   // all = לעריכה ביוצר: גם חדרים ריקים, מקומות שעוד לא סומנו, תמונה של חדר שחזר לעולם מצויר, והשם כמו שהוא
   function data(all) {
     return {
-      v: 1, title: all ? S.title : S.title.trim() || 'חדר בריחה', nose: S.nose, parasha: tagList(S.parasha, PARASHOT).length ? tagList(S.parasha, PARASHOT) : undefined, moed: tagList(S.moed, MOADIM).length ? tagList(S.moed, MOADIM) : undefined, level: S.level >= 1 && S.level <= 3 ? S.level : undefined,
+      v: 1, wk: S.wk ? 1 : undefined, title: all ? S.title : S.title.trim() || 'חדר בריחה', nose: S.nose, parasha: tagList(S.parasha, PARASHOT).length ? tagList(S.parasha, PARASHOT) : undefined, moed: tagList(S.moed, MOADIM).length ? tagList(S.moed, MOADIM) : undefined, level: S.level >= 1 && S.level <= 3 ? S.level : undefined,
       video: all ? S.video || undefined : ytOk(S.video) ? S.video.trim() : undefined, endVideo: all ? S.endVideo || undefined : ytOk(S.endVideo) ? S.endVideo.trim() : undefined,
       kitot: S.kitot, story: all ? S.story : S.story.trim(), minutes: Math.max(0, Math.min(120, +S.minutes || 0)), music: musicVal(S.music), view: S.view === '3d' ? '3d' : '2d', mode: S.mode === 'easy' ? 'easy' : 'hunt', end: all ? String(S.end || '') : String(S.end || '').trim(), ambient: S.ambient === false ? false : undefined, viewLock: S.viewLock ? true : undefined,
       rooms: S.rooms.map((r, k) => {
@@ -688,6 +702,8 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   const onameOf = i => String(S.meta[i].oname || (Olamot.ownOk(S.meta[i].oimg) ? '' : P[i].oname) || '');
   // הדגם בתלת־מימד הולך עם התמונה שלו: תמונה אחרת שהמורה העלה = בלי דגם
   const omodelOf = i => Olamot.ownOk(S.meta[i].oimg) ? Olamot.modelOk(S.meta[i].omodel) : Olamot.modelOk(P[i].omodel);
+  // איפה עומד "חפץ משלי": רצפה (ריק), קיר או תקרה
+  const omountOf = i => { const m = S.meta[i].omount != null ? S.meta[i].omount : Olamot.ownOk(S.meta[i].oimg) ? '' : P[i].omount; return m === 'wall' || m === 'ceil' ? m : ''; };
   function puzzleOut(i, smap, j) {
     const m = S.meta[i], p = Object.assign({}, P[i].p);
     if (m.after > 0) p.after = m.after;
@@ -696,7 +712,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     const own = m.kind === 'own' && Olamot.ownOk(m.oimg) || !m.kind && P[i].kind === 'own' && Olamot.ownOk(P[i].oimg);
     const kind = own ? 'own' : (m.kind !== 'own' && m.kind) || (P[i].kind !== 'own' && P[i].kind) || (j != null ? objOf(S.assign[i], j) : '');
     if (kind) p.kind = kind;
-    if (own) { p.oimg = oimgOf(i); const on = onameOf(i).trim(); if (on) p.oname = on; const om = omodelOf(i); if (om) p.omodel = om; }
+    if (own) { p.oimg = oimgOf(i); const on = onameOf(i).trim(); if (on) p.oname = on; const om = omodelOf(i); if (om) p.omodel = om; if (omountOf(i)) p.omount = omountOf(i); }
     const wh = String(m.where || P[i].where || '').trim(); if (wh) p.where = wh;
     ['m', 'pasuk'].forEach(f => { const t = String(m[f] || '').trim(); if (t) p[f] = t; });   // מראה מקום, והפסוק שמופיע אחרי הפתרון
     if (m.x != null) { p.x = Math.round(m.x); p.y = Math.round(m.y); }
@@ -727,6 +743,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
   function loadData(d, extra, all) {
     if (!d || !Array.isArray(d.rooms)) throw new Error('זה לא קובץ של חדר בריחה');
     S = blank();
+    S.wk = d.wk ? 1 : 0;   // חדר שנשמר לפני שהיו חפצים על הקיר: החפצים שנבחרים לבד נשארים כמו שהיו
     Object.assign(S, { title: String(d.title || ''), nose: NOSIM.includes(d.nose) ? d.nose : '', kitot: Array.isArray(d.kitot) ? d.kitot.filter(k => KITOT.includes(k)) : [], story: String(d.story || ''), minutes: +d.minutes || 0, music: musicVal(d.music), view: d.view === '3d' ? '3d' : '2d', mode: d.mode === 'hunt' ? 'hunt' : 'easy', end: String(d.end || ''), ambient: d.ambient !== false, video: String(d.video || ''), endVideo: String(d.endVideo || ''), level: +d.level || 0, viewLock: !!d.viewLock, parasha: tagList(d.parasha, PARASHOT), moed: tagList(d.moed, MOADIM) });
     const rooms = d.rooms.filter(r => r && Array.isArray(r.puzzles) && (all || r.puzzles.length)).slice(0, MAXR).map(r => Object.assign({}, r, { puzzles: all ? r.puzzles.slice() : r.puzzles.slice(0, MAXB) }));
     S.text = serialize({ rooms });
@@ -734,7 +751,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       r.free || all ? { free: r.free ? true : undefined, img: /^data:image\//.test(r.img || '') ? r.img : undefined, doorArea: Olamot.AREA.ok(r.doorArea) ? r.doorArea : undefined, spots: (r.spots || []).filter(sp => sp && (all || Olamot.AREA.ok(sp.a)) && SPOT[sp.act]).slice(0, 12).map(sp => Object.assign({}, sp)) } : {},
       all && Array.isArray(r.objs) ? { objs: r.objs.slice() } : {}, all && Array.isArray(r.found) ? { found: r.found.filter(x => x && Olamot.AREA.ok(x.a)).slice(0, 12) } : {})) : [newRoom(0)];
     S.meta = [];
-    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}) : {}, p.where ? { where: String(p.where) } : {}, p.m ? { m: String(p.m).slice(0, 60) } : {}, p.pasuk ? { pasuk: String(p.pasuk).slice(0, 400) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
+    rooms.forEach((r, k) => r.puzzles.forEach(p => { S.assign.push(k); S.meta.push(Object.assign({ o: S.meta.length }, Olamot.KINDS.includes(p.kind) ? { kind: p.kind } : p.kind === 'own' && Olamot.ownOk(p.oimg) ? Object.assign({ kind: 'own', oimg: p.oimg, oname: String(p.oname || '').slice(0, 30) }, Olamot.modelOk(p.omodel) ? { omodel: Olamot.modelOk(p.omodel) } : {}, p.omount ? { omount: p.omount } : {}) : {}, p.where ? { where: String(p.where) } : {}, p.m ? { m: String(p.m).slice(0, 60) } : {}, p.pasuk ? { pasuk: String(p.pasuk).slice(0, 400) } : {}, okXY([p.x, p.y]) ? { x: p.x, y: p.y } : {},
       p.after > 0 ? { after: +p.after } : {}, Olamot.AREA.ok(p.area) ? { area: p.area } : {}, p.needs >= 0 ? { needs: +p.needs } : {})); }));
     Object.assign(S, extra || {});
     reparse(false);
@@ -978,9 +995,15 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     // מאגר חידות: בכל משחק נבחרות חלק מהחידות, והחפצים עומדים במקומות הקבועים
     const per = () => pickOf(room(), list().length), isBank = () => per() < list().length;
     // חפץ שהמורה לא בחר: כמו בנגן, לפי נוסח השאלה (וחידה ישנה עם רמז למקום: החפץ הקבוע של העולם)
-    const autoOf = j => Olamot.autoKinds(world().id, list().map(x => P[x].p.q || ''))[j];
+    const autoOf = j => Olamot.autoKinds(world().id, list().map(x => P[x].p.q || ''), !!S.wk)[j];
     const kindOf = (i, j) => (S.meta[i].kind === 'own' && !Olamot.ownOk(S.meta[i].oimg) ? '' : S.meta[i].kind) || (P[i].kind === 'own' && !Olamot.ownOk(P[i].oimg) ? '' : P[i].kind) || objOf(k, j) || (S.meta[i].where || P[i].where ? Olamot.kindsFor(world().id)[j % Olamot.kindsFor(world().id).length] : autoOf(j));
-    const posOf = (i, j) => S.meta[i].x != null ? [S.meta[i].x, S.meta[i].y] : P[i].xy && !isBank() ? P[i].xy : world().slots[j];
+    // הרצפה, הקיר או התקרה, והמקום של כל החפצים בחדר (אותו חישוב כמו בנגן)
+    const mountAt = (i, j) => Olamot.mountOf({ kind: kindOf(i, j), omount: omountOf(i) });
+    const spotsAll = () => { const L = isBank() ? list().slice(0, per()) : list(), bank = isBank(); return Olamot.places(world(), L.map(mountAt), L.map(i => bank ? null : S.meta[i].x != null ? [S.meta[i].x, S.meta[i].y] : P[i].xy || null), room().door || world().doorAt); };
+    const posOf = (i, j) => spotsAll()[j] || world().slots[j % world().slots.length];
+    // חפצי הקיר והתקרה מצוירים קודם, ומה שעומד על הרצפה לפניהם
+    const backFirst = L => L.map((i, j) => [i, j]).sort((a, b) => (mountAt(...a) ? 0 : 1) - (mountAt(...b) ? 0 : 1));
+    const drawObj = (i, j, x, y, sc) => Olamot.object(kindOf(i, j), x, y, sc, '', oimgOf(i), mountAt(i, j), Olamot.bgOk(room().bg) ? {} : world());
     const clampXY = (x, y) => [Math.round(Math.max(80, Math.min(1520, x))), Math.round(Math.max(180, Math.min(840, y)))];
     const short = q => { q = String(q || ''); return q.length > 46 ? q.slice(0, 44) + '…' : q; };
     const spots = () => (room().spots = room().spots || []);
@@ -1066,17 +1089,19 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
       const w = world(), d = room().door || w.doorAt;
       let s = `<g class="ed-door" data-door="1">${Olamot.door(w.door, d[0], d[1])}</g>`;
       if (isBank()) {
-        list().slice(0, per()).forEach((i, j) => {
-          const [x, y] = world().slots[j], sc = y < 520 ? .85 : 1;
-          s += `<g class="ed-fix" opacity=".75">${Olamot.object(kindOf(i, j), x, y, sc, '', oimgOf(i))}
+        const at = spotsAll();
+        backFirst(list().slice(0, per())).forEach(([i, j]) => {
+          const [x, y] = at[j], sc = y < 520 ? .85 : 1;
+          s += `<g class="ed-fix" opacity=".75">${drawObj(i, j, x, y, sc)}
             <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="#7b5cd6" stroke="#fff" stroke-width="4"/>
             <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">🎲</text></g>`;
         });
         $('redObjs').innerHTML = s; return;
       }
-      list().forEach((i, j) => {
-        const [x, y] = posOf(i, j), sc = y < 520 ? .85 : 1;
-        s += `<g class="ed-obj" data-i="${i}">${Olamot.object(kindOf(i, j), x, y, sc, '', oimgOf(i))}
+      const at = spotsAll();
+      backFirst(list()).forEach(([i, j]) => {
+        const [x, y] = at[j], sc = y < 520 ? .85 : 1;
+        s += `<g class="ed-obj" data-i="${i}">${drawObj(i, j, x, y, sc)}
           <circle cx="${x + 70 * sc}" cy="${y - 70 * sc}" r="26" fill="#b8892f" stroke="#fff" stroke-width="4"/>
           <text x="${x + 70 * sc}" y="${y - 60 * sc}" text-anchor="middle" font-size="30" font-family="Assistant" font-weight="800" fill="#fff">${j + 1}</text>
           ${sel === i ? `<circle cx="${x}" cy="${y}" r="${105 * sc}" fill="none" stroke="#4fc3ff" stroke-width="6" stroke-dasharray="14 10"/>` : ''}</g>`;
@@ -1090,12 +1115,12 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
         <label class="check"><input type="checkbox" id="redSeq"${r.seq ? ' checked' : ''}> ✨ חפץ אחרי חפץ</label>
         <small>${S.mode === 'easy' ? 'בהתחלה התלמיד רואה רק את החפץ הראשון. כל חידה שפותרים מגלה את החפץ הבא, לפי הסדר כאן.' : 'במצב חיפוש זה לא צריך: ממילא כל חידה מובילה לחפץ הבא, לפי הסדר כאן.'}</small>
         ${S.mode === 'easy' ? '' : '<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🔎 מצב חיפוש: לכל חפץ כתבו "רמז למקום". אם לא תכתבו, יופיע רמז מוכן לפי הגיל. לחפץ משלכם כדאי תמיד לכתוב רמז.</p>'}
-        ${isBank() ? `<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🎲 מאגר חידות: בכל משחק נבחרות ${per()} מתוך ${L.length} החידות באקראי, והחפצים עומדים במקומות הקבועים. אפשר לגרור את הדלת, ולבחור לכל חידה חפץ ורמז.</p>` : '<p class="tip">✋ גוררים חפץ או את הדלת למקום אחר בחדר.<br>👆 לוחצים על חפץ כדי לבחור אותו.</p>'}
+        ${isBank() ? `<p class="tip" style="background:#f3ecff;border-color:#7b5cd6">🎲 מאגר חידות: בכל משחק נבחרות ${per()} מתוך ${L.length} החידות באקראי, והחפצים עומדים במקומות הקבועים. אפשר לגרור את הדלת, ולבחור לכל חידה חפץ ורמז.</p>` : '<p class="tip">✋ גוררים חפץ או את הדלת למקום אחר בחדר.<br>🖼️ ברשימת החפצים יש גם חפצים לקיר ולתקרה. הם נשארים על הקיר או למעלה גם כשגוררים.<br>👆 לוחצים על חפץ כדי לבחור אותו.</p>'}
         <div class="red-list">${L.map((i, j) => `<div class="red-it${sel === i ? ' sel' : ''}" data-pick="${i}">
           <div class="head"><div><b>${j + 1}.</b> ${ICON[tOf(P[i].p)] || ''} ${esc(short(P[i].p.q || TYPE[tOf(P[i].p)]))}</div>${acts(i)}</div>
           <div class="red-row"><select data-kind="${i}" aria-label="איזה חפץ">${Olamot.CATS.map(c => `<optgroup label="${esc(c[0])}">${c[1].map(x => `<option value="${x}"${x === kindOf(i, j) ? ' selected' : ''}>${esc(Olamot.KIND_NAMES[x] || x)}</option>`).join('')}</optgroup>`).join('')}<option value="own"${kindOf(i, j) === 'own' ? ' selected' : ''}>🖼️ חפץ משלי (תמונה)</option></select>
           <button type="button" data-up="${i}" aria-label="קודם"${j ? '' : ' disabled'}>▲</button><button type="button" data-down="${i}" aria-label="אחר כך"${j < L.length - 1 ? '' : ' disabled'}>▼</button></div>
-          ${kindOf(i, j) === 'own' ? `<div class="red-row own-row"><img src="${oimgOf(i)}" alt=""><input type="text" data-oname="${i}" maxlength="30" value="${esc(onameOf(i))}" placeholder="שם החפץ, למשל: שופר" aria-label="שם החפץ"><button type="button" data-oimg="${i}">🔄 תמונה אחרת</button></div>` : ''}
+          ${kindOf(i, j) === 'own' ? `<div class="red-row own-row"><img src="${oimgOf(i)}" alt=""><input type="text" data-oname="${i}" maxlength="30" value="${esc(onameOf(i))}" placeholder="שם החפץ, למשל: שופר" aria-label="שם החפץ"><button type="button" data-oimg="${i}">🔄 תמונה אחרת</button><select data-omount="${i}" aria-label="איפה החפץ">${[['', 'על הרצפה'], ['wall', 'על הקיר'], ['ceil', 'תלוי מהתקרה']].map(x => `<option value="${x[0]}"${omountOf(i) === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></div>` : ''}
           ${j && S.mode === 'easy' && !isBank() ? `<div class="red-row"><label>🔒 נפתחת רק אחרי: <select data-after="${i}"><option value="0">—</option>${L.slice(0, j).map((x, m) => `<option value="${m + 1}"${S.meta[i].after === m + 1 ? ' selected' : ''}>חידה ${m + 1}</option>`).join('')}</select></label></div>` : ''}
           <input type="text" class="red-where" data-where="${i}" maxlength="160" value="${esc(S.meta[i].where || P[i].where || '')}" placeholder="📜 רמז למקום: ${esc(Olamot.riddleFor(kindOf(i, j), Olamot.levelOf(S)) || '')}" aria-label="רמז למקום"></div>`).join('')}</div>
         <button type="button" class="btn gold small pz-add" data-pzadd="1">➕ חידה חדשה בחדר הזה</button>
@@ -1188,6 +1213,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
         if (t.value === 'own' && !Olamot.ownOk(S.meta[i].oimg)) { t.value = kindOfNow(i); pickOwn(i); return; }
         S.meta[i].kind = t.value; both();
       }
+      else if (t.dataset.omount != null) { S.meta[+t.dataset.omount].omount = t.value; both(); }
       else if (t.dataset.mv != null) { if (t.value !== '') { movePz(+t.dataset.mv, +t.value); } return; }
       else if (t.dataset.fuse != null) { useFound(+t.dataset.fuse, t.value); return; }
       else if (t.dataset.after != null) S.meta[+t.dataset.after].after = +t.value || 0;
@@ -1501,10 +1527,10 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
     $('expBtn').disabled = true;
     try {
       const get = async f => { const r = await fetch(new URL(f, location.href).href, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return r.text(); };
-      const [html, ol, ts, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-3d.js')]);
+      const [html, ol, ts, kr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-3d.js')]);
       const safe = t => t.replace(/<\/script/gi, '<\\/script');
       const json = JSON.stringify(d).replace(/</g, '\\u003c');
-      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`)
+      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`)
         .replace('<script src="bricha-3d.js"></script>', () => `<script>${safe(td)}</script>\n<script>window.BRICHA_DATA = ${json};</script>`);
       if (!out.includes('window.BRICHA_DATA')) throw new Error('bad player');
       download(out, fileName(d) + '.html', 'text/html');
@@ -1647,7 +1673,7 @@ ${draw ? '' : `- גוון בחפצים: יש יותר מ-40, אז בחר בכל 
         const L = d.rooms[k].puzzles, old = editI >= 0 ? L[j] : {}, tgt = Object.assign({}, old);
         CORE.forEach(f => delete tgt[f]); Object.assign(tgt, np);
         if (kind === 'own') { if (!Olamot.ownOk(tgt.oimg)) { wantOwn = true; delete tgt.kind; } else tgt.kind = 'own'; }
-        else if (kind != null) { if (kind) tgt.kind = kind; else delete tgt.kind; delete tgt.oimg; delete tgt.oname; delete tgt.omodel; }
+        else if (kind != null) { if (kind) tgt.kind = kind; else delete tgt.kind; delete tgt.oimg; delete tgt.oname; delete tgt.omodel; delete tgt.omount; }
         if (where && S.mode !== 'easy') tgt.where = where; else if (!where) delete tgt.where;
         [['m', 'pzMekor'], ['pasuk', 'pzPasuk']].forEach(([f, id]) => { const t = $(id).value.trim(); if (t) tgt[f] = t; else delete tgt[f]; });
         if (extra && extra.area) tgt.area = extra.area;

@@ -22,7 +22,7 @@ window.MZ = (function () {
   };
 
   /* ---------- מיומנויות ---------- */
-  const SKILLS = [['tefila', '📖', 'תפילה'], ['limud', '📚', 'לימוד'], ['hakshava', '🎯', 'הקשבה'], ['ezra', '🤝', 'עזרה לחבר'], ['seder', '🧹', 'סדר וניקיון'], ['zman', '⏰', 'הגעה בזמן']]
+  const SKILLS = [['tefila', '📖', 'תפילה'], ['limud', '📚', 'לימוד'], ['hakshava', '🎯', 'הקשבה'], ['ahava', '❤️', 'אהבת ישראל'], ['ezra', '🤝', 'עזרה לחבר'], ['seder', '🧹', 'סדר וניקיון'], ['zman', '⏰', 'הגעה בזמן']]
     .map(([id, ic, name]) => ({ id, ic, name }));
   const FIXED = { _: { id: '_', ic: '⭐', name: 'נקודה כללית' }, '@oneh': { id: '@oneh', ic: '🙋', name: 'תשובות בשיעור' }, '@toranut': { id: '@toranut', ic: '🧹', name: 'תורנות' } };
   const allSkills = () => look.get('skills', SKILLS);          // כולל כאלה שנמחקו (off), כדי שהשם יישאר בנתונים ישנים
@@ -256,7 +256,7 @@ window.MZ = (function () {
         <span class="seg" data-view><button data-v="top">מצטיינים</button><button data-v="tbl">כל התלמידים</button><button data-v="tor">תורנים</button></span>
         <label class="small row">מקומות: <select data-pl>${[1, 2, 3].map(n => `<option>${n}</option>`).join('')}</select></label></div>
       <div class="mz-body" data-body></div>
-      <div class="row mz-act"><button class="btn gold" data-a="xls">📊 לאקסל</button><button class="btn" data-a="copy">📋 העתקה לדף הקשר</button><button class="btn" data-a="print">🖨️ הדפסה</button><button class="btn ghost" data-a="no">סגירה</button></div>`);
+      <div class="row mz-act"><button class="btn gold" data-a="xls">📊 לאקסל</button><a class="btn" href="/kelim/daf-kesher/" target="_blank" title="המצטיינים והתורנים כבר נמצאים שם">📰 לדף הקשר</a><button class="btn" data-a="copy">📋 העתקה כטקסט</button><button class="btn" data-a="print">🖨️ הדפסה</button><button class="btn ghost" data-a="no">סגירה</button></div>`);
     d.el.classList.add('mz-wide');
     const $q = s => d.el.querySelector(s), body = $q('[data-body]');
     const D = () => data(lists.name, ...PERIODS[per][1](), places);
@@ -298,7 +298,7 @@ window.MZ = (function () {
   async function copy(t) {
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
-    K.toast('הועתק. עכשיו מדביקים בדף הקשר (Ctrl+V)');
+    K.toast('הועתק. עכשיו מדביקים איפה שרוצים (Ctrl+V)');
   }
   function excel(x, title) {
     const S = [];

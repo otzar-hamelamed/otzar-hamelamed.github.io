@@ -605,15 +605,31 @@ window.Bricha3D = (function () {
   }
 
   // חפץ מדגם של צורות פשוטות (מהבינה המלאכותית): בונים, ומקטינים כך שייכנס למקום של חפץ רגיל
-  function modelObj(g, m) {
+  function modelParts(m) {
     const h = new T.Group(), D2R = Math.PI / 180;   // נבנה לבד, כדי שהמידות יחושבו בלי המקום שלו בחדר
     m.forEach(x => {
-      const D = Olamot.dims(x), mat = M({ color: x.c, metalness: x.m ? .65 : 0, roughness: x.m ? .35 : .75 });
+      const D = Olamot.dims(x);
+      if (x.s === 'w') { mesh(new T.PlaneGeometry(D.w, D.h), wordMat(x), h, x.p[0], x.p[1], x.p[2]); return; }
+      const mat = M({ color: x.c, metalness: x.m ? .65 : 0, roughness: x.m ? .35 : .75 });
+      if (x.e) { mat.emissive = new T.Color(x.c); mat.emissiveIntensity = .65; }
       const geo = x.s === 'b' ? new T.BoxGeometry(D.w, D.h, D.dp) : x.s === 'c' ? new T.CylinderGeometry(D.rt, D.rb, D.h, 28) : x.s === 'k' ? new T.ConeGeometry(D.rb, D.h, 28) : x.s === 's' ? new T.SphereGeometry(D.r, 24, 16) : new T.TorusGeometry(D.R, D.t, 12, 36);
       const o = mesh(geo, mat, h, x.p[0], x.p[1], x.p[2]);
       if (x.r) o.rotation.set(x.r[0] * D2R, x.r[1] * D2R, x.r[2] * D2R);
     });
     h.updateMatrixWorld(true);
+    return h;
+  }
+  // כיתוב קצר על חפץ (לוח מזרח, לוח שנה...)
+  function wordMat(x) {
+    const t = tex(256, 128, (c, w, h) => {
+      c.fillStyle = x.c; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+      let f = 118; do { c.font = `900 ${f}px "Frank Ruhl Libre", serif`; f -= 6; } while (c.measureText(x.t).width > w * .98 && f > 20);
+      c.fillText(x.t, w / 2, h / 2);
+    });
+    return B({ map: t, transparent: true, toneMapped: false });
+  }
+  function modelObj(g, m) {
+    const h = modelParts(m);
     const box = new T.Box3().setFromObject(h), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
     const k = Math.min(1, .95 / Math.max(.01, sz.x, sz.z), 1.5 / Math.max(.01, sz.y));
     h.scale.setScalar(k); h.position.set(-c.x * k, -box.min.y * k, -c.z * k); g.add(h);
@@ -877,11 +893,11 @@ window.Bricha3D = (function () {
       const t = TX2.pano(o.pano || {}); t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1);
       const pw = walls(B({ map: t, toneMapped: false }), 9, -1); pw.scale.set(1.6, 1, 1.6);
       const sky = o.pano && o.pano.sky === 'night' ? 0x0a1430 : o.pano && o.pano.sky === 'dusk' ? 0x4a3a78 : 0x7fb8ee;
-      const d = mesh(new T.SphereGeometry(R * 1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), B({ color: sky, side: T.BackSide }), null, 0, 8, 0); d.scale.y = .5;
+      const d = mesh(new T.SphereGeometry(R * 1.56, 64, 16, 0, Math.PI * 2, 0, Math.PI / 2), B({ color: sky, side: T.BackSide, toneMapped: false }), null, 0, 7.6, 0); d.scale.y = .5;
       const gr = mesh(new T.CircleGeometry(R * 1.6, 48), M({ color: o.pano && o.pano.ground || 0x6a8f40, roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -.01;
     } else {
       const wm = walls(M({ map: (wtex[o.walls] || wtex.stone)() }), wh); wm.material.map.repeat.set(o.wrep || 7, 1);
-      if (o.lower) walls(M({ map: (wtex[o.lower] || wtex.planks)() }), 1.1).material.map.repeat.set(14, 1);
+      if (o.lower) { const lw = walls(M({ map: (wtex[o.lower] || wtex.planks)() }), 1.1); lw.material.map.repeat.set(14, 1); lw.scale.set(.992, 1, .992); } // קצת לפני הקיר, שלא יהבהב
     }
     if (o.floor) floor(M({ map: (ftex[o.floor] || ftex.planks)(), roughness: .95 }));
     const top = o.top || (o.walls === 'pano' ? 'none' : 'ceil');
@@ -889,7 +905,7 @@ window.Bricha3D = (function () {
     else if (top === 'plaster') ceil(M({ map: TX.plaster() }), wh);
     else if (top === 'dome') dome(M({ color: o.tc || 0x2a2018, side: T.BackSide }), wh, 2.4);
     else if (top === 'stars') dome(B({ map: TX.sky('stars'), side: T.BackSide }), wh, 3);
-    else if (/^sky/.test(top)) dome(B({ map: TX.sky(top.split(':')[1] || 'day'), side: T.BackSide }), wh, 4);
+    else if (/^sky/.test(top)) dome(B({ map: TX.sky(top.split(':')[1] || 'day'), side: T.BackSide, toneMapped: false }), wh, 4);
     else if (top === 'cone') { const c = mesh(new T.ConeGeometry(R, 2.6, 48, 1, true), M({ color: o.tc || 0x6a3a1a, side: T.BackSide }), null, 0, wh + 1.3, 0); c.material.side = T.BackSide; }
     else if (top === 'schach') { ceil(M({ color: 0x2f5a22, roughness: 1 }), wh); const m = M({ color: 0x3f7a2e }); for (let i = 0; i < 40; i++) { const b = mesh(new T.CylinderGeometry(.02, .03, 3 + rnd() * 3, 5), m, null, (rnd() - .5) * 9, wh - .08, (rnd() - .5) * 9); b.rotation.set(Math.PI / 2, 0, rnd() * 3); } }
     else if (top === 'attic') { const m = M({ map: TX.planks('#6b4423', '#5e3b1e', 8) }); [-1, 1].forEach(sd => { const r = mesh(new T.PlaneGeometry(13, 5), m, null, 0, wh + 1.2, sd * 1.8); r.rotation.x = sd * -1.05 + (sd > 0 ? Math.PI : 0); r.material.side = T.DoubleSide; }); }
@@ -914,6 +930,81 @@ window.Bricha3D = (function () {
       if (o.material) [].concat(o.material).forEach(m => { if (m.map && !Object.values(tagCache).includes(m.map)) m.map.dispose(); m.dispose(); });
     });
   }
+  /* ---------- חפצים על הקיר ועל התקרה ----------
+     מוצאים בקיר מקום פנוי (לא על חלון, לפיד, ארון או דלת), קרוב ככל האפשר למקום שלו בציור */
+  const BUSY = {   // [זווית, חצי רוחב] של מה שכבר יש על הקיר בעולמות הראשונים
+    ohel: [[.9, .1], [2.3, .1], [-2.3, .1], [-.9, .1]], lishka: [[-2.6, .12], [-1.4, .12], [1.4, .12], [2.6, .12], [-.5, .08], [.5, .08], [-1.9, .08], [1.9, .08]],
+    sifriya: [[Math.PI, .2], [-1.2, .08], [1.2, .08]], meara: [[-.55, .08], [.55, .08], [-2, .08], [2, .08]], teiva: [[Math.PI * .8, .15]],
+    beitmidrash: [[Math.PI, .15], [Math.PI * .72, .15], [-Math.PI * .72, .15], [2.2, .2], [-2.2, .2]]
+  };
+  const PROPW = { shelf: .22, stall: .22, tree: .25, pine: .25, columns: .12, board: .28, jars: .2, tools: .24, lamppost: .08, oven: .16, table: 0 };
+  function busyOf(w) {
+    if (!w.w3) return BUSY[w.id] || [];
+    const o = w.w3, out = [];
+    (o.props || []).forEach(x => { if (Array.isArray(x) && PROPW[x[0]]) out.push([x[1], PROPW[x[0]]]); });
+    (o.win || []).forEach(x => out.push([x[0], x[2] / 2 / R + .03]));
+    (o.torches || []).forEach(a => out.push([a, .08]));
+    return out;
+  }
+  function freeAngle(a, half, busy) {
+    let best = a, cost = 1e9;
+    for (let i = 0; i <= 60; i++) for (const sd of i ? [1, -1] : [1]) {
+      const b = wrap(a + sd * i * .025);
+      const c = i * .025 * .25 + busy.reduce((s, q) => s + Math.max(0, q[1] + half - Math.abs(wrap(b - q[0]))), 0) * 4;
+      if (c < cost - 1e-6) { cost = c; best = b; }
+    }
+    return best;
+  }
+  // גובה התקרה במקום מסוים (בשביל החבל)
+  function ceilAt(w, drawn, d, z) {
+    if (drawn) return 4.6;
+    if (!w.w3) return { ohel: 2.6 + 2.8 * (1 - d / R), lishka: 4.2, sifriya: 4.4, meara: 4.7, teiva: 4.5, beitmidrash: 4.4 }[w.id] || 4.2;
+    const h = w.w3.wh || 3.6, t = w.w3.top || 'ceil';
+    return t === 'dome' ? h + 1.9 : t === 'stars' ? h + 2.4 : t === 'cone' ? h + 2.6 * (1 - d / R) : t === 'attic' ? 4.25 - .578 * Math.abs(z) : h;
+  }
+  function mounted(p, m, r, busy) {
+    const w = r.w, drawn = !!r.bg, ceil = m === 'ceil', low = m === 'low';
+    const openW = !drawn && Olamot.openWall(w), openC = !drawn && Olamot.openSky(w);
+    const wh = drawn ? 4.6 : openW ? 9 : w.w3 ? w.w3.wh || 3.6 : { ohel: 2.6, lishka: 4.2, sifriya: 4.4, meara: 3.2, teiva: 2.8, beitmidrash: 4.4 }[w.id] || 4;
+    const inner = new T.Group(), own = p.kind === 'own', model = own ? Olamot.modelOk(p.omodel) : Olamot.MODELS[p.kind];
+    let h;
+    if (model) h = modelParts(model); else { h = new T.Group(); ownObj(h, p.oimg); h.updateMatrixWorld(true); }
+    const box = new T.Box3().setFromObject(h), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
+    // מרכזים את החפץ. חפץ קיר: הגב שלו צמוד לקיר
+    const big = low ? 1.75 : 1.25, k = Math.min(low ? 1.35 : 1.5, big / Math.max(.05, sz.x, sz.y));
+    h.scale.setScalar(k); h.position.set(-c.x * k, -c.y * k, ceil ? -c.z * k : -box.min.z * k); add(h, inner);
+    const W = sz.x * k, H = sz.y * k, half = W / 2 / R;
+    let a = azOf(p.pos[0]), d, y;
+    const g = add(new T.Group());
+    if (ceil) {
+      d = 3.2;
+      const top = openC ? 3.1 : ceilAt(w, drawn, d, -Math.cos(a) * d);
+      y = Math.min(top - .12, 3.05) - H / 2; if (!openC) y = Math.min(y, top - .62); // שגם העיגול הזוהר לא ייכנס לתקרה
+      const m1 = M({ color: 0x4a3a2a });
+      if (openC) {
+        const wd = M({ color: 0x6b4423 });
+        mesh(new T.CylinderGeometry(.05, .07, top + .2, 10), wd, g, -W / 2 - .2, (top + .2) / 2, -.1);
+        mesh(new T.BoxGeometry(W / 2 + .35, .08, .08), wd, g, -W / 4 - .05, top + .1, -.1);
+      }
+      const cy = y + H / 2, L = Math.max(.05, top + (openC ? .1 : 0) - cy);
+      mesh(new T.CylinderGeometry(.012, .012, L, 6), m1, g, 0, cy + L / 2, 0);
+      if (!openC) mesh(new T.CylinderGeometry(.06, .08, .05, 12), M({ color: 0x3a3a3a, metalness: .5 }), g, 0, top - .02, 0);
+    } else {
+      d = openW ? 4.7 : w.id === 'meara' && !drawn ? 5.1 : R - .1;
+      a = freeAngle(a, half + .02, busy); busy.push([a, half + .03]);
+      const t = Math.max(0, Math.min(1, (520 - p.pos[1]) / 300));
+      y = low ? H / 2 : Math.max(H / 2 + .1, Math.min(wh - H / 2 - .12, 1.45 + t * .75));
+      if (openW) {
+        const wd = M({ map: TX.planks('#8a5a2a', '#7a4a22', 4) });
+        mesh(new T.BoxGeometry(W + .2, H + .2, .07), wd, g, 0, y, -.05);
+        if (!low) [-1, 1].forEach(s => mesh(new T.CylinderGeometry(.05, .06, y, 8), M({ color: 0x5e3b1e }), g, s * W * .35, y / 2, -.13));
+      }
+    }
+    g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
+    g.add(inner); inner.position.y = y;
+    return { g, inner, y, a, W, H, m, openC };
+  }
+
   function build(r) {
     dispose();
     scene = new T.Scene(); scene.background = new T.Color(0x0d0805);
@@ -926,7 +1017,20 @@ window.Bricha3D = (function () {
     const dh = mesh(new T.BoxGeometry(1.9, 2.9, .6), B({ visible: false }), dg, 0, 1.45, .2); dh.userData.door = true; door.hit = dh;
     // החפצים
     nP = r.puzzles.length;
+    const busy = busyOf(w).slice(r.bg ? 99 : 0).concat([[da, .3]]);
     r.puzzles.concat(r.decoys || []).forEach((p, i) => {
+      const mt = Olamot.mountOf(p);
+      if (mt) {
+        const q = mounted(p, mt, r, busy), g = q.g, rad = Math.max(q.W, q.H) / 2 + .1;
+        // הטבעת עומדת סביב החפץ, ולא על הרצפה
+        const ring = mesh(new T.RingGeometry(rad, rad + .12, 40), B({ color: 0xffd35a, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), g, 0, q.y, .12);
+        // התווית: מעל חפץ קיר, ומתחת לחפץ תקרה (למעלה יש חבל)
+        const tag = sprite(tagTex(String(i + 1)), .42, .42, g), top = mt === 'ceil' ? q.y - q.H / 2 - .65 : q.y + q.H / 2 - (mt === 'low' ? .2 : .1); tag.position.set(0, top + .35, .3);
+        g.updateMatrixWorld(true);
+        const hit = mesh(new T.BoxGeometry(q.W + .3, q.H + .3, .7), B({ visible: false }), g, 0, q.y, .1); hit.userData.i = i;
+        items.push({ i, g, inner: q.inner, ring, tag, hit, az: q.a, x: g.position.x, z: g.position.z, y: q.y, up: true, sway: mt === 'ceil', scale: 1, top, shown: true, solved: false, pop: 1, real: i < nP });
+        return;
+      }
       const a = azOf(p.pos[0]), d = distOf(p.pos[1]);
       const g = add(new T.Group()); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a;
       const inner = add(new T.Group(), g);
@@ -946,7 +1050,7 @@ window.Bricha3D = (function () {
       g.updateMatrixWorld(true); // בלי זה המשטח ללחיצה נבנה במרכז החדר ולא על החפץ
       const box = new T.Box3().setFromObject(inner).expandByScalar(.15), sz = new T.Vector3(), c = new T.Vector3(); box.getSize(sz); box.getCenter(c);
       const hit = mesh(new T.BoxGeometry(sz.x, sz.y + .3, sz.z), B({ visible: false }), null, c.x, c.y + .15, c.z); hit.userData.i = i;
-      items.push({ i, g, inner, ring, tag, hit, az: a, x: g.position.x, z: g.position.z, top, shown: true, solved: false, pop: 1, real: i < nP });
+      items.push({ i, g, inner, ring, tag, hit, scale: 1.3, az: a, x: g.position.x, z: g.position.z, top, shown: true, solved: false, pop: 1, real: i < nP });
     });
     // אבק באוויר
     const n = 260, pa = new Float32Array(n * 3);
@@ -1006,7 +1110,7 @@ window.Bricha3D = (function () {
     const d = Math.hypot(x, z);
     if (d > WALL) { x *= WALL / d; z *= WALL / d; }
     items.forEach(it => {
-      if (!it.shown) return;
+      if (!it.shown || it.up) return;   // חפץ שעל הקיר או על התקרה לא חוסם את הדרך
       const dx = x - it.x, dz = z - it.z, e = Math.hypot(dx, dz);
       if (e < BODY) { const k = e < 1e-4 ? 1 : BODY / e; x = it.x + (e < 1e-4 ? BODY : dx * k); z = it.z + (e < 1e-4 ? 0 : dz * k); }
     });
@@ -1098,7 +1202,7 @@ window.Bricha3D = (function () {
     document.body.appendChild(arrowEl);
     pad();
   }
-  function lookItem(i) { const it = items[i]; if (!it) return; tYaw = yaw + wrap(angTo(it.x, it.z) - yaw); tPitch = -.22; }
+  function lookItem(i) { const it = items[i]; if (!it) return; tYaw = yaw + wrap(angTo(it.x, it.z) - yaw); tPitch = it.up ? Math.max(-.22, Math.min(.7, Math.atan2(it.y - EYE, Math.max(.8, Math.hypot(it.x - px, it.z - pz))) * .9)) : -.22; }
   // לאן כדאי להסתכל: החפץ הבא שלא נפתר, ואם כולם נפתרו - הדלת
   function target() {
     if (!room) return null;
@@ -1127,10 +1231,10 @@ window.Bricha3D = (function () {
     camera.rotation.set(pitch, yaw, 0);
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     flames.forEach(f => { const k = 1 + Math.sin(clock * 9 + f.ph) * .08 + Math.sin(clock * 23 + f.ph * 2) * .05; f.f.scale.set(1, k, 1); f.glowS.material.opacity = .75 + (k - 1) * 2; if (f.L) f.L.intensity = f.base * k; });
-    items.forEach(it => { if (!it.solved) it.ring.material.opacity = .35 + Math.sin(clock * 3.5 + it.i) * .3; else it.ring.material.opacity = .25; it.tag.position.y = it.top + .35 + Math.sin(clock * 2 + it.i) * .04; });
+    items.forEach(it => { if (!it.solved) it.ring.material.opacity = .35 + Math.sin(clock * 3.5 + it.i) * .3; else it.ring.material.opacity = .25; it.tag.position.y = it.top + .35 + Math.sin(clock * 2 + it.i) * .04; if (it.sway) it.inner.rotation.z = Math.sin(clock * .9 + it.i) * .025; });
     anims = anims.filter(a => {
       a.t += dt; const k = Math.min(1, a.t / .9), e = k < 1 ? 1 - Math.pow(1 - k, 3) * Math.cos(k * 7) : 1;
-      a.it.inner.scale.setScalar(1.3 * Math.max(.01, e)); a.it.ring.scale.setScalar(1 + (1 - k) * 2);
+      a.it.inner.scale.setScalar(a.it.scale * Math.max(.01, e)); a.it.ring.scale.setScalar(1 + (1 - k) * 2);
       return k < 1;
     });
     doorStep(dt);
