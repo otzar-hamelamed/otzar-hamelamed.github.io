@@ -453,11 +453,13 @@ window.Olamot = (function () {
   function modelOk(m) {
     if (!Array.isArray(m) || !m.length) return null;
     const out = m.slice(0, 16).map(x => {
-      if (!x || !['b', 'c', 'k', 's', 't', 'w'].includes(x.s) || !Array.isArray(x.p) || !Array.isArray(x.d) || !x.d.length) return null;
+      if (!x || !['b', 'c', 'k', 's', 't', 'w', 'g'].includes(x.s) || !Array.isArray(x.p) || !Array.isArray(x.d) || !x.d.length) return null;
       const o = { s: x.s, p: [0, 1, 2].map(i => num(x.p[i], -2, 3, 0)), d: x.d.slice(0, 3).map(v => num(v, .005, 2, .1)), c: hex(x.c) || '#9a6532' };
       if (Array.isArray(x.r)) o.r = [0, 1, 2].map(i => num(x.r[i], -360, 360, 0));
       if (x.m) o.m = 1;
       if (x.e) o.e = 1;
+      // צורה חופשית: רשימת קווי מתאר, וכל אחד הוא רשימת מספרים x,y,x,y (רק בחפצים של האתר)
+      if (x.s === 'g') { o.q = (Array.isArray(x.q) ? x.q : []).slice(0, 60).map(l => (Array.isArray(l) ? l : []).slice(0, 400).map(v => num(v, -2, 2, 0))).filter(l => l.length >= 6 && l.length % 2 === 0); if (!o.q.length) return null; }
       // כיתוב: רק מילה קצרה באותיות עבריות או מספרים
       if (x.s === 'w') { o.t = String(x.t || '').replace(/[^א-ת0-9 '"׳״.-]/g, '').slice(0, 14); if (!o.t.trim()) return null; }
       return o;
@@ -471,6 +473,11 @@ window.Olamot = (function () {
     if (x.s === 'c') return d.length >= 3 ? { rt: d[0], rb: d[1], h: d[2] } : { rt: d[0], rb: d[0], h: g(1, .3) };
     if (x.s === 'k') return { rt: 0, rb: d[0], h: g(1, .3) };
     if (x.s === 's') return { r: d[0] };
+    if (x.s === 'g') {
+      const xs = x.q.flatMap(l => l.filter((v, i) => i % 2 === 0)), ys = x.q.flatMap(l => l.filter((v, i) => i % 2));
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      return { w: x1 - x0, h: y1 - y0, dp: d[0], cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+    }
     if (x.s === 'w') return { w: d[0] * .62 * Math.max(1, String(x.t || '').length), h: d[0], dp: .005 };
     return { R: d[0], t: g(1, d[0] / 5) };
   }
@@ -483,10 +490,15 @@ window.Olamot = (function () {
     const wordEl = (x, X, Y, k) => `<text x="${X}" y="${Y + x.d[0] * k * .3}" text-anchor="middle" font-size="${x.d[0] * k}" font-family="Frank Ruhl Libre, serif" font-weight="900" stroke="none">${x.t.replace(/"/g, '&quot;')}</text>`;
     const parts = m.map(x => {
       const D = dims(x), rx = x.r ? x.r[0] : 0, rz = x.r ? x.r[2] : 0;
-      let w, h, el;
+      let w, h, el, ox = 0, oy = 0;
       // צורה מוטה (לא ישרה ולא שוכבת): מציירים אותה ישרה ומסובבים
       const tilt = Math.abs(rx) < 30 && rz && x.s !== 's' && x.s !== 't' && (x.s === 'k' || !near90(rz) && Math.abs(Math.abs(rz) - 180) > 4) ? rz : x.s === 'k' && Math.abs(Math.abs(rx) - 180) < 30 ? 180 : 0;
-      if (tilt) {
+      if (x.s === 'g') {
+        w = D.w; h = D.h; ox = D.cx; oy = D.cy;
+        const n = v => Math.round(v * 10) / 10;
+        el = (X, Y, k) => `<path stroke-width="1.6" d="${x.q.map(l => { let s = ''; for (let i = 0; i < l.length; i += 2) s += `${i ? 'L' : 'M'}${n(X + (l[i] - ox) * k)} ${n(Y - (l[i + 1] - oy) * k)}`; return s + 'Z'; }).join('')}"/>`;
+      }
+      else if (tilt) {
         const u = Math.abs(Math.sin(tilt * Math.PI / 180)), v = Math.abs(Math.cos(tilt * Math.PI / 180));
         const W0 = x.s === 'b' || x.s === 'w' ? D.w : Math.max(D.rt, D.rb) * 2, H0 = D.h;
         w = W0 * v + H0 * u; h = W0 * u + H0 * v;
@@ -506,7 +518,7 @@ window.Olamot = (function () {
         const ring = (X, Y, k, col, sw) => flat ? `<ellipse cx="${X}" cy="${Y}" rx="${D.R * k}" ry="${D.R * k * .3}" stroke="${col}" stroke-width="${sw}"/>` : `<circle cx="${X}" cy="${Y}" r="${D.R * k}" stroke="${col}" stroke-width="${sw}"/>`;
         el = (X, Y, k) => ring(X, Y, k, dark(x.c), D.t * k * 2 + 6) + ring(X, Y, k, x.c, D.t * k * 2);
       }
-      return { x: x.p[0], y: x.p[1], z: x.p[2], w, h, el, c: x.c, ring: x.s === 't' };
+      return { x: x.p[0] + ox, y: x.p[1] + oy, z: x.p[2], w, h, el, c: x.c, ring: x.s === 't' };
     });
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     parts.forEach(q => { x0 = Math.min(x0, q.x - q.w / 2); x1 = Math.max(x1, q.x + q.w / 2); y0 = Math.min(y0, q.y - q.h / 2); y1 = Math.max(y1, q.y + q.h / 2); });

@@ -8,7 +8,7 @@
   'use strict';
   if (!window.Olamot || !Olamot.add) return;
   const C = { W: '#9a6532', WD: '#5e3b1e', WL: '#c08a50', G: '#d4a640', S: '#c8ccd0', CU: '#b8733a', K: '#222222', WH: '#f2f0ea', R: '#c0392b', B: '#2c62b0', GR: '#27ae60', GD: '#1e6b3a', Y: '#f1c40f', O: '#e67e22', P: '#7d3c98', GL: '#a8d8e8', ST: '#9a8c78', PA: '#e8d9b0', GY: '#8a8a8a', BR: '#7a4a22', CR: '#efe3c2', PK: '#e88aa8' };
-  const N = { b: 3, c: 3, k: 2, s: 1, t: 2, w: 1 };
+  const N = { b: 3, c: 3, k: 2, s: 1, t: 2, w: 1, g: 1 };
   // "b 0 .45 0 .5 .06 .5 W; ..." → [{ s, p, d, c, r, m }]
   function model(str) {
     return str.split(';').map(part => {
@@ -20,6 +20,7 @@
         if (x[0] === '#') o.c = x; else if (C[x]) o.c = C[x];
         else if (/^r=/.test(x)) o.r = x.slice(2).split(',').map(Number);
         else if (/^t=/.test(x)) o.t = x.slice(2).replace(/_/g, ' ');   // כיתוב (צורה w)
+        else if (/^q=/.test(x)) o.q = x.slice(2).split('/').map(l => l.split(',').map(Number));   // קווי מתאר (צורה g): x,y,x,y ובין צורה לצורה /
         else if (x === 'm') o.m = 1;
         else if (x === 'e') o.e = 1;   // מאיר
       });

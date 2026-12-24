@@ -612,12 +612,18 @@ window.Bricha3D = (function () {
       if (x.s === 'w') { mesh(new T.PlaneGeometry(D.w, D.h), wordMat(x), h, x.p[0], x.p[1], x.p[2]); return; }
       const mat = M({ color: x.c, metalness: x.m ? .65 : 0, roughness: x.m ? .35 : .75 });
       if (x.e) { mat.emissive = new T.Color(x.c); mat.emissiveIntensity = .65; }
-      const geo = x.s === 'b' ? new T.BoxGeometry(D.w, D.h, D.dp) : x.s === 'c' ? new T.CylinderGeometry(D.rt, D.rb, D.h, 28) : x.s === 'k' ? new T.ConeGeometry(D.rb, D.h, 28) : x.s === 's' ? new T.SphereGeometry(D.r, 24, 16) : new T.TorusGeometry(D.R, D.t, 12, 36);
+      const geo = x.s === 'g' ? polyGeo(x, D) : x.s === 'b' ? new T.BoxGeometry(D.w, D.h, D.dp) : x.s === 'c' ? new T.CylinderGeometry(D.rt, D.rb, D.h, 28) : x.s === 'k' ? new T.ConeGeometry(D.rb, D.h, 28) : x.s === 's' ? new T.SphereGeometry(D.r, 24, 16) : new T.TorusGeometry(D.R, D.t, 12, 36);
       const o = mesh(geo, mat, h, x.p[0], x.p[1], x.p[2]);
       if (x.r) o.rotation.set(x.r[0] * D2R, x.r[1] * D2R, x.r[2] * D2R);
     });
     h.updateMatrixWorld(true);
     return h;
+  }
+  // צורה חופשית (צורה g): קווי המתאר מקבלים עובי
+  function polyGeo(x, D) {
+    const shapes = x.q.map(l => { const s = new T.Shape(); for (let i = 0; i < l.length; i += 2) s[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); return s; });
+    const geo = new T.ExtrudeGeometry(shapes, { depth: D.dp, bevelEnabled: false }); geo.translate(0, 0, -D.dp / 2);
+    return geo;
   }
   // כיתוב קצר על חפץ (לוח מזרח, לוח שנה...)
   function wordMat(x) {
