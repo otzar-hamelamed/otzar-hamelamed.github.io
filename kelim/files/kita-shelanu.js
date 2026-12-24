@@ -712,7 +712,7 @@
       const k = kita(), keys = Object.keys(k.log || {}).sort().reverse();
       const txt = keys.map(x => I.text(new Date(x + 'T12:00:00')) + ': ' + k.log[x]).join('\n');
       box.innerHTML = `<p class="muted small" style="margin:0">כל מה שנכתב ברכיב "📝 מה למדנו היום". אפשר להעתיק, למשל לדף קשר להורים.</p>
-        ${keys.length ? `<button class="btn sm" data-copy style="align-self:flex-start">📋 העתקת הכל</button><div class="lst">${keys.map(x => `<div class="log-day"><b>${esc(I.text(new Date(x + 'T12:00:00')))}</b><div>${esc(k.log[x]).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>` : '<p class="muted">היומן עדיין ריק.</p>'}`;
+        ${keys.length ? `<div class="row"><a class="btn sm" href="/kelim/daf-kesher/" target="_blank">📰 לדף הקשר להורים</a><button class="btn sm" data-copy>📋 העתקת הכל</button></div><div class="lst">${keys.map(x => `<div class="log-day"><b>${esc(I.text(new Date(x + 'T12:00:00')))}</b><div>${esc(k.log[x]).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>` : '<p class="muted">היומן עדיין ריק.</p>'}`;
       const c = box.querySelector('[data-copy]'); if (c) c.onclick = () => { navigator.clipboard.writeText(txt).then(() => K.toast('הועתק'), () => K.toast('לא הצלחתי להעתיק')); };
     },
     share(box, d) {

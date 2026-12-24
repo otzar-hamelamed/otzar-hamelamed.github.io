@@ -94,6 +94,7 @@
     for (const [fam, f, range] of FONTS) faces.push(`@font-face{font-family:'${fam}';font-style:normal;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,${await getB64(base + '/assets/fonts/' + f + '.woff2')}) format('woff2');unicode-range:${range}}`);
     A['fonts.css'] = faces.join('\n');
     const data = ['/assets/data/ezor.json'];
+    if (T['daf-kesher'] && !T['kita-shelanu']) data.push('/assets/data/luach.json');   // הפרשה של השבוע
     if (T['kita-shelanu']) {
       const y = hebYear();
       data.push('/assets/data/luach.json', '/kelim/pritim.json');
