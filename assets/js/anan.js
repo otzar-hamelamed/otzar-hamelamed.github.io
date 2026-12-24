@@ -91,7 +91,8 @@
     otzar_kvutzot_v1: perList('last', 'קבוצות'),
     otzar_toranim_v1: perList('byList', 'תורנים'),
     // דפי הקשר: הדף של כל שבוע, המראה הקבוע של כל כיתה, והתבניות של המורה - כל אחד בנפרד
-    otzar_daf_kesher_v1: Object.assign({ name: 'דף קשר' }, obj)
+    otzar_daf_kesher_v1: Object.assign({ name: 'דף קשר' }, obj),
+    otzar_mivchanim_v1: Object.assign({ name: 'מבחנים וכרטיסיות' }, obj)   // כל מבחן או דף בנפרד
   };
 
   const ls = {
