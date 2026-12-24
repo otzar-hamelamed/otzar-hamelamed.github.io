@@ -1,0 +1,631 @@
+// מבחנים, דפי עבודה וכרטיסיות: כותבים שאלות פעם אחת, ומקבלים מהן כל אחת מארבע הצורות.
+// צריך לפניו: klei.js, mischakim-maagar.js, shmira.js, daf-kesher-word.js (קובצי וורד), mivchanim-sheelot.js (השאלות עצמן)
+//
+// נשמר ב-otzar_mivchanim_v1 (ובענן, assets/js/anan.js): { מזהה: { id, t, d, form, q: [שאלות], o: {עיצוב והגדרות} } }
+// קישור לתרגול: השאלות נמצאות בתוך הקישור עצמו (#d=...), ולא נשמרות באתר.
+(function () {
+  'use strict';
+  const { $, esc, store } = K, S = MVS, { TYPES } = S;
+  const KEY = 'otzar_mivchanim_v1', CUR = 'otzar_mivchanim_cur', SITE = 'https://otzar-hamelamed.github.io', FILE = '/kelim/files/mivchanim.html', SUG = 'מבחנים וכרטיסיות';
+  const FORMS = {
+    mivchan: { ic: '📝', name: 'מבחן', t: 'מבחן' }, daf: { ic: '📄', name: 'דף עבודה', t: 'דף עבודה' },
+    avoda: { ic: '🗂️', name: 'כרטיסיות עבודה', t: 'כרטיסייה' }, sheela: { ic: '❓', name: 'כרטיסי שאלה ותשובה', t: 'כרטיסים' }
+  };
+  const THEMES = { lavan: 'שחור לבן (חוסך דיו)', zahav: 'קלף וזהב', kachol: 'כחול', yarok: 'ירוק', argaman: 'ארגמן' };
+  const LOOKS = { misgeret: 'מסגרת', pas: 'כותרת צבעונית', naki: 'נקי, בלי מסגרת' };
+  const SIZES = { 14: 'קטנות', 17: 'רגילות', 20: 'גדולות', 24: 'גדולות מאוד (א-ב)' };
+  const OPT = { kita: '', date: '', school: '', morah: '', intro: '', end: 'בהצלחה!', theme: 'zahav', look: 'misgeret', size: 17, fit: 'auto', group: true, heads: {}, bank: false, mm: false, total: 100, pts: true, grade: true, vers: 1, per: 4, qper: 3, fper: 8, side: 'duplex' };
+
+  /* ---------- קישור ---------- */
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const pipe = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(T)).arrayBuffer());
+  const pack = async o => b64(await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unpack = async t => JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))));
+
+  /* ===================================================================
+     תרגול על המסך: על הלוח בכיתה, או תלמיד בבית דרך קישור
+     =================================================================== */
+  function practice(title, C, onClose) {
+    let Q = C.slice(), i = 0, open = false, picked = '', again = [], known = 0;
+    const el = document.createElement('div'); el.className = 'tr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'תרגול'); el.tabIndex = -1;
+    document.body.appendChild(el); el.focus();
+    const start = L => { Q = L; i = 0; open = false; picked = ''; again = []; known = 0; draw(); };
+    const size = t => t.length > 90 || /\n/.test(t) ? ' lg' : '';
+    function draw() {
+      const x = Q[i], end = !x;
+      el.innerHTML = `<div class="tt"><b>${esc(title)}</b><span>${end ? '' : `${i + 1} מתוך ${Q.length}`}</span><button class="btn sm" data-a="mix" title="לערבב ולהתחיל מחדש">🔀 ערבוב</button>${onClose ? '<button class="btn sm" data-a="x">✕ סגירה</button>' : ''}</div>
+        <div class="bar"><i style="width:${Math.round(100 * i / Q.length)}%"></i></div>
+        <div class="cw">${end ? `<div class="kd back"><div class="big">${again.length ? 'סיימנו את הסיבוב!' : 'כל הכבוד! ידעתם הכל'}</div><div class="sq">${again.length ? `${known} כבר ידועים. ${again.length === 1 ? 'כרטיס אחד' : again.length + ' כרטיסים'} לחזרה.` : 'אפשר לערבב ולהתחיל שוב.'}</div></div>`
+          : `<div class="kd${open ? ' back' : ''}" data-a="flip">${open ? `<div class="sq">${esc(x.q)}</div><div class="big${size(x.a)}${/\n/.test(x.a) ? ' ls' : ''}">${esc(x.a || 'עונים בעל פה')}</div>${x.m ? `<div class="sq">📖 ${esc(x.m)}</div>` : ''}`
+            : `<div class="big${size(x.q)}${/\n/.test(x.q) ? ' ls' : ''}">${esc(x.q)}</div>`}${x.o ? `<div class="oo">${x.o.map(o => `<button data-o="${esc(o)}" class="${open ? o === x.a ? 'y' : o === picked ? 'x' : '' : ''}"${open ? ' disabled' : ''}>${esc(o)}</button>`).join('')}</div>` : ''}</div>`}</div>
+        <div class="kk">${end ? (again.length ? `<button class="btn yes" data-a="rest">↻ לחזור על ${again.length === 1 ? 'הכרטיס הזה' : 'הכרטיסים האלה'}</button>` : '') + '<button class="btn gold" data-a="all">🔄 מההתחלה</button>'
+          : open ? '<button class="btn yes" data-a="yes">✓ ידענו</button><button class="btn no" data-a="no">↻ לחזור על זה</button>' : '<button class="btn gold" data-a="flip">לתשובה</button>'}${!end && i ? '<button class="btn" data-a="back">→ הקודם</button>' : ''}</div>`;
+    }
+    const go = a => {
+      const x = Q[i];
+      if (a === 'x') { document.removeEventListener('keydown', key); el.remove(); return onClose && onClose(); }
+      if (a === 'mix' || a === 'all') return start(a === 'mix' ? K.shuffle(C) : C.slice());
+      if (a === 'rest') return start(K.shuffle(again));
+      if (a === 'back') { i--; open = false; picked = ''; const p = Q[i]; if (again.includes(p)) again = again.filter(z => z !== p); else known--; return draw(); }
+      if (!x) return;
+      if (a === 'flip') { open = !open; if (open) K.snd.tick(); return draw(); }
+      if (open && (a === 'yes' || a === 'no')) { if (a === 'yes') { known++; K.snd.up(); } else again.push(x); i++; open = false; picked = ''; if (i === Q.length && !again.length) K.snd.win(); draw(); }
+    };
+    el.addEventListener('click', e => {
+      const o = e.target.closest('[data-o]');
+      if (o) { if (o.disabled) return; picked = o.dataset.o; open = true; if (picked === Q[i].a) K.snd.up(); else K.snd.down(); return draw(); }
+      const a = e.target.closest('[data-a]'); if (a) go(a.dataset.a);
+    });
+    const key = e => { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); go('flip'); } else if (e.key === 'ArrowLeft') go(open ? 'yes' : 'flip'); else if (e.key === 'Escape' && onClose) go('x'); };
+    document.addEventListener('keydown', key);
+    draw();
+  }
+
+  const link = /^#d=([\w-]+)$/.exec(location.hash);
+  if (link) {
+    document.querySelector('.k-head').remove(); document.body.classList.add('view'); $('main').innerHTML = '';
+    const str = x => typeof x === 'string' ? x : '';
+    unpack(link[1]).then(d => {
+      const C = (Array.isArray(d.c) ? d.c : []).map(x => Object.assign({ q: str(x && x.q), a: str(x && x.a), m: str(x && x.m) }, x && Array.isArray(x.o) && x.o.length > 1 ? { o: x.o.map(str) } : {})).filter(x => x.q);
+      if (!C.length) throw 0;
+      document.title = str(d.t) || 'תרגול'; practice(str(d.t) || 'תרגול', C, null);
+    }).catch(() => { $('main').innerHTML = '<p style="text-align:center;margin:40px auto;padding:0 16px">לא הצלחתי לפתוח את התרגול. אולי הקישור הועתק רק בחלקו, או שהדפדפן ישן. אפשר לבקש מהמורה את הקישור שוב.</p>'; });
+    window.addEventListener('hashchange', () => location.reload());
+    return;
+  }
+
+  /* ===================================================================
+     הנתונים
+     =================================================================== */
+  let DB = store.get(KEY, {}), D = null, opened = '', view = 'page', timer = 0, last = null;
+  const docs = () => Object.values(DB).filter(x => x && x.id && Array.isArray(x.q)).sort((a, b) => (b.d || 0) - (a.d || 0));
+  const O = () => Object.assign({}, OPT, D.o);
+  const live = () => D.t.trim() || D.q.length;
+  function fresh(form) {
+    const p = docs()[0], o = {};
+    if (p) ['school', 'morah', 'kita', 'theme', 'look', 'size'].forEach(k => { if (p.o && p.o[k] != null) o[k] = p.o[k]; });
+    return { id: 'm' + S.uid(), t: '', form: form || 'mivchan', q: [], o };
+  }
+  // קוראים מחדש לפני כל שמירה, כדי לא לדרוס מה שנשמר בחלון אחר או הגיע מהענן
+  function save() {
+    DB = store.get(KEY, {}); if (live()) { D.d = Date.now(); DB[D.id] = D; } else delete DB[D.id];
+    try { localStorage.setItem(KEY, JSON.stringify(DB)); localStorage.setItem(CUR, JSON.stringify(D.id)); } catch (e) { K.toast('אין מקום בדפדפן, והשינוי לא נשמר'); }
+  }
+  const setO = p => { D.o = Object.assign({}, D.o, p); save(); };
+  function load(id) { const x = DB[id]; D = x ? JSON.parse(JSON.stringify(x)) : fresh(); opened = ''; store.set(CUR, D.id); }
+  load(store.get(CUR, '') || (docs()[0] || {}).id);
+  const name = () => D.t.trim() || FORMS[D.form].t;
+
+  /* ===================================================================
+     הדפים
+     =================================================================== */
+  const txt = s => esc(s).replace(/_{2,}/g, '<span class="gap"></span>').replace(/\n/g, '<br>');
+  const lines = n => '<div class="wl"></div>'.repeat(Math.max(1, Math.min(14, n || 1)));
+  // שאלה אחת. c = { n: מספר, v: נוסח, o: הגדרות, P: נקודות או null, h: כותרת החלק }
+  function qHTML(q, c) {
+    const same = c.h && q.q.trim() === c.h;   // "התאימו בין שני הטורים" כבר כתוב בכותרת החלק
+    const tail = (c.P ? `<span class="pt">(${q.b ? 'בונוס: ' : ''}${c.P[q.id]} נק')</span>` : q.b && c.P !== 0 ? '<span class="pt">⭐ רשות</span>' : '') + (c.o.mm && q.m ? `<span class="mm">📖 ${esc(q.m)}</span>` : '');
+    let t = `<span class="qt">${same ? '' : txt(q.q)}</span>`, b = '';
+    if (q.k === 'choice') {
+      const o = S.options(q, c.v), mx = Math.max(0, ...o.map(x => x.length)), w = c.w || 1;
+      b = `<div class="op ${w > .9 && mx <= 11 && o.length === 4 ? 'c4' : mx <= 30 * w ? 'c2' : ''}">${o.map((x, i) => `<div><i></i><span>${S.LET[i]}. ${esc(x)}</span></div>`).join('')}</div>`;
+    } else if (q.k === 'tf') t += '<span class="yn"><span>נכון</span><span>לא נכון</span></span>';
+    else if (q.k === 'fill') { if (!S.GAP.test(q.q)) t += ' <span class="gap"></span>'; }
+    else if (q.k === 'match') {
+      const L = S.lefts(q, c.v);
+      b = `<div class="mt">${q.pairs.map((p, i) => `<div><b>${i + 1}.</b>${esc(p[0])}<span class="bx"></span></div><span></span><div><b>${S.letter(i)}.</b>${esc(L[i])}</div>`).join('')}</div>`;
+    } else if (q.k === 'order') b = `<div class="od">${S.mixed(q, c.v).map(x => `<div><span class="bx"></span>${esc(x)}</div>`).join('')}</div>`;
+    else b = lines(q.n);
+    return `<div class="q"><span class="n">${c.n}.</span><div class="x">${t}${tail}${b}</div></div>`;
+  }
+  // כל החתיכות של מבחן או דף עבודה. keep = לא להשאיר לבד בתחתית העמוד
+  function blocks(v) {
+    const o = O(), B = [], P = D.form === 'mivchan' && o.pts ? S.points(D.q, o.total).P : D.form === 'mivchan' ? null : 0; let n = 0;
+    S.arrange(D.q, o.group, v, o.heads).forEach(g => {
+      if (g.k === 'text') return g.list.forEach(q => { if (q.q.trim()) B.push({ h: `<div class="tx t0">${esc(q.q)}</div>`, keep: true, cls: 'z' }); const L = q.a.split('\n').filter(x => x.trim()); L.forEach((x, i) => B.push({ h: `<div class="tx">${esc(x)}</div>`, cls: i < L.length - 1 ? 'z' : '' })); });
+      if (g.h) B.push({ h: `<h2>${esc(g.h)}</h2>`, keep: true, cls: 'hb' });
+      if (g.k === 'fill' && o.bank && g.list.length > 1) { const W = g.list.map(q => q.a.trim()).filter(Boolean); B.push({ h: `<div class="wb">${S.mixed({ id: 'wb' + D.id, items: W }, v).map(x => `<span>${esc(x)}</span>`).join('')}</div>`, keep: true, cls: 'hb' }); }
+      g.list.forEach(q => { n++; B.push({ h: qHTML(q, { n, v, o, P: P, h: g.h }) }); });
+    });
+    if (B.length && o.end.trim()) B.push({ h: `<div class="end">${esc(o.end)}</div>`, cls: 'z' });
+    return B;
+  }
+  function ansBlocks(v) {
+    const o = O(), P = D.form === 'mivchan' && o.pts ? S.points(D.q, o.total).P : null, B = []; let n = 0;
+    S.arrange(D.q, o.group, v, o.heads).forEach(g => {
+      if (g.k === 'text') return; if (g.h) B.push({ h: `<h2>${esc(g.h)}</h2>`, keep: true, cls: 'hb' });
+      g.list.forEach(q => { n++; const a = S.answer(q, v); B.push({ h: `<div class="an1"><span class="n">${n}.</span><span class="x"><b>${esc(a || (q.k === 'open' ? 'לשיקול המורה' : '—'))}</b>${q.m ? ` <small>📖 ${esc(q.m)}</small>` : ''}</span>${P ? `<span class="pt">${P[q.id]} נק'</span>` : ''}</div>`, cls: 'z' }); });
+    });
+    return B;
+  }
+  const brand = '<span>א אוצר למורה · otzar-hamelamed.github.io</span>';
+  const nus = v => O().vers > 1 && paper() ? 'נוסח ' + S.LET[v] : '';
+  const paper = () => D.form === 'mivchan' || D.form === 'daf';
+  function sheet(inner, n, of, v, ans) {
+    const o = O(), sub = [o.school, o.morah].filter(x => x.trim()).join(' · '), N = nus(v), f = FORMS[D.form].t, kick = D.t.trim() && !/מבחן|בוחן|דף עבודה/.test(D.t) ? f : '';   // "מבחן" מעל הכותרת, אם לא כתבו את זה בה
+    const blank = (l, x, c) => `<span class="u${c ? ' ' + c : ''}${x ? ' has' : ''}">${l}: ${esc(x)}</span>`;
+    const head = n > 1 ? `<div class="cont"><span>${ans ? 'תשובות: ' : ''}${esc(name())}${N ? ' · ' + N : ''}</span><span>המשך</span></div>`
+      : `<div class="hd"><div class="bh">בס"ד</div>${N ? `<div class="nus">${N}</div>` : ''}${kick && !ans ? `<div class="kk1">${kick}</div>` : ''}<h1>${ans ? 'תשובות: ' : ''}${esc(name())}</h1>${ans ? '<div class="s1">למורה בלבד</div>' : sub ? `<div class="s1">${esc(sub)}</div>` : ''}</div>` +
+        (ans ? '' : `<div class="ln">${blank('שם', '')}${blank('כיתה', o.kita.trim(), 'sm')}${blank('תאריך', o.date.trim(), 'sm')}${D.form === 'mivchan' && o.grade ? '<span class="gr">ציון:</span>' : ''}</div>${o.intro.trim() ? `<div class="hv">${esc(o.intro.trim())}</div>` : ''}`);
+    return `<div class="pg" data-t="${esc(o.theme)}" data-l="${esc(o.look)}"><div class="in">${head}<div class="bd">${inner}</div><div class="ft">${brand}<span>${of > 1 ? `עמוד ${n} מתוך ${of}` : ''}</span></div></div></div>`;
+  }
+  const lab = document.createElement('div'); lab.style.cssText = 'position:absolute;top:0;right:-3000px;visibility:hidden;pointer-events:none'; lab.setAttribute('aria-hidden', 'true');
+  const wrap = b => `<div class="bk ${b.cls || ''}"${b.cls === 'z' ? ' style="padding-bottom:0"' : ''}>${b.h}</div>`;
+  // מחלק את החתיכות לעמודים באותיות בגודל fs → [[חתיכות]]
+  function split(B, fs, v, ans) {
+    const room = n => { lab.innerHTML = sheet('', n, 2, v, ans); lab.firstElementChild.style.setProperty('--fs', fs + 'px'); return lab.querySelector('.bd').clientHeight; };
+    const H1 = room(1), Hn = room(2);
+    lab.innerHTML = sheet(B.map(wrap).join(''), 1, 1, v, ans); const pg = lab.firstElementChild; pg.style.setProperty('--fs', fs + 'px');
+    const bd = pg.querySelector('.bd'); bd.style.cssText = 'overflow:visible;flex:none';
+    const T = [...bd.children].map(e => e.getBoundingClientRect()), top = T.map(r => r.top); let big = false;
+    const pages = [[]]; let from = top[0] || 0;
+    B.forEach((b, i) => {
+      const cap = pages.length === 1 ? H1 : Hn, pad = b.cls === 'z' ? 0 : parseFloat(getComputedStyle(bd.children[i]).paddingBottom) || 0;
+      if (T[i].height - pad > Hn) big = true;
+      if (T[i].bottom - pad - from > cap && pages[pages.length - 1].length) {
+        let k = i; const p = pages[pages.length - 1]; while (p.length > 1 && B[k - 1].keep) { p.pop(); k--; }   // הכותרת עוברת יחד עם השאלה
+        from = top[k]; pages.push(B.slice(k, i));
+      }
+      pages[pages.length - 1].push(b);
+    });
+    return { pages, big };
+  }
+  function paperPages(v, ans) {
+    const o = O(), B = ans ? ansBlocks(v) : blocks(v); if (!B.length) return { html: [] };
+    let fs = ans ? 16 : +o.size, r = split(B, fs, v, ans), small = false;
+    const want = ans ? 0 : +o.fit || 0;
+    if (want && r.pages.length > want) {   // להכניס לעמוד אחד או לשניים: מקטינים את האותיות עד שנכנס
+      let lo = 10.5, hi = fs; r = split(B, lo, v, ans);
+      if (r.pages.length <= want) { while (hi - lo > .2) { const m = (lo + hi) / 2, x = split(B, m, v, ans); if (x.pages.length <= want) { lo = m; r = x; } else hi = m; } }
+      fs = lo; small = fs < 13;
+    }
+    return { fs, small, big: r.big, over: want && r.pages.length > want, html: r.pages.map((p, i) => { const h = sheet(p.map(wrap).join(''), i + 1, r.pages.length, v, ans); return h.replace('<div class="pg"', `<div class="pg" style="--fs:${fs.toFixed(1)}px"`); }) };
+  }
+
+  /* ---------- כרטיסיות עבודה: כמה שאלות בכל כרטיסייה, 2 או 4 בדף ---------- */
+  function workCards() {
+    const o = O(), out = []; let cur = [];
+    D.q.filter(S.shown).forEach(q => { if (cur.filter(S.real).length >= o.qper || q.k === 'text' && cur.some(S.real)) { out.push(cur); cur = []; } cur.push(q); });
+    if (cur.length) out.push(cur); return out;
+  }
+  // האותיות הכי גדולות שנכנסות: test(גודל) → האם נכנס
+  const fitFs = (lo, hi, test) => { if (test(hi)) return hi; if (!test(lo)) return 0; while (hi - lo > .3) { const m = (lo + hi) / 2; if (test(m)) lo = m; else hi = m; } test(lo); return lo; };
+  function avodaPages() {
+    const o = O(), C = workCards(), per = o.per === 2 ? 2 : 4, bad = [], html = [], cols = per === 4 ? '1fr 1fr' : '1fr';
+    const cell = (Q, i) => { let n = 0; return `<div class="cl"><div class="cd"><div class="ch">${esc(name())}<span>כרטיסייה ${i + 1}</span></div><div class="cn">שם:</div><div class="cb">${Q.map(q => `<div class="bk">${q.k === 'text' ? (q.q.trim() ? `<div class="tx t0">${esc(q.q)}</div>` : '') + `<div class="tx">${txt(q.a)}</div>` : qHTML(q, { n: ++n, v: 0, o, P: 0, w: per === 4 ? .45 : .95 })}</div>`).join('')}</div><div class="cf">א אוצר למורה</div></div></div>`; };
+    for (let i = 0; i < C.length; i += per) {
+      lab.innerHTML = `<div class="pg crd" data-t="${esc(o.theme)}"><div class="gd" style="grid-template:repeat(2,1fr)/${cols}">${C.slice(i, i + per).map((Q, j) => cell(Q, i + j)).join('')}</div></div>`;
+      lab.querySelectorAll('.cl').forEach((e, j) => { const b = e.querySelector('.cb'), f = fitFs(10, +o.size, s => { e.style.fontSize = s + 'px'; return b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }); if (!f) { e.style.fontSize = '10px'; bad.push(i + j + 1); } });
+      html.push(lab.innerHTML);
+    }
+    return { html, bad, n: C.length };
+  }
+  function avodaAns() {
+    const B = []; workCards().forEach((Q, i) => { B.push({ h: `<h2>כרטיסייה ${i + 1}</h2>`, keep: true, cls: 'hb' }); let n = 0; Q.filter(S.real).forEach(q => { n++; B.push({ h: `<div class="an1"><span class="n">${n}.</span><span class="x"><b>${esc(S.answer(q, 0) || '—')}</b>${q.m ? ` <small>📖 ${esc(q.m)}</small>` : ''}</span></div>`, cls: 'z' }); }); });
+    if (!B.length) return { html: [] };
+    const r = split(B, 16, 0, true); return { html: r.pages.map((p, i) => sheet(p.map(wrap).join(''), i + 1, r.pages.length, 0, true).replace('<div class="pg"', '<div class="pg" style="--fs:16px"')) };
+  }
+
+  /* ---------- כרטיסי שאלה ותשובה: דו־צדדי, קיפול, או רק צד השאלה ---------- */
+  function sheelaPages() {
+    const o = O(), C = S.cards(D.q), fold = o.side === 'fold', per = fold ? Math.min(8, o.fper) : o.fper, cols = fold ? 1 : per === 12 ? 3 : 2, rows = Math.ceil(per / cols), html = [], bad = [];
+    const face = (x, i, a) => { const t = a ? x.a || 'עונים בעל פה' : x.q + (x.o && x.o.length > 2 ? '\n' + x.o.map((y, k) => S.LET[k] + '. ' + y).join('\n') : x.o ? '\nנכון או לא נכון?' : ''); return `<div class="fc${a ? ' a' : ''}"><span class="no">${i + 1}</span><span class="fx${/\n/.test(t) && !(x.o && x.o.length < 3) ? ' l' : ''}">${txt(t)}</span>${a && x.m ? `<span class="ms">📖 ${esc(x.m)}</span>` : ''}</div>`; };
+    const page = (cells) => {
+      lab.innerHTML = `<div class="pg crd" data-t="${esc(o.theme)}"><div class="gd" style="grid-template:repeat(${rows},1fr)/repeat(${cols},1fr)">${cells.join('')}</div></div>`;
+      lab.querySelectorAll('.fc').forEach(e => { const x = e.querySelector('.fx'), s = getComputedStyle(e), W = e.clientWidth - parseFloat(s.paddingLeft) * 2 + 1, H = e.clientHeight - parseFloat(s.paddingTop) * 2 + 1; if (!fitFs(9.5, per <= 4 ? 44 : 32, f => { x.style.fontSize = f + 'px'; return x.offsetHeight <= H && x.scrollWidth <= W; })) { x.style.fontSize = '9.5px'; bad.push(+e.querySelector('.no').textContent); } });
+      html.push(lab.innerHTML);
+    };
+    for (let i = 0; i < C.length; i += per) {
+      const L = C.slice(i, i + per);
+      if (fold) { page(L.map((x, j) => `<div class="cl fold">${face(x, i + j)}${face(x, i + j, true)}</div>`)); continue; }
+      page(L.map((x, j) => `<div class="cl">${face(x, i + j)}</div>`));
+      if (o.side !== 'duplex') continue;
+      // הצד השני: בכל שורה הסדר הפוך, כדי שהתשובה תצא בדיוק מאחורי השאלה שלה
+      const back = []; for (let r = 0; r < rows; r++) for (let c = cols - 1; c >= 0; c--) { const k = r * cols + c; back.push(L[k] ? `<div class="cl">${face(L[k], i + k, true)}</div>` : '<div class="cl"></div>'); }
+      page(back);
+    }
+    return { html, bad: [...new Set(bad)], n: C.length };
+  }
+  function render(ans) {
+    document.body.appendChild(lab);
+    try {
+      if (D.form === 'sheela') return sheelaPages();
+      if (D.form === 'avoda') return ans ? avodaAns() : avodaPages();
+      const R = { html: [] }; for (let v = 0; v < Math.max(1, O().vers); v++) { const x = paperPages(v, ans); R.html.push(...x.html); ['small', 'big', 'over'].forEach(k => { if (x[k]) R[k] = true; }); if (!v) R.one = x.html.length; }
+      return R;
+    } finally { lab.remove(); }
+  }
+
+  /* ---------- התצוגה ---------- */
+  function draw() {
+    const has = D.q.some(S.shown), ans = view === 'ans' && D.form !== 'sheela', r = last = render(ans), o = O();
+    const w = Math.min(793, Math.max(260, $('stage').clientWidth - (innerWidth > 900 ? 32 : 16))), k = w / 793;
+    if (!r.html.length) { document.body.appendChild(lab); r.html = [sheet('', 1, 1, 0, false)]; lab.remove(); r.empty = true; }
+    $('pages').innerHTML = r.html.map(h => `<div class="pw" style="width:${w}px;height:${1121 * k}px">${h}</div>`).join('');
+    $('pages').querySelectorAll('.pg').forEach(e => { e.style.transform = `scale(${k})`; });
+    $('view').hidden = D.form === 'sheela'; $('view').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+    const N = D.q.filter(q => S.real(q) && S.shown(q)).length, P = S.points(D.q, o.total), L = D.q.filter(q => S.shown(q) && S.lack(q)).length, pgs = n => n === 1 ? 'עמוד אחד' : n + ' עמודים';
+    $('sum').innerHTML = !has ? '' : [N === 1 ? 'שאלה אחת' : N + ' שאלות', D.form === 'avoda' ? (workCards().length === 1 ? 'כרטיסייה אחת' : workCards().length + ' כרטיסיות') : D.form === 'sheela' ? S.cards(D.q).length + ' כרטיסים' : '', paper() && o.vers > 1 ? o.vers + ' נוסחים, ' + pgs(r.one) + ' בכל אחד' : pgs(r.html.length),
+      D.form === 'mivchan' && o.pts ? `<span class="${P.sum === o.total ? 'ok' : 'bad'}">${P.sum} נקודות${P.sum === o.total ? ' ✓' : ' (ולא ' + o.total + ')'}${P.bonus ? ' + ' + P.bonus + ' בונוס' : ''}</span>` : ''].filter(Boolean).join(' · ');
+    const m = !has ? 'הדף עוד ריק. מוסיפים שאלות בצד, והוא מתמלא לבד.' : L ? `ל${L === 1 ? 'שאלה אחת' : '־' + L + ' שאלות'} חסר משהו. הן מסומנות באדום ברשימה.`
+      : r.bad && r.bad.length ? `יש יותר מדי טקסט ב${D.form === 'avoda' ? 'כרטיסייה' : 'כרטיס'} ${r.bad.join(', ')}. ${D.form === 'avoda' ? 'בחרו פחות שאלות בכרטיסייה, או 2 כרטיסיות בדף.' : 'בחרו פחות כרטיסים בדף, או קצרו.'}`
+        : r.big ? '⚠️ יש שאלה או קטע שארוכים יותר מעמוד שלם, וחלק מהם לא יודפס. קצרו, או בחרו אותיות קטנות יותר.' : r.over ? 'זה לא נכנס במספר העמודים שבחרתם גם באותיות קטנות, ולכן יש יותר עמודים.' : r.small ? 'כדי להיכנס במספר העמודים שבחרתם, האותיות יצאו קטנות.'
+          : D.form === 'mivchan' && o.pts && P.zero ? 'יש שאלות עם 0 נקודות. שנו את הנקודות שקבעתם ביד, או את הסך הכל.' : '';
+    $('warn').hidden = !m; $('warn').textContent = m;
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(draw, 250); };
+
+  /* ===================================================================
+     העריכה
+     =================================================================== */
+  const sel = (k, v, L) => `<select data-o="${k}">${Object.keys(L).map(x => `<option value="${x}"${String(v) === x ? ' selected' : ''}>${esc(L[x])}</option>`).join('')}</select>`;
+  const inp = (k, l, ph, c) => `<label${c ? ` class="${c}"` : ''}>${l}<input type="text" data-o="${k}" maxlength="200" value="${esc(O()[k])}" placeholder="${esc(ph || '')}"></label>`;
+  const chk = (k, l) => `<label class="chk"><input type="checkbox" data-o="${k}"${O()[k] ? ' checked' : ''}> ${l}</label>`;
+  const brief = q => (q.k === 'match' ? q.pairs.map(p => p[0]).join(', ') : q.k === 'order' ? q.items.join(', ') : q.k === 'text' ? q.q || q.a : q.q).replace(/_{2,}/g, '___').slice(0, 90) || 'שאלה חדשה';
+
+  function qBody(q, P) {
+    const f = (k, l, ph, tall) => `<label class="f">${l}<textarea data-f="${k}"${tall ? ' class="tall"' : ''} placeholder="${esc(ph || '')}">${esc(k === 'pairs' ? q.pairs.map(p => p.join(' = ')).join('\n') : k === 'items' ? q.items.join('\n') : q[k])}</textarea></label>`;
+    let h = '';
+    if (q.k === 'text') return `<label class="f">כותרת הקטע (לא חובה)<input type="text" data-f="q" value="${esc(q.q)}"></label>${f('a', 'הקטע', 'כותבים או מדביקים כאן את הקטע. השאלות שאחריו נשארות איתו.', true)}<div class="opts"><button class="btn ghost sm" data-a="dup">⧉ שכפול</button></div>`;
+    if (q.k === 'choice') h = f('q', 'השאלה') + `<div class="an good"><b>✓</b><input type="text" data-f="a" value="${esc(q.a)}" placeholder="התשובה הנכונה" aria-label="התשובה הנכונה"><span></span></div>` +
+      q.w.map((x, i) => `<div class="an"><button class="btn ghost" data-a="right" data-i="${i}" title="זו התשובה הנכונה">✓</button><input type="text" data-w="${i}" value="${esc(x)}" placeholder="תשובה לא נכונה" aria-label="תשובה לא נכונה ${i + 1}"><button class="btn ghost" data-a="wdel" data-i="${i}" title="מחיקה">🗑</button></div>`).join('') +
+      (q.w.length < 5 ? '<div><button class="btn ghost sm" data-a="wadd">➕ עוד תשובה</button></div>' : '') + '<p class="hint">בדף התשובות מתערבבות לבד.</p>';
+    else if (q.k === 'tf') h = f('q', 'המשפט', 'למשל: משפט שהתלמיד מחליט אם הוא נכון') + `<div class="row"><b>המשפט הזה:</b><span class="seg">${[S.YES, S.NO].map(x => `<button data-a="tf" data-i="${x}" class="${q.a === x ? 'on' : ''}">${x}</button>`).join('')}</span></div>`;
+    else if (q.k === 'fill') h = f('q', 'המשפט', 'במקום המילה החסרה כותבים ___') + `<div><button class="btn ghost sm" data-a="gap">➕ קו להשלמה ( ___ )</button></div><label class="f">מה חסר<input type="text" data-f="a" value="${esc(q.a)}"></label>`;
+    else if (q.k === 'match') h = `<label class="f">ההוראה<input type="text" data-f="q" value="${esc(q.q)}"></label>` + f('pairs', 'הזוגות, זוג בכל שורה', 'מילה = פירוש', true) + '<p class="hint">בדף הטור השני מתערבב לבד. עד 12 זוגות.</p>';
+    else if (q.k === 'order') h = `<label class="f">ההוראה<input type="text" data-f="q" value="${esc(q.q)}"></label>` + f('items', 'השורות, לפי הסדר הנכון', 'מה שהיה ראשון\nמה שהיה אחריו', true) + '<p class="hint">בדף השורות מתערבבות לבד. עד 12 שורות.</p>';
+    else h = f('q', 'השאלה') + f('a', q.k === 'open' ? 'מה מצפים לשמוע (רק בדף התשובות, לא חובה)' : 'התשובה (רק בדף התשובות)');
+    return h + `<div class="opts"><label>סוג: <select data-k>${Object.keys(TYPES).filter(k => k !== 'text').map(k => `<option value="${k}"${k === q.k ? ' selected' : ''}>${TYPES[k].name}</option>`).join('')}</select></label>
+      ${/short|open/.test(q.k) ? `<label>שורות לכתיבה: <input type="number" data-n min="1" max="14" value="${q.n || 1}"></label>` : ''}
+      ${P ? `<label>נקודות: <input type="number" data-p min="0" max="100" value="${q.p == null ? '' : q.p}" placeholder="${P[q.id] == null ? '' : P[q.id]}" title="ריק = מתחלק לבד"></label>` : ''}
+      ${paper() ? `<label class="chk"><input type="checkbox" data-b${q.b ? ' checked' : ''}> שאלת רשות (בונוס)</label>` : ''}
+      <label>📖 מראה מקום: <input type="text" data-f="m" value="${esc(q.m || '')}" style="width:130px" placeholder="לא חובה"></label><button class="btn ghost sm" data-a="dup">⧉ שכפול</button></div>`;
+  }
+  function qCard(q, i, P) {
+    const op = opened === q.id, l = S.shown(q) ? S.lack(q) : '';
+    return `<div class="qc${op ? ' open' : ''}" data-id="${esc(q.id)}"><div class="qh"><button class="nm" data-a="open" aria-expanded="${op}" title="${esc(TYPES[q.k].name)}"><b>${i + 1} ${TYPES[q.k].ic}</b><span>${esc(brief(q))}</span><small>${esc(l)}</small></button>
+      <button class="btn ghost" data-a="up" title="להזיז למעלה"${i ? '' : ' disabled'}>▲</button><button class="btn ghost" data-a="down" title="להזיז למטה"${i < D.q.length - 1 ? '' : ' disabled'}>▼</button><button class="btn ghost" data-a="del" title="מחיקה">🗑</button></div>${op ? `<div class="qb">${qBody(q, P)}</div>` : ''}</div>`;
+  }
+  const ptsNow = () => D.form === 'mivchan' && O().pts ? S.points(D.q, O().total).P : null;
+  function edit() {
+    const o = O(), ed = $('ed'), y = ed.scrollTop, was = [...ed.querySelectorAll('details.dz')].map(d => d.open), P = ptsNow(), op = i => was[i] ? ' open' : '', num = a => Object.fromEntries(a.map(x => [x, String(x)]));
+    const used = S.SEDER.filter(k => D.q.some(q => q.k === k));
+    ed.innerHTML = `<div class="docs"><button class="btn sm" id="mydocs">📁 מה שהכנתי${docs().length ? ' (' + docs().length + ')' : ''}</button><button class="btn ghost sm" id="newdoc">➕ חדש</button></div>
+      <div class="forms" id="forms" role="group" aria-label="מה מכינים">${Object.keys(FORMS).map(k => `<button data-form="${k}" class="${D.form === k ? 'on' : ''}" aria-pressed="${D.form === k}"><span>${FORMS[k].ic}</span>${FORMS[k].name}</button>`).join('')}</div>
+      <div class="fd"><label class="w2">כותרת<input type="text" id="ttl" maxlength="90" value="${esc(D.t)}" placeholder="למשל: מבחן בפרשת השבוע"></label>${paper() ? inp('kita', 'כיתה', 'ריק = קו למילוי') + inp('date', 'תאריך', 'ריק = קו למילוי') : ''}</div>
+      <details class="dz"${op(0)} id="dz1"><summary>🎨 עיצוב והגדרות</summary><div class="fd"><label>צבעים${sel('theme', o.theme, THEMES)}</label>
+        ${paper() ? `<label>צורת הדף${sel('look', o.look, LOOKS)}</label><label>גודל האותיות${sel('size', o.size, SIZES)}</label><label>כמה עמודים${sel('fit', o.fit, { auto: 'לפי הצורך', 1: 'להכניס לעמוד אחד', 2: 'להכניס לשני עמודים' })}</label>
+          <label>כמה נוסחים (נגד העתקות)${sel('vers', o.vers, { 1: 'נוסח אחד', 2: 'שני נוסחים: א, ב', 3: 'שלושה: א, ב, ג', 4: 'ארבעה: א, ב, ג, ד' })}</label>${inp('end', 'מילה בסוף', 'למשל: בהצלחה!')}${inp('school', 'בית הספר', 'לא חובה')}${inp('morah', 'שם המורה', 'לא חובה')}
+          <label class="w2">הוראות בראש הדף<input type="text" data-o="intro" maxlength="300" value="${esc(o.intro)}" placeholder="לא חובה"></label></div>
+          ${chk('group', 'לחלק לפי סוג השאלה, עם כותרת לכל חלק')}${used.includes('fill') ? chk('bank', 'מחסן מילים לשאלות ההשלמה') : ''}${chk('mm', 'להראות מראה מקום ליד השאלה')}
+          ${D.form === 'mivchan' ? `${chk('grade', 'מקום לציון')}${chk('pts', 'לכתוב נקודות ליד כל שאלה')}${o.pts ? `<div class="row"><label>סך הכל נקודות: <input type="number" data-o="total" min="1" max="1000" value="${o.total}" style="width:90px"></label>${D.q.some(q => q.p != null) ? '<button class="btn ghost sm" id="ptsauto">🔄 לחלק שוב לבד</button>' : ''}</div>` : ''}` : ''}
+          ${o.group && used.length ? `<p class="hint" style="margin-top:8px"><b>הכותרות של החלקים:</b></p><div class="fd">${used.map(k => `<label>${TYPES[k].name}<input type="text" data-h="${k}" maxlength="90" value="${esc(o.heads[k] || '')}" placeholder="${esc(TYPES[k].head)}"></label>`).join('')}</div>` : ''}`
+        : D.form === 'avoda' ? `<label>כמה בדף${sel('per', o.per, { 2: '2 כרטיסיות בדף', 4: '4 כרטיסיות בדף' })}</label><label>שאלות בכל כרטיסייה${sel('qper', o.qper, num([1, 2, 3, 4, 5, 6, 8, 10]))}</label><label>גודל האותיות${sel('size', o.size, SIZES)}</label></div>${chk('mm', 'להראות מראה מקום ליד השאלה')}<p class="hint">טקסט ארוך מקטין את האותיות רק בכרטיסייה שלו.</p>`
+          : `<label>כמה בדף${sel('fper', o.side === 'fold' ? Math.min(8, o.fper) : o.fper, o.side === 'fold' ? num([4, 6, 8]) : num([4, 6, 8, 12]))}</label><label class="w2">איך מדפיסים${sel('side', o.side, { duplex: 'דו־צדדי: שאלה מלפנים, תשובה מאחור', fold: 'חד־צדדי: גוזרים ומקפלים', one: 'רק השאלות' })}</label></div>
+            <p class="hint">${o.side === 'duplex' ? 'בחלון ההדפסה בוחרים "הדפסה דו־צדדית", והיפוך לפי הצד הארוך. כל תשובה יוצאת בדיוק מאחורי השאלה שלה.' : o.side === 'fold' ? 'גוזרים כל שורה, מקפלים באמצע ומדביקים.' : 'התשובות נמצאות בתרגול על הלוח.'} תרגיל התאמה הופך לכרטיס לכל זוג.</p>`}</details>
+      <div class="h2">השאלות${D.q.length ? ' (' + D.q.length + ')' : ''}</div>
+      <div class="src" id="src"><button class="btn gold sm" data-a="maagar">📚 מוכן מהמאגר</button>${window.OTZAR_OFF ? '' : '<button class="btn sm" data-a="ai">✨ בנה לי עם AI</button>'}<button class="btn sm" data-a="paste">📋 הדבקת שאלות</button><button class="btn sm" data-a="old">♻️ ממה שכבר הכנתי</button></div>
+      ${D.q.length ? D.q.map((q, i) => qCard(q, i, P)).join('') : '<div class="empty">עוד אין שאלות. מתחילים באחד הכפתורים שלמעלה, או מוסיפים שאלה לבד:</div>'}
+      <div class="add" id="add">${Object.keys(TYPES).map(k => `<button class="btn ghost sm" data-add="${k}">${TYPES[k].ic} ${TYPES[k].name}</button>`).join('')}</div>`;
+    ed.scrollTop = y;
+  }
+  const all = () => { edit(); draw(); };
+  // בזמן הקלדה: מעדכנים רק את השורה של השאלה ואת הנקודות, בלי לצייר מחדש את התיבה
+  function mark(q) {
+    const c = document.querySelector(`.qc[data-id="${q.id}"]`); if (!c) return;
+    c.querySelector('.nm span').textContent = brief(q); c.querySelector('.nm small').textContent = S.shown(q) ? S.lack(q) : '';
+    const P = ptsNow(), p = c.querySelector('[data-p]'); if (P && p) p.placeholder = P[q.id] == null ? '' : P[q.id];
+  }
+  const ed = $('ed'), qOf = e => { const c = e.target.closest('.qc'); return c && D.q.find(q => q.id === c.dataset.id); };
+  const pairs = t => t.split('\n').map(l => { const i = l.search(/[=\t]/); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null; }).filter(p => p && p[0] && p[1]).slice(0, 12);
+
+  ed.addEventListener('input', e => {
+    const t = e.target, q = qOf(e), d = t.dataset;
+    if (t.id === 'ttl') { D.t = t.value; save(); return later(); }
+    if (q) {
+      if (d.f === 'pairs') q.pairs = pairs(t.value);
+      else if (d.f === 'items') q.items = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
+      else if (d.f === 'm') { if (t.value.trim()) q.m = t.value.trim(); else delete q.m; }
+      else if (d.f) q[d.f] = t.value;
+      else if (d.w) q.w[+d.w] = t.value;
+      else if ('n' in d) q.n = Math.min(14, Math.max(1, +t.value || 1));
+      else if ('p' in d) { if (t.value === '') delete q.p; else q.p = Math.max(0, Math.round(+t.value) || 0); }
+      else return;
+      save(); mark(q); return later();
+    }
+    if (d.h) { const h = Object.assign({}, O().heads); if (t.value.trim()) h[d.h] = t.value.trim(); else delete h[d.h]; setO({ heads: h }); return later(); }
+    if (d.o && t.type === 'text') { setO({ [d.o]: t.value }); return later(); }
+    if (d.o === 'total') { setO({ total: Math.min(1000, Math.max(1, Math.round(+t.value) || 100)) }); later(); }
+  });
+  ed.addEventListener('change', e => {
+    const t = e.target, q = qOf(e), d = t.dataset;
+    if (q && 'b' in d) { if (t.checked) q.b = 1; else delete q.b; save(); return all(); }
+    if (q && 'k' in d) { retype(q, t.value); save(); return all(); }
+    if (d.o && t.type === 'checkbox') { setO({ [d.o]: t.checked }); return all(); }
+    if (d.o && t.tagName === 'SELECT') { setO({ [d.o]: /^(size|vers|per|qper|fper)$/.test(d.o) ? +t.value : t.value }); return all(); }
+  });
+  // החלפת סוג: שומרים מה שאפשר
+  function retype(q, k) {
+    const n = S.make(k), a = q.k === 'match' ? '' : q.k === 'order' ? '' : q.a || '', def = /match|order/.test(q.k) && q.q === TYPES[q.k].head;
+    ['a', 'w', 'pairs', 'items', 'n'].forEach(f => delete q[f]);
+    q.k = k; if (def || !/match|order/.test(k)) { if (def) q.q = ''; } else if (!q.q.trim()) q.q = n.q;
+    if (/match|order/.test(k) && !q.q) q.q = n.q;
+    if (k === 'tf') q.a = a === S.NO ? S.NO : S.YES; else if ('a' in n) q.a = a;
+    ['w', 'pairs', 'items', 'n'].forEach(f => { if (f in n) q[f] = n[f]; });
+  }
+  function show(id, field) {
+    opened = id; all(); const c = ed.querySelector(`.qc[data-id="${id}"]`); if (!c) return;
+    c.scrollIntoView({ block: 'nearest' }); const i = c.querySelector(field || '.qb textarea, .qb input[type=text]'); if (i) i.focus();
+  }
+  ed.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset, q = qOf(e);
+    if (b.id === 'mydocs') return myDocs();
+    if (b.id === 'newdoc') { D = fresh(D.form); opened = ''; store.set(CUR, D.id); all(); $('ttl').focus(); return K.toast('דף חדש. הקודם שמור ב"מה שהכנתי"'); }
+    if (b.id === 'ptsauto') { D.q.forEach(x => { if (!x.b) delete x.p; }); save(); return all(); }
+    if (d.form) { D.form = d.form; view = 'page'; save(); return all(); }
+    if (d.add) { const n = S.make(d.add); D.q.push(n); save(); return show(n.id, /match|order/.test(d.add) ? '.qb textarea' : ''); }
+    if (!d.a) return;
+    if (!q) return ({ maagar, ai, paste, old })[d.a]();
+    const i = D.q.indexOf(q);
+    if (d.a === 'open') { opened = opened === q.id ? '' : q.id; return edit(); }
+    if (d.a === 'del') { D.q.splice(i, 1); save(); all(); return undo(q, i); }
+    if (d.a === 'up' || d.a === 'down') { D.q.splice(i, 1); D.q.splice(i + (d.a === 'up' ? -1 : 1), 0, q); }
+    if (d.a === 'dup') { const n = JSON.parse(JSON.stringify(q)); n.id = S.uid(); D.q.splice(i + 1, 0, n); opened = n.id; }
+    if (d.a === 'tf') q.a = d.i;
+    if (d.a === 'wadd') q.w.push('');
+    if (d.a === 'wdel') q.w.splice(+d.i, 1);
+    if (d.a === 'right') { const x = q.w[+d.i]; if (q.a.trim()) q.w[+d.i] = q.a; else q.w.splice(+d.i, 1); q.a = x; }
+    if (d.a === 'gap') { const t = b.closest('.qb').querySelector('textarea'), p = t.selectionStart; q.q = (t.value.slice(0, p).replace(/\s*$/, ' ') + '___ ' + t.value.slice(t.selectionEnd).replace(/^\s*/, '')).trimStart(); }
+    save(); all();
+  });
+  function undo(q, i) {
+    const t = document.createElement('div'); t.className = 'toast on'; t.style.pointerEvents = 'auto'; t.innerHTML = 'השאלה נמחקה. <button class="btn gold sm">↩ ביטול</button>';
+    document.querySelectorAll('.toast').forEach(x => x.remove()); document.body.appendChild(t);
+    const id = D.id; t.querySelector('button').onclick = () => { t.remove(); if (D.id !== id) return; D.q.splice(i, 0, q); save(); all(); }; setTimeout(() => t.remove(), 6000);
+  }
+  $('view').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; draw(); $('stage').scrollTop = 0; } };
+
+  /* ---------- מה שהכנתי ---------- */
+  function myDocs() {
+    const w = K.dialog('<h3>📁 מה שהכנתי</h3><div class="dl"></div><p class="hint" style="margin-top:8px">הכל נשמר לבד בדפדפן הזה. מי שנכנס לענן ☁️ (בסרגל שלמטה) רואה את זה בכל מחשב.</p><div class="row" style="margin-top:10px"><button class="btn sm" data-x="file">📂 פתיחת קובץ מהמחשב</button><button class="btn ghost sm" data-x="no">סגירה</button></div>'); w.el.classList.add('mid');
+    const list = () => { w.el.querySelector('.dl').innerHTML = docs().map(x => `<div data-id="${esc(x.id)}" class="${x.id === D.id ? 'on' : ''}"><button class="nm" data-x="open">${(FORMS[x.form] || FORMS.daf).ic} ${esc(x.t.trim() || 'בלי כותרת')}<small>${(FORMS[x.form] || FORMS.daf).name} · ${x.q.length} שאלות${x.o && x.o.kita ? ' · ' + esc(x.o.kita) : ''}</small></button><button class="btn ghost sm" data-x="dup" title="עותק חדש, לשינויים">⧉ עותק</button><button class="btn ghost sm" data-x="del" title="מחיקה">🗑</button></div>`).join('') || '<p class="muted">עוד לא הכנתם כלום.</p>'; };
+    list();
+    w.el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-x]'); if (!b) return; const a = b.dataset.x, r = b.closest('[data-id]'), id = r && r.dataset.id;
+      if (a === 'no') return w.close();
+      if (a === 'file') { w.close(); return openFile(); }
+      if (a === 'open') { load(id); w.close(); return all(); }
+      if (a === 'dup') { const x = JSON.parse(JSON.stringify(DB[id])); x.id = 'm' + S.uid(); x.t = (x.t.trim() || 'בלי כותרת') + ' (עותק)'; x.q.forEach(q => { q.id = S.uid(); }); D = x; save(); w.close(); return all(); }
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'למחוק?'; return; }
+      DB = store.get(KEY, {}); delete DB[id]; store.set(KEY, DB); if (id === D.id) { load((docs()[0] || {}).id); all(); } else edit(); list();
+    });
+  }
+
+  /* ---------- הוספת שאלות: מאגר, הדבקה, קודמות ו-AI ---------- */
+  function addQ(L, msg) { D.q = D.q.filter(q => S.shown(q) || q.q.trim()).concat(L); opened = ''; save(); all(); K.toast(msg || (L.length === 1 ? '✓ נוספה שאלה אחת' : `✓ נוספו ${L.length} שאלות`)); }
+  const WANT0 = { choice: 3, tf: 2, fill: 1, match: 1, order: 0, short: 1 };
+  function maagar() {
+    const M = window.MAAGAR || { kvutzot: [], reshimot: {} }, mine = ((store.get('otzar_mischakim_v1', {}) || {}).lists || []).filter(x => x && (x.items || []).filter(i => i.c).length > 3), W = Object.assign({}, WANT0);
+    const w = K.dialog(`<h3>📚 שאלות מוכנות מהמאגר</h3><p class="hint">בוחרים נושא, רמה וכמה שאלות מכל סוג. אחר כך אפשר לשנות ולמחוק כל שאלה.</p>
+      <div class="row" style="margin-top:8px"><select data-id aria-label="נושא">${M.kvutzot.map(g => `<optgroup label="${esc(g.name)}">${g.ids.filter(i => M.reshimot[i]).map(i => `<option value="${i}">${esc(M.reshimot[i].t)}</option>`).join('')}</optgroup>`).join('')}${mine.length ? `<optgroup label="הרשימות שלי מיוצר המשחקים">${mine.map((x, i) => `<option value="my:${i}">${esc(x.t)}</option>`).join('')}</optgroup>` : ''}</select>
+      <select data-lv aria-label="רמה">${M.ramot.map((r, i) => `<option value="${i + 1}"${i === 1 ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
+      <div class="want">${Object.keys(W).map(k => `<label>${TYPES[k].ic} ${TYPES[k].name}<input type="number" min="0" max="15" data-w="${k}" value="${W[k]}"></label>`).join('')}</div><p class="hint" data-info></p>
+      <div class="row" style="margin-top:12px"><button class="btn gold" data-ok>✓ להוסיף לדף</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    w.el.classList.add('mid'); const $q = s => w.el.querySelector(s); let B = null;
+    const pick = () => {
+      const id = $q('[data-id]').value, my = /^my:/.test(id) && mine[+id.slice(3)];
+      B = my ? { t: my.t, z: my.z ? my.items.map(x => x.c || x.w) : [], items: my.items.filter(x => x.c).map(x => ({ w: x.w, c: x.c, m: x.m || '' })) } : S.bank(id, +$q('[data-lv]').value);
+      $q('[data-lv]').disabled = !!my; const g = B.items.filter(x => S.GAP.test(x.c)).length, z = B.z.length > 3;
+      $q('[data-w=order]').disabled = !z; if (!z) $q('[data-w=order]').value = 0; $q('[data-w=order]').max = 1; $q('[data-w=fill]').disabled = !g; if (!g) $q('[data-w=fill]').value = 0;
+      $q('[data-info]').textContent = `בנושא הזה יש ${B.items.length} מילים, וכל מילה היא שאלה אחת. תרגיל התאמה משתמש בחמש.${g ? '' : ' אין בו משפטים להשלמה ברמה הזאת.'}`;
+    };
+    $q('[data-id]').onchange = pick; $q('[data-lv]').onchange = pick; pick();
+    $q('[data-no]').onclick = w.close;
+    $q('[data-ok]').onclick = () => {
+      const want = {}; let n = 0; w.el.querySelectorAll('[data-w]').forEach(i => { n += want[i.dataset.w] = Math.min(15, Math.max(0, Math.round(+i.value) || 0)); }); want.order = Math.min(1, want.order);
+      if (!n) return K.toast('בוחרים כמה שאלות'); const L = S.fromBank(B, want); if (!L.length) return K.toast('לא נמצאו שאלות מתאימות');
+      if (!D.t.trim()) D.t = B.t;
+      w.close(); addQ(L, L.length < n ? `✓ נוספו ${L.length} שאלות. ליותר מזה אין מספיק מילים בנושא` : '');
+    };
+  }
+  const FMT = `1. שאלה עם תשובות לבחירה?
+א. תשובה
+ב. התשובה הנכונה *
+ג. תשובה
+
+שאלה קצרה? = התשובה
+
+נכון או לא נכון: כאן כותבים משפט = נכון
+
+השלמה: כאן כותבים ___ עם קו = משפט
+
+התאמה:
+מילה = פירוש
+מילה = פירוש
+
+סדר:
+מה שהיה ראשון
+מה שהיה אחריו
+
+שאלה פתוחה: כאן כותבים שאלה`;
+  function paste() {
+    const w = K.dialog(`<h3>📋 הדבקת שאלות</h3><p class="hint">מדביקים מבחן ישן מוורד, או כל רשימת שאלות. האתר מזהה לבד את סוג השאלה.</p>
+      <textarea style="min-height:210px;margin:8px 0" placeholder="1. שאלה?&#10;א. תשובה&#10;ב. התשובה הנכונה *"></textarea><p class="hint" data-info></p>
+      <details class="dz"><summary>איך כותבים כל סוג</summary><div class="fmt">${esc(FMT)}</div></details>
+      <div class="row"><button class="btn gold" data-ok>✓ להוסיף</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    w.el.classList.add('mid'); const t = w.el.querySelector('textarea'); setTimeout(() => t.focus(), 30);
+    const tell = () => { const L = S.parse(t.value).list, n = {}; L.forEach(q => { n[q.k] = (n[q.k] || 0) + 1; }); const miss = L.filter(S.lack).length; w.el.querySelector('[data-info]').innerHTML = !t.value.trim() ? '' : L.length ? '<b>זיהיתי:</b> ' + Object.keys(n).map(k => `${TYPES[k].ic} ${TYPES[k].name}: ${n[k]}`).join(' · ') + (miss ? `<br>ל־${miss} מהן חסר משהו, ואפשר להשלים אחרי ההוספה.` : '') : 'עוד לא זיהיתי שאלות.'; };
+    t.oninput = tell; w.el.querySelector('[data-no]').onclick = w.close;
+    w.el.querySelector('[data-ok]').onclick = () => { const r = S.parse(t.value); if (!r.list.length) return K.toast('לא מצאתי שאלות'); if (!D.t.trim() && r.title) D.t = r.title; w.close(); addQ(r.list); };
+  }
+  function old() {
+    const L = docs().filter(x => x.id !== D.id && x.q.some(S.shown)); if (!L.length) return K.toast('עוד אין דפים קודמים. כל מה שתכינו יופיע כאן.');
+    const w = K.dialog(`<h3>♻️ שאלות ממה שכבר הכנתי</h3><select data-d aria-label="מאיפה">${L.map((x, i) => `<option value="${i}">${esc(x.t.trim() || 'בלי כותרת')} (${x.q.length})</option>`).join('')}</select><div class="pks"></div>
+      <div class="row"><button class="btn gold" data-ok>✓ להוסיף</button><button class="btn ghost" data-all>לסמן הכל</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    w.el.classList.add('mid'); const $q = s => w.el.querySelector(s), Q = () => L[+$q('[data-d]').value].q.filter(S.shown), list = () => { $q('.pks').innerHTML = Q().map((q, i) => `<label class="pk"><input type="checkbox" value="${i}"> ${TYPES[q.k].ic} ${esc(brief(q))}</label>`).join(''); };
+    list(); $q('[data-d]').onchange = list; $q('[data-no]').onclick = w.close; $q('[data-all]').onclick = () => w.el.querySelectorAll('.pk input').forEach(i => { i.checked = true; });
+    $q('[data-ok]').onclick = () => { const A = Q(), P = [...w.el.querySelectorAll('.pk input:checked')].map(i => { const q = JSON.parse(JSON.stringify(A[+i.value])); q.id = S.uid(); delete q.p; return q; }); if (!P.length) return K.toast('מסמנים לפחות שאלה אחת'); w.close(); addQ(P); };
+  }
+  const script = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  async function ai() {
+    if (!window.Ai) { try { await script('/assets/js/ai.js'); } catch (e) { return K.toast('ה-AI לא נטען. בדקו את החיבור לאינטרנט.'); } }
+    Ai.open({
+      id: 'mivchanim', title: FORMS[D.form].name, ask: 'מה החומר? ה-AI ישאל רק על מה שכתוב כאן', example: 'כותבים או מדביקים את החומר שלמדתם, ואיזו כיתה',
+      pasteTip: 'ואת התשובה מדביקים כאן, בכפתור "הדבקת שאלות"', tips: ['10 שאלות: 5 לבחירה, 3 נכון או לא נכון, 2 פתוחות', 'שאלות קלות, לכיתה א-ב', 'להוסיף תרגיל התאמה', 'שאלות שדורשות להבין, ולא רק לזכור'],
+      prompt: m => `אני מורה בתלמוד תורה, ומכין לתלמידים ${{ mivchan: 'מבחן', daf: 'דף עבודה', avoda: 'כרטיסיות עבודה', sheela: 'כרטיסי שאלה ותשובה' }[D.form]}.
+החומר שלמדנו:
+${m || '(כאן כותבים את החומר ואת הכיתה)'}
+
+הכן מהחומר הזה שאלות (10, אלא אם ביקשתי מספר אחר), מכמה סוגים, בפורמט הזה בדיוק:
+
+ש: שאלה עם תשובות לבחירה
+✓: התשובה הנכונה
+✗: תשובה לא נכונה
+✗: תשובה לא נכונה
+✗: תשובה לא נכונה
+
+נכון או לא נכון: משפט = נכון
+
+השלמה: משפט עם ___ במקום המילה החסרה = המילה החסרה
+
+ש: שאלה קצרה
+תשובה: התשובה
+
+התאמה: התאימו בין שני הטורים
+מילה = פירוש
+מילה = פירוש
+
+סדר: סדרו לפי הסדר הנכון
+השורה הראשונה
+השורה השנייה
+השורה השלישית
+
+שאלה פתוחה: השאלה
+תשובה: מה מצפים שהתלמיד יכתוב
+
+כללים:
+- השאלות והתשובות רק לפי מה שכתוב בחומר שלמעלה. אסור להוסיף פרטים, פירושים או מקורות שלא כתובים בו. אם החומר קצר, כתוב פחות שאלות.
+- בכל שאלה לבחירה יש בדיוק תשובה נכונה אחת, והתשובות האחרות לא נכונות בוודאות.
+- בתרגיל סידור כתוב את השורות בסדר הנכון. השתמש בו רק אם יש בחומר סדר ברור.
+- לשון קצרה וברורה שמתאימה לגיל, נקייה ומכובדת.
+- שורה ריקה בין שאלה לשאלה, בלי מספור, בלי כותרות ובלי שום טקסט נוסף.`,
+      apply: t => { const r = S.parse(t); if (!r.list.length) return 'לא מצאתי שאלות בתשובה של ה-AI.'; if (!D.t.trim() && r.title) D.t = r.title; addQ(r.list, '✓ השאלות נכנסו. עברו עליהן ותקנו לפני שמדפיסים.'); return true; }
+    });
+  }
+
+  /* ===================================================================
+     הדפסה, משימה, קבצים
+     =================================================================== */
+  const guardAi = () => !(window.Ai && !Ai.guard('mivchanim'));
+  function ready() { clearTimeout(timer); draw(); if (!D.q.some(S.shown)) { K.toast('קודם מוסיפים שאלות'); return false; } return guardAi(); }
+  function printPages(html) {
+    const box = $('mv-print'); box.innerHTML = html.join(''); document.body.classList.add('mv-p');
+    const pg = document.createElement('style'); pg.textContent = '@page{size:A4 portrait;margin:0}'; document.head.appendChild(pg);
+    const done = () => { window.removeEventListener('afterprint', done); document.body.classList.remove('mv-p'); pg.remove(); box.innerHTML = ''; };
+    window.addEventListener('afterprint', done); setTimeout(() => window.print(), 80);
+  }
+  $('print1').onclick = () => {
+    if (!ready()) return; if (D.form === 'sheela') return printPages(render().html);
+    const w = K.dialog(`<h3>🖨️ מה להדפיס?</h3><div class="sd"><button class="btn gold" data-p="page">${D.form === 'avoda' ? '🗂️ הכרטיסיות' : '📄 הדף לתלמיד' + (O().vers > 1 ? ' (כל הנוסחים)' : '')}</button><button class="btn" data-p="ans">🔑 תשובות למורה</button><button class="btn" data-p="both">שניהם יחד</button></div><p class="hint" style="margin-top:10px">כדי לשמור קובץ PDF, בוחרים בחלון ההדפסה "שמירה כ-PDF" במקום מדפסת.</p>`);
+    w.el.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; w.close(); const p = b.dataset.p; printPages([].concat(p !== 'ans' ? render().html : [], p !== 'page' ? render(true).html : [])); };
+  };
+  $('play1').onclick = () => { if (!ready()) return; practice(name(), S.cards(D.q), () => {}); };
+
+  // בונה המשימות באזור התלמיד: השאלות עוברות דרך הדפדפן (ezor-more.js, ez_import_task), ושם בוחרים כיתה ושולחים
+  $('task1').onclick = () => {
+    if (!ready()) return; if (window.OTZAR_OFF) return K.toast('שליחה לתלמידים עובדת רק מתוך האתר');
+    const L = S.toTask(D.q), texts = D.q.some(q => q.k === 'text' && S.shown(q)); if (!L.length) return K.toast('אין עדיין שאלות שלמות');
+    const w = K.dialog(`<h3>📤 משימה לתלמידים</h3><p>${L.length === 1 ? 'שאלה אחת עוברת' : L.length + ' שאלות עוברות'} לבונה המשימות שבכניסת המורה. שם בוחרים כיתה ולוחצים "שמירה ושליחה לתלמידים". התלמיד עונה במחשב, והתשובות נבדקות לבד. שאלות פתוחות מחכות לבדיקה שלכם.</p>
+      ${texts ? '<p class="hint">⚠️ קטע לקריאה לא עובר למשימה. אפשר להעתיק אותו שם לתיבת ההסבר.</p>' : ''}<div class="row" style="margin-top:12px"><button class="btn gold" data-ok>המשך לבונה המשימות</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    w.el.querySelector('[data-no]').onclick = w.close;
+    w.el.querySelector('[data-ok]').onclick = () => {
+      try { localStorage.setItem('ez_import_task', JSON.stringify({ title: name().slice(0, 80), takzir: O().intro.trim(), nose: '', kli: [], shealot: L })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
+      w.close(); const u = '/talmid/more/?import=1'; if (!window.open(u, '_blank')) window.top.location.href = u;
+    };
+  };
+
+  const dl = (blob, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+  const safe = s => s.replace(/"/g, '״').replace(/[\\/:*?<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  // כל הדף כשורות לוורד
+  function wordLines(v, ans) {
+    const o = O(), P = D.form === 'mivchan' && o.pts ? S.points(D.q, o.total).P : null, W = []; let n = 0;
+    S.arrange(D.q, o.group, v, o.heads).forEach(g => {
+      if (g.h) W.push(['h', g.h]);
+      g.list.forEach(q => {
+        if (q.k === 'text') { if (ans) return; if (q.q.trim()) W.push(['h', q.q]); q.a.split('\n').forEach(l => W.push(['p', l])); return; }
+        n++; const p = P ? ` (${P[q.id]} נק')` : ''; if (ans) return W.push(['p', `${n}. ${S.answer(q, v) || '—'}${p}`]);
+        W.push(['p', `${n}. ${q.q.replace(/_{2,}/g, '____________')}${q.k === 'tf' ? '   נכון / לא נכון' : q.k === 'fill' && !S.GAP.test(q.q) ? ' ____________' : ''}${p}`]);
+        if (q.k === 'choice') S.options(q, v).forEach((x, i) => W.push(['p', `     ${S.LET[i]}. ${x}`]));
+        if (q.k === 'match') { const L = S.lefts(q, v); q.pairs.forEach((x, i) => W.push(['p', `     ${i + 1}. ${x[0]}  ( ___ )`])); L.forEach((x, i) => W.push(['p', `     ${S.letter(i)}. ${x}`])); }
+        if (q.k === 'order') S.mixed(q, v).forEach(x => W.push(['p', `     ( ___ )  ${x}`]));
+        if (/short|open/.test(q.k)) for (let i = 0; i < (q.n || 1); i++) W.push(['p', '_'.repeat(68)]);
+      });
+    });
+    return W;
+  }
+  const wordDoc = (v, ans) => { const o = O(), N = nus(v); return DKWord.make([['t', (ans ? 'תשובות: ' : '') + name() + (N ? ' · ' + N : '')], ['s', [o.school, o.morah].filter(Boolean).join(' · ')]].concat(ans ? [] : [['p', `שם: ____________________   כיתה: ${o.kita || '________'}   תאריך: ${o.date || '____________'}${D.form === 'mivchan' && o.grade ? '   ציון: ______' : ''}`], ['p', o.intro]], wordLines(v, ans), ans ? [] : [['s', o.end]])); };
+
+  $('more1').onclick = async () => {
+    const TK = 'mivchan'; let tpl = await DKWord.saved(TK).catch(() => null);
+    const w = K.dialog(`<h3>⋯ וורד, קובץ וקישור</h3><div class="sd">
+      <div><b>📝 וורד</b><p>כל השאלות בקובץ וורד רגיל, להמשך עיצוב.${paper() && O().vers > 1 ? ' קובץ לכל נוסח.' : ''}</p><div class="row"><button class="btn" data-x="word">הורדת הדף</button><button class="btn ghost" data-x="wordans">הורדת התשובות</button></div></div>
+      <div><b>📄 לתבנית שלי</b><p>יש לכם דף מבחן מעוצב בוורד, עם סמל בית הספר? כותבים בו <b>{שאלות}</b> במקום השאלות, ואפשר גם {כותרת}, {כיתה}, {תאריך}, {תשובות}. האתר ממלא אותו.</p><div class="row"><button class="btn gold" data-x="fill">✨ למלא ולהוריד</button><button class="btn ghost" data-x="pick">📂 בחירת התבנית</button></div><p data-st style="margin-bottom:0"></p></div>
+      <div><b>🔗 קישור לתרגול</b><p>התלמיד פותח בטלפון או במחשב, רואה כרטיס אחרי כרטיס ומתרגל לבד. הקישור כולל גם את התשובות, ולכן לא שולחים אותו לפני מבחן.</p><button class="btn" data-x="link">העתקת הקישור</button></div>
+      <div><b>💾 קובץ של האתר</b><p>לשמור במחשב, לפתוח במחשב אחר, או לשלוח למורה אחר.</p><div class="row"><button class="btn" data-x="save">💾 שמירה במחשב</button><button class="btn ghost" data-x="open">📂 פתיחת קובץ</button>${window.OTZAR_OFF ? '' : '<button class="btn ghost" data-x="admin">📨 שלח למנהל האתר</button>'}</div></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" data-x="no">סגירה</button></div>`);
+    w.el.classList.add('mid');
+    const st = (t, bad) => { const e = w.el.querySelector('[data-st]'); e.innerHTML = t; e.style.color = bad ? '#a12a1a' : ''; }, shown = () => { w.el.querySelector('[data-x=fill]').hidden = !tpl; if (tpl) st('התבנית שלכם: <b>' + esc(tpl.name) + '</b>. היא שמורה בדפדפן הזה בלבד.'); }; shown();
+    const V = () => Array.from({ length: paper() ? O().vers : 1 }, (_, v) => v), text = ans => v => wordLines(v, ans).map(x => x[1]).join('\n');
+    const map = v => { const o = O(); return { 'כותרת': name() + (nus(v) ? ' · ' + nus(v) : ''), 'כיתה': o.kita, 'תאריך': o.date, 'מורה': o.morah, 'בית ספר': o.school, 'הוראות': o.intro, 'שאלות': text(false)(v), 'תשובות': text(true)(v) }; };
+    w.el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-x]'); if (!b) return; const a = b.dataset.x;
+      if (a === 'no') return w.close();
+      if (a === 'open') { w.close(); return openFile(); }
+      if (a === 'pick') {
+        const i = document.createElement('input'); i.type = 'file'; i.accept = '.docx';
+        i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const buf = await f.arrayBuffer(), r = await DKWord.fill(buf, map(0)); if (!r.used.includes('שאלות')) return st('בקובץ הזה לא מצאתי את המקום של השאלות. כותבים בו {שאלות}, שומרים, ובוחרים אותו שוב.', true); tpl = { name: f.name, buf }; await DKWord.keep(tpl, TK).catch(() => {}); shown(); } catch (er) { st(esc(/^[\u0590-\u05ff]/.test(er.message) ? er.message : 'לא הצלחתי לפתוח את הקובץ. צריך קובץ וורד מסוג docx.'), true); } };
+        return i.click();
+      }
+      if (!ready()) return; const nm = safe(name());
+      try {
+        if (a === 'word' || a === 'wordans') return V().forEach(v => dl(wordDoc(v, a === 'wordans'), (a === 'wordans' ? 'תשובות - ' : '') + nm + (nus(v) ? ' - ' + nus(v) : '') + '.docx'));
+        if (a === 'fill') { for (const v of V()) dl((await DKWord.fill(tpl.buf, map(v))).blob, nm + (nus(v) ? ' - ' + nus(v) : '') + '.docx'); return st('✓ הקובץ ירד לתיקיית ההורדות.'); }
+        if (a === 'link') {
+          if (!window.CompressionStream) return K.toast('הדפדפן הזה ישן מדי לקישור.');
+          const u = (/^https?:/.test(location.protocol) && !window.OTZAR_OFF ? location.origin : SITE) + FILE + '#d=' + await pack({ t: name(), c: S.cards(D.q) });
+          try { await navigator.clipboard.writeText(u); } catch (er) { const t = document.createElement('textarea'); t.value = u; w.el.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+          return K.toast(u.length > 6000 ? '✓ הקישור הועתק. הוא ארוך, כדאי לבדוק קודם שהוא נפתח' : '✓ הקישור הועתק');
+        }
+        const data = JSON.parse(JSON.stringify(D));
+        if (a === 'save') return Shmira.download(data, { sug: SUG, title: name() });
+        if (a === 'admin') { w.close(); return Shmira.send({ sug: SUG, title: name(), data }); }
+      } catch (er) { K.toast('לא הצלחתי להכין את הקובץ'); }
+    });
+  };
+  async function openFile() {
+    const x = await Shmira.upload({ sug: SUG }); if (!x) return;
+    const str = v => typeof v === 'string' ? v : '', L = (Array.isArray(x.q) ? x.q : []).filter(q => q && TYPES[q.k]).map(q => {
+      const n = S.make(q.k, { q: str(q.q) }); if ('a' in n) n.a = str(q.a); if (n.k === 'tf' && n.a !== S.NO) n.a = S.YES;
+      if (n.w) n.w = (Array.isArray(q.w) ? q.w : []).map(str).slice(0, 5); if (n.items) n.items = (Array.isArray(q.items) ? q.items : []).map(str).filter(Boolean).slice(0, 12);
+      if (n.pairs) n.pairs = (Array.isArray(q.pairs) ? q.pairs : []).filter(Array.isArray).map(p => [str(p[0]), str(p[1])]).slice(0, 12);
+      if (n.n) n.n = Math.min(14, Math.max(1, +q.n || 1)); if (str(q.m)) n.m = q.m; if (Number.isFinite(q.p)) n.p = q.p; if (q.b) n.b = 1; return n;
+    });
+    if (!L.length) return K.toast('לא מצאתי שאלות בקובץ הזה');
+    D = { id: 'm' + S.uid(), t: str(x.t), form: FORMS[x.form] ? x.form : 'daf', q: L, o: opts(x.o) }; save(); opened = ''; all(); K.toast('✓ הקובץ נפתח ונשמר ב"מה שהכנתי"');
+  }
+  // הגדרות מקובץ: רק מה שמוכר, ובסוג הנכון
+  function opts(o) { const r = {}; Object.keys(OPT).forEach(k => { if (o && k !== 'heads' && k !== 'fit' && typeof o[k] === typeof OPT[k]) r[k] = o[k]; }); if (o && /^[12]$/.test(o.fit)) r.fit = String(o.fit); if (!THEMES[r.theme]) delete r.theme; if (!LOOKS[r.look]) delete r.look; if (r.vers > 4 || r.vers < 1) delete r.vers; if (![4, 6, 8, 12].includes(r.fper)) delete r.fper; if (!(r.qper > 0)) delete r.qper; r.heads = {}; if (o && o.heads) S.SEDER.forEach(k => { if (typeof o.heads[k] === 'string') r.heads[k] = o.heads[k]; }); return r; }
+
+  /* ---------- הפעלה ---------- */
+  // הענן או חלון אחר שינו את מה ששמור
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return; DB = store.get(KEY, {}); const a = document.activeElement, x = DB[D.id];
+    if (a && ed.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) return;
+    if (x && (x.d || 0) > (D.d || 0)) D = JSON.parse(JSON.stringify(x)); all();
+  });
+  let rs = 0; window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(draw, 150); });
+  try { if (sessionStorage.getItem('otzar_ai_bdika_mivchanim') && !window.OTZAR_OFF) script('/assets/js/ai.js').then(() => Ai.remind('mivchanim')).catch(() => {}); } catch (e) { /* אין גישה */ }
+  if (window.OTZAR_OFF) $('task1').hidden = true;
+  all();
+  if (document.fonts && document.fonts.load) Promise.all(['400 16px Assistant', '700 16px Assistant', '900 16px "Frank Ruhl Libre"'].map(f => document.fonts.load(f, 'אבג'))).then(draw).catch(() => {});
+})();

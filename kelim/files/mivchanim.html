@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="googlebot" content="noindex, indexifembedded">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מבחנים וכרטיסיות - כלי למורה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="klei.css">
+<link rel="stylesheet" href="mivchanim.css">
+</head>
+<body>
+<div class="bsd">בס"ד</div>
+<header class="k-head">
+  <h1>📝 מבחנים, דפי עבודה וכרטיסיות</h1>
+  <button class="btn gold sm" id="print1">🖨️ הדפסה או PDF</button>
+  <button class="btn ghost sm" id="play1">▶ תרגול על הלוח</button>
+  <button class="btn ghost sm" id="task1">📤 משימה לתלמידים</button>
+  <button class="btn ghost sm" id="more1">⋯ וורד, קובץ וקישור</button>
+</header>
+<main id="main">
+  <section class="ed" id="ed" aria-label="עריכה"></section>
+  <section class="stage" id="stage" aria-label="כך ייראה הדף">
+    <div class="vbar"><span class="seg" id="view"><button data-v="page">👁 הדף לתלמיד</button><button data-v="ans">🔑 תשובות למורה</button></span><span class="sum" id="sum" role="status"></span></div>
+    <div class="warn" id="warn" role="status" hidden></div>
+    <div id="pages"></div>
+  </section>
+</main>
+<div id="mv-print"></div>
+<script src="klei.js"></script>
+<script src="mischakim-maagar.js"></script>
+<script src="/assets/js/shmira.js"></script>
+<script src="daf-kesher-word.js"></script>
+<script src="mivchanim-sheelot.js"></script>
+<script src="mivchanim.js"></script>
+</body>
+</html>
