@@ -807,8 +807,8 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
   // רשימת העולמות: המוכנים, ואחריהם החדשים (bricha-tosafot.js)
   const worldOpts = sel => {
     const opt = o => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${o.icon} ${esc(o.name)}</option>`;
-    const a = W.filter(w => !w.extra), b = W.filter(w => w.extra);
-    return b.length ? `<optgroup label="עולמות">${a.map(opt).join('')}</optgroup><optgroup label="עוד עולמות">${b.map(opt).join('')}</optgroup>` : W.map(opt).join('');
+    const a = W.filter(w => !w.extra), b = W.filter(w => w.extra && !w.pic), c = W.filter(w => w.pic);
+    return b.length ? `<optgroup label="עולמות">${a.map(opt).join('')}</optgroup><optgroup label="עוד עולמות">${b.map(opt).join('')}</optgroup>${c.length ? `<optgroup label="📖 מקומות מהפרשות">${c.map(opt).join('')}</optgroup>` : ''}` : W.map(opt).join('');
   };
   function roomBox() {
     const k = cur, r = S.rooms[k], w = Olamot.byId(r.world), mine = inRoom(k), len = Math.min(mine.length, MAXB), per = pickOf(r, len), bank = per < len;
@@ -1527,10 +1527,10 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     $('expBtn').disabled = true;
     try {
       const get = async f => { const r = await fetch(new URL(f, location.href).href, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return r.text(); };
-      const [html, ol, ts, kr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-3d.js')]);
+      const [html, ol, ts, kr, pr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-parashot.js'), get('bricha-3d.js')]);
       const safe = t => t.replace(/<\/script/gi, '<\\/script');
       const json = JSON.stringify(d).replace(/</g, '\\u003c');
-      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`)
+      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`).replace('<script src="bricha-parashot.js"></script>', () => `<script>${safe(pr)}</script>`)
         .replace('<script src="bricha-3d.js"></script>', () => `<script>${safe(td)}</script>\n<script>window.BRICHA_DATA = ${json};</script>`);
       if (!out.includes('window.BRICHA_DATA')) throw new Error('bad player');
       download(out, fileName(d) + '.html', 'text/html');
@@ -1709,18 +1709,30 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
   const TV = window.BrichaTavniot || [];
   const kitaRange = k => k.length > 1 ? `${k[0]}-${k[k.length - 1]}` : k[0] || '';
   let tsel = -1, tfilter = '';
-  const AGES = [['', 'הכל'], ['אב', 'א-ב'], ['גדה', 'ג-ה'], ['וזח', 'ו-ח'], ['moed', '🗓️ חגים ומועדים']];
+  const AGES = [['', 'הכל'], ['אב', 'א-ב'], ['גדה', 'ג-ה'], ['וזח', 'ו-ח'], ['moed', '🗓️ חגים ומועדים'], ['parasha', '📖 פרשות השבוע']];
+  let tchumash = '';
   function tmplCards() {
-    $('tmplFilter').innerHTML = AGES.map(a => `<button type="button" class="chip${a[0] === tfilter ? ' on' : ''}" data-tf="${a[0]}">${a[1]}</button>`).join('');
-    const show = t => !tfilter || (tfilter === 'moed' ? !!t.moed : t.kitot.some(k => tfilter.includes(k)));
+    $('tmplFilter').innerHTML = AGES.map(a => `<button type="button" class="chip${a[0] === tfilter ? ' on' : ''}" data-tf="${a[0]}">${a[1]}</button>`).join('') +
+      (tfilter === 'parasha' ? '<br>' + [...new Set(TV.map(t => t.chumash).filter(Boolean))].map(c => `<button type="button" class="chip${c === tchumash ? ' on' : ''}" data-tc="${c}">${c}</button>`).join('') : '');
+    // תבניות של פרשות מופיעות רק בסינון שלהן, כדי שהרשימה הכללית תישאר קצרה
+    const show = t => tfilter === 'parasha' ? !!t.parasha && (!tchumash || t.chumash === tchumash) : t.parasha ? false : !tfilter || (tfilter === 'moed' ? !!t.moed : t.kitot.some(k => tfilter.includes(k)));
     $('tmplList').innerHTML = `<div class="tmpl-card${tsel < 0 ? ' on' : ''}"><span class="ic">🤖</span><b>ה-AI יבחר</b><small>ה-AI בוחר את התבנית שהכי מתאימה לחומר ולכיתה.</small><button class="btn small${tsel < 0 ? '' : ' ghost'}" type="button" data-t="-1">${tsel < 0 ? '✓ נבחר' : 'בוחרים'}</button></div>` +
       TV.map((t, n) => show(t) ? `<div class="tmpl-card${tsel === n ? ' on' : ''}"><span class="ic">${t.icon}</span><b>${esc(t.name)}</b>
       <span class="tg">כיתות ${esc(kitaRange(t.kitot))}${t.moed ? ' · ' + esc(t.moed) : ''}</span><small>${esc(t.tip)}</small>
       <small>${t.rooms.length} חדרים: ${t.rooms.map(r => esc(r.name)).join(' ← ')}</small>
-      <button class="btn small${tsel === n ? '' : ' ghost'}" type="button" data-t="${n}">${tsel === n ? '✓ נבחרה' : 'בוחרים'}</button></div>` : '').join('');
+      <button class="btn small${tsel === n ? '' : ' ghost'}" type="button" data-t="${n}">${tsel === n ? '✓ נבחרה' : t.file ? 'רק התבנית, בלי החידות' : 'בוחרים'}</button>${t.file ? `<button class="btn small gold" type="button" data-tr="${n}">📖 לפתוח עם כל החידות</button>` : ''}</div>` : '').join('');
   }
-  $('tmplFilter').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; tfilter = b.dataset.tf; tmplCards(); };
-  $('tmplList').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tsel = +b.dataset.t; tmplCards(); };
+  $('tmplFilter').onclick = e => { const c = e.target.closest('[data-tc]'); if (c) { tchumash = c.dataset.tc === tchumash ? '' : c.dataset.tc; tmplCards(); return; } const b = e.target.closest('[data-tf]'); if (!b) return; tfilter = b.dataset.tf; tmplCards(); };
+  // חדר מוכן של פרשה: נפתח כחדר חדש עם כל החידות, ואפשר לשנות בו הכל
+  async function openReady(t) {
+    if (!keepWork()) return;
+    try {
+      const r = await fetch(new URL(t.file, location.href).href); if (!r.ok) throw new Error(r.status);
+      loadData(await r.json()); goTab('studio');
+      toast(`✓ "${t.title}" נפתח עם כל החידות. אפשר לשנות, להוסיף ולמחוק, ואז לשמור.`, 7000);
+    } catch (e) { toast('⚠️ החדר לא נטען. בדקו את החיבור לאינטרנט ונסו שוב.', 6000); }
+  }
+  $('tmplList').onclick = e => { const rd = e.target.closest('[data-tr]'); if (rd) { openReady(TV[+rd.dataset.tr]); return; } const b = e.target.closest('[data-t]'); if (!b) return; tsel = +b.dataset.t; tmplCards(); };
   // תבנית: השם, הסיפור והחדרים של התבנית. מה שהמורה בחר (כיתות, נושא, תצוגה, קושי, רמה, זמן, שם) נשאר
   function useTmpl(t, text, quiet) {
     if (!quiet && (S.title.trim() || S.story.trim() || P.length) && !confirm(`להשתמש בתבנית "${t.name}"?\nהשם, הסיפור והחדרים יוחלפו בשל התבנית. השאלות שכבר כתבתם יישארו.`)) return false;
@@ -1730,6 +1742,7 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
     S = blank();
     Object.assign(S, { title: was.title.trim() || t.title, story: t.story, end: t.end, minutes: +was.minutes || t.minutes, music: t.music, view: was.view || t.view, mode: was.mode || 'hunt', level: was.level, nose: was.nose, kitot: was.kitot.length ? was.kitot.slice() : t.kitot.slice(), viewLock: was.viewLock, text });
     if (t.moed && MOADIM.includes(t.moed)) S.moed = [t.moed];
+    if (t.parasha && PARASHOT.includes(t.parasha)) { S.parasha = [t.parasha]; if (!S.nose) S.nose = 'חומש'; }
     S.rooms = t.rooms.map(r => ({ name: r.name, world: r.world, text: r.text, lock: r.lock || '', key: !!r.key, objs: r.objs.slice() }));
     const h = headers(text); S.hdr = h.H; S.rhdr = JSON.stringify(h.R);   // שורות כותרת ישנות בחומר לא דורסות את התבנית
     PS = null; cur = 0; reparse(true); fill(); render(); draft();
@@ -1749,7 +1762,7 @@ ${rooms(t)}
       : `אני מורה בתלמוד תורה ובונה חדר בריחה לתלמידים שלי${kita}${nose}. יש לי תבניות מוכנות (סיפור, חדרים וחפצים).
 קודם בחר את התבנית שהכי מתאימה לחומר ולגיל, וכתוב בשורה הראשונה: "תבנית:" ואת השם שלה בדיוק. אחר כך כתוב חידות מתוך החומר לכל חדר של התבנית, בסדר שלה, ובראש כל חדר את השורה "שלב:" עם השם שלו בדיוק.
 התבניות:
-${TV.map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + x.moed : ''}): ${x.tip}\n${rooms(x).split('\n').map(l => '  ' + l).join('\n')}`).join('\n')}
+${TV.filter(x => !x.parasha || S.parasha.includes(x.parasha)).map(x => `- ${x.name} (כיתות ${kitaRange(x.kitot)}${x.moed ? ', ל' + x.moed : ''}): ${x.tip}\n${rooms(x).split('\n').map(l => '  ' + l).join('\n')}`).join('\n')}
 `;
     return head + '\n' + AI_PROMPT.replace(/^אני מורה ובונה חדר בריחה לתלמידים שלי\. הפוך את החומר שלי לחידות, בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי\.\n\nשלב: שם החדר\n\(.*?\)\n/s, 'החידות בפורמט הבא בדיוק, בלי שום טקסט נוסף לפני או אחרי' + (t ? '' : ' (חוץ מהשורה "תבנית:")') + '.\n\n');
   }

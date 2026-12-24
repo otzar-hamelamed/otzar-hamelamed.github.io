@@ -276,6 +276,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
 <script src="bricha-olamot.js"></script>
 <script src="bricha-tosafot.js"></script>
 <script src="bricha-kirot.js"></script>
+<script src="bricha-parashot.js"></script>
 <script src="bricha-3d.js"></script>
 <script>
 (function () {
@@ -387,7 +388,19 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
     const blip = (f0, f1, d, vol, type, dest) => { const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + d + .05); };
     const burst = (type, f, d, vol) => { const t = a.currentTime, s = a.createBufferSource(); s.buffer = noiseB; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.max(.004, Math.min(.4, d / 3))); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + d + .05); };
     const clock = () => { let hi = false; every(1000, 1000, () => { hi = !hi; blip(hi ? 2600 : 2000, hi ? 2200 : 1700, .035, .025, 'square'); }); };
-    switch (r.w.id) {
+    switch ({ wind: 'ohel', fire: 'lishka', drips: 'meara' }[r.w.amb] || r.w.amb || r.w.id) {
+      case 'river': {   // מים זורמים וציפורים
+        noise('bandpass', 900, .5, .03); const w = noise('lowpass', 420, .7, .035); lfo(w.g.gain, .11, .015);
+        every(6000, 15000, () => { for (let i = 0; i < 3; i++) setTimeout(() => { if (amb === A) blip(2300 + Math.random() * 900, 3100, .08, .012); }, i * 140); }); break;
+      }
+      case 'birds': {   // ציפורים ורוח קלה
+        noise('bandpass', 420, .6, .015);
+        every(3500, 9000, () => { const k = 2 + Math.floor(Math.random() * 3), f = 2200 + Math.random() * 1200; for (let i = 0; i < k; i++) setTimeout(() => { if (amb === A) blip(f, f * 1.3, .07, .014); }, i * 130); }); break;
+      }
+      case 'night': {   // צרצרים
+        noise('bandpass', 400, .7, .012);
+        every(900, 2200, () => { for (let i = 0; i < 4; i++) setTimeout(() => { if (amb === A) blip(4300, 4200, .035, .008, 'triangle'); }, i * 65); }); break;
+      }
       case 'ohel': { // רוח במדבר
         const w = noise('bandpass', 450, .8, .05); lfo(w.g.gain, .08, .035); lfo(w.fl.frequency, .05, 220);
         every(9000, 18000, () => burst('bandpass', 700, 3, .05)); break;
@@ -502,7 +515,7 @@ p{font-family:'Frank Ruhl Libre',serif;font-size:var(--fs);line-height:1.7;margi
       if (hunt && !free) {
         const taken = puzzles.map(p => p.pos);
         const far = pt => taken.every(t => Math.hypot(t[0] - pt[0], t[1] - pt[1]) > 170) && Math.hypot(door[0] - pt[0], door[1] - pt[1]) > 240;
-        const spots = shuffle(Olamot.EXTRA.concat(w.slots));
+        const spots = shuffle((w.spare || Olamot.EXTRA).concat(w.slots));
         // כמה שפחות חידות בחדר, יותר חפצים שרק מבלבלים (4 עד 6)
         const nd = Math.max(4, Math.min(6, 10 - puzzles.length));
         // חדר מוכן מהמאגר יכול לקבוע בעצמו אילו חפצים מקשטים אותו (decoys)

@@ -787,7 +787,9 @@ window.Bricha3D = (function () {
 
   // חדר שהבינה המלאכותית ציירה: הציור עוטף את הקירות. החצי שמלפנים כמו בציור, והחצי שמאחור כמו במראה,
   // כדי שלא יהיה תפר. הרצפה והתקרה בצבעים שלוקחים מהציור עצמו
-  function drawnWorld(src) {
+  // מקום שהוא ציור שלם (bricha-parashot.js)
+  const picUrl = w => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">${w.bg()}</svg>`);
+  function drawnWorld(src, dr) {
     const WH = 4.6;
     const half = front => mesh(new T.CylinderGeometry(R, R, WH, 48, 1, true, front ? Math.PI / 2 : Math.PI * 1.5, Math.PI), B({ color: 0x8a7a66, side: T.BackSide, toneMapped: false }), null, 0, WH / 2, 0);
     const fw = half(true), bw = half(false);
@@ -812,11 +814,16 @@ window.Bricha3D = (function () {
         m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true;
       });
       const f = avg(700, 900), top = avg(0, 40);
-      if (f) fl.color.copy(f);
+      if (f) {   // רצפה בצבע של הציור, עם נקודות בהירות וכהות
+        const g = document.createElement('canvas'); g.width = g.height = 512; const q = g.getContext('2d');
+        q.fillStyle = '#' + f.getHexString(); q.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 1500; i++) { q.fillStyle = i % 2 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.12)'; q.beginPath(); q.ellipse(rnd() * 512, rnd() * 512, 1 + rnd() * 5, 1 + rnd() * 2.4, rnd() * 3, 0, 7); q.fill(); }
+        const t = new T.CanvasTexture(g); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 3); fl.map = t; fl.color.set(0xffffff); fl.needsUpdate = true;
+      }
       if (top) cl.color.copy(top).multiplyScalar(.6);
     };
     im.src = src;
-    return { door: 'wood' };
+    return { door: dr || 'wood' };
   }
 
   /* ---------- עוד 20 עולמות (bricha-tosafot.js): נבנים מתיאור קצר w.w3 ----------
@@ -963,7 +970,7 @@ window.Bricha3D = (function () {
     return t === 'dome' ? h + 1.9 : t === 'stars' ? h + 2.4 : t === 'cone' ? h + 2.6 * (1 - d / R) : t === 'attic' ? 4.25 - .578 * Math.abs(z) : h;
   }
   function mounted(p, m, r, busy) {
-    const w = r.w, drawn = !!r.bg, ceil = m === 'ceil', low = m === 'low';
+    const w = r.w, drawn = !!r.bg || !!w.pic, ceil = m === 'ceil', low = m === 'low';
     const openW = !drawn && Olamot.openWall(w), openC = !drawn && Olamot.openSky(w);
     const wh = drawn ? 4.6 : openW ? 9 : w.w3 ? w.w3.wh || 3.6 : { ohel: 2.6, lishka: 4.2, sifriya: 4.4, meara: 3.2, teiva: 2.8, beitmidrash: 4.4 }[w.id] || 4;
     const inner = new T.Group(), own = p.kind === 'own', model = own ? Olamot.modelOk(p.omodel) : Olamot.MODELS[p.kind];
@@ -1010,14 +1017,14 @@ window.Bricha3D = (function () {
     scene = new T.Scene(); scene.background = new T.Color(0x0d0805);
     items = []; flames = []; anims = []; seed = 11;
     glowTex = glowTex || TX.glow();
-    const w = r.w, spec = (r.bg ? drawnWorld(r.bg) : (WORLD3[w.id] || (w.w3 ? specWorld : WORLD3.lishka))(w)) || {};
+    const w = r.w, spec = (r.bg ? drawnWorld(r.bg) : w.pic ? drawnWorld(picUrl(w), w.door) : (WORLD3[w.id] || (w.w3 ? specWorld : WORLD3.lishka))(w)) || {};
     // הדלת
     const da = azOf(r.door[0]), dg = add(new T.Group()); dg.position.set(Math.sin(da) * (R - .14), 0, -Math.cos(da) * (R - .14)); dg.rotation.y = -da;
     door = buildDoor(spec.door || 'wood', dg); door.az = da; door.x = dg.position.x; door.z = dg.position.z;
     const dh = mesh(new T.BoxGeometry(1.9, 2.9, .6), B({ visible: false }), dg, 0, 1.45, .2); dh.userData.door = true; door.hit = dh;
     // החפצים
     nP = r.puzzles.length;
-    const busy = busyOf(w).slice(r.bg ? 99 : 0).concat([[da, .3]]);
+    const busy = busyOf(w).slice(r.bg || w.pic ? 99 : 0).concat([[da, .3]]);
     r.puzzles.concat(r.decoys || []).forEach((p, i) => {
       const mt = Olamot.mountOf(p);
       if (mt) {

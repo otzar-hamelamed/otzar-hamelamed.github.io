@@ -629,7 +629,7 @@ window.Olamot = (function () {
       if (O[x.id]) return;
       const m = modelOk(x.model); if (!m) return;
       MODELS[x.id] = m; let body = '';
-      O[x.id] = () => body || (body = modelBody(m));
+      O[x.id] = () => body || (body = x.art ? x.art() : modelBody(m));   // art = ציור מיוחד במקום הציור שנבנה מהדגם
       if (x.mount) { MOUNT[x.id] = x.mount; modelSvg(m, BOX[x.id] = {}); }
       KINDS.push(x.id); KIND_NAMES[x.id] = x.name;
       if (x.rid) { RID[x.id] = x.rid; RIDDLES[x.id] = x.rid[1]; }
@@ -637,6 +637,8 @@ window.Olamot = (function () {
       (x.worlds || []).forEach(w => { (POOL[w] = POOL[w] || []).push(x.id); });
       let c = CATS.find(c => c[0] === x.cat); if (!c) CATS.push(c = [x.cat, []]); c[1].push(x.id);
     });
+    // ציור ודגם יפים יותר לחפץ שכבר קיים
+    (o.redraw || []).forEach(x => { const m = modelOk(x.model); let body = ''; if (!O[x.id]) return; if (m) MODELS[x.id] = m; O[x.id] = () => body || (body = x.art()); });
     (o.worlds || []).forEach(w => {
       if (W.some(x => x.id === w.id)) return;
       w.extra = true; W.push(w);
