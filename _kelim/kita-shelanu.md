@@ -1,5 +1,6 @@
 ---
 title: הכיתה שלנו
+seo_title: "לוח כיתה דיגיטלי - תאריך עברי, פרשה ומערכת שעות"
 klei_melamed: true
 seder: 22
 icon: 🏫

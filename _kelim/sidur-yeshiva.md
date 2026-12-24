@@ -1,5 +1,6 @@
 ---
 title: סידור ישיבה
+seo_title: "סידור ישיבה בכיתה - מפת כיתה להדפסה"
 klei_melamed: true
 seder: 23
 icon: 🪑

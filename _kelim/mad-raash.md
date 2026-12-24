@@ -1,5 +1,6 @@
 ---
 title: מד רעש
+seo_title: "מד רעש לכיתה"
 klei_melamed: true
 seder: 26
 icon: 🔊

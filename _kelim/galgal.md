@@ -1,5 +1,6 @@
 ---
 title: גלגל ההגרלות
+seo_title: "גלגל הגרלות שמות לכיתה"
 klei_melamed: true
 seder: 1
 icon: 🎡
