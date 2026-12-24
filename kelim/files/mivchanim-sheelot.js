@@ -291,7 +291,7 @@ window.MVS = (function () {
     if (q.k === 'choice') { const o = options(q, v), i = o.indexOf(q.a.trim()); return i < 0 ? '' : LET[i] + '. ' + o[i]; }
     if (q.k === 'match') { const L = lefts(q, v), used = new Set(); return q.pairs.map((p, i) => { const j = L.findIndex((x, n) => x === p[1] && !used.has(n)); used.add(j); return (i + 1) + '-' + letter(j); }).join(', '); }
     if (q.k === 'sort') return cols(q).map(c => c + ': ' + q.pairs.filter(p => p[1] === c).map(p => p[0]).join(', ')).join('\n');
-    if (q.k === 'who') return q.a.trim() + (q.to.trim() ? ' אל ' + q.to.trim() : '');
+    if (q.k === 'who') return q.to.trim() ? `אמר: ${q.a.trim()}. למי: ${q.to.trim()}` : q.a.trim();
     if (q.k === 'table') return grid(q).map((r, i, G) => i ? r.map((c, j) => c.h ? (G[0][j].t || 'עמודה ' + (j + 1)) + ': ' + c.t : '').filter(Boolean).map(t => (r[0].h ? '' : r[0].t + ', ') + t).join('; ') : '').filter(Boolean).join('\n');
     if (q.k === 'order') return mixed(q, v).map(x => q.items.indexOf(x) + 1).join(', ') + ' (לפי הסדר שבדף)';
     return (q.a || '').trim();

@@ -8,6 +8,11 @@ window.MVC = (function () {
   const color = (th, i) => ({ kachol: COLORS[0], yarok: COLORS[5], argaman: ['#94324a', '#fbeaee'], lavan: ['#3a3a3a', '#f3f3f3'] })[th] || COLORS[i % COLORS.length];
   // *מילה* = מודגשת בצבע של הפרק
   const hl = s => esc(s).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/_{2,}/g, '<span class="gap"></span>').replace(/\n/g, '<br>');
+  // כותרות התרגילים כשהדף מנוקד
+  const NIQ = {
+    choice: 'סַמְּנוּ אֶת הַתְּשׁוּבָה הַנְּכוֹנָה', tf: 'נָכוֹן אוֹ לֹא נָכוֹן? הַקִּיפוּ', fill: 'הַשְׁלִימוּ אֶת הֶחָסֵר', match: 'הַתְאִימוּ בֵּין שְׁנֵי הַטּוּרִים', order: 'סַדְּרוּ לְפִי הַסֵּדֶר הַנָּכוֹן', short: 'עֲנוּ בִּקְצָרָה', open: 'עֲנוּ בְּהַרְחָבָה',
+    sort: 'סַמְּנוּ עִגּוּל אֶחָד בְּכָל שׁוּרָה', odd: 'הַקִּיפוּ אֶת מַה שֶּׁלֹּא שַׁיָּךְ', who: 'מִי אָמַר? וּלְמִי?', fix: 'יֵשׁ כָּאן טָעוּת. כִּתְבוּ נָכוֹן', mess: 'סַדְּרוּ אֶת הַמְּבֻלְבָּל', code: 'פַּעְנְחוּ אֶת כְּתַב הַסְּתָרִים', table: 'הַשְׁלִימוּ אֶת הַטַּבְלָה'
+  };
   const lines = n => '<div class="wl"></div>'.repeat(Math.max(1, Math.min(20, n || 1)));
 
   /* ---------- שאלות ---------- מה שבא אחרי נוסח השאלה */
@@ -240,5 +245,5 @@ ${MORE}
 מילה = הסבר
 
 חתימת הורים`;
-  return { COLORS, THEMES, color, hl, Q, parts, form, EDIT, PICNAMES, book, prompt, MORE, DOC };
+  return { COLORS, THEMES, color, hl, Q, parts, form, EDIT, PICNAMES, book, prompt, MORE, DOC, NIQ };
 })();

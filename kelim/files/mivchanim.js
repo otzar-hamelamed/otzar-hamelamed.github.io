@@ -108,7 +108,7 @@
   const lines = n => '<div class="wl"></div>'.repeat(Math.max(1, Math.min(14, n || 1)));
   // שאלה אחת. c = { n: מספר, v: נוסח, o: הגדרות, P: נקודות או null, h: כותרת החלק }
   function qHTML(q, c) {
-    const same = c.h && q.q.trim() === c.h;   // "התאימו בין שני הטורים" כבר כתוב בכותרת החלק
+    const same = c.h && (q.q.trim() === c.h || q.q.trim() === TYPES[q.k].head);   // "התאימו בין שני הטורים" כבר כתוב בכותרת החלק
     const tail = (c.P ? `<span class="pt">(${q.b ? 'בונוס: ' : ''}${c.P[q.id]} נק')</span>` : q.b && c.P !== 0 ? '<span class="pt">⭐ רשות</span>' : '') + (c.o.mm && q.m ? `<span class="mm">📖 ${esc(q.m)}</span>` : '');
     let t = `<span class="qt">${same ? '' : txt(q.q)}</span>`, b = '';
     if (q.k === 'choice') {
@@ -127,9 +127,13 @@
   }
   // החתיכות של רשימת חלקים. keep = לא להשאיר לבד בתחתית העמוד. st = { n: מספר השאלה האחרונה, r: מספר הכלל האחרון }
   function pieces(Q, v, group, st, w) {
-    const o = O(), B = [], P = D.form === 'mivchan' && o.pts ? S.points(D.q, o.total).P : D.form === 'mivchan' ? null : 0;
+    const o = O(), B = [], P = D.form === 'mivchan' && o.pts ? S.points(D.q, o.total).P : D.form === 'mivchan' ? null : 0, niq = (JSON.stringify(D.q).match(/[\u05b0-\u05bc]/g) || []).length > 60;
     S.arrange(Q, group, v, o.heads).forEach(g => {
       if (g.box) return g.list.forEach(q => B.push(...MVC.parts(q, { st, v, paper: printing, w })));
+      if (g.h && !o.heads[g.k]) {   // הוראה שהמורה כתב לתרגיל יחיד היא הכותרת, ובדף מנוקד גם הכותרת הקבועה מנוקדת
+        const own = g.list.length === 1 && S.make(g.k).q && g.list[0].q.trim();
+        g.h = own && own !== TYPES[g.k].head ? own : niq && MVC.NIQ[g.k] || g.h;
+      }
       if (g.h) B.push({ h: `<h2>${esc(g.h)}</h2>`, keep: true, cls: 'hb' });
       if (g.k === 'fill' && (o.bank || D.form === 'chov') && g.list.length > 1) { const W = g.list.map(q => q.a.trim()).filter(Boolean); B.push({ h: `<div class="wb">${S.mixed({ id: 'wb' + D.id, items: W }, v).map(x => `<span>${esc(x)}</span>`).join('')}</div>`, keep: true, cls: 'hb' }); }
       if (g.k === 'tf' && D.form === 'chov' && g.list.length > 1) return g.list.forEach((q, i) => B.push({ h: `<table class="st tfr">${i ? '' : '<tr><th></th><th class="c">נכון</th><th class="c">לא נכון</th></tr>'}<tr><td><b>${++st.n}.</b> ${txt(q.q)}</td><td class="c v">✓</td><td class="c x">✗</td></tr></table>`, cls: i < g.list.length - 1 ? 'z' : '' }));
