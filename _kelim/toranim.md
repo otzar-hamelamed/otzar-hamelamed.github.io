@@ -1,5 +1,6 @@
 ---
 title: הגרלת תורנים
+seo_title: "הגרלת תורנים ולוח תורנים להדפסה"
 klei_melamed: true
 seder: 24
 icon: 🧹

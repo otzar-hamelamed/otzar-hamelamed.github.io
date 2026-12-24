@@ -1,5 +1,6 @@
 ---
 title: שעון לכיתה
+seo_title: "שעון ספירה לאחור לכיתה, עם צלצול"
 klei_melamed: true
 seder: 2
 icon: ⏱️

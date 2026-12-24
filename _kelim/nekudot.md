@@ -1,5 +1,6 @@
 ---
 title: לוח נקודות
+seo_title: "לוח נקודות ומצטיינים לכיתה"
 klei_melamed: true
 seder: 4
 icon: ⭐
