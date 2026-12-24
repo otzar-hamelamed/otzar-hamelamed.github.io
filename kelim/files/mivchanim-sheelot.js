@@ -280,7 +280,7 @@ window.MVS = (function () {
     out.match = [];
     for (let i = 0; i < (want.match || 0); i++) { const L = take(5); if (L.length > 2) out.match.push(make('match', { pairs: L.map(x => [x.w, x.c]) })); }
     out.choice = take(want.choice || 0).map(x => make('choice', Object.assign({ q: ask(x.c), a: x.w, w: others(x, 3) }, src(x))));
-    out.tf = take(want.tf || 0, x => !gap(x)).map((x, i) => { const yes = (i + (all.length % 2)) % 2 === 0; return make('tf', Object.assign({ q: x.c.replace(/[?？]$/, '?') + ' התשובה: ' + (yes ? x.w : others(x, 1)[0]), a: yes ? YES : NO }, src(x))); });
+    out.tf = take(want.tf || 0, x => !gap(x)).map((x, i) => { const yes = (i + (all.length % 2)) % 2 === 0; return make('tf', Object.assign({ q: x.c.replace(/[?？]$/, '?') + ' (התשובה: ' + (yes ? x.w : others(x, 1)[0]) + ')', a: yes ? YES : NO }, src(x))); });
     out.short = take(want.short || 0).map(x => make('short', Object.assign({ q: ask(x.c), a: x.w }, src(x))));
     out.order = []; if (want.order && B.z.length > 3) { const n = Math.min(6, B.z.length); out.order.push(make('order', { items: Array.from({ length: n }, (_, i) => B.z[Math.round(i * (B.z.length - 1) / (n - 1))]) })); }
     return SEDER.flatMap(k => out[k] || []);
