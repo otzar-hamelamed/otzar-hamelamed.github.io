@@ -97,19 +97,22 @@
         const cred = { u: f.u.value.trim(), p: f.p.value.trim() };
         data = await api('login', cred);
         E.setRank(data.rank);
-        me = cred; store.set(KEY, me);
+        enter(cred);
         K.hello();
         list();
       } catch (err) { loginForm(err.message); }
     });
   }
 
-  function logout() { me = null; data = null; store.del(KEY); loginForm(); }
+  // t = האישור של המכשיר הזה (מגיע מהשרת בכל כניסה)
+  function enter(c) { me = { u: c.u, p: c.p, t: data.t || c.t }; store.set(KEY, me); }
+
+  function logout(msg) { me = null; data = null; store.del(KEY); loginForm(typeof msg === 'string' ? msg : ''); }
 
   async function load() {
     loading('טוען את המשימות...');
-    try { data = await api('login', me); E.setRank(data.rank); list(); }
-    catch (err) { if (/סיסמה/.test(err.message)) logout(); else showError(err.message, load); }
+    try { data = await api('login', me); enter(me); E.setRank(data.rank); list(); }
+    catch (err) { if (/סיסמה/.test(err.message)) logout(err.message); else showError(err.message, load); }
   }
 
   function showError(msg, retry) {
@@ -603,7 +606,7 @@
             <span class="ez-mark">${d.pending ? '✍️' : d.ok ? '✓' : '✗'}</span>
             <div><b>${esc(d.q)}</b>
               <div class="ez-mine">התשובה שלי: ${esc(d.a || '(בלי תשובה)')}</div>
-              ${d.pending ? '<div class="muted small">המורה יבדוק</div>' : d.ok ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
+              ${d.pending ? '<div class="muted small">המורה יבדוק</div>' : d.ok || !d.right ? '' : `<div class="ez-right">התשובה הנכונה: ${esc(d.right)}</div>`}
             </div>
           </div>`).join('')}
       </div>`);
@@ -698,7 +701,7 @@
 
   function toolTask(t) {
     const steps = t.tool.split(/\s+/).filter(Boolean);
-    run = { kod: t.kod, shem: t.shem, hesber: t.hesber, tool: true, manual: t.manual !== false, checkQ: t.checkQ || 0, steps, step: 0, t0: Date.now(), sent: false, started: true, done: [], seen: {} };
+    run = { kod: t.kod, shem: t.shem, hesber: t.hesber, tool: true, manual: t.manual !== false, checkQ: t.checkQ || 0, minGame: t.minGame || 0, steps, step: 0, t0: Date.now(), sent: false, started: true, done: [], seen: {} };
     window.addEventListener('message', onMsg);
     stepView();
   }
@@ -726,7 +729,7 @@
       <div class="ez-gates" id="ez-gates" hidden></div>
       <p class="muted small" style="margin:0 0 8px">${run.hesber && run.step === 0 ? esc(run.hesber) + ' · ' : ''}${canManual ? (view1 ? 'כשתסיים לצפות, לחץ על הכפתור למעלה.' : 'כשתסיים, לחץ על הכפתור למעלה.') : 'האתר יזהה לבד כשתסיים.'}</p>
       ${view1 ? '' : `<p class="ez-tool-help">${canManual
-        ? '💡 <b>מתי מקבלים כוכבים?</b> כשמגיעים עד מסך הסיום של התוכנה, האתר מזהה לבד: מקבלים ✓, ${worth(30, run.kod)} נקודות <b>וגם עד 3 כוכבים</b> (כל כוכב עוד ${worth(5, run.kod)}). כשלוחצים "סיימתי" בעצמך מקבלים ✓ ורק ${worth(10, run.kod)} נקודות, <b>בלי כוכבים</b>.'
+        ? `💡 <b>מתי מקבלים כוכבים?</b> כשמגיעים עד מסך הסיום של התוכנה, האתר מזהה לבד: מקבלים ✓, ${worth(30, run.kod)} נקודות <b>וגם עד 3 כוכבים</b> (כל כוכב עוד ${worth(5, run.kod)}). כשלוחצים "סיימתי" בעצמך מקבלים ✓ ורק ${worth(10, run.kod)} נקודות, <b>בלי כוכבים</b>.`
         : `💡 כשתגיע עד מסך הסיום של התוכנה, האתר יזהה לבד ותקבל ✓, ${worth(30, run.kod)} נקודות וגם עד 3 כוכבים.`}</p>`}
       <div class="ez-frame-wrap" id="ez-wrap"><iframe id="ez-frame" src="${esc(stepSrc(p))}" title="${esc(stepTitle(p))}" allow="fullscreen; autoplay"></iframe></div>`;
     window.scrollTo(0, 0);
@@ -780,10 +783,29 @@
     siteToast('כל הכבוד! סיימת: ' + label);
   }
 
+  // סיום נחשב רק אחרי זמן סביר (כמו בשרת). מי שסיים מהר מחכה רגע, והסיום נרשם לבד
+  async function enoughTime(auto) {
+    const my = run, need = my.steps.reduce((n, p) => n + (isView(p) ? 20 : auto ? my.minGame : Math.min(my.minGame, 30)), 0);
+    const left = () => Math.ceil(need - (Date.now() - my.t0) / 1000);
+    const g = document.getElementById('ez-gates'), btn = document.getElementById('ez-done');
+    if (left() > 0) {
+      if (btn) btn.hidden = true;
+      if (g) { g.hidden = false; g.innerHTML = '🎉 סיימת מהר! הסיום יירשם לבד בעוד <b id="ez-left"></b>. בינתיים אפשר לחזור על מה שלמדת. לא יוצאים מהדף.'; g.scrollIntoView({ block: 'center' }); }
+    }
+    while (left() > 0) {
+      const b = document.getElementById('ez-left');
+      if (b) b.textContent = time(left());
+      await new Promise(r => setTimeout(r, 500));
+      if (run !== my || my.sent) return false;   // יצא באמצע
+    }
+    return true;
+  }
+
   async function toolDone(auto, stars) {
     if (run.sent || run.sending) return;
     run.sending = true;
     stopTool();
+    if (!await enoughTime(auto)) return;
     const total = (Date.now() - run.t0) / 1000;
     // נותנים לתלמיד לראות את מסך הסיום של התוכנה, ואז עוברים לתוצאה
     if (auto) { E.confetti(60); await new Promise(r => setTimeout(r, 2000)); }

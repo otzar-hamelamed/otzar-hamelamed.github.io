@@ -125,10 +125,11 @@ window.Ezor = (function () {
   }
   // מספר שעולה בהדרגה
   function countUp(el, to, from) {
+    if (!el) return;
     from = from || 0;
     if (calm() || to === from) { el.textContent = to; return; }
     const t0 = performance.now(), dur = 900;
-    const step = t => { const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(step); };
+    const step = t => { if (!el.isConnected) return; const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   // כוכבים שנדלקים אחד אחרי השני
