@@ -575,7 +575,7 @@ ${m || '(כאן כותבים את החומר ואת הכיתה)'}
     return M;
   }
   const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
-  const fileName = () => { const d = build(); return ('דף קשר - ' + (d.kita || '') + ' - ' + d.week).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  const fileName = () => { const d = build(); return ('דף קשר - ' + (d.kita || '') + ' - ' + d.week).replace(/"/g, '״').replace(/[\\/:*?<>|]/g, ' ').replace(/\s+/g, ' ').trim(); };
   async function mine() {
     if (!guardAi()) return;
     let tpl = await DKWord.saved().catch(() => null);

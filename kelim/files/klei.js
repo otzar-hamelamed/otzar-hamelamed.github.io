@@ -153,7 +153,7 @@ window.K = (function () {
     save() { store.set(RK, R); },
     setNames(a) { R.lists[R.current].names = a; lists.save(); fire(); },
     on(fn) { subs.push(fn); },
-    // מעבר לרשימה אחרת מתוך תוכנה (למשל "הכיתה שלנו": לכל כיתה הרשימה שלה)
+    // מעבר לרשימה אחרת מתוך תוכנה (למשל "לוח דיגיטלי לכיתה": לכל כיתה הרשימה שלה)
     of(name) { return R.lists[name] || null; },
     add(name) { const k = uniqName(String(name || '').trim() || 'רשימה חדשה'); R.lists[k] = { names: [] }; R.current = k; lists.save(); fire(); return k; },
     select(name) { if (!R.lists[name] || R.current === name) return false; R.current = name; lists.save(); fire(); return true; }
@@ -401,7 +401,7 @@ window.K = (function () {
   freshen();
   window.addEventListener('pagehide', () => { if (pts.pending()) pts.flush(); });
 
-  /* ---------- מי חסר היום: לפי הנוכחות שסימנו בלוח "הכיתה שלנו" (בכיתה שמחוברת לרשימה הזאת) ---------- */
+  /* ---------- מי חסר היום: לפי הנוכחות שסימנו ב"לוח דיגיטלי לכיתה" (בכיתה שמחוברת לרשימה הזאת) ---------- */
   function absentToday(list) {
     list = list || lists.name;
     const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

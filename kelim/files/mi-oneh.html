@@ -40,7 +40,7 @@
   @keyframes fl{to{opacity:0}}
   .sync{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
   .sync.bad b{color:#a12a1a}
-  /* רכיב קטן על לוח "הכיתה שלנו": רק השם והכפתורים, בלי הכותרת הכהה ובלי האפשרויות (הן ב"הגדלה") */
+  /* רכיב קטן על ה"לוח דיגיטלי לכיתה": רק השם והכפתורים, בלי הכותרת הכהה ובלי האפשרויות (הן ב"הגדלה") */
   @media (max-height:380px){
     html.mini .k-head,html.mini .opts,html.mini .hist,html.mini .k-side{display:none}
     html.mini main{height:100%;flex-direction:row}
@@ -74,7 +74,7 @@
     </div>
     <div class="opts">
       <label class="chk"><input type="checkbox" id="norep"> כל אחד פעם אחת (עד שכולם ענו)</label>
-      <label class="chk" id="abBox" title="לפי הנוכחות שסימנתם בלוח &quot;הכיתה שלנו&quot;"><input type="checkbox" id="skipAb"> בלי מי שחסר היום</label>
+      <label class="chk" id="abBox" title="לפי הנוכחות שסימנתם ב&quot;לוח דיגיטלי לכיתה&quot;"><input type="checkbox" id="skipAb"> בלי מי שחסר היום</label>
       <span id="left"></span>
       <button class="btn ghost sm" id="again">↺ סבב חדש</button>
     </div>
@@ -97,7 +97,7 @@
   const save = () => store.set(KEY, S);
   let cur = null, hist = [], rolling = false;
 
-  // מי נמצא היום: בלי מי שסומן "חסר" בלוח "הכיתה שלנו" (אם המורה בחר)
+  // מי נמצא היום: בלי מי שסומן "חסר" ב"לוח דיגיטלי לכיתה" (אם המורה בחר)
   function here() { if (!S.skipAb) return lists.names.slice(); const ab = K.absentToday(lists.name); return lists.names.filter(n => !ab.has(n)); }
   // מי עוד לא נבחר בסבב הזה (רק שמות שעדיין ברשימה)
   function pool() {

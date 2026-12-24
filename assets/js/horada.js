@@ -83,17 +83,18 @@
       say('אורז את הכלים (' + (i + 1) + ' מתוך ' + tools.length + ')...');
       T[tools[i].id] = await packTool(base, tools[i].file, A);
     }
-    // "הכיתה שלנו" לבד: הכלים הקטנים שנפתחים בתוך הלוח ("מי עונה?", גלגל...) נכנסים גם הם, כדי שיעבדו בלי אינטרנט
+    // "לוח דיגיטלי לכיתה" לבד: הכלים הקטנים שנפתחים בתוך הלוח ("מי עונה?", גלגל...) נכנסים גם הם, כדי שיעבדו בלי אינטרנט
     if (T['kita-shelanu'] && !all) {
       for (const t of R.tools) if (!T[t.id]) T[t.id] = await packTool(base, t.file, A);
     }
-    // הצגת פאוורפוינט: בלוח "הכיתה שלנו" ובדף הפתיחה (matzeget.js כבר הגיע עם הלוח)
+    // הצגת פאוורפוינט: ב"לוח דיגיטלי לכיתה" ובדף הפתיחה (matzeget.js כבר הגיע עם הלוח)
     if (T['kita-shelanu']) { const p = '/assets/vendor/pptx/pptx.min.js'; A[p] = safeJs(await getText(base + p)); }
     say('מוסיף גופנים ונתונים...');
     const faces = [];
     for (const [fam, f, range] of FONTS) faces.push(`@font-face{font-family:'${fam}';font-style:normal;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,${await getB64(base + '/assets/fonts/' + f + '.woff2')}) format('woff2');unicode-range:${range}}`);
     A['fonts.css'] = faces.join('\n');
     const data = ['/assets/data/ezor.json'];
+    if (T['daf-kesher'] && !T['kita-shelanu']) data.push('/assets/data/luach.json');   // הפרשה של השבוע
     if (T['kita-shelanu']) {
       const y = hebYear();
       data.push('/assets/data/luach.json', '/kelim/pritim.json');
@@ -446,7 +447,7 @@
       var tool = O.tools.filter(function (t) { return t.id === KLI; })[0];
       document.write('<style>' + O.A['fonts.css'] + '\n' + CSS_COMMON +
         (KLI === 'mischakim' ? '#mk-link{display:none!important}' : '') + '</style>' + expand(O.T[KLI]));
-      // בתוך דף הפתיחה (או בתוך לוח "הכיתה שלנו") הדף שמסביב שומר ומציג את הכפתור
+      // בתוך דף הפתיחה (או בתוך "לוח דיגיטלי לכיתה") הדף שמסביב שומר ומציג את הכפתור
       if (!TOP) return;
       document.addEventListener('DOMContentLoaded', function () { var P = pill(false); P.set(tool); P.show(true); watch(); loadHandle(); });
       return;
