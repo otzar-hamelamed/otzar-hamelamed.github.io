@@ -1,4 +1,4 @@
-// הכיתה שלנו - הלוח: כמה כיתות, כמה דפים בכל כיתה, ורכיבים שהמורה מזיז ומגדיל.
+// לוח דיגיטלי לכיתה: כמה כיתות, כמה דפים בכל כיתה, ורכיבים שהמורה מזיז ומגדיל.
 // הלוח בנוי ממשבצות: 32 לרוחב ו-18 לגובה (מסך רחב), ומתאים את עצמו לכל מסך.
 (function () {
   'use strict';
@@ -745,7 +745,7 @@
           if (!k.pages.some(p => p.id === k.main)) k.main = k.pages[0].id;
           let name = k.name, n = 2; while (Object.values(S.kitot).some(x => x.name === name)) name = k.name + ' ' + n++;
           k.name = name; const id = uid(); S.kitot[id] = k; S.cur = id; pageId = k.main; save(); d.close(); render(); K.toast('הלוח נפתח: ' + name);
-        } catch (er) { K.toast('הקובץ הזה אינו לוח של "הכיתה שלנו"'); }
+        } catch (er) { K.toast('הקובץ הזה לא נשמר מ"לוח דיגיטלי לכיתה"'); }
       };
     }
   };
