@@ -1,13 +1,14 @@
 /* עוד חפצים ועוד עולמות לחדרי הבריחה (19.12.2026).
    כל חפץ בנוי מצורות פשוטות (דגם): מאותו דגם התוכנה מציירת אותו בדו־מימד, ובונה אותו בתלת־מימד.
    צורה: "סוג x y z מידות צבע [r=סיבוב] [m]". סוגים: b תיבה (רוחב גובה עומק), c גליל (רדיוס־למעלה רדיוס־למטה גובה),
-   k חרוט (רדיוס גובה), s כדור (רדיוס), t טבעת (רדיוס עובי). y = גובה מהרצפה, z = קדימה. m = מתכת מבריקה.
+   k חרוט (רדיוס גובה), s כדור (רדיוס), t טבעת (רדיוס עובי). y = גובה מהרצפה, z = קדימה. m = מתכת מבריקה, e = מאיר.
+   w = כיתוב (גודל), והמילה עצמה ב-t=מילה.
    בלי דמויות אדם (כללי נטפרי). מנורה וחנוכייה רק בקנים ישרים (כשיטת חב"ד) - לא מופיעות כאן. */
 (function () {
   'use strict';
   if (!window.Olamot || !Olamot.add) return;
   const C = { W: '#9a6532', WD: '#5e3b1e', WL: '#c08a50', G: '#d4a640', S: '#c8ccd0', CU: '#b8733a', K: '#222222', WH: '#f2f0ea', R: '#c0392b', B: '#2c62b0', GR: '#27ae60', GD: '#1e6b3a', Y: '#f1c40f', O: '#e67e22', P: '#7d3c98', GL: '#a8d8e8', ST: '#9a8c78', PA: '#e8d9b0', GY: '#8a8a8a', BR: '#7a4a22', CR: '#efe3c2', PK: '#e88aa8' };
-  const N = { b: 3, c: 3, k: 2, s: 1, t: 2 };
+  const N = { b: 3, c: 3, k: 2, s: 1, t: 2, w: 1 };
   // "b 0 .45 0 .5 .06 .5 W; ..." → [{ s, p, d, c, r, m }]
   function model(str) {
     return str.split(';').map(part => {
@@ -18,12 +19,15 @@
       t.slice(4 + n).forEach(x => {
         if (x[0] === '#') o.c = x; else if (C[x]) o.c = C[x];
         else if (/^r=/.test(x)) o.r = x.slice(2).split(',').map(Number);
+        else if (/^t=/.test(x)) o.t = x.slice(2).replace(/_/g, ' ');   // כיתוב (צורה w)
         else if (x === 'm') o.m = 1;
+        else if (x === 'e') o.e = 1;   // מאיר
       });
       if (!o.c) o.c = C.W;
       return o;
     }).filter(Boolean);
   }
+  Olamot.mkModel = model;   // גם ל-bricha-kirot.js
   // רגליים של שולחן או כיסא
   const legs = (x, y, z, w, h, c) => [[-x, -z], [x, -z], [-x, z], [x, z]].map(([a, b]) => `b ${a} ${y} ${b} ${w} ${h} ${w} ${c}`).join(';');
 
@@ -314,7 +318,7 @@
       pool: ['keter', 'sharvit', 'kes', 'yahalom', 'gaviapras', 'mareh', 'karit', 'agartal', 'psanter', 'magash', 'sheonmetutelet', 'chotam', 'moznayim', 'kinor', 'paamon'] },
     { id: 'shuk', name: 'שוק עתיק', icon: '🏺', door: 'flap', slots: SLOTS, doorAt: [800, 560],
       story: 'הלכתם לשוק הישן, עם דוכנים צבעוניים וריח של תבלינים. פתאום ירד וילון כבד על פתח השוק, והוא נקשר בקשר סודי!',
-      bg: () => `${sky('sh-s', '#8ec5ff', '#f2e6c8', 500)}${[0, 340, 680, 1020, 1360].map((x, i) => `<rect x="${x + 20}" y="200" width="280" height="330" fill="${['#d8c08a', '#c9a76a', '#e0cfa0', '#c4a070', '#d8c08a'][i]}"/><path d="M${x} 210 h320 l-30 60 h-260z" fill="${['#c0392b', '#2c62b0', '#27ae60', '#e67e22', '#8e44ad'][i]}"/>${[0, 1, 2, 3].map(k => `<path d="M${x + k * 80} 210 h40 l-8 60 h-28z" fill="#f2e6c8" opacity=".85"/>`).join('')}<rect x="${x + 60}" y="420" width="200" height="110" fill="#8a5a2a"/>`).join('')}${rect(0, 600, 1600, 300, '#c4ad86')}${stones(0, 600, 1600, 300, 140, 60, '#cdb892', '#b59f7a', 29)}`,
+      bg: () => `${sky('sh-s', '#8ec5ff', '#f2e6c8', 610)}${[0, 340, 680, 1020, 1360].map((x, i) => `<rect x="${x + 20}" y="200" width="280" height="330" fill="${['#d8c08a', '#c9a76a', '#e0cfa0', '#c4a070', '#d8c08a'][i]}"/><path d="M${x} 210 h320 l-30 60 h-260z" fill="${['#c0392b', '#2c62b0', '#27ae60', '#e67e22', '#8e44ad'][i]}"/>${[0, 1, 2, 3].map(k => `<path d="M${x + k * 80} 210 h40 l-8 60 h-28z" fill="#f2e6c8" opacity=".85"/>`).join('')}<rect x="${x + 60}" y="420" width="200" height="110" fill="#8a5a2a"/>`).join('')}${rect(0, 600, 1600, 300, '#c4ad86')}${stones(0, 600, 1600, 300, 140, 60, '#cdb892', '#b59f7a', 29)}`,
       w3: { walls: 'pano', pano: { sky: 'day', far: 'houses', farc: '#c9a76a', ground: '#c4ad86' }, floor: 'stone', fc: ['#cdb892', '#b59f7a'], props: [['stall', 1.4], ['stall', -1.4], ['stall', 2.6], ['stall', -2.6]], light: [1, 0xffffff, 0x9a8a60], sun: 1 },
       pool: ['kad', 'sal', 'moznayim', 'matbea', 'sakmatbeot', 'saktvua', 'tzintzenet', 'kearacheres', 'tapuach', 'tapuz', 'avatiach', 'anavim', 'tamarim', 'lechem', 'gvina', 'zeitim', 'kanan'] },
     { id: 'kita', name: 'כיתה', icon: '🏫', door: 'wood', slots: SLOTS_IN, doorAt: [800, 560],
@@ -379,7 +383,7 @@
       pool: ['pamotim', 'gavia', 'challot', 'besamim', 'havdala', 'netla', 'sidur', 'tzedaka', 'kise', 'shulchan', 'sheonkir', 'uga', 'magash', 'agartal', 'karit', 'sheonmetutelet', 'matana'] },
     { id: 'ayara', name: 'רחוב בעיירה', icon: '🏡', door: 'wood', slots: SLOTS, doorAt: [800, 560],
       story: 'בערב הלכתם ברחוב של עיירה ישנה, ונכנסתם לחנות קטנה. הפעמון צלצל, והדלת ננעלה! על הדלפק מחכה מכתב עם החידה הראשונה.',
-      bg: () => `${sky('ay-s', '#4a3a78', '#f0a060', 520)}${[[0, 240, '#b5876a'], [260, 200, '#c9a27a'], [520, 260, '#a8775a'], [1080, 220, '#c19a74'], [1320, 180, '#b08060']].map(([x, h, c]) => `<rect x="${x}" y="${600 - h - 200}" width="260" height="${h + 200}" fill="${c}"/><path d="M${x - 10} ${600 - h - 200} L${x + 130} ${600 - h - 300} L${x + 270} ${600 - h - 200}z" fill="#6b2e1e"/>${win(x + 40, 600 - h - 140, 70, 80, '#ffd56a')}${win(x + 150, 600 - h - 140, 70, 80, '#ffd56a')}`).join('')}<rect x="785" y="250" width="30" height="350" fill="#222"/><rect x="770" y="220" width="60" height="50" fill="#ffe9a8"/>${glow(800, 245, 160, '#ffd36a', 'ay-g')}${rect(0, 600, 1600, 300, '#8a7c68')}${stones(0, 600, 1600, 300, 110, 50, '#9a8c78', '#7c6e5c', 42)}`,
+      bg: () => `${sky('ay-s', '#4a3a78', '#f0a060', 610)}${[[0, 240, '#b5876a'], [260, 200, '#c9a27a'], [520, 260, '#a8775a'], [1080, 220, '#c19a74'], [1320, 180, '#b08060']].map(([x, h, c]) => `<rect x="${x}" y="${600 - h - 200}" width="260" height="${h + 200}" fill="${c}"/><path d="M${x - 10} ${600 - h - 200} L${x + 130} ${600 - h - 300} L${x + 270} ${600 - h - 200}z" fill="#6b2e1e"/>${win(x + 40, 600 - h - 140, 70, 80, '#ffd56a')}${win(x + 150, 600 - h - 140, 70, 80, '#ffd56a')}`).join('')}<rect x="785" y="250" width="30" height="350" fill="#222"/><rect x="770" y="220" width="60" height="50" fill="#ffe9a8"/>${glow(800, 245, 160, '#ffd36a', 'ay-g')}${rect(0, 600, 1600, 300, '#8a7c68')}${stones(0, 600, 1600, 300, 110, 50, '#9a8c78', '#7c6e5c', 42)}`,
       w3: { walls: 'pano', pano: { sky: 'dusk', far: 'houses', farc: '#8a5a40', ground: '#8a7c68' }, floor: 'stone', fc: ['#9a8c78', '#7c6e5c'], props: [['lamppost', 1.4], ['lamppost', -1.4], ['bench', 2.6]], light: [.7, 0xffd0a0, 0x4a3a30] },
       pool: ['pnasrechov', 'teivatdoar', 'shelet', 'safsal', 'mitriya', 'mizvada', 'chavila', 'radio', 'akordion', 'psanter', 'pachtzeva', 'sheonkir', 'degel', 'aron', 'paamon'] }
   ];
