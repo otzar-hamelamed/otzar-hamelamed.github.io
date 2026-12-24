@@ -10,6 +10,7 @@
 //     ליד הקובץ בדיסק (אחרי "חיבור לתיקייה"). במחשב אחר הקובץ הזה נטען לבד, והנתונים עוברים איתו.
 //   • "להציף מעל הכל" פותח חלון קטן שנשאר מעל כל התוכנות במחשב (Document Picture-in-Picture, כרום ואדג').
 //   • "פתיחת קובץ מהמחשב" מציג תמונה, PDF, סרטון או הקלטה בתוך הדף. הקובץ לא נשמר בשום מקום.
+//   • "סידור הכלים": המורה גורר את הכלים בדף הפתיחה לסדר שנוח לו (otzar_seder_kelim_v1, נשמר גם על הדיסק).
 //   • "עדכון מהאתר" טוען את הקוד הזה מהאתר, בונה קובץ חדש וכותב אותו במקום הישן (הנתונים נשארים).
 (function () {
   'use strict';
@@ -181,6 +182,17 @@
       Object.keys(best.d).forEach(function (k) { if (syncKey(k) && best.d[k] != null) ls.set(k, best.d[k]); });
       ls.set('otzar_off_at', String(+best.at));
     }
+
+    // הסדר שהמורה בחר לכלים. כלי חדש שהגיע בעדכון נכנס בסוף
+    var ORDER = 'otzar_seder_kelim_v1', REG = O.tools.map(function (t) { return t.id; });
+    function sortTools() {
+      var o = []; try { o = JSON.parse(ls.get(ORDER) || '[]'); } catch (e) { /* */ }
+      if (!Array.isArray(o)) o = [];
+      var at = function (t) { var i = o.indexOf(t.id); return i < 0 ? o.length + REG.indexOf(t.id) : i; };
+      O.tools.sort(function (a, b) { return at(a) - at(b); });
+      return o.length > 0;
+    }
+    sortTools();
 
     /* ---------- 2. כתובות של האתר: כלי שבקובץ נפתח מכאן, כל השאר מהאתר (כשיש אינטרנט) ---------- */
     function local(id, q, h) {
@@ -488,9 +500,9 @@
 
     /* ---------- 5ב. דף הפתיחה: כל הכלים. כלי נפתח מעליו במסגרת (#שם), כך שהשמירה בדיסק נשארת מחוברת ---------- */
     var built = hebDate(O.built);
-    var cards = O.tools.map(function (t) {
-      return '<a class="card" href="#' + encodeURIComponent(t.id) + '"><span class="ico">' + esc(t.icon) + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></a>';
-    }).join('');
+    var cardsHtml = function () { return O.tools.map(function (t) {
+      return '<a class="card" data-id="' + esc(t.id) + '" href="#' + encodeURIComponent(t.id) + '"><span class="ico">' + esc(t.icon) + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></a>';
+    }).join(''); };
     document.write('<title>' + (ONE ? esc(O.tools[0].title) : 'כלי המורה') + ' - אוצר למורה</title><style>' + O.A['fonts.css'] + '\n' + CSS_COMMON +
       ':root{--brown:#5a3414;--brown-d:#3f240d;--gold:#b8892f;--gold-l:#e8cf8a;--gold-xl:#f6ecd4;--ink:#2b1a0b;--muted:#6b5a45;--line:#e3d3ad}' +
       '*{box-sizing:border-box}html,body{margin:0}body{background:#faf5ea;color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;direction:rtl}' +
@@ -509,6 +521,9 @@
       '.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}' +
       '.card{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:inherit;transition:.15s;border-top:4px solid var(--gold)}' +
       '.card:hover,.card:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(90,52,20,.14);outline:none}.card .ico{font-size:36px;line-height:1.2}.card h3{margin:2px 0;font-size:20px;color:var(--brown)}.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}' +
+      '.t-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}.t-row h2.t{margin:0}.t-row .btn{margin:0;align-self:auto}.btn.lt{background:#fff;color:var(--brown)}.btn.lt:hover{background:var(--gold-xl)}.t-row p{flex-basis:100%;margin:0;color:var(--muted)}[hidden]{display:none!important}' +
+      '.cards.ed .card{cursor:grab;border-style:dashed;border-color:var(--gold);user-select:none;-webkit-user-select:none}.cards.ed .card:hover{transform:none}.cards.ed .card.mv{opacity:.45;cursor:grabbing}.cards.ed .card p{display:none}' +
+      '.mvs{display:flex;gap:6px;margin-top:auto;padding-top:8px}.mvs button,.mvs span{flex:1;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--gold-xl);color:var(--brown);font:700 18px Assistant,Arial,sans-serif;cursor:pointer}.mvs button:disabled{opacity:.35;cursor:default}.mvs span{display:grid;place-items:center;touch-action:none;cursor:grab}' +
       'details{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 18px}summary{cursor:pointer;font-weight:700;color:var(--brown);font-size:18px}details ol{margin:10px 0 4px;padding-inline-start:22px}details li{margin:6px 0}' +
       'footer{text-align:center;color:var(--muted);font-size:14px;padding:0 18px 26px}footer a{color:var(--brown)}' +
       '#off-tool{position:fixed;inset:0;z-index:2147483000;background:#fff}#off-tool[hidden]{display:none}#off-frame{width:100%;height:100%;border:0;display:block}' +
@@ -531,7 +546,7 @@
       '<section class="box"><h2>💾 רשימות התלמידים והנתונים</h2><p id="st-save-t"></p><button class="btn gold" id="st-save-b"></button></section>' +
       '<section class="box"><h2>🔄 עדכון מהאתר</h2><p>הקובץ הזה הורד ב־' + esc(built) + (O.girsa ? ' (גרסה ' + esc(O.girsa) + ' של האתר)' : '') + '. כשיש אינטרנט, אפשר להכניס את הכלים החדשים והשדרוגים. הרשימות שלכם נשארות.</p>' +
       '<span class="nw" id="st-new" hidden></span><p id="st-upd-t" aria-live="polite"></p><button class="btn" id="st-upd">🔄 עדכון מהאתר</button></section>' +
-      '</div><main class="wrap"><h2 class="t">הכלים</h2><div class="cards">' + cards + '</div>' +
+      '</div><main class="wrap"><div class="t-row"><h2 class="t">הכלים</h2>' + (ONE ? '' : '<button class="btn lt" id="od-b">↕️ סידור הכלים</button><button class="btn lt" id="od-r" hidden>↺ לסדר הרגיל</button><p id="od-t" hidden>גוררים כלי למקום שרוצים, או לוחצים על החיצים שלו. ⤒ מעביר אותו להתחלה. הסדר נשמר לבד, גם בחלון הצף.</p>') + '</div><div class="cards">' + cardsHtml() + '</div>' +
       '<details><summary>❔ איך זה עובד</summary><ol>' +
       '<li>שמים את הקובץ הזה <b>בתוך תיקייה</b> בדיסק און קי (למשל תיקייה בשם "אוצר למורה"), ופותחים אותו בלחיצה כפולה. הכי טוב בכרום או באדג\'.</li>' +
       '<li>בפעם הראשונה לוחצים "💾 חיבור לתיקייה בדיסק", בוחרים את התיקייה שבה נמצא הקובץ, ומאשרים (בחלון שנפתח: "בחירת תיקייה", ואחר כך "עריכת קבצים" או "שמירת השינויים").</li>' +
@@ -539,6 +554,7 @@
       '<li>במחשב אחר פותחים את אותו קובץ מהדיסק, והכל כבר שם. כדי שגם השינויים במחשב החדש יישמרו בדיסק, לוחצים שם פעם אחת "💾 חיבור לתיקייה בדיסק".</li>' +
       '<li>בתוך כל כלי, הכפתור "א" שבפינה למטה מחזיר לכאן, מציף את הכלי מעל כל מסך, מראה אם הכל נשמר (נקודה ירוקה), ומעדכן מהאתר.</li>' +
       '<li>"🪟 להציף מעל הכל" עובד בכרום ובאדג\'. פותחים מצגת בפאוורפוינט כרגיל, והכלים נשארים מעליה. כלי שהתחיל לפעול (למשל השעון) ממשיך גם כשעוברים לכלי אחר בחלון. אם סוגרים את הדף הזה, גם החלון הצף נסגר.</li>' +
+      '<li>"↕️ סידור הכלים" (מעל הכלים) מסדר אותם לפי מה שנוח לכם. הסדר נשמר גם על הדיסק.</li>' +
       '<li>קובץ פאוורפוינט או וורד לא נפתח בתוך הדפדפן. פותחים אותו במחשב ומציפים מעליו את הכלים, או שומרים אותו כ־PDF.</li>' +
       '<li>מה שצריך אינטרנט (ייבוא כיתה מאזור התלמיד, שמירה בענן, בינה מלאכותית, שליחת משימה) עובד רק כשיש חיבור.</li></ol></details>' +
       '</main><footer>אוצר למורה · <a href="' + SITE + '/" target="_blank" rel="noopener">otzar-hamelamed.github.io</a></footer>' +
@@ -568,6 +584,49 @@
         var tl = O.tools.filter(function (x) { return x.id === id; })[0];
         if (id) { frame.src = '?kli=' + encodeURIComponent(id); wrapT.hidden = false; document.body.classList.add('in-tool'); document.title = tl.title + ' - אוצר למורה'; P.set(tl); P.show(true); setTimeout(function () { try { frame.focus(); } catch (e) { /* */ } }, 300); }
         else { frame.src = 'about:blank'; wrapT.hidden = true; document.body.classList.remove('in-tool'); document.title = 'כלי המורה - אוצר למורה'; P.show(false); }
+      }
+      /* סידור הכלים: גרירה, או חיצים לכל כלי */
+      var od = document.getElementById('od-b'), grid = document.querySelector('.cards'), edit = false, mv = null;
+      function drawCards() {
+        grid.innerHTML = cardsHtml(); grid.classList.toggle('ed', edit);
+        if (edit) [].forEach.call(grid.children, function (c, i, all) {
+          c.draggable = false;
+          var s = document.createElement('div'); s.className = 'mvs';
+          s.innerHTML = '<button data-m="first" title="להתחלה" aria-label="להעביר להתחלה"' + (i ? '' : ' disabled') + '>⤒</button><button data-m="-1" title="מקום אחד קודם" aria-label="מקום אחד קודם"' + (i ? '' : ' disabled') + '>→</button><span title="לגרור מכאן" aria-hidden="true">⠿</span><button data-m="1" title="מקום אחד הלאה" aria-label="מקום אחד הלאה"' + (i < all.length - 1 ? '' : ' disabled') + '>←</button>';
+          c.appendChild(s);
+        });
+      }
+      function keepOrder(ids) { if (ids) ls.set(ORDER, JSON.stringify(ids)); else ls.del(ORDER); document.getElementById('od-r').hidden = !(sortTools() && edit); }
+      var idsNow = function () { return [].map.call(grid.children, function (c) { return c.dataset.id; }); };
+      if (od) {
+        od.onclick = function () { edit = !edit; od.textContent = edit ? '✓ סיום הסידור' : '↕️ סידור הכלים'; od.classList.toggle('lt', !edit); document.getElementById('od-t').hidden = !edit; document.getElementById('od-r').hidden = !(edit && ls.get(ORDER)); drawCards(); };
+        document.getElementById('od-r').onclick = function () { keepOrder(null); drawCards(); };
+        grid.addEventListener('click', function (e) {
+          if (!edit) return; e.preventDefault();
+          var b = e.target.closest('[data-m]'); if (!b) return;
+          var id = b.closest('.card').dataset.id, ids = idsNow(), i = ids.indexOf(id), m = b.dataset.m; ids.splice(i, 1);
+          ids.splice(m === 'first' ? 0 : i + +m, 0, id); keepOrder(ids); drawCards();
+          var c = [].filter.call(grid.children, function (x) { return x.dataset.id === id; })[0], nb = c.querySelector('[data-m="' + m + '"]:not(:disabled)') || c.querySelector('button:not(:disabled)');
+          nb.focus();
+        });
+        grid.addEventListener('pointerdown', function (e) {
+          if (!edit || e.button || e.target.closest('button') || (e.pointerType === 'touch' && !e.target.closest('.mvs span'))) return;
+          mv = e.target.closest('.card'); if (!mv) return;
+          e.preventDefault(); mv.classList.add('mv');
+        });
+        window.addEventListener('pointermove', function (e) {
+          if (!mv) return;
+          if (e.clientY < 60) window.scrollBy(0, -14); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 14);
+          var el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest && el.closest('.card');
+          if (!o || o === mv || o.parentNode !== grid) return;
+          // עוברים לפני הכרטיס או אחריו רק כשהעכבר כבר בצד השני שלו, כדי שלא יקפצו הלוך ושוב
+          var r = o.getBoundingClientRect(), after = [].indexOf.call(grid.children, o) > [].indexOf.call(grid.children, mv), half = r.left + r.width / 2;
+          var sameRow = Math.abs(r.top - mv.getBoundingClientRect().top) < 5;
+          if (sameRow && (after ? e.clientX > half : e.clientX < half)) return;
+          grid.insertBefore(mv, after ? o.nextSibling : o);
+        });
+        var drop = function () { if (!mv) return; mv = null; keepOrder(idsNow()); drawCards(); };
+        window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
       }
       /* קבצים מהמחשב: נשארים בזיכרון של הדף עד שסוגרים אותו, ולא נשמרים בשום מקום */
       var files = [], cur = -1, blobUrl = '', filesW = document.getElementById('off-files'), bar = document.getElementById('fl-bar'), view = document.getElementById('fl-view'), pick = document.getElementById('fl-in');
