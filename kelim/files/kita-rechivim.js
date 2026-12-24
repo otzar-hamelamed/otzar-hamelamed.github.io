@@ -347,7 +347,7 @@ window.RECHIVIM = (function () {
 
   /* ===== קישורים ===== */
   T.kishurim = {
-    name: 'כפתורי קישורים', icon: '🔗', cat: 'קישורים', desc: 'כפתורים לכל מה שהמורה צריך: משחק, מצגת, היכל המשנה, או אתר אחר.', size: [14, 7], title: '🔗 קישורים',
+    name: 'כפתורי קישורים', icon: '🔗', cat: 'קישורים', desc: 'כפתורים לכל מה שהמורה צריך: משחק, מצגת, היכל המשנה, קובץ מהמחשב או אתר אחר.', size: [14, 7], title: '🔗 קישורים',
     def: { color: '#2f80c9', items: [] },
     fields: [{ k: 'items', label: 'הכפתורים', type: 'links' }],
     html(it, ctx) {
@@ -440,17 +440,20 @@ window.RECHIVIM = (function () {
   function seatBtn(n, ctx, it, ab) {
     if (!n) return '<span class="km-seat empty"></span>';
     const r = ctx.run(it), st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
-    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
   }
   const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
+  // הורדת נקודה: רק כשלחצו "➖ להוריד", והילדים מקבלים אז מסגרת אדומה כדי שלא יתבלבלו
+  const negOn = (ctx, it) => ctx.mode === 'free' && !!ctx.run(it).neg && (ctx.run(it).act || it.c.act || 'pts') === 'pts';
   function actBar(ctx, it, n) {
     if (ctx.mode !== 'free') return '';
     const a = ctx.run(it).act || it.c.act || 'pts';
     return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}">${x[1]}</button>`).join('')}</span>` +
-      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : `<span class="km-sum">${a === 'pts' ? 'לחיצה על ילד = נקודה' : 'לחיצה על ילד פותחת את הכרטיס שלו'}</span>`) + '</div>';
+      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : a === 'pts' ? `<span class="km-acts km-pm"><button class="wbtn${ctx.run(it).neg ? '' : ' on'}" data-neg="" aria-pressed="${!ctx.run(it).neg}">➕ לתת</button><button class="wbtn neg${ctx.run(it).neg ? ' on' : ''}" data-neg="1" aria-pressed="${!!ctx.run(it).neg}">➖ להוריד</button></span>` : '<span class="km-sum">לחיצה על ילד פותחת את הכרטיס שלו</span>') + '</div>';
   }
   function bindSeats(el, it, ctx) {
-    el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.rerender(it); });
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.run(it).neg = false; ctx.rerender(it); });
+    el.querySelectorAll('[data-neg]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).neg = !!b.dataset.neg; ctx.rerender(it); });
     NOCHECHUT.bindBar(el, ctx);
     el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -461,8 +464,11 @@ window.RECHIVIM = (function () {
         const k = ctx.kita; NOCHECHUT.toggle(k, NOCHECHUT.today(), NOCHECHUT.key(k), n);
         ctx.K.snd.tick(); ctx.save(); ctx.live(); return;
       }
-      ctx.useList(); ctx.run(it).flash = n; ctx.K.snd.up();
-      ctx.K.points.add(n, 1);
+      ctx.useList();
+      const neg = !!ctx.run(it).neg;
+      if (neg && !(ctx.K.points.get(n, ctx.list) > 0)) return ctx.K.toast('ל' + n + ' אין נקודות להוריד');
+      ctx.run(it).flash = n; ctx.K.snd[neg ? 'down' : 'up']();
+      ctx.K.points.add(n, neg ? -1 : 1);
       clearTimeout(ctx.run(it).ft); ctx.run(it).ft = setTimeout(() => { ctx.run(it).flash = ''; }, 900);
     });
   }
@@ -493,7 +499,7 @@ window.RECHIVIM = (function () {
         const sw = (96 - 2.4 * cols) / (cols * s.per) - .6, sh = 96 / rows - 6;
         room = `<div class="km-room" style="grid-template-columns:repeat(${cols},auto);--sw:${sw.toFixed(2)}cqw;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .21).toFixed(2)}cqw,${(sh * .3).toFixed(2)}cqh)">${desks.map(d => `<div class="km-desk">${d.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>`).join('')}</div>`;
       }
-      return `<div class="km">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, N.length)}</div>`;
+      return `<div class="km${negOn(ctx, it) ? ' neg' : ''}">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, N.length)}</div>`;
     },
     bind: bindSeats
   };
@@ -508,7 +514,7 @@ window.RECHIVIM = (function () {
       const N = namesOf(ctx); if (!N.length) return `<div class="wi">${noNames(ctx)}</div>`;
       const ab = NOCHECHUT.now(ctx.kita).m, { cols, rows } = dims(N.length, it, 2.6);
       const sw = 98 / cols, sh = Math.min(96 / rows - 1.6, 40);
-      return `<div class="km"><div class="km-room list" style="grid-template-columns:repeat(${cols},1fr);--sw:auto;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .12).toFixed(2)}cqw,${(sh * .38).toFixed(2)}cqh)">${N.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>${actBar(ctx, it, N.length)}</div>`;
+      return `<div class="km${negOn(ctx, it) ? ' neg' : ''}"><div class="km-room list" style="grid-template-columns:repeat(${cols},1fr);--sw:auto;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .12).toFixed(2)}cqw,${(sh * .38).toFixed(2)}cqh)">${N.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>${actBar(ctx, it, N.length)}</div>`;
     },
     bind: bindSeats
   };

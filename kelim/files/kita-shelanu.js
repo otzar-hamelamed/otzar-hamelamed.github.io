@@ -437,14 +437,20 @@
     return u;
   }
   function openLink(l, seq, i, onMove) {
-    if (!l || !l.url) return K.toast('לקישור הזה עוד אין כתובת');
-    if (l.how === 'tab') { window.open(l.url, '_blank', 'noopener'); if (seq) ovSeq = null; return; }
+    if (!l || (!l.url && !l.f)) return K.toast('לקישור הזה עוד אין כתובת');
+    if (l.how === 'tab' && !KVATZIM.isFile(l)) { window.open(l.url, '_blank', 'noopener'); if (seq) ovSeq = null; return; }
     ovSeq = seq ? { seq, i, onMove } : null;
     showOv(l);
   }
   function showOv(l) {
     $('ov').hidden = false; $('ovTitle').textContent = (l.icon ? l.icon + ' ' : '') + (l.name || '');
-    $('ovFrame').src = l.url; $('ovTab').href = l.url;
+    const file = KVATZIM.isFile(l);
+    $('ovLocal').hidden = !file; $('ovFrame').hidden = file; $('ovSwap').hidden = !file; $('ovTab').hidden = false;
+    if (file) {
+      const show = () => KVATZIM.mount($('ovLocal'), l, { onUrl: u => { $('ovTab').hidden = !u; $('ovTab').href = u || '#'; }, changed: save });
+      $('ovFrame').src = 'about:blank'; show();
+      $('ovSwap').onclick = async () => { if (await KVATZIM.replace(l)) { save(); renderBoard(); show(); } };
+    } else { KVATZIM.clear($('ovLocal')); $('ovFrame').src = l.url; $('ovTab').href = l.url; }
     $('ovNav').hidden = !ovSeq;
     if (ovSeq) { $('ovCount').textContent = (ovSeq.i + 1) + ' / ' + ovSeq.seq.length; $('ovPrev').disabled = !ovSeq.i; $('ovNext').textContent = ovSeq.i < ovSeq.seq.length - 1 ? 'הבא ←' : 'סיום ✔'; }
   }
@@ -454,10 +460,10 @@
     if (n < 0) return;
     ovSeq.i = n; if (ovSeq.onMove) ovSeq.onMove(n);
     const l = ovSeq.seq[n];
-    if (l.how === 'tab') { window.open(l.url, '_blank', 'noopener'); showOv(Object.assign({}, l, { url: 'about:blank' })); return; }
+    if (l.how === 'tab' && !KVATZIM.isFile(l)) { window.open(l.url, '_blank', 'noopener'); showOv(Object.assign({}, l, { url: 'about:blank' })); return; }
     showOv(l);
   }
-  function closeOv() { $('ov').hidden = true; $('ovFrame').src = 'about:blank'; ovSeq = null; liveAll(); }
+  function closeOv() { $('ov').hidden = true; $('ovFrame').src = 'about:blank'; KVATZIM.clear($('ovLocal')); ovSeq = null; liveAll(); }
   // כלי של האתר בגדול על הלוח (סידור ישיבה, קבוצות, תורנים...)
   function openTool(f) { const k = R.KLIM.find(x => x[0] === f); linkList(); openLink({ name: k ? k[2] : '', icon: k ? k[1] : '', url: '/kelim/files/' + f + '.html', how: 'board' }); }
   $('ovBack').onclick = closeOv; $('ovNext').onclick = () => moveOv(1); $('ovPrev').onclick = () => moveOv(-1);
@@ -561,11 +567,14 @@
           <div class="row">${x.seq ? `<b>${i + 1}.</b>` : ''}<input type="text" style="width:54px;text-align:center" data-f="icon" value="${esc(l.icon || '')}" placeholder="🙂" title="סמל (לא חובה)" maxlength="4">
             <input type="text" class="grow" data-f="name" value="${esc(l.name || '')}" placeholder="השם על הכפתור">
             ${x.one ? '' : `<button type="button" class="btn ghost sm ico" data-a="up" title="למעלה" ${i ? '' : 'disabled'}>⬆</button><button type="button" class="btn ghost sm ico" data-a="down" title="למטה" ${i < L2.length - 1 ? '' : 'disabled'}>⬇</button><button type="button" class="btn ghost sm ico" data-a="del" title="מחיקה">🗑</button>`}</div>
-          <div class="row"><input type="text" class="grow" dir="ltr" data-f="url" value="${esc(l.url || '')}" placeholder="כתובת, או בוחרים מהאתר ←">
-            <button type="button" class="btn sm" data-a="pick">🔍 מהאתר</button><button type="button" class="btn ghost sm" data-a="test">👁️ בדיקה</button></div>
-          ${x.one ? '' : `<div class="row"><span class="small">נפתח:</span><select data-f="how"><option value="board" ${l.how !== 'tab' ? 'selected' : ''}>על הלוח (עם כפתור חזרה)</option><option value="tab" ${l.how === 'tab' ? 'selected' : ''}>בלשונית חדשה</option></select></div>`}
+          ${!x.one && KVATZIM.isFile(l) ? `<div class="row"><span class="grow kv-n">📂 <bdi${KVATZIM.isPath(l.url) ? ' dir="ltr"' : ''}>${esc(l.url || l.f.n)}</bdi></span>
+            <button type="button" class="btn sm" data-a="file">להחליף קובץ</button><button type="button" class="btn ghost sm" data-a="test">👁️ בדיקה</button><button type="button" class="btn ghost sm" data-a="nofile" title="במקום הקובץ: כתובת או דף מהאתר">🔗 קישור במקום</button></div>`
+            : `<div class="row"><input type="text" class="grow" dir="ltr" data-f="url" value="${esc(l.url || '')}" placeholder="כתובת, או בוחרים מהאתר ←">
+            <button type="button" class="btn sm" data-a="pick">🔍 מהאתר</button>${x.one ? '' : '<button type="button" class="btn sm" data-a="file" title="מצגת, PDF, תמונה, סרטון או הקלטה ששמורים במחשב">📂 מהמחשב</button>'}<button type="button" class="btn ghost sm" data-a="test">👁️ בדיקה</button></div>`}
+          ${x.one || KVATZIM.isFile(l) ? '' : `<div class="row"><span class="small">נפתח:</span><select data-f="how"><option value="board" ${l.how !== 'tab' ? 'selected' : ''}>על הלוח (עם כפתור חזרה)</option><option value="tab" ${l.how === 'tab' ? 'selected' : ''}>בלשונית חדשה</option></select></div>`}
           <div data-pk></div></div>`).join('')}</div>
-        ${x.one ? '' : `<button type="button" class="btn sm" data-a="add" style="margin-top:6px">➕ ${x.seq ? 'עוד שלב' : 'עוד כפתור'}</button>`}
+        ${x.one ? '' : `<button type="button" class="btn sm" data-a="add" style="margin-top:6px">➕ ${x.seq ? 'עוד שלב' : 'עוד כפתור'}</button> <button type="button" class="btn sm" data-a="files" style="margin-top:6px">📂 כמה קבצים מהמחשב</button>
+        <p class="note-ok" style="margin-top:8px">📂 <b>קובץ מהמחשב:</b> מצגת פאוורפוינט, PDF, תמונה, סרטון, הקלטה או דף אינטרנט נפתחים ישר על הלוח. במצגת אין הנפשות (כל שקופית מופיעה שלמה). מסמך וורד נפתח בתוכנה שלו, ואם שומרים אותו כ־PDF הוא נפתח על הלוח. ${KVATZIM.OFF ? '' : 'הקובץ נשאר במחשב שלכם ולא עולה לאתר. '}במחשב אחר בוחרים את הקובץ שם פעם אחת${KVATZIM.OFF ? ' (קובץ שנמצא בתיקייה של כלי המורה עובד בכל מחשב)' : ''}.</p>`}
         <p class="note-warn" style="margin-top:8px">💡 דפים מהאתר הזה, ומצגות וקבצים מגוגל דרייב, נפתחים טוב על הלוח. הרבה אתרים אחרים לא מרשים להכניס אותם לתוך דף אחר, ואז רואים חלון ריק. גם בנטפרי כל אתר נבדק בנפרד. לכן כדאי ללחוץ "👁️ בדיקה" על כל קישור חיצוני. אם החלון בבדיקה ריק או חסום, בוחרים "בלשונית חדשה".</p>`;
     };
     draw();
@@ -573,15 +582,18 @@
       const r = e.target.closest('[data-i]'), fk = e.target.dataset.f; if (!r || !fk) return;
       const l = L2[+r.dataset.i]; l[fk] = fk === 'url' ? e.target.value.trim() : e.target.value;
     });
-    box.addEventListener('change', e => { const r = e.target.closest('[data-i]'); if (r && e.target.dataset.f === 'url') { const l = L2[+r.dataset.i]; l.url = fixUrl(l.url); e.target.value = l.url; } });
+    box.addEventListener('change', e => { const r = e.target.closest('[data-i]'); if (r && e.target.dataset.f === 'url') { const l = L2[+r.dataset.i]; if (!x.one && KVATZIM.isPath(l.url)) { KVATZIM.fromPath(l); draw(); if (!KVATZIM.OFF) K.toast('הדפדפן לא מרשה לאתר לפתוח לפי נתיב. לוחצים "להחליף קובץ" ובוחרים את הקובץ פעם אחת'); return; } l.url = fixUrl(l.url); e.target.value = l.url; } });
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'add') { L2.push({ name: '', url: '', how: 'board' }); draw(); const ins = box.querySelectorAll('[data-f=name]'); ins[ins.length - 1].focus(); return; }
+      if (b.dataset.a === 'files') { const add = await KVATZIM.pick(true); if (add.length) { L2.push(...add); draw(); } return; }
       const r = b.closest('[data-i]'); if (!r) return; const i = +r.dataset.i, l = L2[i];
       if (b.dataset.a === 'del') { L2.splice(i, 1); draw(); }
       if (b.dataset.a === 'up' && i) { [L2[i - 1], L2[i]] = [L2[i], L2[i - 1]]; draw(); }
       if (b.dataset.a === 'down' && i < L2.length - 1) { [L2[i + 1], L2[i]] = [L2[i], L2[i + 1]]; draw(); }
-      if (b.dataset.a === 'test') testLink(l);
+      if (b.dataset.a === 'file' && await KVATZIM.replace(l)) draw();
+      if (b.dataset.a === 'nofile') { delete l.f; l.url = ''; draw(); }
+      if (b.dataset.a === 'test') testLink(l, draw);
       if (b.dataset.a === 'pick') {
         const pk = r.querySelector('[data-pk]');
         if (pk.innerHTML) { pk.innerHTML = ''; return; }
@@ -596,7 +608,12 @@
       }
     });
   }
-  function testLink(l) {
+  function testLink(l, changed) {
+    if (KVATZIM.isFile(l)) {
+      const d = K.dialog(`<h3>👁️ בדיקה: ${esc(l.name || '')}</h3><div class="ks-local test-frame"></div><div class="acts"><button class="btn ghost" data-no>סגירה</button></div>`), box = d.el.querySelector('.ks-local');
+      d.el.classList.add('wide'); d.el.querySelector('[data-no]').onclick = () => { KVATZIM.clear(box); d.close(); };
+      return KVATZIM.mount(box, l, { changed });
+    }
     if (!l.url) return K.toast('כותבים קודם כתובת');
     const d = K.dialog(`<h3>👁️ בדיקה: ${esc(l.name || l.url)}</h3><iframe class="test-frame" src="${esc(l.url)}" title="בדיקה"></iframe>
       <p class="note-ok">רואים כאן את הדף? מעולה, אפשר לפתוח אותו על הלוח.</p><p class="note-warn">החלון ריק, כתוב שהדף חסום, או שיש הודעת שגיאה? האתר לא מרשה להציג אותו בתוך דף אחר, או שהוא חסום בסינון. אז בוחרים "בלשונית חדשה".</p>
@@ -708,6 +725,8 @@
         if (b.dataset.a === 'out') {
           const k = clone(kita());
           delete k.list;
+          // קובץ מהמחשב: מורה אחר יבחר אותו אצלו. הנתיב (שיש בו לפעמים שם פרטי) לא יוצא
+          k.pages.forEach(p => p.items.forEach(x => (x.c.items || []).forEach(l => { if (KVATZIM.isFile(l)) { if (!l.f) KVATZIM.fromPath(l); l.url = ''; } })));
           if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
           const blob = new Blob([JSON.stringify({ otzar: 'kita-shelanu', v: 2, kita: k }, null, 1)], { type: 'application/json' });
           const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'לוח - ' + k.name.replace(/[\\/:*?"<>|]/g, '') + '.json'; document.body.appendChild(a); a.click(); a.remove();
