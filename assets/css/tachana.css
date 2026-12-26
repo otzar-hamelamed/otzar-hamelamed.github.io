@@ -1,0 +1,20 @@
+/* מסך מלא במחשב של תלמיד (הדף /tachana/) */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Assistant',Arial,sans-serif;background:#2b1707;color:#fdf3d8}
+[hidden]{display:none!important}
+.tch-wait{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#5a3414,#2b1707 70%)}
+.tch-mark{width:112px;height:112px;border-radius:26px;background:#5a3414;border:3px solid #b8892f;color:#e8cf8a;font:900 72px/104px 'Frank Ruhl Libre',serif}
+.tch-wait h1{margin:8px 0 0;font:900 64px/1.1 'Frank Ruhl Libre',serif;color:#e8cf8a}
+.tch-wait p{margin:0;font-size:26px;max-width:30em}
+.tch-wait .tch-name{font-size:19px;opacity:.75}
+#tch-num{margin-top:18px;display:grid;gap:10px;font-size:20px}
+#tch-num small{display:block;font-size:16px;opacity:.75}
+#tch-num span{display:flex;gap:8px;justify-content:center}
+#tch-num input,#tch-num button{font:inherit;min-height:48px;border-radius:10px;border:2px solid #b8892f;padding:4px 14px}
+#tch-num input{width:14em;background:#fffaf0;color:#2b1707}
+#tch-num button{background:#b8892f;color:#2b1707;font-weight:700;cursor:pointer}
+#tch-frame iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+.tch-dark{position:fixed;inset:0;z-index:50;background:#000;color:#cfc7b8;display:flex;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:44px;font-weight:700;outline:none;cursor:none}
+.tch-msg,.tch-net{position:fixed;z-index:60;inset-inline:0;margin:auto;width:fit-content;max-width:90vw;border-radius:12px;padding:10px 20px;font-size:19px;background:#2b1707;color:#fdf3d8;border:1px solid #b8892f}
+.tch-msg{bottom:32px}
+.tch-net{top:12px;font-size:16px}

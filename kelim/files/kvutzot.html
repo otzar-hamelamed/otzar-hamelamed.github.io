@@ -23,6 +23,32 @@
   .g h3{margin:0 0 6px;font-family:"Frank Ruhl Libre",serif;color:var(--c);font-size:24px;display:flex;align-items:center;gap:8px;cursor:pointer}
   .g h3 small{font:600 14px Assistant,Arial;color:var(--muted);margin-inline-start:auto}
   .g ol{margin:0;padding-inline-start:22px;font-size:20px;font-weight:600;line-height:1.6}
+  .g li.off{color:var(--muted);text-decoration:line-through;font-weight:400}
+  /* מי לא נמצא היום */
+  .away{max-width:1000px;margin:0 auto 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+  body[data-ktav] :is(.g h3,.g ol,.chip){font-family:var(--kf)}
+  body[data-ktav] .g h3 small{font-family:Assistant,Arial}
+  .away summary{cursor:pointer;font-weight:700;color:var(--brown)}
+  .away p{margin:4px 0 8px;color:var(--muted);font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font-size:18px;font-weight:600;min-height:40px;touch-action:none;user-select:none}
+  .chip:hover{border-color:var(--gold)}
+  .away .chip{touch-action:auto}
+  .away .chip.off{background:#fbe3df;border-color:#d98b84;color:#8e2a20;text-decoration:line-through}
+  /* בחירה ביד */
+  .pool{max-width:1200px;margin:0 auto 14px;background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:10px 14px;min-height:74px}
+  .pool h3{margin:0 0 6px;font-size:18px;color:var(--brown-d)}
+  .edit .g{animation:none;min-height:130px;cursor:pointer}
+  .edit .g .chips{margin-top:6px}
+  .edit .g h3{cursor:default}
+  .edit .g h3 input{font:inherit;color:inherit;width:100%;min-width:0;border:0;border-bottom:1px dashed var(--c);border-radius:0;background:transparent;padding:0 2px}
+  .edit .g .rm{border:0;background:none;font-size:18px;padding:4px;color:var(--muted)}
+  .drop{outline:3px solid var(--gold);outline-offset:2px;background:var(--gold-xl)!important}
+  .chip.sel{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 0 0 3px var(--gold-l)}
+  .chip.away-c{opacity:.55;text-decoration:line-through}
+  .chip.drag{position:fixed;z-index:40;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.3);transform:translate(-50%,-60%) rotate(-2deg)}
+  .add-g{display:flex;align-items:center;justify-content:center;min-height:130px;border:2px dashed var(--line);border-radius:14px;background:transparent;color:var(--brown);font-weight:700}
+  .hand-tip{text-align:center;color:var(--muted);font-size:16px;margin:0 0 10px}
   .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:20px}
   @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
 </style>
@@ -36,12 +62,20 @@
 </header>
 <main>
   <section class="stage">
-    <div class="ctrl">
+    <div class="ctrl" id="main">
       <div class="seg" id="by"><button data-v="g">מספר קבוצות</button><button data-v="s">תלמידים בכל קבוצה</button></div>
       <span class="num"><button class="btn ghost ico" data-d="-1">−</button><b id="n">2</b><button class="btn ghost ico" data-d="1">+</button></span>
       <button class="btn gold big" id="go">🔀 חלוקה</button>
+      <button class="btn big" id="hand" title="המורה בוחר מי בכל קבוצה">✋ לבחור לבד</button>
       <a class="btn ghost" id="toPoints" href="nekudot.html?kvutzot=1" hidden>⭐ ללוח הנקודות</a>
     </div>
+    <div class="ctrl" id="handBar" hidden>
+      <button class="btn gold big" id="handOk">✓ סיום</button>
+      <button class="btn" id="fill" title="מי שעוד לא בקבוצה נכנס בהגרלה לקבוצות הקטנות">🎲 להגריל את מי שנשאר</button>
+      <button class="btn ghost" id="empty">↺ לרוקן את הקבוצות</button>
+    </div>
+    <details class="away" id="away" hidden><summary></summary><p>לוחצים על שם של מי שלא נמצא. הוא לא ייכנס להגרלה, וזה מתאפס מחר. מי שסומן חסר בנוכחות של "לוח דיגיטלי לכיתה" כבר מסומן כאן.</p><div class="chips"></div></details>
+    <div id="pool"></div>
     <div class="groups" id="groups"></div>
   </section>
   <aside class="k-side" id="panel">
@@ -59,47 +93,173 @@
   // לכל רשימה: הקבוצות האחרונות (משמשות גם בלוח הנקודות)
   const S = Object.assign({ by:'g', n:2, last:{} }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
+  let hand = false, sel = null, sure = 0;   // בחירה ביד: פתוחה, והשם שלחצו עליו
 
+  /* ---------- מי לא נמצא היום ---------- */
+  // הנוכחות של "לוח דיגיטלי לכיתה", ועוד מה שסימנו כאן היום (off = לא נמצא, on = נמצא למרות הנוכחות)
+  function mark(){
+    const a = (S.away || {})[lists.name];
+    return a && a.d === K.isoToday() ? a : { d: K.isoToday(), off: [], on: [] };
+  }
+  function away(){
+    const m = mark(), out = K.absentToday();
+    m.off.forEach(n => out.add(n)); m.on.forEach(n => out.delete(n));
+    return new Set(lists.names.filter(n => out.has(n)));
+  }
+  function toggleAway(n){
+    const m = mark(), was = away().has(n), byBoard = K.absentToday().has(n);
+    m.off = m.off.filter(x => x !== n); m.on = m.on.filter(x => x !== n);
+    if (was && byBoard) m.on.push(n);
+    if (!was && !byBoard) m.off.push(n);
+    S.away = Object.assign({}, S.away, { [lists.name]: m }); save(); render(false);
+  }
+  function renderAway(){
+    const box = $('away'), out = away();
+    box.hidden = !lists.names.length;
+    box.firstElementChild.textContent = out.size ? '🚫 לא נמצאים היום (' + out.size + '): ' + [...out].join(', ') : '✅ כולם נמצאים. מישהו חסר? לוחצים כאן';
+    box.querySelector('.chips').innerHTML = lists.names.map(n => `<button class="chip${out.has(n) ? ' off' : ''}" data-aw="${esc(n)}" aria-pressed="${out.has(n)}">${esc(n)}</button>`).join('');
+  }
+  $('away').addEventListener('click', e => { const b = e.target.closest('[data-aw]'); if (b) toggleAway(b.dataset.aw); });
+
+  /* ---------- הקבוצות ---------- */
+  const cur = () => S.last[lists.name] || [];
   function render(anim){
-    const G = S.last[lists.name];
-    const box = $('groups');
-    $('toPoints').hidden = !G || !G.length;
-    if (!G || !G.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (lists.names.length ? 'לוחצים על "חלוקה"' : 'קודם מקלידים את שמות התלמידים ברשימה') + '</div>'; return; }
+    const G = cur(), box = $('groups'), out = away();
+    document.querySelector('.stage').classList.toggle('edit', hand);
+    $('main').hidden = hand; $('handBar').hidden = !hand;
+    renderAway();
+    $('pool').innerHTML = '';
+    if (hand) return renderHand(G, box, out);
+    $('toPoints').hidden = !G.length;
+    if (!G.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (lists.names.length ? 'לוחצים על "חלוקה" להגרלה, או על "לבחור לבד" כדי לסדר את הקבוצות ביד' : 'קודם מקלידים את שמות התלמידים ברשימה') + '</div>'; return; }
     box.innerHTML = G.map((g,i) => `<div class="g" style="--c:${COLORS[i % COLORS.length]};animation-delay:${anim ? i*0.12 : 0}s">
-      <h3 data-i="${i}" title="לחיצה לשינוי השם">${esc(g.name)} <small>${g.members.length}</small></h3>
-      <ol>${g.members.map(m => '<li>' + esc(m) + '</li>').join('')}</ol></div>`).join('');
+      <h3 data-i="${i}" title="לחיצה לשינוי השם">${esc(g.name)} <small>${g.members.filter(m => !out.has(m)).length}</small></h3>
+      <ol>${g.members.map(m => out.has(m) ? '<li class="off" title="לא נמצא היום">' + esc(m) + '</li>' : '<li>' + esc(m) + '</li>').join('')}</ol></div>`).join('');
   }
   function renderCtrl(){
     document.querySelectorAll('#by button').forEach(b => b.classList.toggle('on', b.dataset.v === S.by));
     $('n').textContent = S.n;
   }
+  const here = () => { const out = away(); return lists.names.filter(n => !out.has(n)); };
+  const count = n => Math.max(1, Math.min(S.by === 'g' ? S.n : Math.ceil(n / S.n), n || 1));
+  const newName = G => { let i = 1; while (G.some(g => g.name === 'קבוצה ' + i)) i++; return 'קבוצה ' + i; };
   function divide(){
-    const names = shuffle(lists.names);
-    if (!names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
-    let k = S.by === 'g' ? S.n : Math.ceil(names.length / S.n);
-    k = Math.max(1, Math.min(k, names.length));
+    if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
+    const names = shuffle(here());
+    if (!names.length) return K.toast('כל התלמידים מסומנים כחסרים היום');
+    // קבוצות שהמורה סידר ביד: לא מחליפים אותן בלחיצה אחת (גם לא במקש רווח)
+    if ((S.byHand || {})[lists.name] && cur().length && Date.now() - sure > 5000) { sure = Date.now(); return K.toast('את הקבוצות האלה סידרתם ביד. לוחצים שוב כדי להגריל במקומן קבוצות חדשות'); }
+    sure = 0; if (S.byHand) delete S.byHand[lists.name];
+    const k = count(names.length);
     const G = Array.from({length:k}, (_,i) => ({ name: 'קבוצה ' + (i+1), members: [] }));
-    const old = S.last[lists.name] || [];
+    const old = cur();
     G.forEach((g,i) => { if (old[i] && !/^קבוצה \d+$/.test(old[i].name)) g.name = old[i].name; });
     names.forEach((n,i) => G[i % k].members.push(n));
     S.last[lists.name] = G; save(); snd.win(); render(true);
   }
-  $('groups').onclick = async e => {
-    const h = e.target.closest('h3[data-i]'); if (!h) return;
-    const G = S.last[lists.name], g = G[+h.dataset.i];
-    const v = await K.ask('שם הקבוצה', g.name); if (!v) return;
-    g.name = v; save(); render(false);
+
+  /* ---------- בחירה ביד: גוררים שם לקבוצה, או לוחצים על שם ואז על הקבוצה ---------- */
+  function openHand(){
+    if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
+    if (!cur().length) S.last[lists.name] = Array.from({ length: count(here().length) }, (_, i) => ({ name: 'קבוצה ' + (i + 1), members: [] }));
+    // שמות שכבר לא ברשימה יוצאים
+    cur().forEach(g => { g.members = g.members.filter(m => lists.names.includes(m)); });
+    hand = true; sel = null; save(); render(false);
+  }
+  function closeHand(){
+    const G = cur().filter(g => g.members.length);
+    if (G.length) S.last[lists.name] = G; else delete S.last[lists.name];
+    hand = false; sel = null; save(); render(false);
+  }
+  function renderHand(G, box, out){
+    const inG = new Set(G.flatMap(g => g.members)), rest = lists.names.filter(n => !inG.has(n));
+    const chip = n => `<button class="chip${sel === n ? ' sel' : ''}${out.has(n) ? ' away-c' : ''}" data-n="${esc(n)}"${out.has(n) ? ' title="לא נמצא היום"' : ''}>${esc(n)}</button>`;
+    $('pool').innerHTML = `<p class="hand-tip">${sel ? 'עכשיו לוחצים על הקבוצה של <b>' + esc(sel) + '</b>' : 'גוררים כל שם לקבוצה שלו, או לוחצים על השם ואחר כך על הקבוצה'}</p>
+      <div class="pool" data-to="-1"><h3>${rest.length ? 'עוד לא בקבוצה (' + rest.length + ')' : '✓ כולם בקבוצות'}</h3><div class="chips">${rest.map(chip).join('')}</div></div>`;
+    box.innerHTML = G.map((g,i) => `<div class="g" data-to="${i}" style="--c:${COLORS[i % COLORS.length]}">
+      <h3><input type="text" maxlength="30" value="${esc(g.name)}" data-name="${i}" aria-label="שם הקבוצה"><small>${g.members.length}</small><button class="rm" data-rm="${i}" title="להוריד את הקבוצה">🗑</button></h3>
+      <div class="chips">${g.members.map(chip).join('')}</div></div>`).join('') + '<button class="add-g" data-add>➕ עוד קבוצה</button>';
+    $('fill').disabled = !rest.some(n => !out.has(n)) || !G.length;
+  }
+  // to = מספר הקבוצה, או -1 = מחוץ לקבוצות
+  function move(n, to){
+    const G = cur(); if (to >= 0 && !G[to]) return;
+    G.forEach(g => { g.members = g.members.filter(m => m !== n); });
+    if (to >= 0) G[to].members.push(n);
+    S.byHand = Object.assign({}, S.byHand, { [lists.name]: true });
+    sel = null; save(); snd.tick(); render(false);
+  }
+  const stage = document.querySelector('.stage');
+  let drag = null, dragged = false;
+  const target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('[data-to]'); };
+  function endDrag(){
+    if (!drag) return;
+    if (drag.el) drag.el.remove();
+    document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+    drag = null;
+  }
+  stage.addEventListener('pointerdown', e => {
+    const c = hand && e.target.closest('.chip[data-n]'); if (!c || e.button) return;
+    drag = { n: c.dataset.n, x: e.clientX, y: e.clientY, id: e.pointerId, el: null }; dragged = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.el){
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+      drag.el = document.createElement('div'); drag.el.className = 'chip sel drag'; drag.el.textContent = drag.n; document.body.appendChild(drag.el); dragged = true;
+    }
+    drag.el.style.left = e.clientX + 'px'; drag.el.style.top = e.clientY + 'px';
+    const t = target(e.clientX, e.clientY);
+    document.querySelectorAll('.drop').forEach(x => { if (x !== t) x.classList.remove('drop'); });
+    if (t) t.classList.add('drop');
+  });
+  window.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag, t = d.el && target(e.clientX, e.clientY); endDrag();
+    if (t) move(d.n, +t.dataset.to);
+    if (dragged) setTimeout(() => { dragged = false; }, 0);   // הלחיצה שבאה מיד אחרי הגרירה לא נחשבת
+  });
+  window.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('click', async e => {
+    if (!hand){
+      const h = e.target.closest('h3[data-i]'); if (!h) return;
+      const g = cur()[+h.dataset.i], v = await K.ask('שם הקבוצה', g.name); if (!v) return;
+      g.name = v; save(); render(false); return;
+    }
+    if (dragged || e.target.closest('input')) return;
+    const G = cur(), c = e.target.closest('.chip[data-n]'), rm = e.target.closest('[data-rm]'), to = e.target.closest('[data-to]');
+    if (rm){ G.splice(+rm.dataset.rm, 1); sel = null; save(); return render(false); }
+    if (e.target.closest('[data-add]')){ G.push({ name: newName(G), members: [] }); save(); return render(false); }
+    if (c && (!sel || sel === c.dataset.n)){ sel = sel ? null : c.dataset.n; return render(false); }
+    if (sel && to) move(sel, +to.dataset.to);
+  });
+  stage.addEventListener('change', e => {
+    const i = e.target.dataset.name; if (i == null) return;
+    const G = cur(), v = e.target.value.trim();
+    // שני שמות זהים היו מתערבבים בלוח הנקודות
+    if (!v || G.some((g, k) => k !== +i && g.name === v)) { if (v) K.toast('כבר יש קבוצה בשם הזה'); e.target.value = G[+i].name; return; }
+    G[+i].name = v; save();
+  });
+  $('fill').onclick = () => {
+    const G = cur(), inG = new Set(G.flatMap(g => g.members));
+    shuffle(here().filter(n => !inG.has(n))).forEach(n => { G.reduce((a, g) => g.members.length < a.members.length ? g : a).members.push(n); });
+    sel = null; save(); snd.win(); render(false);
   };
+  $('empty').onclick = () => { cur().forEach(g => { g.members = []; }); sel = null; save(); render(false); };
+  $('hand').onclick = openHand;
+  $('handOk').onclick = closeHand;
   $('by').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; S.by = b.dataset.v; S.n = S.by === 'g' ? 2 : 4; save(); renderCtrl(); };
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.n = Math.max(S.by === 'g' ? 2 : 1, Math.min(30, S.n + +b.dataset.d)); save(); renderCtrl(); });
   $('go').onclick = divide;
   $('toPoints').href = 'nekudot.html' + (K.mini ? '?argaz=1&kvutzot=1' : '?kvutzot=1');
   K.mountLists($('lists'));
-  lists.on(() => render(false));
+  lists.on(() => { if (hand && !cur().length) hand = false; sel = null; render(false); });
+  window.addEventListener('focus', () => { if (!hand) render(false); });
   K.soundButton($('sound'));
+  K.ktav.mount('kvutzot');
   K.sideToggle($('togglePanel'), $('panel'));
   document.addEventListener('keydown', e => {
-    if (['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName) || document.querySelector('.shade.on')) return;
+    if (hand || ['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName) || document.querySelector('.shade.on')) return;
     if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); divide(); }
   });
   renderCtrl(); render(false);

@@ -1,0 +1,40 @@
+# מה שנפתח בחשבון התלמיד במקום שולחן העבודה.
+# פותח את תוכנת הנעילה. רק אחרי שהיא נסגרת (סיסמה של המורה, או שחרור מהאתר) נפתח שולחן העבודה הרגיל.
+$seb = @("$env:ProgramFiles\SafeExamBrowser\Application\SafeExamBrowser.exe", "${env:ProgramFiles(x86)}\SafeExamBrowser\Application\SafeExamBrowser.exe") |
+  Where-Object { Test-Path $_ } | Select-Object -First 1
+$key = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
+Add-Type -AssemblyName System.Windows.Forms
+
+function Show-Msg($text) {
+  [void][Windows.Forms.MessageBox]::Show($text, 'מחשבי הכיתה', 'OK', 'Warning', 'Button1', [Windows.Forms.MessageBoxOptions]'RtlReading, RightAlign')
+}
+
+if (-not $seb) {
+  Show-Msg 'תוכנת הנעילה לא מותקנת במחשב הזה. קוראים למורה.'
+  shutdown.exe /l
+  exit
+}
+
+# נסגרה מהר מדי = לא נפתחה כמו שצריך. מנסים שוב, ולא פותחים את המחשב לתלמיד
+$fails = 0
+while ($true) {
+  $start = Get-Date
+  Start-Process -FilePath $seb -Wait
+  if (((Get-Date) - $start).TotalSeconds -ge 20) { break }
+  $fails++
+  if ($fails -ge 3) {
+    Show-Msg 'הנעילה לא נפתחה. קוראים למורה. אחרי הלחיצה על אישור ננסה שוב.'
+    $fails = 0
+  }
+  Start-Sleep -Seconds 2
+}
+
+# המחשב שוחרר: פותחים שולחן עבודה רגיל. בכניסה הבאה המחשב יהיה נעול שוב
+$mine = (Get-ItemProperty -Path $key -Name Shell).Shell
+try {
+  Set-ItemProperty -Path $key -Name Shell -Value 'explorer.exe'
+  Start-Process "$env:windir\explorer.exe"
+  Start-Sleep -Seconds 15
+} finally {
+  Set-ItemProperty -Path $key -Name Shell -Value $mine
+}

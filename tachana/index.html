@@ -1,0 +1,40 @@
+---
+layout: null
+title: מחשב תלמיד
+noindex: true
+---
+{% assign api = site.data.hagdarot.ezor_talmid | default: "" | strip %}<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מחשב תלמיד | {{ site.title }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tachana.css">
+</head>
+<body>
+<main id="tch-wait" class="tch-wait">
+  <span class="tch-mark" aria-hidden="true">א</span>
+  <h1>שלום!</h1>
+  <p id="tch-text">מתחברים לכיתה...</p>
+  <form id="tch-num" hidden>
+    <label for="tch-n">איזה מחשב זה? <small>ממלאים פעם אחת, והמורה יראה את השם ברשימה</small></label>
+    <span><input id="tch-n" maxlength="30" autocomplete="off" placeholder="למשל: מחשב 7"><button>שמירה</button></span>
+  </form>
+  <p id="tch-name" class="tch-name"></p>
+</main>
+<div id="tch-frame"></div>
+<div id="tch-dark" class="tch-dark" tabindex="-1" role="status" hidden></div>
+<div id="tch-msg" class="tch-msg" role="status" hidden></div>
+<div id="tch-net" class="tch-net" role="status" hidden>אין חיבור למורה. מנסים שוב...</div>
+<script>
+window.TCH = {
+  api: {{ api | jsonify }},
+  // דף תוכנה → הקובץ שלה (בלי הסרגל של האתר)
+  kelim: { {% assign first = true %}{% for k in site.kelim %}{% if k.file and k.file != "" %}{% unless first %}, {% endunless %}{% assign first = false %}{{ k.url | jsonify }}: {{ k.file | jsonify }}{% endif %}{% endfor %} }
+};
+</script>
+<script src="/assets/js/tachana.js"></script>
+</body>
+</html>

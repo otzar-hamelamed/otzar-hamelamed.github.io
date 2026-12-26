@@ -10,6 +10,11 @@
 .ks-acts{display:flex;gap:6px;flex:none}
 .ks-editbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--gold-xl);border-bottom:1px solid var(--gold);flex:none}
 .ks-editbar[hidden]{display:none}
+.ks-ktav{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;color:var(--brown)}
+.ks-ktav select{min-height:36px;padding:2px 8px}
+/* כתב עגול / כתב רש"י: כל הכתוב ברכיב, חוץ מהכפתורים */
+.w[data-ktav] .wt,.w[data-ktav] .wb,.w[data-ktav] .wb :not(.wbtn,select,input,textarea){font-family:var(--kf)!important}
+.w[data-ktav] .fit{line-height:1.36}
 .ks-hint{flex:1;color:var(--muted);font-size:14px;min-width:200px}
 
 /* הלוח: תמיד ביחס של מסך רחב (16:9), ומתאים את עצמו לכל מסך */

@@ -44,6 +44,12 @@
   const safeJs = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
   const safeCss = s => s.replace(/<\/(style)/gi, '<\\/$1');
 
+  // גופנים שקובץ עיצוב מביא מהאתר (כתב עגול, כתב רש"י) נכנסים לתוכו, כדי שיעבדו בלי אינטרנט
+  async function inFonts(css, base) {
+    for (const u of new Set(css.match(/\/assets\/fonts\/[\w-]+\.woff2/g) || [])) css = css.split(u).join('data:font/woff2;base64,' + await getB64(base + u));
+    return css;
+  }
+
   // תוכנה של האתר → HTML עם סימונים [[OFF:css:נתיב]] / [[OFF:js:נתיב]] במקום קבצים חיצוניים (כל קובץ נשמר פעם אחת)
   async function packTool(base, file, A) {
     let html = await getText(base + file);
@@ -61,7 +67,7 @@
       if (!local(src)) return tag;
       const p = resolve(src); need.push(['js', p]); return '[[OFF:js:' + p + ']]';
     });
-    for (const [t, p] of need) if (A[p] == null) A[p] = t === 'js' ? safeJs(await getText(base + p)) : safeCss(await getText(base + p));
+    for (const [t, p] of need) if (A[p] == null) A[p] = t === 'js' ? safeJs(await getText(base + p)) : safeCss(await inFonts(await getText(base + p), base));
     return html;
   }
 

@@ -1723,6 +1723,126 @@ ACTIONS.ananPut = function (req) {
   } finally { lock.releaseLock(); }
 };
 
+/* ---------- 🖥️ מחשבי הכיתה: המורה קובע מהאתר מה מופיע במחשבים של התלמידים ----------
+ * במחשב של התלמיד פתוח הדף /tachana/, והוא שואל כאן כל כמה שניות מה להציג.
+ * מה שהמורה קבע נשמר ב-Script Properties, ועותק מהיר בזיכרון הזמני. מי מחובר כרגע - רק בזיכרון הזמני.
+ * all = לכל המחשבים, one = מה ששונה במחשב מסוים (גובר על all). בכל אחד:
+ *   c = מה מוצג, d = מסך חשוך, x = משפט על המסך החשוך, r = מתי שוחרר, o = מתי הוציאו את התלמיד מהחשבון, n = שם המחשב
+ */
+var TCH_PROP = 'TACHANA', TCH_MAX = 60;
+var TCH_MODES = ['wait', 'task', 'url', 'talmid', 'site'];
+
+function tchCut(x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); }
+
+function tchLoad() {
+  var cache = CacheService.getScriptCache(), t = cache.get('tch_state');
+  if (!t) {
+    t = PropertiesService.getScriptProperties().getProperty(TCH_PROP);
+    if (t) cache.put('tch_state', t, 21600);
+  }
+  return t ? JSON.parse(t) : null;
+}
+
+function tchSave(s) {
+  var t = JSON.stringify(s);
+  if (Utilities.newBlob(t).getBytes().length > 8800)   // גוגל מרשה עד 9KB
+     throw new Error('יש יותר מדי הוראות שונות למחשבים שונים. לחצו קודם על הוראה אחת לכל המחשבים.');
+  PropertiesService.getScriptProperties().setProperty(TCH_PROP, t);
+  CacheService.getScriptCache().put('tch_state', t, 21600);
+}
+
+// מה שתקף למחשב אחד
+function tchFor(s, id) {
+  var a = s.all || {}, b = (s.one || {})[id] || {}, pick = function (k, d) { return b[k] !== undefined ? b[k] : a[k] !== undefined ? a[k] : d; };
+  return { c: pick('c', { m: 'wait' }), d: pick('d', 0), x: pick('x', ''), n: b.n || '', r: Math.max(a.r || 0, b.r || 0), o: Math.max(a.o || 0, b.o || 0) };
+}
+
+// המחשב של התלמיד שואל מה להציג, ומספר מי הוא ומה פתוח אצלו
+ACTIONS.tachana = function (req) {
+  var s = tchLoad(), id = String(req.id || '');
+  if (!s || String(req.kod || '') !== s.kod) throw new Error('המחשב הזה לא מחובר לכיתה. צריך להוריד קובצי התקנה חדשים מכניסת המורה.');
+  if (!/^[a-z0-9]{6,20}$/.test(id)) throw new Error('מחשב לא מוכר');
+  var cache = CacheService.getScriptCache(), now = Date.now(), e = tchFor(s, id);
+  var ids = JSON.parse(cache.get('tch_ids') || '[]');
+  if (ids.indexOf(id) < 0) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      ids = JSON.parse(cache.get('tch_ids') || '[]');
+      if (ids.indexOf(id) < 0) { ids.push(id); cache.put('tch_ids', JSON.stringify(ids.slice(-TCH_MAX)), 21600); }
+    } finally { lock.releaseLock(); }
+  }
+  cache.put('tch_p_' + id, JSON.stringify({ id: id, n: e.n || tchCut(req.n, 30), u: tchCut(req.u, 40), p: tchCut(req.p, 80), at: now }), 90);
+  // since = מתי המחשב נפתח (לפי השעון של גוגל). שחרור שהיה לפני שנפתח כבר לא נחשב
+  var since = Number(req.since) || now, out = { ok: true, now: now, c: e.c, d: e.d, x: e.x, o: e.o > since ? e.o : 0 };
+  if (e.n) out.n = e.n;
+  if (e.r > since) out.out = '/tachana/sof/?t=' + s.tok;
+  return out;
+};
+
+function tchView(s) {
+  var cache = CacheService.getScriptCache(), ids = JSON.parse(cache.get('tch_ids') || '[]'), list = [];
+  if (ids.length) {
+    var got = cache.getAll(ids.map(function (i) { return 'tch_p_' + i; }));
+    ids.forEach(function (i) {
+      var t = got['tch_p_' + i];
+      if (!t) return;
+      var p = JSON.parse(t), e = tchFor(s, i);
+      list.push({ id: i, n: e.n || p.n, u: p.u, p: p.p, at: p.at, c: e.c, d: e.d });
+    });
+  }
+  return { ok: true, now: Date.now(), kod: s.kod, tok: s.tok, all: s.all || {}, list: list };
+}
+
+ACTIONS.tachanaGet = function (req) {
+  checkTeacher(req);
+  var s = tchLoad();
+  if (!s) {
+    var rnd = function () { return Utilities.getUuid().replace(/-/g, ''); };
+    s = { kod: rnd().slice(0, 16), tok: rnd(), all: { c: { m: 'wait' }, d: 0 }, one: {} };
+    tchSave(s);
+  }
+  return tchView(s);
+};
+
+// who = רשימת מחשבים, או ריק = כולם
+ACTIONS.tachanaSet = function (req) {
+  checkTeacher(req);
+  var q = req.set || {}, set = {}, now = Date.now();
+  if (q.c) {
+    var c = { m: String(q.c.m || '') };
+    if (TCH_MODES.indexOf(c.m) < 0) throw new Error('הוראה לא מוכרת');
+    if (c.m === 'task') { c.k = tchCut(q.c.k, 60); if (!c.k) throw new Error('לא נבחרה משימה'); }
+    if (c.m === 'url') { c.u = toolPath(q.c.u).slice(0, 300); if (!c.u || /^\/(tachana|talmid)(\/|$)/.test(c.u)) throw new Error('אפשר להציג רק דפים מהאתר'); }
+    if (q.c.t) c.t = tchCut(q.c.t, 60);
+    set.c = c;
+  }
+  if (q.d !== undefined) { set.d = q.d ? 1 : 0; set.x = q.d ? tchCut(q.x, 120) : ''; }
+  if (q.r) set.r = now;
+  if (q.o) set.o = now;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var s = tchLoad();
+    if (!s) throw new Error('פתחו מחדש את הלשונית "מחשבי הכיתה"');
+    s.one = s.one || {}; s.all = s.all || {};
+    var who = (req.who || []).map(String).filter(function (i) { return /^[a-z0-9]{6,20}$/.test(i); }).slice(0, TCH_MAX);
+    if (who.length) {
+      if (q.n !== undefined && who.length === 1) set.n = tchCut(q.n, 30);
+      who.forEach(function (i) { var o = s.one[i] = s.one[i] || {}; Object.keys(set).forEach(function (k) { o[k] = set[k]; }); });
+    } else {
+      // הוראה לכולם מבטלת את מה שנקבע באותו עניין למחשב מסוים
+      Object.keys(set).forEach(function (k) { s.all[k] = set[k]; });
+      Object.keys(s.one).forEach(function (i) {
+        Object.keys(set).forEach(function (k) { delete s.one[i][k]; });
+        if (!Object.keys(s.one[i]).length) delete s.one[i];
+      });
+    }
+    tchSave(s);
+    return tchView(s);
+  } finally { lock.releaseLock(); }
+};
+
 /* ---------- ✨ בינה מלאכותית (AI): "בנה לי עם AI" בחדרי הבריחה, בהיכלות וביוצר המשחקים ----------
  * המפתחות שמורים רק כאן: Project Settings > Script Properties > GEMINI_KEY ו-GROQ_KEY (הגיבוי, לא חובה).
  * קודם ג'ימני. כשהמכסה שלו נגמרת (או שהוא לא עונה) - Groq. כשגם הוא לא עונה, האתר מציע "העתקת הנחיה".
