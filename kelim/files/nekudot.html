@@ -21,6 +21,7 @@
   .card:hover{transform:translateY(-2px)}
   .card:active{transform:scale(.97)}
   .card .nm{font-weight:800;font-size:clamp(17px,2.2vw,24px);color:var(--brown-d);line-height:1.2;min-height:1.2em;word-break:break-word}
+  body[data-ktav] .card .nm{font-family:var(--kf);line-height:1.35}
   .card .sc{font:900 clamp(34px,5vw,58px)/1.1 Assistant,Arial,sans-serif;color:var(--c);font-variant-numeric:tabular-nums}
   .card .mem{font-size:14px;color:var(--muted);line-height:1.35;margin-top:4px}
   .card .minus{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:20px;line-height:1;padding:0}
@@ -48,6 +49,8 @@
   body[data-bg="night"] .hint,body[data-bg="luach"] .hint{color:#e8e0c8}
   body:not([data-bg=""]) .ctrl .btn.ghost,body:not([data-bg=""]) .ctrl label{background:#fffaf0;border-radius:10px}
   body:not([data-bg=""]) .ctrl label{padding:2px 8px}
+  .card .wk{display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--brown);font-size:15px;font-weight:700;padding:4px 6px;min-height:34px}
+  .card .wk:hover{background:var(--gold-xl)}
   .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:20px;grid-column:1/-1}
   .sync{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
   .sync b{color:var(--brown)}
@@ -70,12 +73,13 @@
       <div class="seg" id="mode"><button data-v="s">תלמידים</button><button data-v="g">קבוצות</button></div>
       <div class="seg" id="show" title="איך להציג את הנקודות"><button data-v="num">מספר</button><button data-v="icons">סמלים</button></div>
       <label class="row small" style="gap:4px">🎨 רקע <select id="bg" aria-label="רקע ללוח"></select></label>
+      <button class="btn gold" id="week" title="מה כל תלמיד קיבל בשבוע האחרון, ועל מה. עם ייצוא לאקסל">📋 דו"ח נקודות</button>
       <button class="btn gold" id="rep" title="מי הצטיין השבוע ובמה, עם ייצוא לאקסל ולדף הקשר">🏆 מצטיינים וייצוא</button>
       <button class="btn ghost" id="sets" title="מיומנויות, המסך הגדול והקונפטי">⚙️ הגדרות</button>
       <button class="btn ghost" id="reset">↺ איפוס הלוח</button>
     </div>
     <div class="board" id="board"></div>
-    <div class="hint">לחיצה על כרטיס מוסיפה נקודה. הכפתור הקטן "−" מוריד נקודה, וה"＋" שבפינה בוחר סמל או תמונה לתלמיד.</div>
+    <div class="hint">לחיצה על כרטיס מוסיפה נקודה. הכפתור הקטן "−" מוריד נקודה, "📋 השבוע" מראה על מה קיבל, וה"＋" שבפינה בוחר סמל או תמונה לתלמיד.</div>
   </section>
   <aside class="k-side" id="panel">
     <h2 class="k-h">התלמידים</h2>
@@ -133,6 +137,7 @@
         : '<div class="empty">עוד לא חילקתם את הרשימה הזו לקבוצות.<br><br><a class="btn gold" href="kvutzot.html' + (K.mini ? '?argaz=1' : '') + '">👥 לחלוקה לקבוצות</a></div>';
       return;
     }
+    const last = S.mode === 's' ? MZ.recent(lists.name) : null, inWeek = n => Object.values(last[n] || {}).reduce((a, b) => a + b, 0);
     const max = Math.max(...it.map(x => sc[x.key] || 0));
     box.innerHTML = it.map((x,i) => {
       const n = sc[x.key] || 0, ic = sym[x.key] || '', pic = picOf(x);
@@ -144,7 +149,8 @@
       <button class="symb" data-y="${i}" title="סמל או תמונה">${ic || '＋'}</button>
       ${pic ? `<img class="pic" src="${pic}" alt="">` : ''}<div class="nm">${ic && !pic ? '<span class="ic">' + ic + '</span> ' : ''}${esc(x.name)}</div>${score}
       ${wk ? `<div class="sk" title="השבוע">${MZ.skills().filter(s => (wk[x.key] || {})[s.id] > 0).map(s => `<span title="${esc(s.name)}">${s.ic} ${wk[x.key][s.id]}</span>`).join('')}</div>` : ''}
-      ${x.members ? '<div class="mem">' + x.members.map(esc).join(' · ') + '</div>' : ''}</div>`;
+      ${x.members ? '<div class="mem">' + x.members.map(esc).join(' · ') + '</div>' : ''}
+      ${last ? `<button class="wk" data-w="${i}" title="מה ${esc(x.name)} קיבל ב-7 הימים האחרונים, ועל מה">📋 השבוע: ${inWeek(x.key)}</button>` : ''}</div>`;
     }).join('');
   }
   async function add(i, d){
@@ -192,6 +198,7 @@
   }
   $('board').onclick = e => {
     const m = e.target.closest('[data-m]'); if (m){ e.stopPropagation(); return add(+m.dataset.m, -1); }
+    const w = e.target.closest('[data-w]'); if (w){ e.stopPropagation(); const x = items()[+w.dataset.w]; return x && MZ.student(x.key); }
     const y = e.target.closest('[data-y]'); if (y){ e.stopPropagation(); return pickSym(+y.dataset.y); }
     const c = e.target.closest('.card'); if (c) add(+c.dataset.i, 1);
   };
@@ -215,6 +222,7 @@
       d.close(); render();
     };
   };
+  $('week').onclick = () => MZ.report('tbl', 'd7');
   $('rep').onclick = () => MZ.report();
   $('sets').onclick = () => MZ.settings(render);
   $('reset').onclick = () => {
@@ -251,6 +259,7 @@
   MZ.on(render);
   P.on(() => { reload(); render(); renderSync(); });
   K.soundButton($('sound'));
+  K.ktav.mount('nekudot');
   K.sideToggle($('togglePanel'), $('panel'));
   render(); renderSync();
   if (P.pending()) P.flush();

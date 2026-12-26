@@ -28,6 +28,8 @@
     const id = uid(), k = newKita('הכיתה שלי');
     const old = store.get(OLD, null);   // מעבר מהגרסה הקודמת: ימי הולדת והודעה
     if (old) { k.bd = old.bd || []; const m = k.pages[0].items.find(x => x.t === 'hodaa'); if (m && old.msg) m.c.text = old.msg; }
+    // איך נראה הלוח הראשון לפני שהמורה נגע בו: כך השמירה בענן (anan.js) יודעת לא להעדיף אותו על לוח שכבר סודר במחשב אחר
+    else k.start = JSON.stringify(k.pages[0].items.map(x => [x.t, x.x, x.y, x.w, x.h, x.c]));
     return { cur: id, kitot: { [id]: k } };
   }
   const S = load();
@@ -129,6 +131,8 @@
     el.className = 'w s-' + (c.style || 'card') + (def.teacher ? ' teacher' : '') + (vis ? '' : ' off-time') + (el.classList.contains('sel') ? ' sel' : '');
     el.hidden = !vis && mode === 'show';
     el.style.setProperty('--c', c.color || '#5a3414');
+    const kt = c.ktav || kita().ktav || '';   // הכתב של הרכיב, ואם לא נבחר: של כל הלוח
+    if (kt && kt !== 'dfus') el.dataset.ktav = kt; else delete el.dataset.ktav;
     el.style.setProperty('--c2', soft(c.color || '#5a3414'));
     let body = '';
     try { body = def.html(item, ctx); } catch (e) { body = '<div class="fit t-sub" data-r=".3">שגיאה ברכיב</div>'; }
@@ -180,6 +184,7 @@
     const k = kita();
     $('kitaSel').innerHTML = Object.keys(S.kitot).map(id => `<option value="${id}">${esc(S.kitot[id].name)}</option>`).join('') + '<option value="+">➕ כיתה חדשה...</option>';
     $('kitaSel').value = S.cur;
+    $('ktavSel').value = k.ktav || '';
     $('tabs').innerHTML = k.pages.map(p => `<button data-p="${p.id}" class="${p.id === page().id ? 'on' : ''}" title="${p.id === k.main ? 'הדף הראשי (נפתח ראשון)' : ''}">${p.id === k.main ? '⭐ ' : ''}${esc(p.name)}</button>`).join('') +
       (mode === 'edit' ? '<button data-p="+" title="דף חדש">➕ דף</button>' : '');
     const many = k.pages.length > 1;
@@ -191,6 +196,12 @@
   function goPage(id) { if (!kita().pages.some(p => p.id === id)) return; pageId = id; lastAutoRow = autoKey(); render(); }
   function stepPage(d) { const P = kita().pages, i = P.findIndex(p => p.id === page().id); goPage(P[(i + d + P.length) % P.length].id); }
 
+  $('ktavSel').innerHTML = K.ktav.LIST.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join('');
+  $('ktavSel').onchange = e => {
+    const k = kita(); delete k.start;   // הלוח כבר לא "חדש שלא נגעו בו"
+    if (e.target.value) k.ktav = e.target.value; else delete k.ktav;
+    save(); renderBoard();
+  };
   $('tabs').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === '+') return addPage(); goPage(b.dataset.p); };
   $('dots').onclick = e => { const b = e.target.closest('[data-p]'); if (b) goPage(b.dataset.p); };
   $('nextPg').onclick = () => stepPage(1);
@@ -357,7 +368,7 @@
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; delete k.start; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
       k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
       S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
@@ -514,7 +525,8 @@
           <label class="chk"><input type="checkbox" data-k="noTitle" ${work.noTitle ? 'checked' : ''}> בלי כותרת</label>
           ${work.noTitle ? '' : `<label class="f">הכותרת<input type="text" data-k="title" value="${esc(work.title || '')}" placeholder="${esc(def.title)}"></label>`}
           <div class="f" style="font-weight:700;font-size:15px">צבע</div><div class="colors">${R.COLORS.map(cc => `<button type="button" data-color="${cc[0]}" title="${cc[1]}" style="background:${cc[0]}" class="${(work.color || '#5a3414') === cc[0] ? 'on' : ''}"></button>`).join('')}</div>
-          <label class="f">סגנון<select data-k="style">${R.STYLES.map(s => `<option value="${s[0]}" ${(work.style || 'card') === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label></div>`;
+          <label class="f">סגנון<select data-k="style">${R.STYLES.map(s => `<option value="${s[0]}" ${(work.style || 'card') === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
+          <label class="f">סוג הכתב<select data-k="ktav">${[['', 'כמו בכל הלוח'], ['dfus', 'דפוס']].concat(K.ktav.LIST.slice(1)).map(o => `<option value="${o[0]}" ${(work.ktav || '') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label></div>`;
       }
       return '';
     }
@@ -777,7 +789,7 @@
   /* ---------- התחלה ---------- */
   K.soundButton($('sound'));
   new ResizeObserver(() => { sizeBoard(); refitAll(); }).observe(wrap);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(refitAll); document.fonts.addEventListener('loadingdone', refitAll); }
   // בפתיחה: אם יש מערכת שעות עם החלפת דף, פותחים את הדף של השיעור הנוכחי
   (function () { const k = kita(), r = R.nowRow(k).cur; if (k.auto && r && r.page && k.pages.some(p => p.id === r.page)) pageId = r.page; })();
   linkList();

@@ -20,6 +20,7 @@
   .job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;box-shadow:0 6px 16px rgba(52,28,8,.08);border-top:8px solid var(--c);text-align:center;display:flex;flex-direction:column}
   .job h3{margin:0 0 6px;font:900 24px/1.2 "Frank Ruhl Libre",serif;color:var(--c)}
   .job .who{display:flex;flex-direction:column;gap:8px;flex:1}
+  body[data-ktav] :is(.job h3,.tor .nm,.lu .hd h1,.lu .plq h2,.lu .nn,.lu td.jb,.lu th),body[data-ktav] #print>table{font-family:var(--kf)!important}
   .job .kv{align-self:center;margin-bottom:10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--muted);padding:3px 14px;font-size:15px;font-weight:700}
   .job .kv.on,.tor .pin.on{background:var(--brown);border-color:var(--brown);color:var(--gold-xl)}
   .tor{background:var(--gold-xl);border-radius:12px;padding:6px 8px}
@@ -445,6 +446,7 @@
   lists.on(() => { if (was !== lists.name) { was = lists.name; drawJobs(); } render(); });
   MZ.on(() => render());
   K.soundButton($('sound'));
+  K.ktav.mount('toranim');
   K.sideToggle($('togglePanel'), $('panel'));
   if (P.pending()) P.flush();
   drawJobs(); render();
