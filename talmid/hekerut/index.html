@@ -1,0 +1,196 @@
+---
+layout: default
+title: מה יש באזור התלמיד?
+seo_title: אזור תלמיד לכיתה - משימות, נקודות ומעקב למורה
+description: היכרות קצרה עם אזור התלמיד של אוצר למורה - משימות אישיות, משחקי לימוד, נקודות ודרגות, ומעקב למורה. אפשר לבקש הרשמה.
+---
+{% comment %} מצגת היכרות לאזור התלמיד, ומתחתיה בקשת הרשמה. כל שקופית היא section אחד. הלוגיקה: assets/js/hekerut.js {% endcomment %}
+{% assign api = site.data.hagdarot.ezor_talmid | default: "" | strip %}
+<link rel="stylesheet" href="/assets/css/hekerut.css">
+<p class="crumbs"><a href="/talmid/">אזור תלמיד</a> ‹ היכרות</p>
+<div class="hk-head">
+  <h1>מה יש באזור התלמיד?</h1>
+  <a class="btn gold" href="#harshama">✋ בקשת הרשמה</a>
+</div>
+
+<div class="hk" id="hk" tabindex="-1" role="region" aria-roledescription="מצגת" aria-label="היכרות עם אזור התלמיד">
+  <div class="hk-stage">
+
+    <section class="hk-s hk-cover">
+      <div class="hk-txt">
+        <h2>הכיתה שלכם,<br>עם הרבה יותר חשק ללמוד</h2>
+        <p>כל תלמיד נכנס עם שם משתמש משלו, פותר משימות מהמורה, אוסף נקודות ועולה מדרגה לדרגה.</p>
+        <button type="button" class="hk-cta" data-go="1">בואו נראה איך זה עובד ←</button>
+      </div>
+      <div class="hk-boy" data-shlomi aria-hidden="true"></div>
+      <p class="hk-say">שלום! אני <b>שלוימי</b>, ואני מלווה כל תלמיד לאורך הדרך.</p>
+    </section>
+
+    <section class="hk-s" style="--a:#2f80d1;--b:#e3f0ff">
+      <div class="hk-txt">
+        <h2>המורה שולח משימה, והיא מחכה לתלמיד</h2>
+        <p>התלמיד רואה מה צריך לעשות, עד מתי, וכמה נקודות אפשר להרוויח.</p>
+        <p>משימה יכולה להיות שאלות, משחק מהאתר, מצגת, או כמה מהם ברצף.</p>
+      </div>
+      <div class="hk-demo hk-tasks">
+        <div class="hk-task" style="--c:#2f80d1"><i>📝</i><div><b>חזרה לקראת המבחן</b><small>10 שאלות · להגשה מחר</small></div><em>עד 130 נקודות</em></div>
+        <div class="hk-task" style="--c:#f08a24"><i>🗝️</i><div><b>חדר בריחה לפרשת השבוע</b><small>משימה בתוכנה מהאתר</small></div><em>עד 45 נקודות</em></div>
+        <div class="hk-task" style="--c:#7b5cd6"><i>📽️</i><div><b>מצגת, ואחריה 5 שאלות</b><small>להגשה עד יום חמישי</small></div><em>עד 95 נקודות</em></div>
+        <div class="hk-task done" style="--c:#3d9a3a"><i>✅</i><div><b>לוח הכפל</b><small>9 מתוך 10 · ★★★</small></div><em>הושלמה</em></div>
+      </div>
+    </section>
+
+    <section class="hk-s" style="--a:#7b5cd6;--b:#efe9ff">
+      <div class="hk-txt">
+        <h2>נסו בעצמכם</h2>
+        <p>כך נראית שאלה באזור התלמיד. לחצו על התשובה הנכונה.</p>
+        <p>יש גם שאלות של התאמה, סידור לפי הסדר, ותשובה פתוחה שהמורה בודק.</p>
+      </div>
+      <div class="hk-demo hk-q" id="hk-q">
+        <h3>כמה זה 7 × 8?</h3>
+        <div class="hk-opts">
+          <button type="button" data-a="0"><i>●</i>54</button>
+          <button type="button" data-a="1"><i>▲</i>56</button>
+          <button type="button" data-a="0"><i>■</i>48</button>
+          <button type="button" data-a="0"><i>◆</i>64</button>
+        </div>
+        <div class="hk-res" role="status"></div>
+      </div>
+    </section>
+
+    <section class="hk-s hk-col" style="--a:#e08a00;--b:#fff1cf">
+      <div class="hk-txt">
+        <h2>כל נקודה מקרבת לדרגה הבאה</h2>
+        <p>על כל דרגה חדשה אפשר להדפיס תעודת הצטיינות. המורה יכול לקבוע דרגות והצטיינויות משלו.</p>
+      </div>
+      <ol class="hk-demo hk-steps">
+        <li><i>🌱</i><b>מתחיל</b></li><li><i>📖</i><b>מתמיד</b></li><li><i>✏️</i><b>שקדן</b></li><li><i>⭐</i><b>חרוץ</b></li><li><i>📚</i><b>למדן</b></li><li><i>🏅</i><b>בקיא</b></li><li><i>🎖️</i><b>מצטיין</b></li><li><i>🏆</i><b>אלוף</b></li><li><i>👑</i><b>כתר תורה</b></li>
+      </ol>
+    </section>
+
+    <section class="hk-s" style="--a:#1f9e8f;--b:#dcf5f1">
+      <div class="hk-txt">
+        <h2>גם משחק באתר הוא משימה</h2>
+        <p>המורה בוחר תוכנה מהאתר, והתלמיד לומד בתוכה.</p>
+        <p>ברוב התוכנות האתר מזהה לבד שהתלמיד סיים. אפשר להוסיף אחר כך שאלות ביקורת.</p>
+      </div>
+      <div class="hk-demo hk-tiles">
+        <div style="--c:#7b5cd6"><i>🗝️</i><b>חדרי בריחה</b></div>
+        <div style="--c:#b8892f"><i>📜</i><b>היכל המשנה</b></div>
+        <div style="--c:#8a5a2b"><i>📖</i><b>היכל הגמרא</b></div>
+        <div style="--c:#2f80d1"><i>❓</i><b>חידונים</b></div>
+        <div style="--c:#3d9a3a"><i>🔎</i><b>תפזורת ותשבץ</b></div>
+        <div style="--c:#d94f4f"><i>📽️</i><b>מצגות</b></div>
+      </div>
+    </section>
+
+    <section class="hk-s" style="--a:#d2601a;--b:#ffe9da">
+      <div class="hk-txt">
+        <h2>בכל יום יש סיבה להיכנס</h2>
+        <p>המורה מחליט מה להפעיל בכיתה שלו, ומה לא.</p>
+      </div>
+      <dl class="hk-demo hk-daily">
+        <div><dt>🔍 שאלת היום</dt><dd>שאלה חדשה בכל יום, עם רמז איפה לחפש</dd></div>
+        <div><dt>🔁 אתגר חזרה</dt><dd>שאלה שטעו בה חוזרת אחרי יום, שבוע וחודש</dd></div>
+        <div><dt>🎯 יעד כיתתי</dt><dd>כולם אוספים נקודות יחד לפרס אחד</dd></div>
+        <div><dt>🔥 מבצעים</dt><dd>ימים של נקודות כפולות</dd></div>
+        <div><dt>🏆 חמשת הראשונים</dt><dd>של השבוע, או מתחילת השנה</dd></div>
+        <div><dt>🌾 ספירת העומר</dt><dd>מסמנים כל יום שספרו</dd></div>
+      </dl>
+    </section>
+
+    <section class="hk-s" style="--a:#2f6fb0;--b:#e2effb">
+      <div class="hk-txt">
+        <h2>קשר ישיר עם הרב</h2>
+        <p>תלמיד שמתבייש לשאול בכיתה יכול לשאול כאן. רק הרב רואה את השאלה.</p>
+        <p>אין הודעות בין תלמידים.</p>
+      </div>
+      <div class="hk-demo hk-chat">
+        <p class="me"><small>תלמיד</small>לא הבנתי את השאלה השנייה במשימה. אפשר הסבר?</p>
+        <p class="rav"><small>הרב</small>בשמחה! מחר בהפסקה נעבור עליה יחד. כל הכבוד ששאלת.</p>
+        <p class="all"><small>📜 הודעה מהרב לכל הכיתה</small>מחר מבחן. מי שיפתור היום את משימת החזרה יבוא מוכן!</p>
+      </div>
+    </section>
+
+    <section class="hk-s" style="--a:#5a3414;--b:#f8ecd2">
+      <div class="hk-txt">
+        <h2>המורה רואה מי יודע, ומי צריך עזרה</h2>
+        <p>טבלה, גרפים ודוח שבועי: כמה ענה כל תלמיד, כמה זמן לקח לו, ובאילו שאלות טעו.</p>
+        <p>למי שמתקשה אפשר לתת שאלות ברמה קלה יותר.</p>
+      </div>
+      <div class="hk-demo hk-tbl">
+        <table>
+          <thead><tr><th>תלמיד</th><th>חזרה למבחן</th><th>לוח הכפל</th><th>דרגה</th></tr></thead>
+          <tbody>
+            <tr><th>יוסי</th><td class="g">9/10</td><td class="g">10/10</td><td>📚 למדן</td></tr>
+            <tr><th>מוישי</th><td class="m">7/10</td><td class="g">9/10</td><td>⭐ חרוץ</td></tr>
+            <tr><th>שמואל</th><td class="l">4/10</td><td class="m">6/10</td><td>✏️ שקדן</td></tr>
+            <tr><th>דוד</th><td class="n">עוד לא</td><td class="g">8/10</td><td>⭐ חרוץ</td></tr>
+          </tbody>
+        </table>
+        <p>⚠️ שמואל מתקשה יותר משאר הכיתה <span>🟢 לתת לו רמה קלה</span></p>
+        <small>השמות והציונים לדוגמה בלבד</small>
+      </div>
+    </section>
+
+    <section class="hk-s hk-col" style="--a:#3d8a3a;--b:#e2f4df">
+      <div class="hk-txt">
+        <h2>איך מכינים משימה?</h2>
+        <p>את התשובות האתר בודק לבד. המורה בודק רק תשובות פתוחות.</p>
+      </div>
+      <ol class="hk-demo hk-three">
+        <li><b>מביאים שאלות</b><span>מדביקים דף עבודה שכבר יש לכם, או בוחרים תוכנה או מצגת מהאתר</span></li>
+        <li><b>בוחרים למי ועד מתי</b><span>כיתה שלמה או תלמיד אחד, עם תאריך הגשה</span></li>
+        <li><b>שולחים</b><span>המשימה מופיעה אצל התלמידים בכניסה הבאה</span></li>
+      </ol>
+    </section>
+
+    <section class="hk-s hk-cover hk-last">
+      <div class="hk-txt">
+        <h2>רוצים את זה גם בכיתה שלכם?</h2>
+        <p>אזור התלמיד כבר עובד, ואנחנו מכינים אותו לעוד כיתות. השאירו שם ומייל, ונכתוב לכם כשיהיה מוכן.</p>
+        <button type="button" class="hk-cta" data-form>✋ לבקשת הרשמה</button>
+      </div>
+      <div class="hk-boy" data-shlomi aria-hidden="true"></div>
+    </section>
+
+  </div>
+  <div class="hk-bar" hidden>
+    <button type="button" data-d="-1">→ הקודם</button>
+    <span class="hk-dots" aria-hidden="true"></span>
+    <span class="hk-num" aria-live="polite"></span>
+    <button type="button" class="hk-full" data-d="full">⛶ מסך מלא</button>
+    <button type="button" class="hk-next" data-d="1">הבא ←</button>
+  </div>
+</div>
+
+<section id="harshama" class="hk-reg">
+  <div>
+    <h2>בקשת הרשמה</h2>
+    <p>אזור התלמיד עדיין לא פתוח לכל הכיתות. מי שמשאיר כאן מייל יקבל מאיתנו הודעה אחת, כשיהיה אפשר להצטרף.</p>
+    <p class="muted">השם והמייל מגיעים רק למנהל האתר. הם לא מתפרסמים ולא נמסרים לאחרים.</p>
+    <p class="muted">תלמידים: את שם המשתמש והסיסמה מקבלים מהמורה, ולא כאן.</p>
+  </div>
+  {% if api != "" %}
+  <div id="ezor" data-api="{{ api }}">
+    <form class="panel hk-form" id="hk-form" novalidate>
+      <label>שם<input class="ez-in" name="name" autocomplete="name" maxlength="60" required></label>
+      <label>מייל<input class="ez-in" name="mail" type="email" autocomplete="email" maxlength="100" dir="ltr" required></label>
+      <fieldset><legend>מי אתם?</legend>
+        <label><input type="radio" name="who" value="מורה" checked> מורה</label>
+        <label><input type="radio" name="who" value="מנהל"> מנהל</label>
+        <label><input type="radio" name="who" value="הורה"> הורה</label>
+        <label><input type="radio" name="who" value="אחר"> אחר</label>
+      </fieldset>
+      <label>מוסד ועיר (לא חובה)<input class="ez-in" name="mosad" autocomplete="off" maxlength="100"></label>
+      <label>משהו שחשוב לכם שיהיה שם? (לא חובה)<textarea class="ez-in" name="note" rows="2" maxlength="400"></textarea></label>
+      <label class="hk-hp" aria-hidden="true">לא למלא<input name="atar" tabindex="-1" autocomplete="off"></label>
+      <div class="hk-msg" role="alert"></div>
+      <button class="btn gold" type="submit">שליחת הבקשה</button>
+    </form>
+  </div>
+  {% else %}<p class="panel empty">ההרשמה תיפתח בקרוב, בעזרת ה'.</p>{% endif %}
+</section>
+<script src="/assets/js/ezor.js"></script>
+<script src="/assets/js/ezor-dmut.js"></script>
+<script src="/assets/js/hekerut.js"></script>
