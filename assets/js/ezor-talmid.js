@@ -59,6 +59,10 @@
 
   window.addEventListener('beforeunload', e => { if (run && !run.sent && run.started) { e.preventDefault(); e.returnValue = ''; } });
 
+  // למי שאין לו שם משתמש: מצגת היכרות ובקשת הרשמה
+  const NEWCOMER = `<aside class="ez-newcomer"><b>אין לכם שם משתמש, ורוצים לדעת מה זה?</b>
+        <span class="ez-actions"><a class="btn" href="/talmid/hekerut/">🎬 מה יש באזור התלמיד?</a><a class="btn ghost" href="/talmid/hekerut/#harshama">✋ בקשת הרשמה</a></span></aside>`;
+
   /* ---------- ברוכים הבאים ---------- */
   function welcome() {
     view(`
@@ -69,7 +73,8 @@
         <p class="ez-wel-hi">שלום! אני <b>שלוימי</b>, ואני אהיה איתך כל הדרך.</p>
         <p>כאן פותרים משימות מהמורה, אוספים נקודות וכוכבים, ועולים מדרגה לדרגה.</p>
         <button class="btn gold ez-wel-go" id="ez-wel-go">נכנסים ←</button>
-      </div>`);
+      </div>
+      ${NEWCOMER}`);
     D.hide();
     document.getElementById('ez-wel-go').onclick = () => {
       try { sessionStorage.setItem('ezor_welcome', '1'); } catch (e) {}
@@ -88,7 +93,8 @@
         <label>סיסמה<input name="p" type="password" autocomplete="current-password" required></label>
         ${msg ? errBox(msg) : ''}
         <button class="btn gold" type="submit">כניסה</button>
-      </form>`);
+      </form>
+      ${NEWCOMER}`);
     const f = document.getElementById('ez-login');
     f.u.focus();
     D.say(msg ? 'לא נורא, בודקים ומנסים שוב' : 'שלום! כותבים שם משתמש וסיסמה, ומתחילים ללמוד', msg ? 'comfort' : 'wave', 6000);

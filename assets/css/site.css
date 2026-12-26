@@ -948,3 +948,6 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .dm-qs .dm-topic,.dm-qs .dm-act{background:#fff3d2;border-color:#f0c262;color:#7a4a00}
 .ez-sq-nek{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font-weight:700}
 @media (max-width:600px){.nk-src>div{grid-template-columns:1fr auto}.nk-src i{grid-column:1/-1;grid-row:2}.nk-log li{gap:9px;flex-wrap:wrap}.nk-ld{width:100%;padding-inline-start:67px;margin-top:-6px}.nk-tabs button{flex:1;padding-inline:6px}}
+/* כניסת תלמיד: למי שאין לו שם משתמש */
+.ez-newcomer{max-width:560px;margin:18px auto 0;text-align:center;color:var(--brown-d)}
+.ez-newcomer .ez-actions{justify-content:center;margin-top:8px}

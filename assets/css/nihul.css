@@ -121,3 +121,10 @@
 .mc-pc .nh-link{align-self:flex-start;font-size:15px}
 .mc+.mc{margin-top:16px}
 #mc-inst summary{cursor:pointer;font-weight:700;font-size:19px}
+/* מתעניינים באזור התלמיד */
+.mt-table input[type=checkbox]{width:20px;height:20px;accent-color:var(--brown)}
+.mt-table .mt-note{white-space:normal;text-align:start;min-width:180px;max-width:320px}
+.mt-mail{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.mt-mail>p,.mt-mail h3{margin:0}
+.mt-mail label{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--brown)}
+.mt-test{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.mt-test label{flex:0 1 320px}
