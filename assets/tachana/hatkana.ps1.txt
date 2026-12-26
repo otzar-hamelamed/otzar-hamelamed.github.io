@@ -1,0 +1,123 @@
+# חיבור המחשב לכיתה (רץ פעם אחת, עם הרשאות מנהל):
+# 1. מתקין את תוכנת הנעילה, אם קובץ ההתקנה שלה נמצא באותה תיקייה.
+# 2. שם את ההגדרות של הכיתה.
+# 3. יוצר חשבון ווינדוס נפרד לתלמידים, בלי הרשאות מנהל. החשבון נפתח לבד בהדלקה, ונפתח ישר לנעילה.
+# החשבון של המורה לא משתנה. ביטול: 2-bitul.bat
+param([switch]$Bitul)
+$ErrorActionPreference = 'Stop'
+$user = 'talmid'
+$dir = "$env:ProgramFiles\OtzarMachshevim"
+$conf = "$env:ProgramData\SafeExamBrowser"
+$logon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+$auto = 'AutoAdminLogon', 'DefaultUserName', 'DefaultDomainName', 'DefaultPassword'
+Add-Type -AssemblyName System.Windows.Forms
+
+function Show-Msg($text, $icon = 'Information', $buttons = 'OK') {
+  [Windows.Forms.MessageBox]::Show($text, 'מחשבי הכיתה', $buttons, $icon, 'Button1', [Windows.Forms.MessageBoxOptions]'RtlReading, RightAlign')
+}
+function Find-Seb {
+  @("$env:ProgramFiles\SafeExamBrowser\Application\SafeExamBrowser.exe", "${env:ProgramFiles(x86)}\SafeExamBrowser\Application\SafeExamBrowser.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
+# כותב לרישום של חשבון התלמיד. אם הוא לא מחובר, פותחים את הקובץ שלו ואחר כך סוגרים
+function Set-StudentRegistry($sid, [scriptblock]$work) {
+  if (Test-Path "Registry::HKEY_USERS\$sid") { & $work $sid; return }
+  $path = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+  & reg.exe load 'HKU\OtzarTalmid' "$path\NTUSER.DAT" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'לא הצלחנו לפתוח את ההגדרות של חשבון התלמיד. מפעילים מחדש את המחשב ומנסים שוב.' }
+  try { & $work 'OtzarTalmid' }
+  finally {
+    [gc]::Collect(); [gc]::WaitForPendingFinalizers()
+    & reg.exe unload 'HKU\OtzarTalmid' | Out-Null
+  }
+}
+function Set-Value($root, $sub, $name, $value, $kind) {
+  $k = [Microsoft.Win32.Registry]::Users.CreateSubKey("$root\$sub")
+  try { $k.SetValue($name, $value, [Microsoft.Win32.RegistryValueKind]$kind) } finally { $k.Close() }
+}
+
+try {
+  if ($Bitul) {
+    if ((Show-Msg 'לבטל את הנעילה במחשב הזה? חשבון התלמיד ייסגר, והמחשב יחזור להיפתח כמו קודם.' 'Question' 'YesNo') -ne 'Yes') { exit }
+    $old = "$dir\kodem.json"
+    foreach ($n in $auto) { Remove-ItemProperty -Path $logon -Name $n -ErrorAction SilentlyContinue }
+    if (Test-Path $old) {
+      $was = Get-Content $old -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($p in $was.PSObject.Properties) { Set-ItemProperty -Path $logon -Name $p.Name -Value $p.Value }
+    }
+    if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { Disable-LocalUser -Name $user }
+    Remove-Item "$conf\SebClientSettings.seb" -Force -ErrorAction SilentlyContinue
+    Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+    [void](Show-Msg 'הנעילה בוטלה. מפעילים מחדש את המחשב.')
+    exit
+  }
+
+  # חשבון מורה בלי סיסמה = כל תלמיד יכול להיכנס אליו
+  $me = Get-LocalUser -Name $env:USERNAME -ErrorAction SilentlyContinue
+  if ($me -and $me.PrincipalSource -eq 'Local' -and -not $me.PasswordLastSet) {
+    [void](Show-Msg 'לחשבון שלך במחשב הזה אין סיסמה, ולכן תלמיד יוכל להיכנס אליו ולעקוף את הנעילה. קובעים סיסמה בהגדרות של ווינדוס (חשבונות, אפשרויות כניסה), ואז מפעילים את ההתקנה שוב.' 'Warning')
+    exit
+  }
+  if ((Show-Msg 'לחבר את המחשב הזה לכיתה? אחרי ההפעלה מחדש הוא ייפתח ישר לאתר, נעול. החשבון שלך יישאר כמו שהוא.' 'Question' 'YesNo') -ne 'Yes') { exit }
+
+  # 1. תוכנת הנעילה
+  if (-not (Find-Seb)) {
+    $setup = Get-ChildItem -Path (Split-Path $PSScriptRoot), $PSScriptRoot -Filter 'SEB_*SetupBundle.exe' | Select-Object -First 1
+    if (-not $setup) { throw 'תוכנת הנעילה עוד לא מותקנת. מתקינים אותה, או שמים את קובץ ההתקנה שלה ליד הקובץ 1-hatkana, ומנסים שוב.' }
+    $p = Start-Process -FilePath $setup.FullName -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru
+    if ($p.ExitCode -notin 0, 3010, 1641) { throw "ההתקנה של תוכנת הנעילה לא הצליחה (מספר $($p.ExitCode))." }
+    if (-not (Find-Seb)) { throw 'תוכנת הנעילה הותקנה, אבל לא נמצאה במקום הרגיל שלה.' }
+  }
+
+  # 2. ההגדרות של הכיתה, במקום שרק מנהל יכול לשנות
+  New-Item -ItemType Directory -Path $dir, $conf -Force | Out-Null
+  Copy-Item "$PSScriptRoot\SebClientSettings.seb" "$conf\SebClientSettings.seb" -Force
+  Copy-Item "$PSScriptRoot\naul.ps1" "$dir\naul.ps1" -Force
+
+  # 3. חשבון התלמיד
+  $acc = Get-LocalUser -Name $user -ErrorAction SilentlyContinue
+  if (-not $acc) {
+    $acc = New-LocalUser -Name $user -FullName 'תלמיד' -Description 'אוצר למורה' -NoPassword -AccountNeverExpires -UserMayNotChangePassword
+    Set-LocalUser -Name $user -PasswordNeverExpires $true
+  } elseif ($acc.Description -ne 'אוצר למורה') {
+    throw "כבר יש במחשב חשבון בשם $user שלא אנחנו יצרנו. משנים את השם שלו או מוחקים אותו, ומנסים שוב."
+  } else { Enable-LocalUser -Name $user }
+  $sid = $acc.SID.Value
+  try { Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $user } catch [Microsoft.PowerShell.Commands.MemberExistsException] { }
+  # תיקיית החשבון נוצרת עכשיו, כדי שגם הכניסה הראשונה כבר תהיה נעולה
+  if (-not (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid")) {
+    Add-Type -Namespace Otzar -Name Profil -MemberDefinition '[DllImport("userenv.dll", CharSet = CharSet.Unicode)] public static extern int CreateProfile(string sid, string name, System.Text.StringBuilder path, uint size);'
+    $buf = New-Object System.Text.StringBuilder 260
+    $r = [Otzar.Profil]::CreateProfile($sid, $user, $buf, 260)
+    if ($r -ne 0) { throw ('לא הצלחנו ליצור את החשבון של התלמיד (מספר 0x{0:X8}).' -f $r) }
+  }
+  $shell = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$dir\naul.ps1`""
+  Set-StudentRegistry $sid {
+    param($root)
+    Set-Value $root 'Software\Microsoft\Windows NT\CurrentVersion\Winlogon' 'Shell' $shell 'String'
+    Set-Value $root 'Software\Microsoft\Windows\CurrentVersion\Policies\System' 'DisableTaskMgr' 1 'DWord'
+  }
+
+  # 4. כניסה לבד לחשבון התלמיד בהדלקה, בלי מסכי הפתיחה של חשבון חדש
+  $old = "$dir\kodem.json"
+  if (-not (Test-Path $old)) {
+    $was = @{}; $now = Get-ItemProperty $logon
+    # הסיסמה עצמה לא נשמרת בקובץ
+    foreach ($n in $auto) { if ($n -ne 'DefaultPassword' -and $null -ne $now.$n) { $was[$n] = [string]$now.$n } }
+    $was | ConvertTo-Json | Set-Content $old -Encoding UTF8
+  }
+  Set-ItemProperty -Path $logon -Name AutoAdminLogon -Value '1'
+  Set-ItemProperty -Path $logon -Name DefaultUserName -Value $user
+  Set-ItemProperty -Path $logon -Name DefaultDomainName -Value $env:COMPUTERNAME
+  Set-ItemProperty -Path $logon -Name DefaultPassword -Value ''
+  Remove-ItemProperty -Path $logon -Name AutoLogonCount -ErrorAction SilentlyContinue
+  $oobe = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+  if (-not (Test-Path $oobe)) { New-Item $oobe -Force | Out-Null }
+  Set-ItemProperty -Path $oobe -Name DisablePrivacyExperience -Value 1 -Type DWord
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableFirstLogonAnimation -Value 0 -Type DWord
+
+  if ((Show-Msg 'המחשב מחובר לכיתה. להפעיל אותו מחדש עכשיו? אם יש קבצים פתוחים, שומרים אותם קודם.' 'Question' 'YesNo') -eq 'Yes') { Restart-Computer -Force }
+} catch {
+  [void](Show-Msg ("ההתקנה נעצרה.`n`n" + $_.Exception.Message) 'Error')
+}

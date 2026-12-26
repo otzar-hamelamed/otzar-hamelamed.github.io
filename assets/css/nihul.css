@@ -97,3 +97,27 @@
 .bk-card dl{margin:0 0 12px}
 .bk-card dt{font-weight:700;font-size:15px;color:var(--brown);margin-top:8px}
 .bk-card dd{margin:2px 0 0;white-space:normal;overflow-wrap:anywhere}
+
+/* 🖥️ מחשבי הכיתה */
+.mc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mc-head h2{margin:0}
+.mc-who{margin:8px 0 12px}
+.mc-acts{display:flex;flex-wrap:wrap;gap:8px}
+.mc-acts .btn{min-height:52px}
+.mc-end{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.mc-line{display:block;margin-top:14px;font-weight:700}
+.mc-line input,.mc-line select{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:400;background:#fff;color:var(--ink)}
+.mc-line>span{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+.mc-line>span>input,.mc-line>span>select{flex:1;min-width:0;margin:0}
+.mc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:20px}
+.mc-list>p{grid-column:1/-1;margin:0}
+.mc-pc{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.mc-pc.on{border-color:var(--gold);background:var(--gold-xl)}
+.mc-pc.dark{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
+.mc-pc.dark .muted,.mc-pc.dark .nh-link{color:#d8d0c0}
+.mc-pc.dark.on{border-color:var(--gold)}
+.mc-pc label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.mc-pc input{width:20px;height:20px}
+.mc-pc .nh-link{align-self:flex-start;font-size:15px}
+.mc+.mc{margin-top:16px}
+#mc-inst summary{cursor:pointer;font-weight:700;font-size:19px}
