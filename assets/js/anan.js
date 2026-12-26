@@ -42,6 +42,12 @@
       toMap: raw => lists.toMap(raw && raw.lists),
       fromMap: (m, raw) => Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { lists: lists.fromMap(m, raw && raw.lists) })
     },
+    // המבוכים שהמורה בנה, כל אחד בנפרד
+    otzar_mavoch_v1: {
+      name: 'מבוכים',
+      toMap: raw => lists.toMap(raw && raw.lists),
+      fromMap: (m, raw) => Object.assign({}, raw && typeof raw === 'object' ? raw : {}, { lists: lists.fromMap(m, raw && raw.lists) })
+    },
     otzar_bricha_v1: Object.assign({ name: 'חדרי בריחה' }, byId(x => x && x.S && x.S.id)),
     // לוח דיגיטלי לכיתה: כל כיתה (הלוח, הדפים, ימי ההולדת, מערכת השעות) נשמרת בנפרד
     otzar_kita_shelanu_v2: {
