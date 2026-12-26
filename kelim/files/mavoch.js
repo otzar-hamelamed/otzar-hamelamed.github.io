@@ -197,7 +197,7 @@
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({
       play: () => start(Z, C), print: printDialog, task: taskDialog, link: shareLink, site: siteSave, file: saveFile, send: sendAdmin,
       new: () => { C.seed = newSeed(); mapView(); },
-      edit: () => { if (own) return edit(S.lists.find(x => x.id === Z.src.id)); const x = Object.assign(data(Z), { id: uid(), d: Date.now() }); S.lists.unshift(x); select(mine(x), keep()); K.toast('✓ נוצר עותק ב"המבוכים שלי". המבוך שבמאגר לא משתנה.'); edit(x); }
+      edit: () => { if (own) { const y = S.lists.find(x => x.id === Z.src.id); if (y) edit(y); return; } const x = Object.assign(data(Z), { id: uid(), d: Date.now() }); S.lists.unshift(x); select(mine(x), keep()); K.toast('✓ נוצר עותק ב"המבוכים שלי". המבוך שבמאגר לא משתנה.'); edit(x); }
     })[b.dataset.a]());
     mapView();
   }
