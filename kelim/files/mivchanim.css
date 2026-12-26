@@ -326,3 +326,68 @@ body #ai-check{top:auto;bottom:74px}
 #mv-print .fl:last-child{break-after:auto}
 #mv-print .hf{width:50%;height:100%;overflow:hidden;position:relative;contain:strict}
 #mv-print .hf .pg{position:absolute;top:0;right:0;transform:scale(.7071);transform-origin:top right;break-after:auto}
+
+/* ---------- חידות חווייתיות (mivchanim-chidot.js) ---------- */
+.tfx{margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.tfx input[type=number],.opts input[data-z]{width:88px}
+.tfd,.kbs{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%}
+.kb{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.kbs{margin:6px 0}
+.kb [hidden],.mid label[hidden]{display:none}
+.sec{margin:8px 0;border-top:1px dashed var(--line);padding-top:8px}
+.pg .gm{container-type:inline-size}
+.pg .hw{font-weight:600;color:var(--sub);line-height:1.35}
+.pg.cv .hw{text-align:center}
+.pg .lr{unicode-bidi:isolate;white-space:nowrap}
+.pg .gm .s{color:#b3271b}
+.pg .mz{width:max-content;margin:0 auto}
+.pg .mz table{border-collapse:collapse;table-layout:fixed;background:#fff}
+.pg .mz td{width:var(--c);height:var(--r);border:1.5px solid var(--g);text-align:center;padding:.15em .3em;line-height:1.18;font-size:1em}
+.pg .mz td span{font-size:.78em;font-weight:600;display:block}
+.pg .mz td.b span{font-size:.95em;font-weight:800}
+.pg .mz td.on,.pg .os .y,.pg .nq .y{background:#ffe08a}
+.pg .mz .io{font-weight:900;color:var(--sub);line-height:1.5;padding:0 1em}.pg .mz .io.e{text-align:left}
+.pg .sk .qs{display:grid;gap:.42em}
+.pg .sk .qs>div{display:flex;align-items:center;gap:.5em}
+.pg .sk .c{flex:1;line-height:1.25}
+.pg .bx1{display:flex;gap:.12em;flex:none}
+.pg .bx1 i{position:relative;width:1.7em;height:1.85em;border:1.4px solid #333;border-radius:.22em;background:#fff;font-style:normal;text-align:center;line-height:2.15;font-weight:800}
+.pg .bx1 u{width:.4em}
+.pg .bx1 i b{position:absolute;top:.12em;right:.2em;font:800 .56em/1 Assistant,Arial,sans-serif;color:#b3271b}
+.pg .jk{font:900 1.12em/1.3 "Frank Ruhl Libre",serif;color:var(--sub);text-align:center;margin:.7em 0 0}
+.pg .sb{display:flex;flex-wrap:wrap;gap:.45em 1.1em;justify-content:center;margin-top:.55em}
+.pg .sb .w{display:inline-flex;gap:.15em}
+.pg .sb .l{display:grid;text-align:center}
+.pg .sb .l i{min-width:1.75em;height:1.85em;border:1.6px solid var(--g);border-radius:.3em;background:var(--sf);font-style:normal;font-weight:900;line-height:1.75;justify-self:center}
+.pg .sb .l b{font:800 .72em/1.3 Assistant,Arial,sans-serif;color:#b3271b;min-height:1.3em}
+.pg .sb .l small{font-size:.78em;font-weight:700;white-space:nowrap;padding:0 .3em;min-height:1.4em}
+.pg .sb .p{align-self:center;font-weight:900}
+.pg .ns table{border-collapse:collapse;table-layout:fixed;margin:.5em auto;background:#fff}
+.pg .ns td{width:var(--c);height:var(--r);border:1px solid #8b8172;text-align:center;padding:0;line-height:1;font-weight:700}
+.pg .ns .m td{font-size:.86em;width:calc(var(--c)/.86);height:calc(var(--r)/.86)}.pg .ns .m.s td{font-size:.72em;width:calc(var(--c)/.72);height:calc(var(--r)/.72)}
+.pg .ns .lg{display:flex;flex-wrap:wrap;gap:.2em 1.3em;justify-content:center}
+.pg .lg i{display:inline-block;width:1.1em;height:1.1em;border:1.2px solid #333;border-radius:.2em;vertical-align:-.15em;margin-inline-end:.3em}
+.pg .nq{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1.4em;font-size:.86em;line-height:1.3}
+.pg .nq .o{display:flex;flex-wrap:wrap;gap:.1em 1.1em;font-weight:700}
+.pg .nq .o span i{display:inline-block;width:.85em;height:.85em;border:1.3px solid #333;border-radius:50%;vertical-align:-.08em;margin-inline-end:.3em}
+.pg .ta .os{display:flex;flex-wrap:wrap;gap:.45em .8em;justify-content:center;margin-bottom:.6em}
+.pg .ta .os>span{border:1.6px solid var(--g);border-radius:.6em;background:#fff;padding:.2em .95em .28em;font-weight:900;font-size:1.1em}
+.pg .ta .os .x{text-decoration:line-through;opacity:.6}
+.pg .ta .c{display:flex;gap:.6em;padding:.24em 0;border-bottom:1px dashed var(--g2)}
+.pg .ta .c>b{flex:none;width:1.5em;height:1.5em;line-height:1.45;border-radius:50%;background:var(--g);color:#fff;text-align:center;font-size:.9em}
+.pg .gm .anw{font-weight:900;margin-top:.8em;text-align:center}.pg .gm .anw u{display:inline-block;min-width:8em;border-bottom:1.4px solid #333;text-decoration:none}
+.pg .kv{display:grid;grid-template-columns:1fr 13em auto;gap:0 .5em;align-items:center}
+.pg .kv .a{grid-column:1;display:flex;gap:.35em;line-height:1.2;font-size:.92em}.pg .kv .b{grid-column:3;font-weight:800;min-width:4.5em}
+.pg .kv svg{grid-column:2;display:block;overflow:visible}
+.pg .kv svg circle{fill:#fff;stroke:#8b8172;stroke-width:.05}.pg .kv svg .d{fill:var(--g);stroke:none}
+.pg .kv svg text{font:800 1.12px "Frank Ruhl Libre",serif;text-anchor:middle;fill:#222}
+.pg .kv svg .on circle{fill:#ffe08a}.pg .kv svg line{stroke:#b3271b;stroke-width:.09}
+.pg .tr1{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7em 1.6em;direction:ltr;font-weight:700;font-size:1.1em}.pg .tr1.w{grid-template-columns:1fr 1fr}
+.pg .tr1>div{display:flex;gap:.35em;white-space:nowrap}.pg .tr1 u{flex:1;border-bottom:1.4px solid #333;text-decoration:none;min-width:2.5em}
+.pg .sd1{display:grid;gap:.6em;margin-top:1em}.pg .sd1>div{display:flex;gap:.45em;justify-content:center}
+.pg .sd1 span{min-width:3.3em;height:2em;line-height:1.85;border:1.5px solid var(--g);border-radius:1em;text-align:center;background:var(--sf);font-weight:800}
+.pg .hs .h{background:#fff!important}
+.pg .kk2{display:flex;flex-wrap:wrap;gap:1em 2em;justify-content:center;margin-top:1em}.pg .k1{text-align:center;width:max-content}.pg .k1 small{color:var(--sub);font-weight:600}
+.pg .ks{border-collapse:collapse;margin:0 auto .2em;direction:ltr}.pg .ks td{width:2.9em;height:2.9em;border:1.6px solid #333;text-align:center;font-weight:800;padding:0;background:var(--sf)}
+.pg .pi>div{display:flex;justify-content:center;direction:ltr}.pg .pi span{width:3.2em;height:2.1em;line-height:1.95;border:1.5px solid #333;margin:-.75px;background:var(--sf);font-weight:800}
+@media print{.pg .gm td,.pg .gm span,.pg .gm i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

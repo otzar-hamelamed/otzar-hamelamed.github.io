@@ -1,5 +1,5 @@
 // "מבחנים, דפי עבודה וכרטיסיות": איך נראים סוגי העבודות של החוברת, איך עורכים אותם, הצבעים של החוברת, חוברת מהמאגר וההנחיה ל-AI.
-// צריך לפניו: klei.js, mivchanim-sheelot.js, mivchanim-tziurim.js, mivchanim-mischak.js
+// צריך לפניו: klei.js, mivchanim-sheelot.js, mivchanim-tziurim.js, mivchanim-mischak.js, mivchanim-chidot.js
 window.MVC = (function () {
   'use strict';
   const { esc } = K, S = MVS, { TYPES } = S;
@@ -31,7 +31,7 @@ window.MVC = (function () {
   // התמונה שלמה, בלי חיתוך: הכי גדולה שנכנסת בגובה ובמקום שיש
   function image(im, h, w, alt) { const z = Math.min(h / im.h, w / im.w, 3); return `<img src="${im.u}" alt="${esc(alt || '')}" style="width:${Math.round(im.w * z)}px;height:${Math.round(im.h * z)}px">`; }
   const B = {
-    page: q => [{ h: `<div class="ch2">${hl(q.q)}</div>`, keep: true, cls: 'hb' }],
+    page: (q, c) => { if (c.st) c.st.pg = q.q; return [{ h: `<div class="ch2">${hl(q.q)}</div>`, keep: true, cls: 'hb' }]; },
     text: q => { const L = q.a.split('\n').filter(x => x.trim()); return (q.q.trim() ? [{ h: `<div class="tx t0">${hl(q.q)}</div>`, keep: true, cls: 'z' }] : []).concat(L.map((x, i) => ({ h: `<div class="tx">${hl(x)}</div>`, cls: i < L.length - 1 ? 'z' : '' }))); },
     box: q => [{ h: `<div class="ex">${q.q.trim() ? `<b class="t">${hl(q.q)}</b>` : ''}${hl(q.a)}</div>` }],
     say: q => [].concat(...[['x', 'no', '✗'], ['a', 'ye', '✓']].map(([f, c, s]) => q[f].split('\n').filter(x => x.trim()).map(x => ({ h: `<div class="sy ${c}"><i>${s}</i>${hl(x)}</div>`, cls: 'hb' })))),
@@ -46,8 +46,10 @@ window.MVC = (function () {
     line: q => [{ h: `<div class="ln1"><b>${hl(q.q)}</b>${lines(q.n)}</div>` }],
     track: q => [T(q), { h: `<table class="st tk"><tr><th>מעשה טוב</th>${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'].map(d => `<th class="c">${d}</th>`).join('')}</tr>${q.items.map(x => `<tr><td>${hl(x)}</td>${'<td class="c"><i></i></td>'.repeat(7)}</tr>`).join('')}</table><div class="cp">בכל יום צובעים עיגול לכל מעשה טוב.</div>` }],
     sign: q => [{ h: `<div class="ex sg">${q.q.trim() ? `<b>${hl(q.q)}</b>` : ''}<div class="wh"><span>חתימת הורים:</span><u></u><span>תאריך:</span><u></u></div></div>` }],
-    game: (q, c) => S.shown(q) ? [{ h: `<div class="tt1">${esc(S.GAMES[q.g])}${q.q.trim() ? ': ' + hl(q.q) : ''}</div>`, keep: true, cls: 'hb' }, { h: `<div class="gm">${safeGame(q, c.v || 0, c.sol)}</div>` }] : []
+    // שם החידה לא נכתב שוב אם הוא כבר השם של הפרק
+    game: (q, c) => S.shown(q) ? [c.st && !q.q.trim() && [S.GAMES[q.g], S.strip(MVX.NAMES[q.g])].includes(S.strip(c.st.pg)) ? null : { h: `<div class="tt1">${esc(c.niq && MVX.NAMES[q.g] || S.GAMES[q.g])}${q.q.trim() ? ': ' + hl(q.q) : ''}</div>`, keep: true, cls: 'hb' }, howTo(q, c), { h: `<div class="gm">${safeGame(q, c.v || 0, c.sol)}</div>` }] : []
   };
+  const howTo = (q, c) => { let t = ''; if (!c.sol && !S.lack(q)) t = MVX.how(q, c.niq); return t ? { h: `<div class="hw">${esc(t)}</div>`, keep: true, cls: 'hb' } : null; };
   function safeGame(q, v, sol) { try { return S.lack(q) ? '' : MVG.html(q, v, sol); } catch (e) { return '<p>המשחק לא נבנה. נסו מילים אחרות.</p>'; } }
   const parts = (q, c) => B[q.k](q, c).filter(Boolean);
 
@@ -79,8 +81,18 @@ window.MVC = (function () {
       case 'line': return i('q', 'תחילת המשפט', 'למשל: השבוע אני רוצה להשתפר ב') + `<div class="opts" style="border:0;padding:0">${n('n', 'שורות לכתיבה:', 14)}</div>`;
       case 'track': return i('q', 'כותרת') + a('items', 'המעשים, אחד בכל שורה', '', true, q.items.join('\n'));
       case 'sign': return i('q', 'מה כתוב מעל החתימה');
-      case 'game': { let m = []; try { m = S.lack(q) ? [] : MVG.missed(q); } catch (e) { /* עוד לא מוכן */ }
-        return `<div class="opts" style="border:0;padding:0">${s('g', 'משחק:', S.GAMES)}${q.g === 'mess' ? '' : s('lv', 'רמה:', { 1: 'קל', 2: 'בינוני', 3: 'קשה' })}<button class="btn ghost sm" data-a="reseed">🔄 ערבוב חדש</button></div>` + i('q', 'כותרת (לא חובה)') + a('pairs', 'המילים, אחת בכל שורה: מילה = הסבר', 'מילה = הסבר\nמילה = הסבר', true, words(q)) + (q.g === 'tashbetz' ? '' : chk('c', q.g === 'mess' ? 'להראות את ההסבר ליד המילה' : 'להראות הסברים במקום המילים (קשה יותר)')) + (m.length ? hint('לא נכנסו: ' + esc(m.join(', ')) + '. אפשר לבחור רמה קשה יותר, או ערבוב חדש.') : hint('הפתרון נמצא בדף התשובות.')); }
+      case 'game': {
+        const G = q.g, math = MVX.MATH.includes(G), cl = G === 'cheshbon' ? q.cl || 3 : q.cl, words1 = !(math && q.cl) && G !== 'cheshbon', z = (k, l, mn, mx, ph) => `<label>${l} <input type="number" data-z="${k}" min="${mn}" max="${mx}" value="${q[k] || ''}" placeholder="${esc(ph || 'לפי הרמה')}"></label>`;
+        const kit = Object.assign(G === 'cheshbon' ? {} : { 0: 'מילים והסברים' }, ...Object.keys(MVX.KITOT).map(k => ({ [k]: 'תרגילי חשבון, כיתה ' + MVX.KITOT[k] }))), ops = [...(q.op || (MVX.CLS[cl] || MVX.CLS[3]).ops)];
+        const how1 = { tashbetz: ['כמה מילים:', 3, 24], sod: q.cl ? null : ['כמה שאלות:', 3, 16], nistar: q.cl ? null : ['כמה שאלות:', 4, 16], taaluma: ['כמה אפשרויות:', 4, 10], cheshbon: ['כמה תרגילים:', 1, 40], kavim: q.s.trim() ? null : ['כמה קווים, עד:', 4, 9] }[G];
+        const top = `<div class="opts" style="border:0;padding:0">${s('g', 'סוג:', S.GAMES)}${G === 'mess' ? '' : s('lv', 'רמה:', { 1: 'קל (א-ב)', 2: 'בינוני (ג-ה)', 3: 'קשה (ו-ח)' })}<button class="btn ghost sm" data-a="reseed">🔄 ערבוב חדש</button></div>`
+          + (math ? `<div class="opts" style="border:0;padding:0"><label>מה בחידה: <select data-s="cl">${opt(kit, cl)}</select></label>${G === 'cheshbon' ? s('kd', 'איזה סוג:', MVX.CK) : G === 'mavoch' && q.cl ? s('kd', 'במשבצות:', { '': 'תרגילים, נכונים ולא נכונים', kfl: 'כפולות של מספר' }) : ''}</div>` : '')
+          + (math && cl && !(G === 'mavoch' && q.kd === 'kfl') ? `<div class="opts" style="border:0;padding:0"><b>רק מה שכבר למדו:</b> ${Object.keys(MVX.OPS).map(k => `<label class="chk"><input type="checkbox" data-op="${k}"${ops.includes(k) ? ' checked' : ''}> ${MVX.OPS[k]}</label>`).join('')}${z('up', 'עד איזה מספר:', 5, 9999, String((MVX.CLS[cl] || MVX.CLS[3]).up))}</div>` : '')
+          + (G === 'tifzoret' ? M.G.tifzoret.form(q, q.lv || 1) : '') + `<div class="opts" style="border:0;padding:0">${how1 ? z('mx', ...how1) : ''}${G === 'mavoch' ? z('n', 'משבצות ברוחב המבוך:', 3, 7) : ''}${G === 'nistar' ? `<label>הציור: <select data-s="pic"><option value="">הפתעה</option>${opt(Object.assign({}, ...Object.keys(MVX.PIX).map(k => ({ [k]: MVX.PIX[k][0] }))), q.pic)}</select></label>` : ''}</div>`;
+        const sec = /^(tifzoret|sod|kavim)$/.test(G) ? `<div class="sec"><b>${G === 'tifzoret' ? '🤫 משפט סודי מהאותיות שנשארות (לא חובה)' : '🤫 מה יוצא מהחידה'}</b>${G === 'kavim' ? '' : ' <button class="btn ghost sm" data-a="joke">😄 בדיחה אחרת לפי הרמה</button>'}${i('j', 'מה כתוב לפני המשפט, למשל תחילת הבדיחה (לא חובה)')}${i('s', G === 'kavim' ? 'המילה (4 עד 9 אותיות, אות לכל שאלה)' : 'המשפט שמתגלה, למשל סוף הבדיחה', G === 'tifzoret' ? 'ריק = תפזורת רגילה' : 'ריק = כל הכבוד')}</div>` : '';
+        let m = [], no = '';  try { m = S.lack(q) ? [] : MVG.missed(q); no = G === 'tifzoret' && q.s.trim() && !S.lack(q) ? MVG.secret(q) : ''; } catch (e) { /* עוד לא מוכן */ }
+        return top + i('q', 'כותרת (לא חובה)') + sec + (no ? hint('⚠️ ' + no) : '') + (words1 ? a('pairs', G === 'taaluma' ? 'אפשרות בכל שורה: אפשרות = הרמז שמוחק אותה (בלי רמז = הפתרון)' : 'המילים, אחת בכל שורה: מילה = הסבר', 'מילה = הסבר\nמילה = הסבר', true, words(q)) : '')
+          + (G === 'mavoch' && words1 ? a('x', 'מה לא שייך (לא חובה)', 'מילה בכל שורה. אם כותבים כאן, עוברים במבוך רק במילים שלמעלה, בלי ההסברים') : '') + (/^(tifzoret|mess|taaluma)$/.test(G) ? chk('c', { mess: 'להראות את ההסבר ליד המילה', tifzoret: 'להראות הסברים במקום המילים (קשה יותר)', taaluma: 'הרמזים שלי הם משפטים שלמים (לא להוסיף "לא זה:")' }[G]) : '') + (m.length ? hint('לא נכנסו: ' + esc(m.join(', ')) + '. אפשר להגדיל את מספר המשבצות או המילים, לבחור רמה קשה יותר, או ערבוב חדש.') : hint('הפתרון נמצא בדף התשובות.')); }
     }
     return '';
   }
@@ -88,23 +100,59 @@ window.MVC = (function () {
   const EDIT = 'sort who fix mess code table page text box say rules img color draw copy line track sign game'.split(' ');
 
   /* ---------- חוברת שלמה מהמאגר ---------- */
-  function book(B0) {
-    const out = [], page = t => out.push(S.make('page', { q: t })), add = w => { const L = S.fromBank(B0, w); out.push(...L); return L.length; }, sd = () => 1 + Math.floor(K.rnd() * 9999);
-    const W = B0.items.filter(x => x.c && !/\s/.test(x.w)), P = W.map(x => [x.w, x.c.replace(/_{2,}/g, '___')]), many = B0.items.length;
+  // lv = רמה, kinds = סוגי החידות שהמורה בחר (או ברירת המחדל של הרמה)
+  function book(B0, lv, kinds) {
+    const out = [], page = t => out.push(S.make('page', { q: t })), add = w => { const L = S.fromBank(B0, w); out.push(...L); return L.length; };
+    const many = B0.items.length;
     page('מילים שלמדנו'); add({ match: many > 9 ? 2 : 1 });
     page('מה התשובה?'); add({ choice: 6 });
     page('נכון או לא נכון?'); add({ tf: 8 });
     page('משלימים ועונים'); if (!add({ fill: 4, short: 4 })) add({ short: 5 });
     if (B0.z.length > 3) { page('מסדרים לפי הסדר'); add({ order: 1 }); out.push(S.make('draw', { q: 'ציירו את אחד הדברים שסידרתם:', n: 8 })); }
-    if (P.length > 5) {
-      page('אותיות מבולבלות'); out.push(S.make('game', { g: 'mess', pairs: K.shuffle(P).slice(0, 6), c: 1, sd: sd() })); K.shuffle(W.filter(x => S.strip(x.w).length > 2)).slice(0, 2).forEach(w => out.push(S.make('code', { a: w.w })));
-      page('תפזורת'); out.push(S.make('game', { g: 'tifzoret', q: B0.t, pairs: P.slice(0, 12), lv: 2, sd: sd() }));
-      page('תשבץ'); out.push(S.make('game', { g: 'tashbetz', q: B0.t, pairs: P.slice(0, 12), lv: 2, sd: sd() }));
-    }
+    out.push(...MVX.fun(B0, { lv: lv || 2, kinds: kinds && kinds.length ? kinds : MVX.KINDS[lv || 2], joke: true, more: false }));
     page('מציירים וצובעים'); out.push(S.make('draw', { q: 'ציירו משהו שלמדתם:', n: 10 }), S.make('color', { pic: 'sefer', h: 260 }));
-    page('סיימנו!'); out.push(S.make('box', { q: 'כל הכבוד!', a: 'סיימתם את *כל החוברת*.' }), S.make('line', { q: 'הדבר שהכי שמחתי ללמוד:', n: 2 }), S.make('line', { q: 'שאלה שיש לי:', n: 2 }), S.make('sign'));
+    // בדיחה שעוד לא הופיעה בחוברת
+    const used = out.map(q => q.s), J = Array.from({ length: 20 }, () => MVX.joke(lv || 2)).find(j => !used.includes(j[1])) || MVX.joke(lv || 2);
+    page('סיימנו!'); out.push(S.make('box', { q: 'כל הכבוד!', a: 'סיימתם את *כל החוברת*.' }), S.make('code', { q: J[0], a: J[1] }), S.make('line', { q: 'הדבר שהכי שמחתי ללמוד:', n: 2 }), S.make('line', { q: 'שאלה שיש לי:', n: 2 }), S.make('sign'));
     return out;
   }
+
+  // החידות: גם בהנחיה לחוברת וגם בהנחיה לדף
+  const CHIDOT = `תפזורת: שם הנושא
+מילה = הסבר קצר
+(8 עד 12 שורות כאלה, כל אחת מילה אחת. הסבר נכון, קצר וברור)
+סוד: תחילת בדיחה נקייה = סוף הבדיחה, עד 5 מילים
+
+מבוך: שם הנושא
+מילה = הסבר קצר
+(לפחות 10 שורות. האתר מערבב לבד הסברים נכונים ולא נכונים)
+
+מילה סודית: שם הנושא
+מילה = שאלה קצרה שהמילה היא התשובה שלה
+(8 עד 10 שורות)
+סוד: מילה או משפט קצר שיתגלה בסוף
+
+ציור נסתר: שם הנושא
+מילה = שאלה קצרה שהמילה היא התשובה שלה
+(8 עד 10 שורות)
+
+קווים ואותיות: שם הנושא
+מילה = שאלה קצרה שהמילה היא התשובה שלה
+(7 עד 9 שורות)
+
+תעלומה: שאלה, למשל: מה יש בתיק?
+אפשרות = רמז קצר שמוחק רק אותה
+אפשרות = רמז קצר שמוחק רק אותה
+אפשרות = רמז קצר שמוחק רק אותה
+הפתרון
+
+חידות חשבון: כיתה ג, חיבור, חיסור
+`;
+  const RULES = `- תשובות לא נכונות יהיו קרובות לנכונה: טעות שתלמיד באמת עלול לטעות, ולא משהו שרואים מיד שהוא לא קשור.
+- מתחילים בקל, שכל תלמיד יצליח בו, ומסיימים באתגר קטן. בכל עמוד או חלק חידה מסוג אחר.
+- אפשר לפתוח חלק מהחידות בסיפור קצר של שורה או שתיים ("הסבר: ..."), על חיות, חפצים או כיתה. הומור עדין בלבד, ואף פעם לא על דברים שבקדושה, מצוות, רבנים או חכמים.
+- אם כתבתי מה עוד לא למדנו, אסור שזה יופיע בשום מקום, גם לא בתשובות לא נכונות.
+- אם ביקשתי סוגי חידות מסוימים, השתמש רק בהם. אם לא ביקשתי, בחר לפי הגיל: א-ב: מילים מבולבלות, קווים, ציור נסתר, תפזורת. ג-ה: תפזורת, מילה סודית, ציור נסתר, מבוך, תעלומה. ו-ח: תעלומה, מילה סודית, מבוך, תשבץ.`;
 
   /* ---------- ההנחיה ל-AI: חוברת שלמה ---------- */
   const prompt = (m, niq) => `אני מורה בתלמוד תורה, ומכין לתלמידים חוברת עבודה שלמה, צבעונית ומגוונת.
@@ -170,10 +218,7 @@ ${m || '(כאן כותבים את החומר, את הכיתה וכמה עמוד�
 שאלה פתוחה: שאלה למחשבה
 תשובה: מה מצפים שהתלמיד יכתוב
 
-תפזורת: שם הנושא
-מילה = הסבר קצר
-(8 עד 12 מילים, כל אחת מילה אחת)
-
+${CHIDOT}
 ציירו: מה מציירים כאן
 
 צביעה: אחד מאלה: ${Object.values(PICNAMES).join(', ')}
@@ -190,6 +235,7 @@ ${m || '(כאן כותבים את החומר, את הכיתה וכמה עמוד�
 - ההסברים, השאלות והתשובות רק לפי מה שכתוב בחומר שלמעלה. אסור להוסיף הלכות, פרטים, פירושים או מקורות שלא כתובים בו. אם החומר קצר, עשה פחות פרקים.
 - אל תשתמש בכל הסוגים בכוח. "מי אמר" רק אם יש בחומר דברים שמישהו אמר, "סדר" רק אם יש סדר ברור.
 - בכל שאלה לבחירה יש בדיוק תשובה נכונה אחת.
+${RULES}
 - בתיאורי התמונות: ילדים בנים וגברים במראה חרדי וצנוע, או נוף וחפצים בלבד.
 - לשון קצרה, ברורה, נקייה ומכובדת, שמתאימה לגיל.
 - ${niq ? 'כתוב את כל הטקסט בניקוד מלא ומדויק. רק מילות הפתיחה שלפני הנקודתיים (פרק, הסבר, מיון וכו\') בלי ניקוד.' : 'בלי ניקוד.'}
@@ -244,6 +290,9 @@ ${MORE}
 תשבץ: כותרת
 מילה = הסבר
 
+${CHIDOT}
+בדיחה: תחילת הבדיחה = הסוף שלה (יוצא בכתב סתרים)
+
 חתימת הורים`;
-  return { COLORS, THEMES, color, hl, Q, parts, form, EDIT, PICNAMES, book, prompt, MORE, DOC, NIQ };
+  return { CHIDOT, RULES, COLORS, THEMES, color, hl, Q, parts, form, EDIT, PICNAMES, book, prompt, MORE, DOC, NIQ };
 })();

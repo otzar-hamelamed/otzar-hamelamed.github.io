@@ -12,7 +12,8 @@
 // ויש חלקים שאינם שאלות (box: true): בלי מספר, בלי נקודות ובלי תשובה.
 //   text קטע לקריאה { q: כותרת, a }   page פרק חדש { q }   box הסבר { q, a }   say כן ולא אומרים { a: כן, x: לא }   rules כללים { items, c: ממשיך מספור }
 //   img תמונה { im: מפתח, pr: מה רואים בה, st: סגנון, h: גודל, q: כיתוב }   color דף צביעה { pic: ציור מוכן, im }   draw מקום לציור { n }   copy כתיבה { a, n }
-//   line כתיבה אישית { n }   track טבלת מעשים { items }   sign חתימת הורים   game תפזורת/תשבץ/מילים מבולבלות { g, pairs: [[מילה, הסבר]], lv, sd, c: הסברים במקום מילים }
+//   line כתיבה אישית { n }   track טבלת מעשים { items }   sign חתימת הורים   game חידה או משחק { g: סוג (GAMES), pairs: [[מילה, הסבר]], lv, sd, c: הסברים במקום מילים,
+//     s: משפט סודי שיוצא מהחידה, j: מה כתוב לפניו (למשל תחילת בדיחה), x: מה לא שייך (במבוך), n/dr/mx: משבצות, כיוונים וכמות, cl/op/up: תרגילי חשבון לפי כיתה, פעולות, ועד איזה מספר, kd: סוג, pic: הציור הנסתר }
 window.MVS = (function () {
   'use strict';
   const TYPES = {
@@ -40,11 +41,11 @@ window.MVS = (function () {
     copy: { ic: '✍️', name: 'כתיבה יפה', head: '', box: true },
     line: { ic: '💭', name: 'כתיבה אישית', head: '', box: true },
     track: { ic: '⭐', name: 'טבלת מעשים', head: '', box: true },
-    game: { ic: '🧩', name: 'תפזורת, תשבץ ועוד', head: '', box: true },
+    game: { ic: '🧩', name: 'חידה או משחק', head: '', box: true },
     sign: { ic: '🖋️', name: 'חתימת הורים', head: '', box: true },
     page: { ic: '📑', name: 'פרק חדש', head: '', box: true }
   };
-  const GAMES = { tifzoret: 'תפזורת', tashbetz: 'תשבץ', mess: 'מילים מבולבלות' };
+  const GAMES = { tifzoret: 'תפזורת', tashbetz: 'תשבץ', mess: 'מילים מבולבלות', mavoch: 'מבוך תשובות', sod: 'מילה סודית', nistar: 'ציור נסתר', taaluma: 'תעלומה', kavim: 'קווים ואותיות', cheshbon: 'חידות חשבון' };
   const SEDER = ['choice', 'tf', 'odd', 'fill', 'mess', 'code', 'match', 'sort', 'order', 'table', 'who', 'fix', 'short', 'open'];   // סדר החלקים כשמחלקים לפי סוג
   const YES = 'נכון', NO = 'לא נכון', GAP = /_{2,}/;
   const uid = () => 'q' + Date.now().toString(36) + Math.floor(K.rnd() * 1e6).toString(36);
@@ -54,7 +55,7 @@ window.MVS = (function () {
       short: { q: '', a: '', n: 1 }, open: { q: '', a: '', n: 4 }, text: { q: '', a: '' },
       sort: { q: TYPES.sort.head, pairs: [] }, odd: { q: TYPES.odd.head, a: '', w: ['', '', ''] }, who: { q: '', a: '', to: '' }, fix: { q: '', a: '' }, mess: { q: '', a: '' }, code: { q: TYPES.code.head, a: '' }, table: { q: TYPES.table.head, a: '' },
       page: { q: '' }, box: { q: '', a: '' }, say: { q: '', x: '', a: '' }, rules: { q: '', items: [], c: 0 }, img: { q: '', pr: '', im: '', st: 'mayim', h: 260 }, color: { q: 'צבעו את הציור:', pic: 'magen', im: '', pr: '', st: 'kav', h: 420 }, draw: { q: 'ציירו כאן:', n: 6 },
-      copy: { q: 'כתבו בכתב יפה:', a: '', n: 3 }, line: { q: '', n: 2 }, track: { q: 'טבלת מעשים טובים', items: [] }, sign: { q: 'קראנו יחד בבית.' }, game: { q: '', g: 'tifzoret', pairs: [], lv: 1, sd: 1, c: 0 } }[k];
+      copy: { q: 'כתבו בכתב יפה:', a: '', n: 3 }, line: { q: '', n: 2 }, track: { q: 'טבלת מעשים טובים', items: [] }, sign: { q: 'קראנו יחד בבית.' }, game: { q: '', g: 'tifzoret', pairs: [], lv: 1, sd: 1, c: 0, s: '', j: '', x: '', n: 0, dr: '', mx: 0, cl: 0, op: '', up: 0, kd: '', pic: '' } }[k];
     return Object.assign({ id: uid(), k }, base, o);
   }
   const real = q => !TYPES[q.k].box;
@@ -63,9 +64,9 @@ window.MVS = (function () {
     if (!x || !TYPES[x.k]) return null; const n = make(x.k), s = v => typeof v === 'string' ? v : '';
     Object.keys(n).forEach(f => {
       if (f === 'id' || f === 'k' || x[f] == null) return;
-      if (f === 'pairs') n.pairs = (Array.isArray(x.pairs) ? x.pairs : []).filter(Array.isArray).map(p => [s(p[0]), s(p[1])]).slice(0, x.k === 'game' ? 24 : 14);
+      if (f === 'pairs') n.pairs = (Array.isArray(x.pairs) ? x.pairs : []).filter(Array.isArray).map(p => [s(p[0]), s(p[1])]).slice(0, x.k === 'game' ? 40 : 14);
       else if (Array.isArray(n[f])) n[f] = (Array.isArray(x[f]) ? x[f] : []).map(s).filter(v => f === 'w' || v).slice(0, f === 'w' ? 5 : 12);
-      else if (typeof n[f] === 'number') { const v = Math.round(+x[f]); if (Number.isFinite(v)) n[f] = Math.max(0, Math.min(f === 'n' ? 20 : f === 'sd' ? 999999 : 900, v)); }
+      else if (typeof n[f] === 'number') { const v = Math.round(+x[f]); if (Number.isFinite(v)) n[f] = Math.max(0, Math.min(f === 'n' ? 20 : f === 'sd' ? 999999 : f === 'up' ? 9999 : f === 'cl' ? 8 : f === 'mx' ? 40 : f === 'lv' ? 3 : 900, v)); }
       else n[f] = s(x[f]);
     });
     if (n.k === 'tf' && n.a !== NO) n.a = YES; if (n.k === 'game' && !GAMES[n.g]) n.g = 'tifzoret';
@@ -75,7 +76,7 @@ window.MVS = (function () {
   function lack(q) {
     if (q.k === 'text') return q.a.trim() ? '' : 'הקטע ריק';
     if (q.k === 'img') return q.im ? '' : 'עוד אין תמונה';
-    if (q.k === 'game') return q.pairs.length < 4 ? 'צריך לפחות 4 מילים' : q.g === 'tashbetz' && q.pairs.filter(p => p[1]).length < 4 ? 'בתשבץ צריך הסבר לכל מילה' : '';
+    if (q.k === 'game') return window.MVX && MVX.state[q.g] ? MVX.lack(q) : q.pairs.length < 4 ? 'צריך לפחות 4 מילים' : q.g === 'tashbetz' && q.pairs.filter(p => p[1]).length < 4 ? 'בתשבץ צריך הסבר לכל מילה' : '';
     if (TYPES[q.k].box) return '';
     if (q.k === 'sort') return q.pairs.length < 2 ? 'צריך לפחות שתי שורות' : cols(q).length < 2 ? 'צריך לפחות שתי עמודות' : '';
     if (q.k === 'table') return q.a.includes('|') ? '' : 'צריך לפחות שתי עמודות, עם | ביניהן';
@@ -88,7 +89,7 @@ window.MVS = (function () {
     if (/fill|who|fix/.test(q.k) && !q.a.trim()) return 'חסרה התשובה';
     return '';
   }
-  const shown = q => /^(match|sort)$/.test(q.k) ? q.pairs.length : q.k === 'game' ? q.pairs.length > 3 : /^(order|rules|track)$/.test(q.k) ? q.items.length : /^(text|box)$/.test(q.k) ? q.a.trim() || q.q.trim()
+  const shown = q => /^(match|sort)$/.test(q.k) ? q.pairs.length : q.k === 'game' ? q.pairs.length > 3 || q.cl > 0 || q.g === 'cheshbon' : /^(order|rules|track)$/.test(q.k) ? q.items.length : /^(text|box)$/.test(q.k) ? q.a.trim() || q.q.trim()
     : q.k === 'say' ? q.a.trim() || q.x.trim() : /^(mess|code|table|copy)$/.test(q.k) ? q.a.trim() : q.k === 'odd' ? q.a.trim() || q.w.some(x => x.trim()) : q.k === 'img' ? q.im || q.pr.trim() : /^(draw|color|sign)$/.test(q.k) ? true : q.q.trim();
   const cols = q => [...new Set(q.pairs.map(p => p[1]))].slice(0, 5);
   // טבלה למילוי: [[{ t: טקסט, h: מוסתר מהתלמיד }]]. השורה הראשונה היא הכותרות
@@ -157,7 +158,7 @@ window.MVS = (function () {
    * ולחוברת (WORDS): "פרק:", "הסבר:", "לא אומרים:", "כן אומרים:", "כללים:", "תמונה:", "מיון:", "מי אמר:", "מה לא שייך:", "תיקון:", "מבולבל:", "כתב סתרים:", "טבלה:", "ציירו:", "צביעה:", "העתקה:", "כתיבה אישית:", "טבלת מעשים:", "תפזורת:", "תשבץ:", "חתימת הורים" */
   const WORDS = [['page', /^(?:פרק|עמוד חדש)$/], ['box', /^(?:הסבר|תיבת הסבר)$/], ['no', /^לא אומרים$/], ['yes', /^כן אומרים$/], ['rules', /^כללים$/], ['img', /^תמונה$/], ['sort', /^מיון$/], ['who', /^מי אמר(?: למי)?$/], ['odd', /^(?:מה לא שייך|יוצא דופן)$/],
     ['fix', /^(?:תיקון|תיקון טעות|תקנו)$/], ['mess', /^(?:מבולבל|מילים מבולבלות|אותיות מבולבלות)$/], ['code', /^כתב סתרים$/], ['table', /^טבלה$/], ['draw', /^(?:ציירו|מקום לציור)$/], ['color', /^(?:צביעה|ציור לצביעה)$/], ['copy', /^(?:העתקה|כתיבה יפה)$/],
-    ['line', /^כתיבה אישית$/], ['track', /^טבלת מעשים$/], ['tifzoret', /^תפזורת$/], ['tashbetz', /^תשבץ$/], ['sign', /^חתימת הורים$/]];
+    ['line', /^כתיבה אישית$/], ['track', /^טבלת מעשים$/], ['tifzoret', /^תפזורת$/], ['tashbetz', /^תשבץ$/], ['mavoch', /^מבוך(?: תשובות)?$/], ['sod', /^(?:מילה סודית|משפט סודי)$/], ['nistar', /^ציור נסתר$/], ['taaluma', /^תעלומה$/], ['kavim', /^קווים(?: ואותיות)?$/], ['cheshbon', /^(?:חידות )?חשבון$/], ['joke', /^בדיחה$/], ['sign', /^חתימת הורים$/]];
   function special(l) {
     const t = strip(l), m = /^([א-ת ]{2,18}?)\s*(?::\s*(.*))?$/.exec(t); if (!m) return null;
     const w = WORDS.find(x => x[1].test(m[1].trim())); if (!w || (m[2] == null && !/^(page|sign|rules|track|color)$/.test(w[0]))) return null;
@@ -177,7 +178,7 @@ window.MVS = (function () {
       }
       if (x.k === 'tf') x.a = /לא|שגוי/.test(strip(x.a)) ? NO : YES;
       const v = { q: x.q.trim(), m: x.m || undefined };
-      ['a', 'w', 'pairs', 'items', 'to', 'x', 'pr', 'pic', 'g', 'sd'].forEach(f => { if (x[f] != null) v[f] = x[f]; });
+      ['a', 'w', 'pairs', 'items', 'to', 'x', 'pr', 'pic', 'g', 'sd', 'cl', 'op', 's', 'j'].forEach(f => { if (x[f] != null) v[f] = x[f]; });
       if (!v.q && /^(sort|odd|code|table|draw|color|copy|track|sign)$/.test(x.k)) delete v.q;
       if (!v.m) delete v.m;
       const n = make(x.k, v); if (shown(n)) out.push(n);
@@ -209,7 +210,9 @@ window.MVS = (function () {
       if (k === 'fix') { put(k, { q: cut[0], a: cut[1] }); return end(); }
       if (k === 'mess') { put(k, cut[1] ? { q: cut[0], a: cut[1] } : { a: cut[0] }); return end(); }
       if (k === 'odd') { const L = cut[0].split(/\s*[,،]\s*/).filter(Boolean); put(k, { a: cut[1], w: L.filter(x => x !== cut[1]).slice(0, 5) }); return end(); }
-      if (k === 'tifzoret' || k === 'tashbetz') put('game', { q: t, g: k, pairs: [], sd: 1 + Math.floor(K.rnd() * 9999) });
+      if (k === 'joke') { put('code', { q: cut[0], a: cut[1] || cut[0] }); if (!cut[1]) delete q.q; return end(); }   // בדיחה: השאלה = הסוף, והסוף כתוב בכתב סתרים
+      if (k === 'cheshbon') { const c = /כית(?:ה|ות)\s*([א-ח])/.exec(strip(t)), op = [['a', /חיבור/], ['s', /חיסור/], ['m', /כפל/], ['d', /חילוק/]].filter(x => x[1].test(t)).map(x => x[0]).join(''); put('game', { g: k, cl: c ? 'אבגדהוזח'.indexOf(c[1]) + 1 : 3, op, sd: 1 + Math.floor(K.rnd() * 9999) }); return end(); }
+      if (GAMES[k]) put('game', { q: t, g: k, pairs: [], sd: 1 + Math.floor(K.rnd() * 9999) });
       else put(k, { q: t, a: '', pairs: [], items: [] });
       mode = q.k;
     };
@@ -220,7 +223,9 @@ window.MVS = (function () {
       if ((m = /^[^:]{1,40}:/.exec(l)) && /^(?:כותרת|שם ה|חלק|שלב|קטע|שאלה|פתוחה|נכון|נכונה|לא נכון|שגוי|הש?למה|השלי?מו?|התאמה|התאימו|התאם|סדר|סידור|ש:|ת:|תשובה)/.test(strip(m[0]))) l = strip(m[0]) + l.slice(m[0].length);   // המילה שלפני הנקודתיים, גם אם היא מנוקדת
       if (mode === 'text' || mode === 'box' || mode === 'table') { if (!l) { if (q.a || mode === 'box') end(); } else q.a = (q.a ? q.a + '\n' : '') + raw.trim(); return; }
       if (/^(rules|track)$/.test(mode)) { if (!l) { if (q.items.length) end(); } else if (q.items.length < 12) q.items.push(raw.trim().replace(/^(?:[-•*·]\s*|\d+\s*[.)]\s*)/, '')); return; }
-      if (/^(sort|game)$/.test(mode)) { if (!l) { if (q.pairs.length) end(); return; } if ((m = PAIR.exec(raw.trim()))) q.pairs.push([m[1].trim(), m[2].trim()]); else if (mode === 'game') raw.split(',').map(x => x.trim()).filter(Boolean).forEach(x => q.pairs.push([x, ''])); return; }
+      // בתוך חידה: "סוד: ..." = המשפט שיוצא ממנה (או תחילת בדיחה = הסוף שלה), "לא שייך: א, ב" = המשבצות הלא נכונות במבוך
+      if (mode === 'game' && (m = /^(סוד|לא שייך)\s*:\s*(.+)$/.exec(strip(l)))) { const t = m[2].split(/\s*=\s*/); if (m[1] !== 'סוד') q.x = m[2]; else { q.s = t[t.length - 1]; q.j = t[1] ? t[0] : ''; } return; }
+      if (/^(sort|game)$/.test(mode)) { if (!l) { if (q.pairs.length) end(); return; } if ((m = PAIR.exec(raw.trim()))) q.pairs.push([m[1].trim(), m[2].trim()]); else if (mode === 'game' && !/^\s*\(/.test(raw)) raw.split(',').map(x => x.trim()).filter(Boolean).forEach(x => q.pairs.push([x, ''])); return; }
       if (!l) { if (q && (q.pairs && q.pairs.length || q.items && q.items.length)) end(); return; }
       if ((m = /^(?:כותרת|שם המבחן|שם הדף)\s*:\s*(.+)$/.exec(l))) { end(); res.title = m[1].trim(); return; }
       if ((m = /^(?:חלק|שלב)\s*\S{0,3}\s*[:-]/.exec(l)) || /^#+\s/.test(l)) return end();
