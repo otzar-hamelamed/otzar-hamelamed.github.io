@@ -156,7 +156,7 @@
     const fileKey = (frame && frame.getAttribute('src') || '').split('?')[0].split('/').pop();
     // תוכנות שמה שמכינים בהן נשמר בענן, והמפתח של כל אחת ('' = רק רשימות ונקודות, שמתעדכנות לבד גם כשהכלי פתוח)
     const CLOUD_FILES = { 'aramit.html': 'aramit_custom_games', 'mischakim.html': 'otzar_mischakim_v1', 'bricha-yotzer.html': 'otzar_bricha_v1', 'kita-shelanu.html': 'otzar_kita_shelanu_v2',
-      'sidur-yeshiva.html': 'otzar_sidur_yeshiva_v1', 'kvutzot.html': 'otzar_kvutzot_v1', 'toranim.html': 'otzar_toranim_v1', 'daf-kesher.html': 'otzar_daf_kesher_v1', 'galgal.html': '', 'mi-oneh.html': '', 'nekudot.html': '' };
+      'sidur-yeshiva.html': 'otzar_sidur_yeshiva_v1', 'kvutzot.html': 'otzar_kvutzot_v1', 'toranim.html': 'otzar_toranim_v1', 'daf-kesher.html': 'otzar_daf_kesher_v1', 'mivchanim.html': 'otzar_mivchanim_v1', 'galgal.html': '', 'mi-oneh.html': '', 'nekudot.html': '' };
     const inCloud = fileKey in CLOUD_FILES;
     bar.innerHTML = `<button class="ob-b ob-gold" data-a="argaz" title="כלים למורה: גלגל, שעון, נקודות ועוד">🧰<span class="ob-t">כלים</span></button>
       ${inCloud ? CLOUD_BTN : ''}
