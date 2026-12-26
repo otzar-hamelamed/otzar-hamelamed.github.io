@@ -376,7 +376,7 @@ textarea.ez-in{resize:vertical;line-height:1.5}
 .ez-gates{background:#e3f0df;border:1px solid #9cc79a;border-radius:var(--r);padding:8px 14px;margin-bottom:8px;font-weight:700}
 .ez-task-btns{display:flex;gap:8px;flex-wrap:wrap}
 /* דף בתוך משימה באזור התלמיד */
-.embed .site-head,.embed .site-foot,.embed .crumbs,.embed .bsd,.embed .chomer-actions{display:none!important}
+.embed .site-head,.embed .site-foot,.embed .crumbs,.embed .ez-foot,.embed .bsd,.embed .chomer-actions{display:none!important}
 .embed main.wrap{padding-top:12px}
 .ez-steps{margin:4px 0;padding-inline-start:22px;font-weight:400;color:var(--ink)}
 .ez-steps li{display:flex;align-items:center;gap:6px;padding:3px 0}
