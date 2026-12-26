@@ -283,7 +283,7 @@
       if (e.target.closest('[data-ok]')) { clearTimeout(tm); if (!x.t.trim()) { K.toast('כתבו שם למבוך'); box.querySelector('[data-f=t]').focus(); return; } put(); box.oninput = null; S.tab = 'mine'; save(); src(); app.querySelector('[data-tab=mine]').textContent = `⭐ המבוכים שלי (${S.lists.length})`; K.toast('✓ המבוך נשמר ב"המבוכים שלי"'); if (innerWidth < 900) $('mv-prev').scrollIntoView({ behavior: 'smooth' }); return; }
       if (e.target.closest('[data-ai]')) return askAi(o => { Object.assign(x, o); fill(); syms(); put(); });
     };
-    if (fresh) setTimeout(() => { const i = box.querySelector('[data-f=t]'); if (i) i.focus({ preventScroll: true }); }, 60);
+    if (fresh) setTimeout(() => { const i = box.querySelector('[data-f=t]'); if (i && !box.contains(document.activeElement)) i.focus({ preventScroll: true }); }, 60);
   }
 
   /* ---------- בחירת ציור ---------- */
