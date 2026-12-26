@@ -97,3 +97,11 @@
 .bk-card dl{margin:0 0 12px}
 .bk-card dt{font-weight:700;font-size:15px;color:var(--brown);margin-top:8px}
 .bk-card dd{margin:2px 0 0;white-space:normal;overflow-wrap:anywhere}
+
+/* מתעניינים באזור התלמיד */
+.mt-table input[type=checkbox]{width:20px;height:20px;accent-color:var(--brown)}
+.mt-table .mt-note{white-space:normal;text-align:start;min-width:180px;max-width:320px}
+.mt-mail{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.mt-mail>p,.mt-mail h3{margin:0}
+.mt-mail label{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--brown)}
+.mt-test{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.mt-test label{flex:0 1 320px}
