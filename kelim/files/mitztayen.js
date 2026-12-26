@@ -241,6 +241,7 @@ window.MZ = (function () {
     return a.month === b.month ? I.gim(a.day) + ' - ' + I.gim(b.day) + ' ' + mo(b.month) + yr : I.gim(a.day) + ' ' + mo(a.month) + ' - ' + I.gim(b.day) + ' ' + mo(b.month) + yr;
   }
   const PERIODS = {
+    d7: ['7 הימים האחרונים', () => [iso(I.addDays(I.today(), -6)), iso(I.today())]],
     w0: ['השבוע', () => week(0)], w1: ['השבוע שעבר', () => week(1)], d0: ['היום', () => { const t = iso(I.today()); return [t, t]; }],
     m0: ['החודש', () => { const t = I.today(), p = I.parts(t); return [iso(I.addDays(t, 1 - (p ? p.day : t.getDate()))), iso(t)]; }],
     all: ['כל הזמן', () => ['0000-00-00', '9999-99-99']]
@@ -248,10 +249,64 @@ window.MZ = (function () {
   const nPts = n => n === 1 ? 'נקודה אחת' : n + ' נקודות';
   const spanOf = k => k === 'all' ? '' : span(...PERIODS[k][1]());
 
-  /* ---------- "מצטיינים וייצוא" ---------- */
-  function report(tab) {
-    let per = 'w0', places = look.get('places', 1), view = tab || 'top';
-    const d = K.dialog(`<h3>🏆 מצטיינים וייצוא</h3><div class="row mz-top">
+  /* ---------- דו"ח של תלמיד אחד: מה הוא קיבל, מתי ועל מה ---------- */
+  const WD = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  function studentData(list, name, from, to) {
+    const days = [], tot = {};
+    eachDay(list, from, to, (d, R) => { const r = R[name]; if (!r) return; const w = Object.keys(r).filter(m => r[m]).map(m => { tot[m] = (tot[m] || 0) + r[m]; return Object.assign({ n: r[m] }, skillOf(m)); }); if (w.length) days.push({ d, w, n: w.reduce((a, x) => a + x.n, 0) }); });
+    const cats = Object.keys(tot).filter(m => tot[m]).map(m => Object.assign({ n: tot[m] }, skillOf(m))).sort((a, b) => b.n - a.n);
+    return { name, days: days.reverse(), cats, n: days.reduce((a, x) => a + x.n, 0) };
+  }
+  const recent = list => sums(list, ...PERIODS.d7[1]());   // 7 הימים האחרונים, לכל תלמיד
+  const dayName = d => 'יום ' + WD[day(d).getDay()] + ', ' + I.text(day(d));
+  function student(name, per, over) {   // over = נפתח מעל הדו"ח של הכיתה
+    per = PERIODS[per] ? per : 'd7';
+    const list = lists.name, names = lists.names.includes(name) ? lists.names : [name].concat(lists.names);
+    const d = K.dialog(`<h3>📋 דו"ח נקודות</h3><div class="row mz-top">
+        <span class="row mz-nav"><button class="btn ghost sm ico" data-a="prev" title="התלמיד הקודם">▶</button><select data-n aria-label="תלמיד">${names.map(n => `<option>${esc(n)}</option>`).join('')}</select><button class="btn ghost sm ico" data-a="next" title="התלמיד הבא">◀</button></span>
+        <select data-per aria-label="תקופה">${Object.keys(PERIODS).map(k => `<option value="${k}">${PERIODS[k][0]}</option>`).join('')}</select></div>
+      <div class="mz-body" data-body></div>
+      <div class="row mz-act"><button class="btn gold" data-a="xls">📊 לאקסל</button><button class="btn" data-a="copy">📋 העתקה כטקסט</button><button class="btn" data-a="print">🖨️ הדפסה</button><button class="btn ghost" data-a="all">כל התלמידים</button><button class="btn ghost" data-a="no">סגירה</button></div>`);
+    d.el.classList.add('mz-mid');
+    const $q = s => d.el.querySelector(s), body = $q('[data-body]');
+    const D = () => studentData(list, name, ...PERIODS[per][1]());
+    const title = () => PERIODS[per][0] + (spanOf(per) ? ' (' + spanOf(per) + ')' : '');
+    const what = w => w.map(x => `<span class="mz-w">${esc(x.ic)} ${esc(x.name)}${x.n !== 1 ? ` <b><bdi dir="ltr">${x.n}</bdi></b>` : ''}</span>`).join(' ');
+    const html = x => `<div class="mz-st"><div class="mz-stn">${img.of(name) ? `<img class="mz-pic" src="${img.of(name)}" alt="">` : ''}<b>${esc(name)}</b><small>${esc(title())}</small></div><div class="mz-sum"><b>${x.n}</b><small>${x.n === 1 ? 'נקודה' : 'נקודות'}</small></div></div>` +
+      (x.days.length ? `<div class="mz-ws">${what(x.cats)}</div><table class="mz-tbl"><tr><th>מתי</th><th>על מה</th><th>נקודות</th></tr>${x.days.map(r => `<tr><td>${esc(dayName(r.d))}</td><td>${what(r.w)}</td><td><b>${r.n}</b></td></tr>`).join('')}</table>`
+        : '<div class="empty">אין נקודות בתקופה הזאת.</div>');
+    const draw = () => {
+      const x = D(), only = x.days.length && !opts().skills && x.cats.every(c => c.id === '_');
+      $q('[data-n]').value = name; $q('[data-per]').value = per;
+      body.innerHTML = html(x) + `<p class="muted small">בלוח יש ל${esc(name)} עכשיו ${esc(nPts(K.points.get(name, list)))} בסך הכל. הדו"ח סופר לפי ימים, גם אחרי איפוס הלוח.</p>` +
+        (only ? '<div class="mz-rule">כאן כתוב "נקודה כללית", כי עוד לא בוחרים על מה הנקודה. אם מפעילים <b>מיומנויות</b>, כל לחיצה בלוח שואלת על מה הנקודה (תפילה, לימוד, הקשבה ועוד), והדו"ח מראה את זה. <button class="btn sm" data-a="skills">להפעיל מיומנויות</button></div>' : '');
+    };
+    $q('[data-n]').onchange = e => { name = e.target.value; draw(); };
+    $q('[data-per]').onchange = e => { per = e.target.value; draw(); };
+    d.el.addEventListener('click', e => {
+      const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a, x = a && D();
+      const go = k => { const i = names.indexOf(name); name = names[(i + k + names.length) % names.length]; draw(); };
+      if (a === 'prev') go(-1);
+      if (a === 'next') go(1);
+      if (a === 'no') d.close();
+      if (a === 'all') { d.close(); if (!over) report('tbl', per); }
+      if (a === 'skills') { setOpt('skills', true); subs.forEach(f => f()); draw(); K.toast('הופעל. מעכשיו כל לחיצה בלוח שואלת על מה הנקודה'); }
+      if (a === 'xls') {
+        if (!x.days.length) return K.toast('אין מה לייצא בתקופה הזאת');
+        Excel.download('דו"ח נקודות - ' + name + ' - ' + title(), [
+          { name: 'לפי ימים', rows: [['יום', 'תאריך', 'תאריך לועזי', 'על מה', 'נקודות']].concat(x.days.slice().reverse().flatMap(r => r.w.map(w => ['יום ' + WD[day(r.d).getDay()], I.text(day(r.d)), r.d.split('-').reverse().join('/'), w.name, w.n])), [['סה"כ', '', '', '', x.n]]) },
+          { name: 'סיכום', rows: [['על מה', 'נקודות']].concat(x.cats.map(c => [c.name, c.n]), [['סה"כ', x.n]]) }]);
+      }
+      if (a === 'copy') copy(['📋 הנקודות של ' + name + ' - ' + title() + ': ' + x.n].concat(x.days.map(r => dayName(r.d) + ': ' + r.w.map(w => w.name + (w.n !== 1 ? ' ' + w.n : '')).join(', '))).join('\n'));
+      if (a === 'print') printIt(`<h1>📋 דו"ח נקודות</h1><div class="mz-sub">${esc(list)}</div>` + html(x));
+    });
+    draw();
+  }
+
+  /* ---------- "מצטיינים וייצוא", והדו"ח של כל הכיתה ---------- */
+  function report(tab, period) {
+    let per = PERIODS[period] ? period : 'w0', places = look.get('places', 1), view = tab || 'top';
+    const d = K.dialog(`<h3>${tab === 'tbl' ? '📋 דו"ח נקודות של הכיתה' : '🏆 מצטיינים וייצוא'}</h3><div class="row mz-top">
         <select data-per aria-label="תקופה">${Object.keys(PERIODS).map(k => `<option value="${k}">${PERIODS[k][0]}</option>`).join('')}</select>
         <span class="seg" data-view><button data-v="top">מצטיינים</button><button data-v="tbl">כל התלמידים</button><button data-v="tor">תורנים</button></span>
         <label class="small row">מקומות: <select data-pl>${[1, 2, 3].map(n => `<option>${n}</option>`).join('')}</select></label></div>
@@ -265,24 +320,25 @@ window.MZ = (function () {
     const card = (ic, name, P) => `<div class="mz-card"><h4>${esc(ic)} ${esc(name)}</h4>${P.map(p => `<div>${M[p.place - 1]} <b>${p.names.map(esc).join(', ')}</b> <small>${nPts(p.n)}</small></div>`).join('')}</div>`;
     const HTML = {
       top: x => x.top.length ? `<div class="mz-cards">${(x.top.length > 1 ? card('🏆', 'הכי הרבה נקודות', x.all) : '') + x.top.map(c => card(c.ic, c.name, c.places)).join('')}</div>` : none(),
-      tbl: x => x.cats.length ? `<table class="mz-tbl"><tr><th>שם</th>${x.cats.map(c => `<th>${esc(c.ic)} ${esc(c.name)}</th>`).join('')}<th>סה"כ</th></tr>${x.names.map(n => `<tr><td>${esc(n)}</td>${x.cats.map(c => `<td>${x.get(n, c.id) || ''}</td>`).join('')}<td><b>${x.total(n)}</b></td></tr>`).join('')}</table>` : none(),
+      tbl: x => x.cats.length ? `<table class="mz-tbl"><tr><th>שם</th>${x.cats.map(c => `<th>${esc(c.ic)} ${esc(c.name)}</th>`).join('')}<th>סה"כ</th></tr>${x.names.map(n => `<tr><td><button class="mz-n" data-st="${esc(n)}" title="הדו&quot;ח של ${esc(n)}: מתי ועל מה">${esc(n)}</button></td>${x.cats.map(c => `<td>${x.get(n, c.id) || ''}</td>`).join('')}<td><b>${x.total(n)}</b></td></tr>`).join('')}</table><p class="muted small mz-tip">לחיצה על שם פותחת את הדו"ח שלו: מה קיבל בכל יום, ועל מה.</p>` : none(),
       tor: x => x.toranim.length ? x.toranim.slice().reverse().map(w => `<h4 class="mz-h">שבוע ${esc(span(w.week, iso(I.addDays(day(w.week), 5))))}</h4><table class="mz-tbl"><tr><th>תפקיד</th><th>תורן</th><th>נקודות</th></tr>${w.jobs.map(j => j.who.map((p, i) => `<tr>${i ? '' : `<td rowspan="${j.who.length}">${esc(j.name)}</td>`}<td>${esc(p.name)}</td><td>${p.pts || ''}</td></tr>`).join('')).join('')}</table>${w.note ? `<p>📝 ${esc(w.note)}</p>` : ''}`).join('') : '<div class="empty">אין תורנים בתקופה הזאת.</div>'
     };
     const none = () => `<div class="empty">אין נקודות בתקופה הזאת.<br><span class="small">הרישום לפי ימים ומיומנויות התחיל בגרסה הזאת של הלוח, ולכן נקודות ישנות לא מופיעות כאן.</span></div>`;
     const draw = () => { d.el.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view)); body.innerHTML = `<div class="muted small">${esc(lists.name)} · ${esc(title())}</div>` + HTML[view](D()); };
-    $q('[data-pl]').value = String(places);
+    $q('[data-pl]').value = String(places); $q('[data-per]').value = per;
     $q('[data-pl]').onchange = e => { places = +e.target.value; look.set('places', places); draw(); };
     $q('[data-per]').onchange = e => { per = e.target.value; draw(); };
     d.el.addEventListener('click', e => {
       const v = e.target.closest('[data-v]'); if (v) { view = v.dataset.v; return draw(); }
+      const st = e.target.closest('[data-st]'); if (st) return student(st.dataset.st, per, true);
       const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a, x = a && D();
       if (a === 'no') d.close();
       if (a === 'xls') {
         if (!x.cats.length && !x.toranim.length) return K.toast('אין מה לייצא בתקופה הזאת');
-        excel(x, title());
+        excel(x, title(), view === 'tbl');
       }
       if (a === 'copy') copy(text(x, title()));
-      if (a === 'print') printIt(`<h1>${view === 'tor' ? '🧹 התורנים' : '🏆 המצטיינים שלנו'}</h1><div class="mz-sub">${esc(lists.name)} · ${esc(title())}</div>` + HTML[view](x));
+      if (a === 'print') printIt(`<h1>${view === 'tor' ? '🧹 התורנים' : view === 'tbl' ? '📋 דו"ח נקודות' : '🏆 המצטיינים שלנו'}</h1><div class="mz-sub">${esc(lists.name)} · ${esc(title())}</div>` + HTML[view](x));
     });
     draw();
   }
@@ -300,7 +356,8 @@ window.MZ = (function () {
     catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
     K.toast('הועתק. עכשיו מדביקים איפה שרוצים (Ctrl+V)');
   }
-  function excel(x, title) {
+  // full = דו"ח של כל הכיתה: הטבלה של כל התלמידים ראשונה, אחריה פירוט לפי תלמיד וימים
+  function excel(x, title, full) {
     const S = [];
     if (x.cats.length) {
       S.push({ name: 'מצטיינים', rows: [['על מה', 'מקום', 'שם', 'נקודות']].concat([{ name: 'הכי הרבה נקודות', places: x.all }].concat(x.top).flatMap(c => c.places.flatMap(p => p.names.map(n => [c.name, p.place, n, p.n])))) });
@@ -310,7 +367,8 @@ window.MZ = (function () {
       S.push({ name: 'לפי ימים', rows: R });
     }
     if (x.toranim.length) S.push({ name: 'תורנים', rows: [['שבוע', 'תפקיד', 'תורן', 'נקודות', 'מה היה']].concat(x.toranim.flatMap(w => w.jobs.flatMap(j => j.who.map(p => [span(w.week, iso(I.addDays(day(w.week), 5))), j.name, p.name, p.pts, w.note])))) });
-    Excel.download('מצטיינים - ' + x.list + ' - ' + title, S);
+    if (full && S.length > 2) S.unshift(S.splice(1, 1)[0], S.splice(1, 1)[0]);
+    Excel.download((full ? 'דו"ח נקודות - ' : 'מצטיינים - ') + x.list + ' - ' + title, S);
   }
   function printIt(html) {
     let p = document.getElementById('mz-print'); if (!p) { p = document.createElement('div'); p.id = 'mz-print'; document.body.appendChild(p); }
@@ -322,8 +380,8 @@ window.MZ = (function () {
   }
 
   // שינוי מחלון אחר או מהענן
-  const subs = [];
+  const subs = [];   // גם "להפעיל מיומנויות" מתוך הדו"ח
   window.addEventListener('storage', e => { if ([LK, TK, K.yoman.key].includes(e.key)) subs.forEach(f => f()); });
 
-  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, settings, report, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
+  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
 })();

@@ -28,6 +28,8 @@
     const id = uid(), k = newKita('הכיתה שלי');
     const old = store.get(OLD, null);   // מעבר מהגרסה הקודמת: ימי הולדת והודעה
     if (old) { k.bd = old.bd || []; const m = k.pages[0].items.find(x => x.t === 'hodaa'); if (m && old.msg) m.c.text = old.msg; }
+    // איך נראה הלוח הראשון לפני שהמורה נגע בו: כך השמירה בענן (anan.js) יודעת לא להעדיף אותו על לוח שכבר סודר במחשב אחר
+    else k.start = JSON.stringify(k.pages[0].items.map(x => [x.t, x.x, x.y, x.w, x.h, x.c]));
     return { cur: id, kitot: { [id]: k } };
   }
   const S = load();
@@ -357,7 +359,7 @@
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; delete k.start; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
       k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
       S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
