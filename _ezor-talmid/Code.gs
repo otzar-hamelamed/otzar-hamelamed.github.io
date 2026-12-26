@@ -1728,6 +1728,7 @@ ACTIONS.ananPut = function (req) {
  * קודם ג'ימני. כשהמכסה שלו נגמרת (או שהוא לא עונה) - Groq. כשגם הוא לא עונה, האתר מציע "העתקת הנחיה".
  * מגבלות ביום (אפשר לשנות בגיליון, בדף "הגדרות"): לכל האתר, ולכל מלמד לפי הקוד האישי שלו (הקוד של השמירה בענן).
  * לא חובה: GEMINI_MODEL / GROQ_MODEL בהגדרות הסקריפט, כדי לבחור דגם מסוים.
+ * תמונות (לא חובה): CF_ACCOUNT ו-CF_TOKEN של Cloudflare Workers AI. בלעדיהם האתר מציע הנחיה להעתקה, ואין כפתור יצירה.
  */
 var AI_SITE_DEF = 100, AI_MORE_DEF = 10;
 var AI_SET_SITE = 'AI - יצירות ביום לכל האתר', AI_SET_MORE = 'AI - יצירות ביום לכל מלמד';
@@ -1764,6 +1765,7 @@ ACTIONS.aiMatzav = function (req) {
   var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties();
   var r = aiLeft(aiCount(), who, lim);
   r.ok = true; r.ready = !!(p.getProperty('GEMINI_KEY') || p.getProperty('GROQ_KEY'));
+  r.tmunot = !!(p.getProperty('CF_ACCOUNT') && p.getProperty('CF_TOKEN'));
   return r;
 };
 
@@ -1784,15 +1786,48 @@ ACTIONS.ai = function (req) {
   if (!res && p.getProperty('GROQ_KEY')) { try { res = aiGroq(prompt, audio); } catch (e) { errs.push('Groq: ' + (e.message || e)); } }
   if (!res) return { ok: false, busy: true, left: l.left, max: lim.more, error: 'ה-AI לא ענה עכשיו (אולי עמוס, או שנגמרה המכסה החינמית שלו להיום). לא ירדה לך יצירה. אפשר לנסות שוב בעוד כמה דקות, או להשתמש ב"העתקת ההנחיה".', detail: errs.join(' | ').slice(0, 400) };
 
-  // רק יצירה שהצליחה נספרת
-  var lock = LockService.getScriptLock();
+  l = aiLeft(aiUsed(who), who, lim);
+  return { ok: true, text: res.text, by: res.by, left: l.left, max: lim.more };
+};
+
+// רק יצירה שהצליחה נספרת
+function aiUsed(who) {
+  var p = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(), c;
   lock.waitLock(10000);
   try {
     c = aiCount(); c.site++; c.t[who] = (c.t[who] || 0) + 1;
     p.setProperty('AI_COUNT', JSON.stringify(c));
   } finally { lock.releaseLock(); }
-  l = aiLeft(c, who, lim);
-  return { ok: true, text: res.text, by: res.by, left: l.left, max: lim.more };
+  return c;
+}
+
+/* תמונה לחוברת עבודה. המחולל מבין אנגלית טוב יותר, ולכן ג'ימני (או Groq) מתרגם קודם את התיאור.
+ * הכללים (רק גברים ובנים, לבוש צנוע, בלי כתב) נוספים כאן, כך שאי אפשר לשלוח בלעדיהם. */
+var AI_STYLES = {
+  mayim: 'Soft watercolor children\'s book illustration, warm cheerful colors',
+  iyur: 'Clean simple flat illustration, clear shapes, few colors, white background',
+  kav: 'Coloring book page, thick clean black outlines on pure white background, no color, no shading, large empty areas'
+};
+ACTIONS.aiTmuna = function (req) {
+  var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties(), acc = p.getProperty('CF_ACCOUNT'), tok = p.getProperty('CF_TOKEN');
+  if (!acc || !tok) return { ok: false, off: true, error: 'יצירת תמונות עוד לא חוברה לאתר.' };
+  var text = String(req.text || '').trim().slice(0, 600);
+  if (text.length < 3) throw new Error('חסר תיאור של התמונה.');
+  if (aiLeft(aiCount(), who, lim).left <= 0) return { ok: false, limit: 'more', left: 0, max: lim.more, error: 'נגמרו היצירות להיום. אפשר להעתיק את ההנחיה, או לנסות מחר.' };
+  var ask = 'Translate this picture description to one short English paragraph for an image generator. The picture is for a strictly Orthodox Jewish boys\' school. Describe only men and boys (with kippah, white shirt, dark trousers, tzitzit), scenery and objects. Never mention women or girls: replace them with a boy, a man or an object. If the description is not suitable for young children, answer only NO. Answer only with the paragraph.\n\nDescription: ' + text;
+  var en = '';
+  try { en = aiGemini(ask, null).text; } catch (e) { try { en = aiGroq(ask, null).text; } catch (e2) {} }
+  en = String(en || '').trim();
+  if (!en) return { ok: false, busy: true, error: 'ה-AI לא ענה עכשיו. לא ירדה לך יצירה. אפשר לנסות שוב, או להעתיק את ההנחיה.' };
+  if (/^no\b/i.test(en)) return { ok: false, error: 'אי אפשר לצייר את התיאור הזה. נסו תיאור אחר.' };
+  var prompt = (AI_STYLES[req.style] || AI_STYLES.mayim) + '. ' + en.slice(0, 1200) + ' If there are people, only Orthodox Jewish boys and men in modest clothing. The image must not show any woman, women, or girls over the age of 6, or any part of them. No text, no letters, no numbers, no religious symbols of other faiths. A menorah has straight diagonal branches, and the Tablets of the Law are square.';
+  var img = '';
+  try {
+    var j = aiFetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(acc) + '/ai/run/@cf/black-forest-labs/flux-1-schnell', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify({ prompt: prompt.slice(0, 2040), steps: 6 }) });
+    img = j && j.result && j.result.image || j && j.image || '';
+  } catch (e) { return { ok: false, busy: true, error: 'מחולל התמונות לא ענה עכשיו (אולי נגמרה המכסה החינמית להיום). לא ירדה לך יצירה.', detail: String(e.message || e).slice(0, 200) }; }
+  if (!img) return { ok: false, busy: true, error: 'לא התקבלה תמונה. לא ירדה לך יצירה. אפשר לנסות שוב.' };
+  return { ok: true, mime: /^iVBOR/.test(img) ? 'image/png' : 'image/jpeg', data: img, left: aiLeft(aiUsed(who), who, lim).left, max: lim.more };
 };
 
 function aiFetch(url, opt) {
