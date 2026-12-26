@@ -26,7 +26,7 @@
   html.mini .bar.low{bottom:8px}
   /* מסך רחב: סרגל הציור עומד בצד, ולא מסתיר את הצירים */
   @media (min-aspect-ratio:13/10) and (min-height:520px){
-    .bar.low{left:12px;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:174px;gap:10px}
+    .bar.low{max-height:calc(100vh - 24px);overflow-y:auto;left:12px;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:174px;gap:10px}
     .bar.low .seg{flex-direction:column;width:auto}
     .bar.low .seg button{text-align:right;min-height:42px;border-bottom:1px solid var(--line)}
     .bar.low .cols{justify-content:space-between}
@@ -41,6 +41,12 @@
   #draw{touch-action:auto;pointer-events:none}
   body[data-tool] #draw{touch-action:none;pointer-events:auto;cursor:crosshair}
   body[data-tool="erase"] #draw{cursor:cell}
+  body[data-tool="text"] #draw{cursor:text}
+  /* המקום שמקלידים בו, ישר על הלוח */
+  #type{position:fixed;z-index:4;margin:0;padding:0;border:0;border-radius:0;outline:0;background:rgba(245,232,196,.35);box-shadow:0 0 0 2px var(--gold-l);min-height:0;direction:rtl;text-align:right;font-weight:600}
+  .bar .tx{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  .bar.low .tx select{width:100%}
+  @media (max-aspect-ratio:13/10),(max-height:519px){ .bar .tx{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center} .bar.low .tx select{width:auto} }
   .cols{display:flex;gap:6px}
   .cols button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
   .cols button.on{box-shadow:0 0 0 3px var(--gold)}
@@ -50,6 +56,7 @@
 <div id="paper"></div>
 <svg id="axes" aria-hidden="true"></svg>
 <canvas id="draw"></canvas>
+<input type="text" id="type" hidden autocomplete="off" spellcheck="false" aria-label="מה לכתוב על הלוח">
 <div class="bar" id="bar">
   <div class="seg" id="kind">
     <button data-k="white">לבן</button><button data-k="lines">שורות</button><button data-k="double" title="קו חזק למעלה וקו חזק למטה, וביניהם קו חלש">שורות כפולות</button><button data-k="triple" title="שתי שורות רציפות ושורה מנוקדת, כמו במחברת לכתיבה">מחברת שורות</button><button data-k="grid">משבצות</button><button data-k="axes" title="ציר x וציר y, עם מספרים">מערכת צירים</button>
@@ -65,7 +72,13 @@
   <span class="lbl">כהות</span><input type="range" id="dark" min="10" max="100" step="5">
 </div>
 <div class="bar low" id="tools">
-  <div class="seg" id="tool"><button data-t="" title="כותבים בטוש על הלוח שמקרינים עליו">✋ בלי ציור</button><button data-t="pen" title="כתיבה חופשית בעכבר, באצבע או בעט">🖊 עט</button><button data-t="line" title="גוררים מנקודה לנקודה">📏 קו ישר</button><button data-t="point" id="tPoint" title="לוחצים על הלוח והנקודה נצמדת למשבצת">📍 נקודה</button><button data-t="erase" title="לוחצים על מה שרוצים למחוק">🧽 מחיקה</button></div>
+  <div class="seg" id="tool"><button data-t="" title="כותבים בטוש על הלוח שמקרינים עליו">✋ בלי ציור</button><button data-t="text" id="tText" title="לוחצים על הלוח ומקלידים, בכתב עגול, בכתב רש&quot;י או בדפוס">⌨️ להקליד</button><button data-t="pen" title="כתיבה חופשית בעכבר, באצבע או בעט">🖊 עט</button><button data-t="line" title="גוררים מנקודה לנקודה">📏 קו ישר</button><button data-t="point" id="tPoint" title="לוחצים על הלוח והנקודה נצמדת למשבצת">📍 נקודה</button><button data-t="erase" title="לוחצים על מה שרוצים למחוק">🧽 מחיקה</button></div>
+  <span class="tx" id="txOpts" hidden>
+    <select id="ktav" aria-label="סוג הכתב" title="סוג הכתב. לחיצה על מה שכבר כתוב, ואז בחירה כאן, מחליפה לו את הכתב"></select>
+    <select id="tsize" aria-label="גודל הכתב"><option value="0.7">כתב קטן</option><option value="1">כתב רגיל</option><option value="1.6">כתב גדול</option><option value="2.6">כתב ענק</option></select>
+    <label class="chk" title="האותיות חלשות, והתלמיד עובר עליהן בטוש או בעט"><input type="checkbox" id="pale"> חלש, לכתוב מעליו</label>
+    <button class="btn ghost sm" id="alef" title="כותב על הלוח את כל האותיות בכתב שבחרתם">אותיות א עד ת</button>
+  </span>
   <span class="cols" id="cols"></span>
   <select id="thick" aria-label="עובי הקו"><option value="1">דק</option><option value="2">רגיל</option><option value="4">עבה</option></select>
   <label class="chk" id="lblW" title="בלי סימון: רואים רק את הנקודה, ושואלים את הכיתה איפה היא"><input type="checkbox" id="lbls"> לכתוב ליד הנקודה איפה היא</label>
@@ -78,7 +91,7 @@
   'use strict';
   const { $, store } = K;
   const KEY = 'otzar_luach_ktiva_v1';
-  const S = Object.assign({ kind:'lines', size:70, dark:45, quad:4, max:10, nums:true, net:true, nx:'x', ny:'y', tool:'', color:'#1f3a93', thick:2, lbls:true, items:[] }, store.get(KEY, {}));
+  const S = Object.assign({ kind:'lines', size:70, dark:45, quad:4, max:10, nums:true, net:true, nx:'x', ny:'y', tool:'', color:'#1f3a93', thick:2, lbls:true, ktav:'agol', tsize:1, pale:false, items:[] }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   const p = $('paper');
 
@@ -169,7 +182,89 @@
     const A = ax(), q = SNAP[S.max] || 1, f = n => Math.max(A.lo, Math.min(S.max, Math.round(n / q) * q)) || 0;
     return [f((x - A.ox) / A.k), f((A.oy - y) / A.k)];
   }
+  /* ---------- הקלדה על הלוח: { k:'text', t, p:[ימין, תחתית האות], f:סוג הכתב, z:גודל, d:חלש } ---------- */
+  // בשורות של מחברת הכתב נצמד לשורה וגדל יחד איתה
+  const rows = () => S.kind === 'lines' ? { at: 0, per: S.size, h: S.size * .55 } : S.kind === 'double' ? { at: Math.round(S.size * .3) + Math.round(S.size), per: Math.round(S.size * 1.5), h: S.size } : null;
+  const ink = {};   // גובה האות ביחס לגודל הגופן, לכל סוג כתב
+  function font(it){
+    const R = rows(), h = (R ? R.h : S.kind === 'triple' ? S.size * .5 : view().u * 6) * it.z;
+    if (!ink[it.f]) { g.font = `600 100px ${K.ktav.fam(it.f)}`; ink[it.f] = g.measureText('ה').actualBoundingBoxAscent / 100 || .6; }
+    const px = h / ink[it.f];
+    return { px, h, css: `600 ${px}px ${K.ktav.fam(it.f)}` };
+  }
+  const width = (it, t) => { g.font = font(it).css; return g.measureText(t == null ? it.t : t).width; };
+  function spot(it){
+    const v = view(), R = rows(), y = v.cy + it.p[1] * v.u;
+    return [v.cx + it.p[0] * v.u, R ? R.at + Math.max(R.at ? 0 : 1, Math.round((y - R.at) / R.per)) * R.per - 1 : y];
+  }
+  // השורה הבאה, מתחת לזו
+  function below(it){
+    const [x, y] = spot(it), R = rows(), h = font(it).h;
+    return toV(x, y + (R ? R.per * Math.max(1, Math.ceil(it.z * (S.kind === 'double' ? .7 : .75))) : h * 2.1));
+  }
+  function words(it){
+    const [x, y] = spot(it);
+    g.save(); g.font = font(it).css; g.direction = 'rtl'; g.textAlign = 'right'; g.globalAlpha = it.d ? .25 : 1; g.fillStyle = it.c;
+    g.fillText(it.t, x, y); g.restore();
+    if (S.tool === 'text' && it === sel) { g.save(); g.setLineDash([6, 6]); g.lineWidth = 1.5; g.strokeStyle = '#b8892f'; const f = font(it), w = width(it); g.strokeRect(x - w - 8, y - f.h * 1.45, w + 16, f.h * 1.95); g.restore(); }
+  }
+  let ed = null, sel = null, grab = null;   // מה שמקלידים עכשיו, מה שבחור, ומה שגוררים
+  const T = $('type'), LEFT = () => { const b = $('tools').getBoundingClientRect(); return b.left < 40 && b.width < innerWidth / 3 ? b.right + 12 : 12; };
+  function seat(){
+    if (!ed) return;
+    const [x, y] = spot(ed), f = font(ed), full = x - Math.min(LEFT(), x - 60);
+    // רחב רק כמו מה שכתוב, כדי שאפשר יהיה ללחוץ לידו
+    const left = x - Math.min(full, Math.max(90, width(ed, T.value) + f.px)); g.font = f.css; const m = g.measureText('ה'), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent, H = Math.ceil((A + D) * 1.05);
+    T.style.cssText = `left:${left}px;width:${x - left}px;top:${y - (H - A - D) / 2 - A}px;height:${H}px;line-height:${H}px;font-family:${K.ktav.fam(ed.f)};font-size:${f.px}px;color:${ed.c};opacity:${ed.d ? .5 : 1}`;
+  }
+  function type(it, old){
+    ed = Object.assign({}, it, { old }); sel = old || null; T.hidden = false; T.value = it.t; seat(); paint(); renderTools(); T.focus();
+    K.ktav.load(ed.f).then(() => { delete ink[it.f]; seat(); });
+  }
+  const strip = e => { const o = Object.assign({}, e); delete o.old; return o; };
+  // מה שלא נכנס בשורה עובר לשורה הבאה, במילים שלמות
+  function wrap(e){
+    const out = [], max = Math.max(60, spot(e)[0] - LEFT());
+    let it = strip(e);
+    for (let n = 0; n < 40 && width(it) > max && /\s/.test(it.t.trim()); n++){
+      const W = it.t.split(' '); let k = W.length - 1;
+      while (k > 1 && width(it, W.slice(0, k).join(' ')) > max) k--;
+      out.push(Object.assign({}, it, { t: W.slice(0, k).join(' ') })); it = Object.assign({}, it, { t: W.slice(k).join(' '), p: below(it) });
+    }
+    return out.concat(it);
+  }
+  function put(list, old){
+    keep(); const i = old ? S.items.indexOf(old) : -1;
+    if (i >= 0) S.items = S.items.slice(0, i).concat(list, S.items.slice(i + 1)); else S.items = S.items.concat(list).slice(-600);
+    save();
+  }
+  function commit(){
+    if (!ed) return null;
+    const e = ed, t = T.value.trim(); ed = null; T.hidden = true;
+    const list = t ? wrap(Object.assign(e, { t })) : [], same = e.old && list.length === 1 && JSON.stringify(list[0]) === JSON.stringify(e.old);
+    if (!same && (list.length || e.old)) { put(list, e.old); sel = list[list.length - 1] || null; }
+    paint(); renderTools();
+    return list[list.length - 1] || strip(e);
+  }
+  T.addEventListener('input', () => {
+    ed.t = T.value; seat(); const L = wrap(ed); if (L.length < 2) return;
+    const last = L.pop(); put(L, ed.old); type(last);
+  });
+  T.addEventListener('keydown', e => {
+    if (e.key === 'Escape') commit();
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const it = commit(); if (it) type(Object.assign({}, it, { t: '', p: below(it) })); }
+  });
+  T.addEventListener('blur', () => setTimeout(() => { if (ed && document.activeElement !== T) commit(); }));
+  // שינוי כתב, גודל או צבע: חל על מה שמקלידים עכשיו, או על מה שבחור
+  function restyle(ch){
+    if (ch.f != null) K.ktav.load(ch.f).then(() => { delete ink[ch.f]; seat(); paint(); });
+    if (ed) { Object.assign(ed, ch); seat(); return; }
+    if (S.tool !== 'text' || !sel || !S.items.includes(sel)) return;
+    const n = Object.assign({}, sel, ch); put([n], sel); sel = n; paint(); renderTools();
+  }
+
   function one(it){
+    if (it.k === 'text') { if (!ed || ed.old !== it) words(it); return; }
     const P = px(it), u = view().u, w = Math.max(1.5, it.w * u * .32);
     g.strokeStyle = g.fillStyle = it.c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round';
     if (it.k === 'point'){
@@ -191,6 +286,7 @@
     S.items.filter(shown).forEach(one); if (live) one(live);
   }
   function hit(it, x, y){
+    if (it.k === 'text') { const [tx, ty] = spot(it), h = font(it).h; return x < tx + 10 && x > tx - width(it) - 10 && y > ty - h * 1.4 && y < ty + h * .5; }
     const P = px(it), r = Math.max(12, view().u * 2);
     if (P.length === 1) return Math.hypot(P[0][0] - x, P[0][1] - y) < r;
     for (let i = 1; i < P.length; i++){
@@ -211,6 +307,10 @@
     if (!S.tool || e.button || pid != null) return;
     pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {}
     document.body.classList.add('drawing');
+    if (S.tool === 'text') {
+      commit(); const x = e.clientX, y = e.clientY, it = S.items.findLast(i => i.k === 'text' && hit(i, x, y)) || null;
+      grab = { x, y, it, p: it && it.p }; sel = it; paint(); return;
+    }
     const x = e.clientX, y = e.clientY, on = S.kind === 'axes', o = { c: S.color, w: S.thick };
     if (S.tool === 'pen') live = Object.assign(o, { k: 'pen', p: toV(x, y) });
     if (S.tool === 'line') { const a = on ? snap(x, y) : toV(x, y); live = Object.assign(o, { k: 'line', p: a.concat(a) }, on ? { ax: 1 } : {}); }
@@ -221,6 +321,11 @@
   cv.addEventListener('pointermove', e => {
     if (e.pointerId !== pid) return;
     if (S.tool === 'erase') return erase(e.clientX, e.clientY);
+    if (grab) {
+      const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.it || !grab.on && Math.hypot(dx, dy) < 8) return;
+      if (!grab.on) { grab.on = true; const n = Object.assign({}, grab.it); put([n], grab.it); grab.it = sel = n; }
+      const u = view().u; grab.it.p = [+(grab.p[0] + dx / u).toFixed(2), +(grab.p[1] + dy / u).toFixed(2)]; paint(); return;
+    }
     if (!live) return;
     if (live.k === 'pen') ((e.getCoalescedEvents && e.getCoalescedEvents()) || []).concat(e).forEach(c => { const q = toV(c.clientX, c.clientY), n = live.p.length; if (Math.hypot(q[0] - live.p[n - 2], q[1] - live.p[n - 1]) > .25) live.p.push(...q); });
     if (live.k === 'line') live.p.splice(2, 2, ...(live.ax ? snap(e.clientX, e.clientY) : toV(e.clientX, e.clientY)));
@@ -230,6 +335,15 @@
   function end(e){
     if (e.pointerId !== pid) return;
     pid = null; document.body.classList.remove('drawing');
+    if (grab) {
+      const G = grab; grab = null;
+      if (G.on) save();
+      else if (e.type === 'pointerup') {
+        if (G.it) { Object.assign(S, { ktav: G.it.f, tsize: G.it.z, pale: !!G.it.d, color: G.it.c }); save(); type(G.it, G.it); }
+        else { const h = font({ f: S.ktav, z: S.tsize }).h; type({ k: 'text', t: '', p: toV(G.x, G.y + (rows() ? 0 : h / 2)), c: S.color, f: S.ktav, z: S.tsize, d: S.pale ? 1 : 0 }); }
+      }
+      paint(); renderTools(); return;
+    }
     const it = live; live = null;
     if (it && e.type === 'pointerup' && !(it.k === 'line' && it.p[0] === it.p[2] && it.p[1] === it.p[3])) {
       keep(); S.items = S.items.concat(it).slice(-600); save();
@@ -242,6 +356,8 @@
     if (S.tool === 'point' && S.kind !== 'axes') S.tool = '';
     if (S.tool) document.body.dataset.tool = S.tool; else delete document.body.dataset.tool;
     document.querySelectorAll('#tool button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tool));
+    $('txOpts').hidden = S.tool !== 'text'; $('thick').hidden = S.tool === 'text';
+    $('ktav').value = S.ktav; $('tsize').value = S.tsize; $('pale').checked = S.pale;
     $('tPoint').hidden = $('lblW').hidden = S.kind !== 'axes';
     $('cols').innerHTML = COLS.map(c => `<button data-c="${c}" style="--c:${c}" class="${c === S.color ? 'on' : ''}" aria-label="צבע"></button>`).join('');
     $('thick').value = S.thick; $('lbls').checked = S.lbls; $('max').value = S.max; $('nums').checked = S.nums; $('net').checked = S.net;
@@ -249,23 +365,40 @@
     document.querySelectorAll('#quad button').forEach(b => b.classList.toggle('on', +b.dataset.q === S.quad));
     $('undo').disabled = !back.length; $('clear').disabled = !S.items.length;
   }
-  $('tool').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.tool = b.dataset.t; save(); renderTools(); };
-  $('cols').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; S.color = b.dataset.c; if (!S.tool || S.tool === 'erase') S.tool = 'pen'; save(); renderTools(); };
+  $('tool').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; commit(); sel = null; S.tool = b.dataset.t; save(); paint(); renderTools(); };
+  $('ktav').innerHTML = K.ktav.LIST.map(x => `<option value="${x[0]}">${K.esc(x[1])}</option>`).join('');
+  $('ktav').onchange = e => { S.ktav = e.target.value; save(); restyle({ f: S.ktav }); };
+  $('tsize').onchange = e => { S.tsize = +e.target.value; save(); restyle({ z: S.tsize }); };
+  $('pale').onchange = e => { S.pale = e.target.checked; save(); restyle({ d: S.pale ? 1 : 0 }); };
+  $('alef').onclick = async () => {
+    commit(); await K.ktav.load(S.ktav); delete ink[S.ktav];
+    const v = view(), it = { k: 'text', t: 'א ב ג ד ה ו ז ח ט י כ ך ל מ ם נ ן ס ע פ ף צ ץ ק ר ש ת'.replace(/ /g, '  '), c: S.color, f: S.ktav, z: S.tsize, d: S.pale ? 1 : 0, p: [0, 0] };
+    const x = v.w - (S.kind === 'lines' || S.kind === 'triple' ? S.size * 1.4 + 14 : 30), top = $('bar').getBoundingClientRect().bottom;
+    // מתחילים מתחת למה שכבר כתוב
+    const low = Math.max(top, ...S.items.filter(i => i.k === 'text').map(i => spot(i)[1]));
+    it.p = toV(x, low + (rows() ? rows().per * 1.1 : font(it).h * 1.9)); const L = wrap(it); put(L); sel = null; paint(); renderTools();
+  };
+  // לחיצה על צבע או כפתור בזמן ההקלדה לא מוציאה מההקלדה
+  $('tools').addEventListener('pointerdown', e => { if (ed && e.target.closest('#cols button')) e.preventDefault(); });
+  $('tools').addEventListener('mousedown', e => { if (ed && e.target.closest('#cols button')) e.preventDefault(); });
+  $('cols').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; S.color = b.dataset.c; if (!S.tool || S.tool === 'erase') S.tool = 'pen'; save(); restyle({ c: S.color }); renderTools(); };
   $('thick').onchange = e => { S.thick = +e.target.value; save(); };
   $('quad').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; S.quad = +b.dataset.q; save(); draw(); };
   $('max').onchange = e => { S.max = +e.target.value; save(); draw(); };
   ['nums', 'net', 'lbls'].forEach(i => { $(i).onchange = e => { S[i] = e.target.checked; save(); draw(); }; });
   ['nx', 'ny'].forEach(i => { $(i).oninput = e => { S[i] = e.target.value; save(); drawAxes(); }; });
-  $('undo').onclick = () => { if (!back.length) return; S.items = back.pop(); save(); paint(); renderTools(); };
+  $('undo').onclick = () => { if (ed) return commit(); if (!back.length) return; sel = null; S.items = back.pop(); save(); paint(); renderTools(); };
   $('clear').onclick = () => { keep(); S.items = []; save(); paint(); renderTools(); K.toast('הלוח נוקה. "ביטול" מחזיר את מה שהיה'); };
-  addEventListener('resize', draw);
+  addEventListener('resize', () => { draw(); seat(); });
+  // הגופנים של מה שכבר כתוב נטענים, ואז מציירים שוב בגודל הנכון
+  [...new Set(S.items.filter(i => i.k === 'text').map(i => i.f).concat(S.ktav))].forEach(f => K.ktav.load(f).then(() => { delete ink[f]; paint(); }));
 
   // הסרגל נעלם אחרי כמה שניות, וחוזר כשמזיזים את העכבר או נוגעים במסך
   let t;
   function wake(e){
     const top = $('bar'), low = $('tools');
     low.classList.remove('off');
-    if (!(S.tool && e && e.target === cv)) top.classList.remove('off');   // בזמן שמציירים, הסרגל העליון לא קופץ
+    if (!(S.tool && e && (e.target === cv || e.target === T))) top.classList.remove('off');   // בזמן שמציירים, הסרגל העליון לא קופץ
     clearTimeout(t);
     // כשעומדים על הסרגל או מקלידים בו הוא לא נעלם. כשבחרו עט, סרגל הציור נשאר
     t = setTimeout(() => { [top, low].forEach(b => { if (b === low && S.tool || b.matches(':hover') || (b.contains(document.activeElement) && document.activeElement.type === 'text')) return; b.classList.add('off'); }); }, 3500);

@@ -26,6 +26,8 @@
   .g li.off{color:var(--muted);text-decoration:line-through;font-weight:400}
   /* מי לא נמצא היום */
   .away{max-width:1000px;margin:0 auto 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+  body[data-ktav] :is(.g h3,.g ol,.chip){font-family:var(--kf)}
+  body[data-ktav] .g h3 small{font-family:Assistant,Arial}
   .away summary{cursor:pointer;font-weight:700;color:var(--brown)}
   .away p{margin:4px 0 8px;color:var(--muted);font-size:15px}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -254,6 +256,7 @@
   lists.on(() => { if (hand && !cur().length) hand = false; sel = null; render(false); });
   window.addEventListener('focus', () => { if (!hand) render(false); });
   K.soundButton($('sound'));
+  K.ktav.mount('kvutzot');
   K.sideToggle($('togglePanel'), $('panel'));
   document.addEventListener('keydown', e => {
     if (hand || ['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName) || document.querySelector('.shade.on')) return;

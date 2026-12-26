@@ -94,7 +94,8 @@
     otzar_toranim_v1: perList('byList', 'תורנים'),
     // דפי הקשר: הדף של כל שבוע, המראה הקבוע של כל כיתה, והתבניות של המורה - כל אחד בנפרד
     otzar_daf_kesher_v1: Object.assign({ name: 'דף קשר' }, obj),
-    otzar_mivchanim_v1: Object.assign({ name: 'מבחנים וכרטיסיות' }, obj)   // כל מבחן או דף בנפרד
+    otzar_mivchanim_v1: Object.assign({ name: 'מבחנים וכרטיסיות' }, obj),   // כל מבחן או דף בנפרד
+    otzar_ktav_v1: Object.assign({ name: 'סוג הכתב בלוחות' }, obj)
   };
 
   const ls = {
@@ -160,7 +161,7 @@
     return { raw, L, m };
   }
   // דברים קטנים (צבעים, סמלים, תמונות) - לא שואלים עליהם, החדש נכנס
-  const NO_ASK = { otzar_nekudot_look_v1: 1, otzar_tmunot_v1: 1 };
+  const NO_ASK = { otzar_nekudot_look_v1: 1, otzar_tmunot_v1: 1, otzar_ktav_v1: 1 };
   // נקודות של רשימה והיומן שלהן (על מה, בכל יום) הולכים יחד: בחירה אחת לשניהם
   const groupOf = (k, id) => k === NEK ? 'nek:' + id : k === YOM ? 'nek:' + id.slice(0, -11) : k + ':' + id;
   // השתנה בשני הצדדים? (m.b חסר = מחשב שסונכרן לפני שהתחילו לזכור את b: פעם אחת לפי הזמן, כמו קודם)

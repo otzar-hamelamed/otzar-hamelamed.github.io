@@ -21,6 +21,7 @@
   .card:hover{transform:translateY(-2px)}
   .card:active{transform:scale(.97)}
   .card .nm{font-weight:800;font-size:clamp(17px,2.2vw,24px);color:var(--brown-d);line-height:1.2;min-height:1.2em;word-break:break-word}
+  body[data-ktav] .card .nm{font-family:var(--kf);line-height:1.35}
   .card .sc{font:900 clamp(34px,5vw,58px)/1.1 Assistant,Arial,sans-serif;color:var(--c);font-variant-numeric:tabular-nums}
   .card .mem{font-size:14px;color:var(--muted);line-height:1.35;margin-top:4px}
   .card .minus{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:20px;line-height:1;padding:0}
@@ -258,6 +259,7 @@
   MZ.on(render);
   P.on(() => { reload(); render(); renderSync(); });
   K.soundButton($('sound'));
+  K.ktav.mount('nekudot');
   K.sideToggle($('togglePanel'), $('panel'));
   render(); renderSync();
   if (P.pending()) P.flush();

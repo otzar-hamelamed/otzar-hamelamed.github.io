@@ -78,3 +78,13 @@ label.chk input{width:20px;height:20px;accent-color:var(--brown)}
   .k-side{width:auto;border-inline-start:0;border-top:1px solid var(--line);overflow:visible}
   .k-head h1{font-size:22px}
 }
+
+/* ---------- כתב לתרגול: כתב עגול וכתב רש"י (רק האותיות העבריות. מספרים וסימנים נשארים בגופן הרגיל) ---------- */
+@font-face{font-family:"Ktav Agol";font-weight:100 900;font-display:swap;src:url(/assets/fonts/ktav-agol.woff2) format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F}
+@font-face{font-family:"Ktav Rashi";font-weight:100 900;font-display:swap;src:url(/assets/fonts/ktav-rashi.woff2) format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F}
+[data-ktav=dfus]{--kf:Assistant,Arial,sans-serif}
+[data-ktav=agol]{--kf:"Ktav Agol",Assistant,Arial,sans-serif}
+[data-ktav=rashi]{--kf:"Ktav Rashi",Assistant,Arial,sans-serif}
+.kt-smp{font-family:var(--kf)}
+.k-head select.k-ktav{min-height:36px;padding:2px 8px;font-size:15px;font-weight:700;background:rgba(255,255,255,.1);color:var(--gold-xl);border-color:var(--gold)}
+.k-head select.k-ktav option{background:#fff;color:var(--ink)}
