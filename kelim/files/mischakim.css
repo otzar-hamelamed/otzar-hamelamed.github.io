@@ -426,3 +426,6 @@ body{overflow:hidden}
   .pr-mm{font-weight:700;margin:0 0 6px}
 }
 .mk-filebtns{margin-top:10px}
+.tfx{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+.tfx input[type=number]{width:92px}
+.tfd{display:flex;flex-wrap:wrap;gap:4px 14px;width:100%}
