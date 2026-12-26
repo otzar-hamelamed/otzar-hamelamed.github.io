@@ -1,0 +1,154 @@
+/* דף ההיכרות של אזור התלמיד: מצגת (מידות ב-em, לפי רוחב המצגת) ובקשת הרשמה */
+.hk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hk-head h1{margin:0}
+.hk{container-type:inline-size;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 12px 36px rgba(52,28,8,.16);outline:none}
+.hk-stage{position:relative;font-size:clamp(17px,1.95cqw,40px)}
+.hk-s{--a:#2f80d1;--b:#e3f0ff;display:grid;grid-template-columns:1fr 1.15fr;gap:2.4em;align-items:center;padding:2.2em 2.6em;background:var(--b);line-height:1.5}
+.hk-s[hidden]{display:none}
+.hk.js .hk-stage{aspect-ratio:16/8.4}
+.hk.js .hk-s{position:absolute;inset:0}
+.hk-s h2{font-size:2.05em;line-height:1.18;margin:0 0 .5em;color:color-mix(in srgb,var(--a) 72%,#1c0f04);text-wrap:balance}
+.hk-s p{margin:0 0 .7em}
+.hk-txt p{max-width:30em;text-wrap:pretty}
+.hk-s i{font-style:normal}
+.hk-s small{font-size:.8em}
+.hk-col{grid-template-columns:1fr;align-content:center;gap:1.8em}
+.hk-col .hk-txt p{max-width:46em}
+
+/* שער וסיום */
+.hk-cover{background:#5a3414;color:#f9efd8;grid-template-columns:1.5fr 1fr;align-items:center}
+.hk-cover h2{color:#ffd978;font-size:2.7em;font-weight:900}
+.hk-cover p{font-size:1.12em}
+.hk-boy{align-self:end;height:19em;display:flex;justify-content:center}
+.hk-boy .dm-svg{height:100%;width:auto;overflow:visible}
+.hk-boy .dm-m-smile{display:none}.hk-boy .dm-m-open{display:inline}.hk-boy .dm-m-o{display:none}
+.hk-boy .dm-arm-r{animation:dm-wave .5s ease-in-out 6 alternate}
+.hk-cover .hk-boy{background:radial-gradient(closest-side,#8a5a2b 0 97%,transparent) center 58%/17em 17em no-repeat}
+.hk-say{position:absolute;inset-inline-end:2em;top:1.3em;width:13em;margin:0!important;background:#fff;color:#2b1a0e;border-radius:1em;padding:.6em .9em;font-size:.95em!important;line-height:1.35}
+.hk-cta{font:inherit;font-weight:700;font-size:1.1em;min-height:48px;padding:.5em 1.3em;margin-top:.4em;border:0;border-radius:.7em;background:#f0a01e;color:#2b1503;cursor:pointer;box-shadow:0 .22em 0 #a5630a}
+.hk-cta:hover{background:#ffb435}.hk-cta:active{transform:translateY(.15em);box-shadow:0 .07em 0 #a5630a}
+
+/* משימות */
+.hk-tasks{display:grid;gap:.7em}
+.hk-task{display:flex;align-items:center;gap:.8em;background:#fff;border-radius:.9em;padding:.6em .9em;box-shadow:0 .2em .7em rgba(30,50,90,.12)}
+.hk-task>i{flex:none;width:2.1em;height:2.1em;font-size:1.15em;display:grid;place-items:center;border-radius:.6em;background:color-mix(in srgb,var(--c) 18%,#fff)}
+.hk-task div{flex:1;min-width:0}.hk-task b,.hk-task small{display:block;line-height:1.35}.hk-task b{font-size:1.08em}
+.hk-task small{color:#5b5148}
+.hk-task em{font-style:normal;font-weight:700;font-size:.82em;white-space:nowrap;color:color-mix(in srgb,var(--c) 70%,#000)}
+
+/* שאלה לדוגמה */
+.hk-q{background:#fff;border-radius:1.1em;padding:1.2em;box-shadow:0 .4em 1.4em rgba(80,50,160,.18)}
+.hk-q h3{margin:0 0 .7em;font-size:1.7em;color:#4a2fa3;text-align:center}
+.hk-opts{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.hk-opts button{--c:#2f74c0;display:flex;align-items:center;gap:.6em;min-height:3em;font:inherit;font-size:1.25em;font-weight:700;color:#fff;background:var(--c);border:0;border-radius:.6em;padding:.3em .8em;cursor:pointer;box-shadow:0 .22em 0 color-mix(in srgb,var(--c) 65%,#000)}
+.hk-opts button:nth-child(2){--c:#c2600f}.hk-opts button:nth-child(3){--c:#17786d}.hk-opts button:nth-child(4){--c:#7b5cd6}
+.hk-opts button i{font-size:.75em}
+.hk-opts button:hover:not(:disabled){filter:brightness(1.1)}
+.hk-opts button:disabled{cursor:default}.hk-opts button:disabled:not(.ok){opacity:.4}
+.hk-opts .ok{--c:#2f7d2c!important;outline:.2em solid #f5b301;outline-offset:.12em}
+.hk-res{min-height:2.6em;margin-top:.7em;text-align:center;font-size:1.15em}.hk-res p{margin:0}
+.hk-stars{font-size:1.5em;vertical-align:-.12em}.hk-stars .ez-star.on{color:#e8a200;animation:ez-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+
+/* מדרגות הדרגות */
+.hk-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(9,1fr);gap:.4em;align-items:end;height:13.5em}
+.hk-steps li{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.45em .1em;border-radius:.6em .6em 0 0;background:color-mix(in srgb,#e08a00 calc(18% + var(--n)*8%),#fff);line-height:1.2;text-align:center;height:calc(4.6em + var(--n)*1.1em)}
+.hk-steps i{font-size:1.75em}.hk-steps b{font-size:.92em;color:#2b1503}
+.hk-steps li:nth-child(1){--n:0}.hk-steps li:nth-child(2){--n:1}.hk-steps li:nth-child(3){--n:2}.hk-steps li:nth-child(4){--n:3}.hk-steps li:nth-child(5){--n:4}.hk-steps li:nth-child(6){--n:5}.hk-steps li:nth-child(7){--n:6}.hk-steps li:nth-child(8){--n:7}.hk-steps li:nth-child(9){--n:8}
+
+/* תוכנות */
+.hk-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em}
+.hk-tiles div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;min-height:7em;padding:.6em .3em;background:#fff;border-radius:1em;text-align:center;line-height:1.2;box-shadow:0 .2em .7em rgba(10,80,70,.13)}
+.hk-tiles i{width:1.7em;height:1.7em;font-size:1.9em;display:grid;place-items:center;border-radius:.45em;background:color-mix(in srgb,var(--c) 18%,#fff)}
+
+/* כל יום */
+.hk-daily{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:1.1em 1.6em}
+.hk-daily div{border-top:.18em solid var(--a);padding-top:.5em}
+.hk-daily dt{font-weight:700;font-size:1.15em;line-height:1.3}.hk-daily dd{margin:.15em 0 0;line-height:1.35;color:#4d3a2c}
+
+/* הודעות */
+.hk-chat p{position:relative;max-width:82%;margin:0 0 .8em;padding:.6em 1em;border-radius:1.1em;line-height:1.4}
+.hk-chat small{display:block;font-weight:700;opacity:.85}
+.hk-chat .me{background:#fff;border-start-start-radius:.2em}
+.hk-chat .rav{background:#2f6fb0;color:#fff;margin-inline-start:auto;border-start-end-radius:.2em}
+.hk-chat .all{max-width:none;background:#fff3cf;margin-top:1.3em}
+
+/* טבלת המורה */
+.hk-tbl{background:#fffaf0;border-radius:1em;padding:.9em 1.1em;box-shadow:0 .3em 1.2em rgba(52,28,8,.16)}
+.hk-tbl table{width:100%;border-collapse:collapse;font-size:.95em}
+.hk-tbl th,.hk-tbl td{padding:.42em .4em;text-align:center;border-bottom:1px solid #e2d3b3}
+.hk-tbl thead th{background:#f5e8c4;font-size:.88em}.hk-tbl tbody th{text-align:start}
+.hk-tbl td.g{color:#24661f;font-weight:700}.hk-tbl td.m{color:#8a5a00;font-weight:700}.hk-tbl td.l{color:#a3341a;font-weight:700;background:#fbe8e1}.hk-tbl td.n{color:#6b5641}
+.hk-tbl p{margin:.7em 0 .3em;font-weight:700;font-size:.92em;display:flex;gap:.5em;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.hk-tbl p span{border:1px solid #5a3414;border-radius:.5em;padding:.1em .6em;font-size:.92em;color:#5a3414}
+.hk-tbl small{color:#6b5641}
+
+/* שלושה צעדים */
+.hk-three{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6em}
+.hk-three li{counter-increment:s}
+.hk-three li::before{content:counter(s);display:block;font:900 3.6em/1 "Frank Ruhl Libre",serif;color:#3d8a3a}
+.hk-three b{display:block;font-size:1.25em;line-height:1.3;margin:.2em 0}.hk-three span{display:block;line-height:1.45}
+
+/* הסרגל */
+.hk-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#341c08;color:#f6ecd4}
+.hk-bar[hidden]{display:none}
+.hk-bar button{min-height:44px;padding:4px 16px;border-radius:10px;border:1px solid #b8892f;background:transparent;color:#f6ecd4;font:inherit;font-size:17px;font-weight:700;cursor:pointer;white-space:nowrap}
+.hk-bar button:hover:not(:disabled){background:#5a3414}
+.hk-bar .hk-next{background:#e6cc85;color:#341c08}.hk-bar .hk-next:hover:not(:disabled){background:#f5e8c4}
+.hk-bar button:disabled{opacity:.4;cursor:default}
+.hk-dots{flex:1;display:flex;justify-content:center;gap:6px}
+.hk-dots i{width:22px;height:6px;border-radius:3px;background:#75553a}.hk-dots .was{background:#b8892f}.hk-dots .on{background:#fff}
+.hk-num{font-size:16px;white-space:nowrap}
+.hk button:focus-visible{outline:3px solid #2f80d1;outline-offset:2px}
+
+/* מסך מלא */
+.hk:fullscreen{display:flex;flex-direction:column;border-radius:0;background:#341c08}
+.hk:fullscreen .hk-stage{flex:1;min-height:0;width:100%;aspect-ratio:auto;font-size:min(1.95cqw,3.6vh)}
+.hk:fullscreen .hk-s{padding-inline:max(2.6em,6cqw)}
+
+@media (prefers-reduced-motion:no-preference){
+  .hk.js .hk-demo>*{animation:hk-in .45s ease-out both}
+  .hk.js .hk-demo>:nth-child(2){animation-delay:.08s}.hk.js .hk-demo>:nth-child(3){animation-delay:.16s}.hk.js .hk-demo>:nth-child(4){animation-delay:.24s}.hk.js .hk-demo>:nth-child(5){animation-delay:.32s}
+  .hk.js .hk-demo>:nth-child(6){animation-delay:.4s}.hk.js .hk-demo>:nth-child(7){animation-delay:.48s}.hk.js .hk-demo>:nth-child(8){animation-delay:.56s}.hk.js .hk-demo>:nth-child(9){animation-delay:.64s}
+}
+@media (prefers-reduced-motion:reduce){.hk-boy .dm-arm-r,.hk-stars .ez-star.on{animation:none}}
+@keyframes hk-in{from{opacity:0;transform:translateY(.8em)}to{opacity:1;transform:none}}
+
+/* טלפון: השקופית גבוהה לפי התוכן, בטור אחד */
+@container (max-width:760px){
+  .hk.js .hk-stage{aspect-ratio:auto}
+  .hk-stage{font-size:17px}
+  .hk.js .hk-s{position:relative;inset:auto;min-height:600px}
+  .hk-s,.hk-cover{grid-template-columns:1fr;gap:1.3em;padding:1.5em 1.1em;align-content:center}
+  .hk-s h2{font-size:1.7em}.hk-cover h2{font-size:2em}
+  .hk-boy{height:13em}.hk-cover .hk-boy{background-size:12em 12em}
+  .hk-say{position:static;width:auto;text-align:center;order:2}.hk-boy{order:3}
+  .hk-steps{grid-template-columns:repeat(3,1fr);height:auto;gap:.5em}.hk-steps li{height:auto;border-radius:.6em;padding:.6em .2em}
+  .hk-tiles{grid-template-columns:1fr 1fr}.hk-tiles div{min-height:5.6em}
+  .hk-daily{grid-template-columns:1fr;gap:.7em}
+  .hk-three{grid-template-columns:1fr;gap:1em}.hk-three li{display:grid;grid-template-columns:2.6em 1fr;column-gap:.4em}.hk-three li::before{grid-row:1/3;font-size:2.8em}
+  .hk-task{padding:.6em .7em;gap:.6em;flex-wrap:wrap}.hk-task div{flex:1 1 10em}
+  .hk-tbl{padding:.7em .5em}.hk-tbl table{font-size:.88em}
+  .hk-chat p{max-width:92%}
+  .hk-bar .hk-dots,.hk-bar .hk-full{display:none}
+  .hk-bar{justify-content:space-between}
+}
+/* .hk-stage ו-.hk-bar יושבים בתוך .hk, אבל .hk עצמו לא מושפע מהשאילתה: הכלל של js בטלפון */
+@media (max-width:790px){.hk.js .hk-stage{aspect-ratio:auto}}
+
+/* בקשת הרשמה */
+.hk-reg{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;align-items:start;margin-top:36px;scroll-margin-top:16px}
+.hk-reg h2{font-size:30px}
+.hk-form{display:flex;flex-direction:column;gap:14px;border-top:5px solid var(--gold)}
+.hk-form>label{display:flex;flex-direction:column;gap:4px;font-weight:700;color:var(--brown)}
+.hk-form fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.hk-form legend{font-weight:700;color:var(--brown);padding:0;margin-bottom:2px}
+.hk-form fieldset label{display:inline-flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
+.hk-form fieldset input{width:20px;height:20px;accent-color:var(--brown)}
+.hk-form .hk-hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+.hk-form [name=mail]{text-align:right}
+.hk-msg:empty{display:none}
+.hk-done{display:flex;align-items:center;gap:20px;border-top:5px solid #3d9a3a;outline:none}
+.hk-done .hk-boy{height:150px;flex:none}.hk-done p{margin:0 0 4px}
+.hk-done b{overflow-wrap:anywhere}
+@media (max-width:760px){.hk-reg{grid-template-columns:1fr;gap:14px}.hk-head .btn{width:100%}}
+@media print{.hk-bar,.hk-reg,.hk-head .btn{display:none!important}.hk.js .hk-stage{aspect-ratio:auto}.hk.js .hk-s,.hk.js .hk-s[hidden]{display:grid;position:static;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
