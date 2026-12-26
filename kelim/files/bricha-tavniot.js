@@ -183,7 +183,7 @@ window.BrichaTavniot = [
     end: 'מצאתם את קופסת האתרוג, והאתרוג שלם ויפה! סבא שמח מאוד. חג שמח!',
     rooms: [
       { name: 'הסוכה', world: 'sukka', text: 'סכך ירוק, קישוטים צבעוניים, ושולחן ערוך לחג.', lock: 'colors', objs: ['lulav', 'etrog', 'anavimtluyim', 'sharsheretniyar'] },
-      { name: 'החצר', world: 'chatzer', text: 'מהסוכה יצאתם לחצר. האתרוג כבר קרוב!', objs: ['beer', 'zeralim', 'kufsa', 'paamoneiruach'] }
+      { name: 'החצר', world: 'chatzer', text: 'מהסוכה יצאתם לחצר. האתרוג כבר קרוב!', objs: ['beer', 'kisos', 'kufsa', 'paamoneiruach'] }
     ]
   },
   {
