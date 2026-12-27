@@ -144,7 +144,7 @@
     <h2 class="k-h">התלמידים</h2>
     <div id="lists"></div>
     <h2 class="k-h">מי משתתף בהגרלה</h2>
-    <p class="small muted" style="margin:0 0 4px">מי שלא מסומן לא ייבחר. המספר: כמה פעמים כל אחד היה תורן. קודם נבחר מי שהיה פחות. תלמיד חדש מצטרף לתור עם כולם, ולא נבחר כל שבוע מחדש.</p>
+    <p class="small muted" style="margin:0 0 4px">מי שלא מסומן לא ייבחר. המספר: כמה פעמים כל אחד היה תורן. קודם נבחר מי שהיה פחות. 📌 = יש לו תורנות קבועה: הוא משתתף גם בהגרלה, והתורנות הקבועה לא נספרת. תלמיד חדש מצטרף לתור עם כולם, ולא נבחר כל שבוע מחדש.</p>
     <div class="cnt" id="cnt"></div>
     <button class="btn ghost sm" id="reset" style="margin-top:6px">↺ איפוס הספירה</button>
     <h2 class="k-h">מה היה השבוע</h2>
@@ -164,10 +164,9 @@
   const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50'];
   const ICONS = ['🧽','🧹','📄','🪴','💡','🚪','📚','🍎','💧','🗑️','🪑','🔔','🧴','🧥','🖍️','📦','🗝️','🎒','🕯️','🧺','📋','🖥️','❄️','⭐'];
   // הנתונים והחשבון של התורנים: toranut.js (משותף ללוח הדיגיטלי לכיתה)
-  const N = TORANUT, { L, save, jobOf, open, align, isFix, uid, sun } = N;
+  const N = TORANUT, { L, save, jobOf, open, align, isFix, setFix, uid, sun } = N;
   const whoOf = c => { const j = jobOf(L().last, c); return j ? j.who : []; };
   const fixed = () => new Set(L().jobs.flatMap(c => whoOf(c).filter(n => isFix(c, n))));
-  function entry(c) { const w = open(); let j = jobOf(w, c); if (!j) { j = { id: c.id, name: c.name, who: [], fix: [] }; w.jobs.push(j); } j.fix = j.fix || []; return j; }
   const weekPts = (c, n) => L().last ? MZ.ptsOf(L().last, c.id, n) : 0;
   const face = n => { const u = MZ.img.of(n); return u ? `<img src="${u}" alt="">` : ''; };
 
@@ -190,7 +189,7 @@
         ${who.length > 1 ? `<button class="btn gold all" data-a="all">⭐ נקודה ${who.length === 2 ? 'לשניהם' : 'לכולם'} יחד</button>` : ''}</div>`;
     }).join('') || '<div class="empty">קודם מוסיפים תפקיד</div>';
     const c = st.count, fx = fixed(), out = new Set(st.out || []);
-    $('cnt').innerHTML = lists.names.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0)).map(n => `<label class="${out.has(n) ? 'off' : ''}"><input type="checkbox" data-n="${esc(n)}"${out.has(n) || fx.has(n) ? '' : ' checked'}${fx.has(n) ? ' disabled' : ''}><span>${esc(n)}${fx.has(n) ? ' 📌' : ''}</span><b>${c[n] || 0}</b></label>`).join('') || '<span class="muted">אין שמות</span>';
+    $('cnt').innerHTML = lists.names.slice().sort((a, b) => (c[a] || 0) - (c[b] || 0)).map(n => `<label class="${out.has(n) ? 'off' : ''}"><input type="checkbox" data-n="${esc(n)}"${out.has(n) ? '' : ' checked'}><span>${esc(n)}${fx.has(n) ? ' <i title="יש לו תורנות קבועה" style="font-style:normal">📌</i>' : ''}</span><b>${c[n] || 0}</b></label>`).join('') || '<span class="muted">אין שמות</span>';
     if (document.activeElement !== $('note')) $('note').value = w && w.week >= thisW ? w.note || '' : '';
     if (show) drawShow();
   }
@@ -219,8 +218,8 @@
   $('jobs').onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b || rolling) return;
     const c = L().jobs[+b.closest('[data-j]').dataset.j], who = whoOf(c), n = who[+b.dataset.k], a = b.dataset.a;
-    if (a === 'kav') { c.kav = !c.kav; save(); return render(); }
-    if (a === 'pin') { const f = entry(c); f.fix = f.fix.includes(n) ? f.fix.filter(x => x !== n) : f.fix.concat(n); save(); return render(); }
+    if (a === 'kav') { setFix(c); return render(); }
+    if (a === 'pin') { setFix(c, n); return render(); }
     if (a === 'pick') return pick(c, +b.dataset.k);
     if (a === 'plus') return point(c, [n], 1);
     if (a === 'minus') return point(c, [n], -1);

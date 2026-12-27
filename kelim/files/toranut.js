@@ -3,6 +3,7 @@
 //
 // נשמר ב-otzar_toranim_v1. byList[רשימה] = {
 //   jobs: [{ id, ic, name, n, kav }]   kav = תפקיד קבוע: ההגרלה לא נוגעת בו
+//   רק התורנות קבועה, לא התלמיד: מי שיש לו תורנות קבועה משתתף בהגרלה של שאר התפקידים כמו כולם, והתורנות הקבועה לא נספרת לו
 //   out: [שמות שלא משתתפים בהגרלה], count: { שם: כמה פעמים היה תורן }
 //   base: { שם: תוספת לחשבון של ההגרלה }   למי שהצטרף באמצע, כדי שלא ייבחר שבוע אחרי שבוע עד שישיג את כולם
 //   last: { date, iso, week, jobs: [{ id, name, who: [שמות], fix: [מי מהם קבוע] }], cnt: [מי נספר השבוע], d: { תאריך: { 'תפקיד|שם': נקודות } }, note,
@@ -45,6 +46,10 @@ window.TORANUT = (function () {
   // w = השבוע שבו סופרים (בלי w: השבוע הפתוח)
   function uncount(n, w) { const st = L(), c = (w || st.last).cnt = (w || st.last).cnt || [], i = c.indexOf(n); if (i < 0) return; c.splice(i, 1); if (st.count[n] > 0) st.count[n]--; }
   function countIn(n, w) { const st = L(); w = w || st.last; (w.cnt = w.cnt || []).push(n); st.count[n] = (st.count[n] || 0) + 1; }
+  // המקום של n בתפקיד j קבוע (כל התפקיד, או רק הוא)
+  const fixIn = (j, n) => !!(L().jobs.find(c => c.id === j.id) || {}).kav || (j.fix || []).includes(n);
+  // n ירד מתפקיד: מורידים מהספירה רק אם זה היה תפקיד שנספר, ולא תורנות אחרת שנשארה לו
+  function dropped(n, w) { if ((w.cnt || []).filter(x => x === n).length > w.jobs.filter(j => j.who.includes(n) && !fixIn(j, n)).length) uncount(n, w); }
   // השבוע הפתוח. עבר שבוע ולא הגרילו: השבוע הקודם נשמר בהיסטוריה, ואותם תורנים ממשיכים לשבוע חדש
   function open(week) {
     const st = L(), w = st.last, now = week || (w && w.week > sun(I.today()) ? w.week : sun(I.today()));
@@ -60,9 +65,19 @@ window.TORANUT = (function () {
     const st = L(), w = st.last; if (!w) return;
     const had = w.jobs.flatMap(j => j.who);
     w.jobs = st.jobs.map(c => { const j = jobOf(w, c) || { id: c.id, who: [], fix: [] }; j.name = c.name; j.who = j.who.slice(0, c.n); j.fix = (j.fix || []).filter(n => j.who.includes(n)); return j; });
-    const now = w.jobs.flatMap(j => j.who); had.filter(n => !now.includes(n)).forEach(n => uncount(n));
+    // תלמיד יכול להיות בכמה תפקידים, ולכן בודקים כל מקום שירד בנפרד
+    w.jobs.flatMap(j => j.who).forEach(n => { had.splice(had.indexOf(n), 1); }); had.forEach(n => dropped(n, w));
   }
   const isFix = (c, n) => !!c.kav || ((jobOf(L().last, c) || {}).fix || []).includes(n);
+  // קבוע או בהגרלה: n = רק התורן הזה, בלי n = כל התפקיד. מה שנעשה קבוע יורד מהספירה של השבוע, ומה שחוזר להגרלה נספר
+  function setFix(c, n) {
+    const w = n ? open() : L().last, live = w && w.week >= sun(I.today());
+    let j = jobOf(w, c); if (!j && n) return;
+    const who = !j ? [] : n ? [n] : j.who.slice(), was = who.filter(x => fixIn(j, x));
+    if (n) j.fix = (j.fix || []).includes(n) ? j.fix.filter(x => x !== n) : (j.fix || []).concat(n); else c.kav = !c.kav;
+    if (live) who.forEach(x => { const f = fixIn(j, x); if (f && !was.includes(x)) dropped(x, w); else if (!f && was.includes(x)) countIn(x, w); });
+    save();
+  }
 
   /* ---------- הגרלה ---------- */
   // לאיזה שבוע מגרילים: השבוע. ביום חמישי והלאה, אם כבר יש תורנים לשבוע הזה - לשבוע הבא
@@ -82,7 +97,8 @@ window.TORANUT = (function () {
     if (!names.length) return { err: 'קודם מקלידים את שמות התלמידים ברשימה' };
     if (!st.jobs.length) return { err: 'קודם מוסיפים תפקיד' };
     if (st.jobs.every(c => c.kav)) return { err: 'כל התפקידים מסומנים "קבוע". כדי להגריל, מחזירים לפחות תפקיד אחד ל"בהגרלה".' };
-    const fx = new Set(st.jobs.flatMap(c => ((jobOf(st.last, c) || {}).who || []).filter(n => isFix(c, n)))), out = new Set(st.out || []), all = names.filter(n => !fx.has(n) && !out.has(n));
+    // גם מי שיש לו תורנות קבועה משתתף בהגרלה
+    const out = new Set(st.out || []), all = names.filter(n => !out.has(n));
     if (!all.length) return { err: 'אין אף תלמיד שמשתתף בהגרלה' };
     const wk = target(), again = st.last && st.last.week === wk;
     // מי שחסר היום לא נכנס להגרלה של השבוע הזה. הוא נשאר ראשון בתור לפעם הבאה
@@ -91,7 +107,9 @@ window.TORANUT = (function () {
     const served = again && today() > (st.last.iso > wk ? st.last.iso : wk);
     const w = open(wk);
     align();
-    const stay = w.cnt.filter(n => fx.has(n)), gone = w.cnt.filter(n => !fx.has(n));
+    // המקומות שמתפנים להגרלה. מה שנספר עליהם = gone, והשאר (תורנות אחרת של אותו תלמיד) נשאר
+    const stay = w.cnt.slice(), gone = [];
+    w.jobs.forEach(j => { j.who.forEach(n => { const i = fixIn(j, n) ? -1 : stay.indexOf(n); if (i >= 0) gone.push(...stay.splice(i, 1)); }); });
     if (served) { w.was = (w.was || []).concat(gone); w.tried = {}; }
     else {
       // ההגרלה הקודמת מתבטלת: מורידים אותה מהספירה, וזוכרים מי עלה בה כדי שהפעם יעלו אחרים
@@ -107,15 +125,15 @@ window.TORANUT = (function () {
     const mid = pool.map(eff).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
     pool.forEach(n => { if (eff(n) < mid - 1) base[n] = mid - 1 - (c[n] || 0); });
     const seats = st.jobs.reduce((t, j) => t + (j.kav ? 0 : j.n), 0), back = Math.max(1, Math.floor(pool.length / seats / 2));
-    const late = new Set((st.hist || []).slice(-back).concat(w).flatMap(x => (x === w ? [] : x.jobs.flatMap(j => j.who)).concat(x.was || []))), tried = w.tried || {};
+    const late = new Set((st.hist || []).slice(-back).concat(w).flatMap(x => (x === w ? [] : x.jobs.flatMap(j => j.who.filter(n => !fixIn(j, n)))).concat(x.was || []))), tried = w.tried || {};
     const order = () => K.shuffle(pool).sort((a, b) => eff(a) - eff(b) || (tried[a] || 0) - (tried[b] || 0) || late.has(a) - late.has(b));
     st.jobs.forEach(cf => {
       if (cf.kav) return;
       const j = jobOf(w, cf);
       while (j.who.length < cf.n) {
-        const used = new Set(w.jobs.flatMap(o => o.who));
-        // קודם מי שעוד לא קיבל תפקיד השבוע; רק כשיש יותר תפקידים מתלמידים - תלמיד מקבל עוד אחד
-        const n = order().find(x => !used.has(x)) || order().find(x => !j.who.includes(x));
+        const used = new Set(w.jobs.flatMap(o => o.who.filter(x => !fixIn(o, x))));
+        // קודם מי שעוד לא קיבל תפקיד בהגרלה השבוע (תורנות קבועה לא מונעת); רק כשיש יותר תפקידים מתלמידים - תלמיד מקבל עוד אחד
+        const n = order().find(x => !used.has(x) && !j.who.includes(x)) || order().find(x => !j.who.includes(x));
         if (!n) break;
         j.who.push(n); countIn(n);
       }
@@ -129,9 +147,9 @@ window.TORANUT = (function () {
   function pick(shown, id, cur, get, after) {
     const esc = K.esc, c0 = L().jobs.find(x => x.id === id) || jobOf(shown, { id }); if (!c0) return;
     if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
-    const busy = {}, away = K.awayToday(); ((shown || {}).jobs || []).forEach(x => x.who.forEach(n => { busy[n] = x.name; }));
+    const busy = {}, away = K.awayToday(); ((shown || {}).jobs || []).forEach(x => x.who.forEach(n => { busy[n] = (busy[n] ? busy[n] + ', ' : '') + x.name; }));
     const d = K.dialog(`<h3>${esc(c0.ic || guess(c0.name))} ${esc(c0.name)} - מי התורן?</h3><div class="kitot">${lists.names.map(n => `<button class="btn ${n === cur ? 'gold' : 'ghost'}" data-n="${esc(n)}"${busy[n] && n !== cur ? ` title="כבר תורן: ${esc(busy[n])}"` : ''}>${esc(n)}${busy[n] && n !== cur ? ' •' : ''}${away.has(n) ? ' <small class="muted">(חסר)</small>' : ''}</button>`).join('')}</div>
-      <p class="muted small">• = כבר יש לו תפקיד השבוע</p><div class="row">${cur ? '<button class="btn ghost" data-n="">להשאיר ריק</button>' : ''}<button class="btn ghost" data-no>ביטול</button></div>`);
+      <p class="muted small">• = כבר יש לו תפקיד השבוע. אפשר לתת לו עוד אחד</p><div class="row">${cur ? '<button class="btn ghost" data-n="">להשאיר ריק</button>' : ''}<button class="btn ghost" data-no>ביטול</button></div>`);
     d.el.classList.add('mz-mid');
     d.el.onclick = e => {
       if (e.target.closest('[data-no]')) return d.close();
@@ -146,8 +164,8 @@ window.TORANUT = (function () {
       if (n && j.who.includes(n)) return K.toast('הוא כבר תורן בתפקיד הזה');
       d.close();
       const wasFix = j.fix.includes(cur);
-      if (cur) { uncount(cur, w); j.fix = j.fix.filter(x => x !== cur); }
-      if (n) { j.who[at] = n; if (wasFix) j.fix.push(n); else if (!c.kav) countIn(n, w); } else j.who.splice(at, 1);
+      if (cur) { j.who.splice(at, 1); j.fix = j.fix.filter(x => x !== cur); dropped(cur, w); }
+      if (n) { j.who.splice(at, 0, n); if (wasFix) j.fix.push(n); else if (!c.kav) countIn(n, w); }
       save(); after(n);
     };
   }
@@ -201,5 +219,5 @@ window.TORANUT = (function () {
   const snap = list => { reload(); return JSON.stringify(S.byList[list] || null); };
   const restore = (list, j) => { reload(); const v = JSON.parse(j); if (v) S.byList[list] = v; else delete S.byList[list]; save(); };
 
-  return { KEY, get S() { return S; }, reload, save, L, jobOf, open, align, isFix, again, draw, pick, give, guess, uid, today, sun, view, point, replace, note, setNote, snap, restore };
+  return { KEY, get S() { return S; }, reload, save, L, jobOf, open, align, isFix, setFix, again, draw, pick, give, guess, uid, today, sun, view, point, replace, note, setNote, snap, restore };
 })();
