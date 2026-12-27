@@ -156,59 +156,18 @@
 <script src="ivri.js"></script>
 <script src="excel.js"></script>
 <script src="mitztayen.js"></script>
+<script src="toranut.js"></script>
 <script>
 (function(){
   'use strict';
-  const { $, esc, store, shuffle, snd, lists } = K, I = IVRI, P = K.points;
-  const KEY = 'otzar_toranim_v1';
+  const { $, esc, shuffle, snd, lists } = K, I = IVRI, P = K.points;
   const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50'];
   const ICONS = ['🧽','🧹','📄','🪴','💡','🚪','📚','🍎','💧','🗑️','🪑','🔔','🧴','🧥','🖍️','📦','🗝️','🎒','🕯️','🧺','📋','🖥️','❄️','⭐'];
-  const GUESS = [[/לוח/,'🧽'],[/סדר|ניקיון|טאטוא|רצפה/,'🧹'],[/דפים|חוברות/,'📄'],[/צמח|עציץ|השק/,'🪴'],[/אור|חשמל/,'💡'],[/חלון|דלת/,'🚪'],[/ספר|סידור|חומש/,'📚'],[/אוכל|ארוחה|פירות/,'🍎'],[/מים|נטיל/,'💧'],[/פח|אשפה/,'🗑️'],[/כיסא|שולחן|ספסל/,'🪑'],[/צלצול|פעמון/,'🔔'],[/מזגן/,'❄️'],[/ציוד/,'📦']];
-  const guess = n => (GUESS.find(g => g[0].test(n)) || [0,'⭐'])[1];
-  const uid = () => 'j' + Date.now().toString(36) + Math.floor(K.rnd() * 1e6).toString(36);
-  const today = () => I.iso(I.today()), sun = (d, w) => I.iso(I.addDays(MZ.sunday(d), 7 * (w || 0)));
-
-  /* ---------- הנתונים ----------
-   * byList[רשימה] = {
-   *   jobs: [{ id, ic, name, n, kav }]   kav = תפקיד קבוע: ההגרלה לא נוגעת בו
-   *   out: [שמות שלא משתתפים בהגרלה], count: { שם: כמה פעמים היה תורן }
-   *   base: { שם: תוספת לחשבון של ההגרלה }   למי שהצטרף באמצע, כדי שלא ייבחר שבוע אחרי שבוע עד שישיג את כולם
-   *   last: { date, iso, week, jobs: [{ id, name, who: [שמות], fix: [מי מהם קבוע] }], cnt: [מי נספר השבוע], d: { תאריך: { 'תפקיד|שם': נקודות } }, note,
-   *           was: [מי שהיה תורן בתחילת השבוע והוחלף בהגרלה], tried: { שם: כמה פעמים עלה בהגרלה שבוטלה } }
-   *   hist: [השבועות הקודמים, כמו last]
-   * }                                                                                                              */
-  const S = Object.assign({ jobs: 'ניקוי הלוח\nסדר בכיתה = 2\nחלוקת דפים\nהשקיית הצמחים\nאחראי חלונות ואור', byList: {} }, store.get(KEY, {}));
-  const save = () => store.set(KEY, S);
-  const fromText = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = /^(.+?)\s*=\s*(\d+)$/.exec(l), name = m ? m[1] : l; return { id: uid(), ic: guess(name), name, n: m ? Math.max(1, Math.min(9, +m[2])) : 1 }; });
-  function L() {
-    const st = S.byList[lists.name] || (S.byList[lists.name] = { count: {}, last: null });
-    st.count = st.count || {};
-    // מה שנשמר לפני הגרסה הזאת: רשימת התפקידים הייתה טקסט אחד, ולהגרלה היה רק תאריך עברי
-    if (!st.jobs) st.jobs = fromText(S.jobs);
-    const w = st.last;
-    if (w && !w.week) {
-      let i = 0; while (i < 400 && I.text(I.addDays(I.today(), -i)) !== w.date) i++;
-      const d = I.addDays(I.today(), i < 400 ? -i : -7);
-      w.iso = I.iso(d); w.week = sun(d); w.d = {};
-      w.cnt = w.counted ? w.jobs.flatMap(j => j.who) : []; delete w.counted;
-      w.jobs.forEach(j => { const c = st.jobs.find(x => x.name === j.name); j.id = c ? c.id : uid(); j.fix = []; });
-    }
-    return st;
-  }
-  const jobOf = (w, c) => w && w.jobs.find(j => j.id === c.id);
+  // הנתונים והחשבון של התורנים: toranut.js (משותף ללוח הדיגיטלי לכיתה)
+  const N = TORANUT, { L, save, jobOf, open, uncount, countIn, uid, today, sun } = N;
   const whoOf = c => { const j = jobOf(L().last, c); return j ? j.who : []; };
   const isFix = (c, n) => !!c.kav || ((jobOf(L().last, c) || {}).fix || []).includes(n);
   const fixed = () => new Set(L().jobs.flatMap(c => whoOf(c).filter(n => isFix(c, n))));
-  // השבוע הפתוח. עבר שבוע ולא הגרילו: השבוע הקודם נשמר בהיסטוריה, ואותם תורנים ממשיכים לשבוע חדש
-  function open(week) {
-    const st = L(), w = st.last, now = week || (w && w.week > sun(I.today()) ? w.week : sun(I.today()));
-    if (w && w.week === now) return w;
-    if (w) { st.hist = (st.hist || []).concat(w).slice(-60); }
-    st.last = { date: I.text(I.today()), iso: today(), week: now, jobs: st.jobs.map(c => { const j = jobOf(w, c); return { id: c.id, name: c.name, who: j ? j.who.slice() : [], fix: j ? (j.fix || []).slice() : [] }; }), cnt: [], d: {}, note: '' };
-    // מי שממשיך לשבוע נוסף - נספר לו גם השבוע הזה (קבועים לא נספרים)
-    if (w) st.last.jobs.forEach(j => { const c = st.jobs.find(x => x.id === j.id); if (!c.kav) j.who.forEach(n => { if (!j.fix.includes(n)) countIn(n); }); });
-    return st.last;
-  }
   function entry(c) { const w = open(); let j = jobOf(w, c); if (!j) { j = { id: c.id, name: c.name, who: [], fix: [] }; w.jobs.push(j); } j.fix = j.fix || []; return j; }
   // אחרי שינוי ברשימת התפקידים: התורנים של השבוע מתיישרים לפיה
   function align() {
@@ -217,8 +176,6 @@
     w.jobs = st.jobs.map(c => { const j = jobOf(w, c) || { id: c.id, who: [], fix: [] }; j.name = c.name; j.who = j.who.slice(0, c.n); j.fix = (j.fix || []).filter(n => j.who.includes(n)); return j; });
     const now = w.jobs.flatMap(j => j.who); had.filter(n => !now.includes(n)).forEach(uncount);
   }
-  function uncount(n) { const st = L(), c = st.last.cnt = st.last.cnt || [], i = c.indexOf(n); if (i < 0) return; c.splice(i, 1); if (st.count[n] > 0) st.count[n]--; }
-  function countIn(n) { const st = L(); (st.last.cnt = st.last.cnt || []).push(n); st.count[n] = (st.count[n] || 0) + 1; }
   const weekPts = (c, n) => L().last ? MZ.ptsOf(L().last, c.id, n) : 0;
   const face = n => { const u = MZ.img.of(n); return u ? `<img src="${u}" alt="">` : ''; };
 
@@ -324,14 +281,8 @@
     if (a === 'all') return point(c, who.slice(), 1);
   };
   function point(c, who, d) {
-    const w = open(), t = today(), D = w.d = w.d || {};
-    if (d < 0 && !weekPts(c, who[0])) return;
-    who.forEach(n => {
-      const k = c.id + '|' + n, day = d > 0 || (D[t] || {})[k] ? t : Object.keys(D).reverse().find(x => D[x][k]);
-      D[day] = D[day] || {}; D[day][k] = (D[day][k] || 0) + d; if (!D[day][k]) delete D[day][k];
-      P.add(n, d, { m: '@toranut', label: c.name });
-    });
-    save(); render();
+    if (!N.give(open(), c, who, d)) return;
+    render();
     if (d < 0) return snd.down();
     const sym = MZ.look.get('sym:s:' + lists.name, {});
     MZ.big({ who: who.map(n => ({ name: n, img: MZ.img.of(n), ic: sym[n] || '' })), what: c.name, ic: c.ic });
@@ -397,7 +348,7 @@
       const n = J.length, cols = n <= 3 ? Math.max(1, n) : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols);
       body = `<div class="pls" style="--cols:${cols};--rows:${rows}">${J.map(c => `<div class="plq"><div class="i">${esc(c.ic)}</div><h2>${esc(c.name)}</h2>${whoOf(c).map(x => `<div class="nn">${name(x)}${stars(c, x)}</div>`).join('') || '<div class="nn">&nbsp;</div>'}</div>`).join('')}</div>`;
     } else {
-      const days = (S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' '), D = (w && w.d) || {};
+      const days = (N.S.days === 5 ? 'א ב ג ד ה' : 'א ב ג ד ה ו').split(' '), D = (w && w.d) || {};
       const cell = (c, x, i) => { const p = o.stars && w && x ? (D[I.iso(I.addDays(new Date(w.week + 'T12:00'), i))] || {})[c.id + '|' + x] || 0 : 0; return `<td class="st">${p > 2 ? '⭐' + p : '⭐'.repeat(p)}</td>`; };
       body = `<table><tr><th>תפקיד</th><th>תורן</th>${days.map(d => `<th>יום ${d}'</th>`).join('')}</tr>${J.map(c => { const W = whoOf(c).length ? whoOf(c) : ['']; return W.map((x, k) => `<tr>${k ? '' : `<td class="jb" rowspan="${W.length}">${esc(c.ic)} ${esc(c.name)}</td>`}<td class="nn">${x ? name(x) : ''}</td>${days.map((_, i) => cell(c, x, i)).join('')}</tr>`).join(''); }).join('')}</table>`;
     }
@@ -424,8 +375,8 @@
     document.body.appendChild(el);
     const days = () => { el.querySelector('#daysBox').hidden = lay().kind !== 'tbl'; };
     el.querySelectorAll('[data-o]').forEach(i => {
-      const k = i.dataset.o; if (i.type === 'checkbox') i.checked = o[k]; else i.value = k === 'days' ? String(S.days || 6) : o[k];
-      i.oninput = () => { if (k === 'days') S.days = +i.value; else L().lay = Object.assign(lay(), { [k]: i.type === 'checkbox' ? i.checked : i.value }); save(); days(); drawShow(); };
+      const k = i.dataset.o; if (i.type === 'checkbox') i.checked = o[k]; else i.value = k === 'days' ? String(N.S.days || 6) : o[k];
+      i.oninput = () => { if (k === 'days') N.S.days = +i.value; else L().lay = Object.assign(lay(), { [k]: i.type === 'checkbox' ? i.checked : i.value }); save(); days(); drawShow(); };
     });
     const clean = on => { el.classList.toggle('clean', on); drawShow(); };
     const fsOut = () => { if (!document.fullscreenElement) clean(false); };
@@ -464,6 +415,8 @@
   let was = lists.name;
   lists.on(() => { if (was !== lists.name) { was = lists.name; drawJobs(); } render(); });
   MZ.on(() => render());
+  // נתנו נקודה לתורן מהלוח הדיגיטלי, בזמן שהכלי פתוח
+  window.addEventListener('storage', e => { if (e.key !== N.KEY) return; N.reload(); if (rolling) return; if (!$('jobsBox').contains(document.activeElement)) drawJobs(); render(); });
   K.soundButton($('sound'));
   K.ktav.mount('toranim');
   K.sideToggle($('togglePanel'), $('panel'));

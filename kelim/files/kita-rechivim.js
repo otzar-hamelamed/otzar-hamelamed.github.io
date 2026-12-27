@@ -433,8 +433,15 @@ window.RECHIVIM = (function () {
   }
   const groupsOf = ctx => ((ctx.K.store.get('otzar_kvutzot_v1', {}).last || {})[ctx.list]) || [];
   const groupOf = (ctx, name) => { const G = groupsOf(ctx), i = G.findIndex(g => (g.members || []).includes(name)); return i < 0 ? null : { name: G[i].name, color: GCOL[i % GCOL.length] }; };
-  const toranutOf = ctx => (((ctx.K.store.get('otzar_toranim_v1', {}).byList || {})[ctx.list]) || {}).last || null;
-  const jobOf = (ctx, name) => { const t = toranutOf(ctx); const j = t && (t.jobs || []).find(x => (x.who || []).includes(name)); return j ? j.name : ''; };
+  // התפקידים של ילד השבוע: [{ id, ic, name, pts }]
+  const jobsOf = (ctx, name) => { const t = TORANUT.view(ctx.list); return t ? t.jobs.flatMap(j => j.who.filter(p => p.name === name).map(p => ({ id: j.id, ic: j.ic, name: j.name, pts: p.pts }))) : []; };
+  // נקודה לתורן (או לכל התורנים בתפקיד), כמו בכלי "הגרלת תורנים"
+  function toranPoint(ctx, id, who, d) {
+    ctx.useList();
+    if (!TORANUT.point(id, who, d)) return false;
+    ctx.K.snd[d > 0 ? 'up' : 'down'](); ctx.live();
+    return true;
+  }
 
   // כפתור של ילד (במפה וברשימה). לחיצה: נקודה / נוכחות / כרטיס, לפי מה שבחרו
   function seatBtn(n, ctx, it, ab) {
@@ -560,17 +567,37 @@ window.RECHIVIM = (function () {
   };
 
   T.toranim = {
-    name: 'התורנים של השבוע', icon: '🧹', cat: 'הכיתה', desc: 'מי תורן בכל תפקיד, מתוך הכלי "הגרלת תורנים".', size: [12, 7], title: '🧹 התורנים של השבוע',
+    name: 'התורנים של השבוע', icon: '🧹', cat: 'הכיתה', desc: 'מי תורן בכל תפקיד, מתוך הכלי "הגרלת תורנים". לחיצה על תורן נותנת לו נקודה על התורנות.', size: [12, 7], title: '🧹 התורנים של השבוע',
     def: { color: '#16808a', date: true },
-    fields: [{ k: 'date', label: 'להראות את תאריך ההגרלה', type: 'check' }],
+    fields: [{ k: 'noPts', label: 'בלי נקודות (רק להראות מי התורנים)', type: 'check' }, { k: 'date', label: 'להראות את תאריך השבוע', type: 'check' }],
     live: true,
     html(it, ctx) {
-      const t = toranutOf(ctx);
-      if (!t || !(t.jobs || []).length) return EMPTY('עוד לא הגרילו תורנים') + toolBtn(ctx, 'toranim', '🧹 להגרלת תורנים');
-      return t.jobs.map(j => F(`<b style="color:var(--c)">${esc(j.name)}:</b> ${(j.who || []).map(esc).join(', ')}`, .5, 'sans ink left')).join('') +
-        (it.c.date && t.date ? F('לשבוע של ' + esc(t.date), .28, 'one t-sub') : '');
+      const t = TORANUT.view(ctx.list), free = ctx.mode === 'free' && !it.c.noPts;
+      if (!t || !t.jobs.length) return EMPTY('עוד לא הגרילו תורנים') + toolBtn(ctx, 'toranim', '🧹 להגרלת תורנים');
+      const fl = ctx.run(it).flash || {};
+      const who = (j, p) => {
+        const st = p.pts && !it.c.noPts ? ` <small>⭐${p.pts}</small>` : '';
+        if (!free) return `<span class="tn">${esc(p.name)}${st}</span>`;
+        const pop = fl.id === j.id && fl.who.includes(p.name) ? fl.d > 0 ? ' pop' : ' pop down' : '';
+        return `<span class="tn"><button class="tn-b${pop}" data-tj="${esc(j.id)}" data-n="${esc(p.name)}" title="נקודה ל${esc(p.name)} על ${esc(j.name)}">${esc(p.name)}${st} <i>＋</i></button>${p.pts ? `<button class="tn-m" data-tj="${esc(j.id)}" data-n="${esc(p.name)}" data-d="-1" title="להוריד ל${esc(p.name)} נקודה">−</button>` : ''}</span>`;
+      };
+      const when = t.isNew ? 'התחיל שבוע חדש, ועוד לא הגרילו' : 'שבוע ' + MZ.span(t.week, ctx.I.iso(ctx.I.addDays(new Date(t.week + 'T12:00'), 5))) + (t.ahead ? ' (השבוע הבא)' : t.next ? ' · לשבוע הבא כבר הגרילו' : '');
+      // "לשניהם" עומד לפני השמות, כדי שלא יזוז מתחת לאצבע כשנוספים כוכב ו"−"
+      return t.jobs.map(j => F(`<b style="color:var(--c)">${esc(j.ic)} ${esc(j.name)}:</b> ${free && j.who.length > 1 ? `<button class="tn-b all" data-tj="${esc(j.id)}" data-all title="נקודה לכל התורנים בתפקיד הזה">⭐ ${j.who.length === 2 ? 'לשניהם' : 'לכולם'}</button> ` : ''}${j.who.map(p => who(j, p)).join(free ? ' ' : ', ') || '<span class="muted-i">אין</span>'}`, .5, 'sans ink left tn-row')).join('') +
+        (it.c.date ? F(esc(when), .28, 't-sub') : '') + toolBtn(ctx, 'toranim', '🎲 הגרלה ושינויים');
     },
-    bind: (el, it, ctx) => bindTools(el, ctx)
+    bind(el, it, ctx) {
+      bindTools(el, ctx);
+      el.querySelectorAll('[data-tj]').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const r = ctx.run(it), id = b.dataset.tj, d = +b.dataset.d || 1;
+        const j = (TORANUT.view(ctx.list) || { jobs: [] }).jobs.find(x => x.id === id); if (!j) return;
+        const who = 'all' in b.dataset ? j.who.map(p => p.name) : [b.dataset.n];
+        r.flash = { id, who, d };
+        if (!toranPoint(ctx, id, who, d)) r.flash = null;
+        clearTimeout(r.ft); r.ft = setTimeout(() => { r.flash = null; }, 900);
+      });
+    }
   };
 
   T.mekomot = {
@@ -616,5 +643,5 @@ window.RECHIVIM = (function () {
   };
 
   const CATS = ['תאריך ושעה', 'לימוד', 'הכיתה', 'כלים קטנים', 'הודעות', 'קישורים'];
-  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobOf, namesOf };
+  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobsOf, toranPoint, namesOf };
 })();

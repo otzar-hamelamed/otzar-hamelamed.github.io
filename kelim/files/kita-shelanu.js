@@ -15,7 +15,7 @@
     boker: { name: 'לוח בוקר', desc: 'תאריך, שעון, פרשה, מועד, ימי הולדת, חת"ת, משפט היום והודעה.', make: () => [it('taarich', 0, 0, 20, 6), it('clock', 20, 0, 12, 6), it('parasha', 0, 6, 10, 5), it('moed', 10, 6, 10, 5), it('yomuledet', 20, 6, 12, 5), it('chitat', 0, 11, 14, 7), it('mishpat', 14, 11, 18, 4), it('hodaa', 14, 15, 18, 3)] },
     shiur: { name: 'לוח שיעור', desc: 'מערכת שעות, טיימר, שעון, כפתורי קישורים והשיעור של היום.', make: () => [it('maarechet', 0, 0, 14, 6), it('timer', 14, 0, 10, 6), it('clock', 24, 0, 8, 6), it('kishurim', 0, 6, 20, 12), it('shiur', 20, 6, 12, 12)] },
     sof: { name: 'סוף היום', desc: 'מה למדנו היום, מצטייני השבוע, יעד כיתתי והודעה.', make: () => [it('lamadnu', 0, 0, 20, 9), it('metzuyanim', 20, 0, 12, 9), it('yaad', 0, 9, 16, 9), it('hodaa', 16, 9, 16, 9, { style: 'soft', color: '#2f80c9' })] },
-    nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים, המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
+    nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים (עם נקודות), המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
     mini: { name: 'לוח מינימלי', desc: 'רק התאריך והשעה, גדולים.', make: () => [it('taarich', 0, 1, 32, 11), it('clock', 10, 12, 12, 5)] },
     reik: { name: 'דף ריק', desc: 'מתחילים מאפס ומוסיפים רק מה שרוצים.', make: () => [] }
   };
@@ -390,7 +390,7 @@
     const box = d.el.querySelector('[data-c]');
     const draw = () => {
       const bd = (k.bd || []).find(b => b.name === name);
-      const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), job = R.jobOf(ctx, name), p = K.points.get(name, listName());
+      const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), jobs = R.jobsOf(ctx, name), p = K.points.get(name, listName());
       const ky = NOCHECHUT.key(k), st = NOCHECHUT.now(k).m[name] || '', les = NOCHECHUT.lessons(k, iso).find(x => x.key === ky);
       const s = NOCHECHUT.stats(NOCHECHUT.collect(k, I.iso(I.addDays(I.today(), -30)), iso), name);
       const past = [s.full ? 'ימים שלמים: ' + s.full : '', les || s.x !== s.full ? 'שיעורים: ' + s.x : '', s.l ? 'איחורים: ' + s.l : ''].filter(Boolean).join(' · ');
@@ -399,7 +399,7 @@
         row('🎂', 'יום הולדת', bd ? I.gim(bd.day) + ' ' + esc(bd.month) : '<span class="muted">לא נרשם <button class="btn ghost sm" data-a="bd">➕ להוסיף</button></span>') +
         row('🪑', 'מקום ישיבה', seat ? esc(seat) : '<span class="muted">עוד לא סודר</span>') +
         row('👥', 'קבוצה', g ? `<span style="color:${g.color}">●</span> ${esc(g.name)}` : '<span class="muted">אין</span>') +
-        row('🧹', 'תורנות השבוע', job ? esc(job) : '<span class="muted">אין</span>') +
+        (jobs.length ? jobs.map(j => row(esc(j.ic), 'תורנות השבוע', `${esc(j.name)}${j.pts ? ' ⭐' + j.pts : ''} <button class="btn sm" data-a="tor" data-j="${esc(j.id)}" title="נקודה על התורנות"><bdi dir="ltr">+1</bdi></button>${j.pts ? ` <button class="btn ghost sm" data-a="tor" data-j="${esc(j.id)}" data-d="-1" title="להוריד נקודה"><bdi dir="ltr">−1</bdi></button>` : ''}`)).join('') : row('🧹', 'תורנות השבוע', '<span class="muted">אין</span>')) +
         row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button>`) +
         row('✅', les ? 'עכשיו: ' + esc(les.n) : 'היום', `${st ? `<span style="color:${st === 'l' ? '#9a5b00' : '#a12a1a'}">${NOCHECHUT.NAME[st]}</span>` : 'נמצא'} <button class="btn ghost sm" data-a="ab">${st === '' ? 'לסמן שחסר' : st === 'x' && k.nochLate !== false ? 'לסמן שאיחר' : 'לסמן שנמצא'}</button>`) +
         row('📅', 'חיסורים ב־30 הימים האחרונים', s.x || s.l ? past : 'אין');
@@ -412,6 +412,7 @@
         const o = a === 'up' ? await MZ.forPoint(name) : null; if (a === 'up' && !o) return;
         if (K.points.add(name, a === 'up' ? 1 : -1, o)) K.snd[a]();
       }
+      if (a === 'tor') R.toranPoint(ctx, b.dataset.j, [name], +b.dataset.d || 1);
       if (a === 'ab') {
         NOCHECHUT.toggle(k, iso, NOCHECHUT.key(k), name); save(); liveAll();
       }
