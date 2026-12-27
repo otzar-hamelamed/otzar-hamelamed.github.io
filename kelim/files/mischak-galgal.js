@@ -7,7 +7,7 @@
 
   function build(ctx) {
     const r = rng(ctx.seed), all = uniq(ctx.L.items).filter(x => x.c);
-    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, c: x.c, m: x.m || '', o: choices(x, all, r, 4) }));
+    const qs = shuffle(all, r).slice(0, M.many(ctx, COUNT[ctx.lvl])).map(x => ({ w: x.w, c: x.c, m: x.m || '', o: choices(x, all, r, 4) }));
     return { qs };
   }
 
@@ -45,7 +45,7 @@
         const mid = s0 + a / 2;
         g.save(); g.translate(cx + Math.cos(mid) * R * 0.72, cy + Math.sin(mid) * R * 0.72);   // מספרים ישרים, כדי ש-6 ו-9 לא יתבלבלו
         g.fillStyle = used.has(i) ? '#8a8172' : '#fff';
-        g.font = `800 ${Math.max(14, Math.min(34, R * 0.16))}px Assistant, Arial, sans-serif`;
+        g.font = `800 ${Math.max(12, Math.min(34, R * 0.16, R * 4.2 / n))}px Assistant, Arial, sans-serif`;
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(used.has(i) ? '✓' : String(i + 1), 0, 0);
         g.restore();

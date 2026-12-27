@@ -90,29 +90,63 @@ window.M = (function () {
     return { t: r.t, items, p: r.p || '', m: r.m || '', lvl: lvl === 4 ? 2 : lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
   }
 
+  /* ---------- כמה מאגרים יחד, וכמה מילים מכל אחד ---------- */
+  // rows = [{ b: נושא במאגר, או 'my:' + רשימה שלי, l: רמה, n: כמה מילים }]. seed = אילו מילים נבחרות.
+  // הרשימה שיוצאת מסומנת all: המשחק לוקח את כל המילים שלה, ולא רק את המספר הרגיל של הרמה.
+  const MIXMAX = 40;
+  const mixSrc = (b, l) => {
+    if (!/^my:/.test(b)) return bankList(b, l);
+    const m = S.lists.find(x => 'my:' + x.id === b); return m ? { t: m.t || 'רשימה שלי', items: m.items, p: '', m: m.m || '', lvl: m.lvl || 2, own: true } : null;
+  };
+  const mixCount = (b, l) => { const x = mixSrc(b, l); return x ? uniq(x.items).length : 0; };
+  function mixTitle(ts) {
+    const par = ts.length > 1 && ts.every(t => /^פרשת /.test(t)), a = par ? ts.map(t => t.slice(5)) : ts;
+    return (par ? 'פרשות ' : '') + a.slice(0, 3).join(' + ') + (a.length > 3 ? ' ועוד ' + (a.length - 3) : '');
+  }
+  function mixList(rows, seed) {
+    const used = {}, items = [], got = [], R = rows.map(x => ({ x, s: mixSrc(x.b, x.l) })).filter(o => o.s);
+    if (!R.length) return null;
+    // קודם המאגרים שבהם ביקשו כמעט הכל, כדי שמילה שיש בשני מאגרים לא תחסר דווקא שם
+    const spare = o => mixCount(o.x.b, o.x.l) - o.x.n;
+    R.slice().sort((a, b) => spare(a) - spare(b)).forEach(o => {
+      const all = uniq(o.s.items).filter(i => !used[letters(i.w)]);
+      const on = new Set(all.map(i => [hash(seed + '|' + o.x.b + '|' + i.w), i]).sort((a, b) => a[0] - b[0]).slice(0, o.x.n).map(a => a[1]));
+      o.on = all.filter(i => on.has(i)); o.on.forEach(i => { used[letters(i.w)] = 1; });
+    });
+    R.forEach(o => { got.push({ t: o.s.t, n: o.on.length }); items.push(...o.on); });
+    const own = R.some(o => o.s.own), one = R.length === 1, lv = R.every(o => o.s.lvl === R[0].s.lvl) ? R[0].s.lvl : 2;
+    // ציר זמן: נושא אחד, או כמה פרשות לפי הסדר שלהן בתורה
+    const tora = B.kvutzot.filter(k => /^פרשות/.test(k.name)).flatMap(k => k.ids), par = R.every(o => tora.includes(o.x.b));
+    const ev = one ? R[0].s.ev || null : par ? R.slice().sort((a, b) => tora.indexOf(a.x.b) - tora.indexOf(b.x.b)).flatMap(o => o.s.ev || []) : null;
+    return { t: mixTitle(R.map(o => o.s.t)), items: items.slice(0, MIXMAX), got, all: true, p: own ? '' : R.map(o => o.s.p).filter(Boolean).join(','), m: one ? R[0].s.m : '', lvl: lv, ev: ev && ev.length ? ev : null,
+      src: own ? { mix: 1 } : { mix: 1, x: R.map(o => [o.x.b, o.x.l, o.x.n].join('.')).join('_') + '&xs=' + seed } };
+  }
+  const mixRead = (x, xs) => ({ seed: +xs || 1, rows: String(x).split('_').slice(0, MIXMAX).map(s => { const [b, l, n] = s.split('.'); return { b, l: Math.min(4, Math.max(1, +l || 1)), n: Math.min(MIXMAX, Math.max(1, +n || 1)) }; }).filter(o => B.reshimot[o.b]).map(o => ({ ...o, n: Math.min(o.n, mixCount(o.b, o.l)) })) });
+
   /* ---------- שמירה ---------- */
   const SK = 'otzar_mischakim_v1';
-  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {} }, store.get(SK, {}));
+  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {}, mix: [], mixSeed: 1 }, store.get(SK, {}));
   const save = () => store.set(SK, S);
   let L = null;                              // הרשימה שנבחרה עכשיו
   function selectList(x) {
     L = x;
-    S.sel = x ? (x.src && x.src.b ? { b: x.src.b, l: x.src.l } : { id: x.id }) : null;
+    S.sel = x ? (x.src && x.src.mix ? { x: 1 } : x.src && x.src.b ? { b: x.src.b, l: x.src.l } : { id: x.id }) : null;
     save();
   }
   function restore() {
     const s = S.sel; if (!s) return null;
+    if (s.x) return mixList(S.mix, S.mixSeed);
     if (s.b) return bankList(s.b, s.l);
     const m = S.lists.find(x => x.id === s.id);
     return m ? mine(m) : null;
   }
-  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', m: m.m || '', lvl: m.lvl || 2, z: !!m.z, src: { id: m.id } });
+  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', m: m.m || '', lvl: m.lvl || 2, z: !!m.z, all: !!m.all, src: { id: m.id } });
 
   /* ---------- קישור עם הרשימה בתוכו ---------- */
   const b64 = bytes => { let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
   async function pack(Lx) {
-    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.m ? [x.w, x.c || '', x.m] : x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.m ? { m: Lx.m } : {}), ...(Lx.z ? { z: 1 } : {}) });
+    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.m ? [x.w, x.c || '', x.m] : x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.m ? { m: Lx.m } : {}), ...(Lx.z ? { z: 1 } : {}), ...(Lx.all ? { a: 1 } : {}) });
     const bytes = new TextEncoder().encode(json);
     if (window.CompressionStream) {
       try { return 'z' + b64(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); } catch (e) { /* בלי דחיסה */ }
@@ -124,10 +158,11 @@ window.M = (function () {
     const txt = d[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(bytes);
     const o = JSON.parse(txt);
     return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => { const x = { w: String(a[0] || ''), c: String(a[1] || '') }; if (a[2]) x.m = cleanSrc(a[2]); return x; }).filter(x => letters(x.w).length >= 2),
-      p: String(o.p || ''), m: cleanSrc(o.m), lvl: 2, z: !!o.z, src: { d } };
+      p: String(o.p || ''), m: cleanSrc(o.m), lvl: 2, z: !!o.z, all: !!o.a, src: { d } };
   }
   async function listQuery(Lx) {
     if (Lx.src && Lx.src.b) return 'b=' + Lx.src.b + '&l=' + Lx.src.l;
+    if (Lx.src && Lx.src.x) return 'x=' + Lx.src.x;
     return 'd=' + await pack(Lx);
   }
   // ההגדרות המדויקות של התפזורת, בתוך הקישור
@@ -286,7 +321,7 @@ window.M = (function () {
 
   /* ---------- שמירה במחשב, פתיחה מהמחשב ו"שלח למנהל" (assets/js/shmira.js) ---------- */
   const SUG = 'יוצר המשחקים';
-  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(g ? { game: g.id, lvl } : {}) });
+  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(Lx.all ? { all: true } : {}), ...(g ? { game: g.id, lvl } : {}) });
   function saveFile(Lx, g, lvl, cfg) {
     if (!window.Shmira) return K.toast('השמירה במחשב לא נטענה. רעננו את הדף.');
     if (window.Ai && !Ai.guard('mischakim')) return;
@@ -300,7 +335,7 @@ window.M = (function () {
       const it = { w: String(x && x.w || ''), c: String(x && x.c || '') }; if (x && x.m) it.m = cleanSrc(x.m); return it;
     }).filter(x => letters(x.w).length >= 2);
     if (!items.length) return K.toast('לא מצאתי רשימת מילים בקובץ הזה.');
-    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, lvl: 2, d: Date.now() };
+    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, all: !!d.all, lvl: 2, d: Date.now() };
     S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine'; save();
     if (d.game && G[d.game]) { const g = G[d.game], lvl = +d.lvl || 2; const cx = makeCtx(g, L, lvl, seedFor(g, L, lvl)); if (g.cfg && d.cfg) cx.cfg = { n: +d.cfg.n || 0, dr: String(d.cfg.dr || ''), mx: +d.cfg.mx || 0 }; return play(g, cx); }
     maker(); K.toast('✓ הרשימה נפתחה ונשמרה ברשימות שלי.');
@@ -383,9 +418,7 @@ window.M = (function () {
           <button class="btn sm" data-a="play">▶ ${g.playLabel || 'על הלוח'}</button>
           <button class="btn ghost sm" data-a="print">🖨️ ${g.printLabel || 'הדפסה'}</button>
           ${g.task === false ? '' : '<button class="btn ghost sm" data-a="task">📤 משימה</button>'}
-          ${window.OTZAR_OFF ? '' : '<button class="btn ghost sm" data-a="daf" title="להוסיף את המשחק לדף עבודה, למבחן או לחוברת">📄 לדף עבודה</button>'}
-          ${g.cfg ? '<button class="btn ghost sm" data-a="cfg" title="כמה משבצות, כמה מילים, ואילו כיוונים">⚙️ בדיוק</button>' : ''}
-          <button class="btn ghost sm" data-a="site" title="לשמור את המשחק הזה בחומרים שלי באתר, עם נושא, פרשה או מועד">⭐ לחומרים שלי</button>
+          <button class="btn ghost sm more" data-a="more" title="עוד אפשרויות" aria-label="עוד אפשרויות">⋯</button>
         </div>
       </div>`).join('');
     gamesBox.addEventListener('click', e => {
@@ -394,17 +427,25 @@ window.M = (function () {
       if (!L || !L.items.length) { K.toast('קודם בוחרים רשימה (מצד ימין)'); return; }
       const bad = g.check(L); if (bad) { K.toast(bad); return; }
       const ctx = makeCtx(g, L, L.lvl || 2, seedFor(g, L, L.lvl || 2)); if (g.cfg) ctx.cfg = S.tfc || {};
-      if (a.dataset.a === 'cfg') return cfgDialog(g, ctx, () => K.toast('✓ נשמר. התפזורת הבאה תיבנה כך'));
+      if (a.dataset.a === 'more') return moreDialog(g, ctx);
       if (a.dataset.a === 'play') play(g, ctx);
       else if (a.dataset.a === 'print') printDialog(g, ctx);
-      else if (a.dataset.a === 'site') siteSave(g, ctx);
-      else if (a.dataset.a === 'daf') toDaf(g, ctx);
       else sendTask(g, ctx);
     });
     srcView();
     // בתוך דף האתר יש הדרכה עם זרקור (כפתור "🧭 הדרכה" למטה), ולכן ההסבר נפתח לבד רק כשפותחים את הקובץ ישירות
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
     if (!S.seen) { S.seen = true; save(); if (!framed) setTimeout(helpMaker, 400); }
+  }
+
+  // "⋯": מה עוד אפשר לעשות עם המשחק, עם הסבר ליד כל דבר
+  function moreDialog(g, ctx) {
+    const R = [window.OTZAR_OFF ? null : ['daf', '📄 לדף עבודה', 'להוסיף את זה לדף עבודה, למבחן או לחוברת'], g.cfg ? ['cfg', '⚙️ לקבוע בדיוק', 'כמה משבצות, כמה מילים, ואילו כיוונים'] : null, ['site', '⭐ לחומרים שלי', 'לשמור את המשחק באתר, עם נושא, פרשה או מועד'], ['file', '💾 לשמור במחשב', 'קובץ שאפשר לפתוח אחר כך במחשב אחר']].filter(Boolean);
+    const d = K.dialog(`<h3>${g.icon} ${esc(g.name)}: עוד אפשרויות</h3><div class="mk-more">${R.map(x => `<button data-x="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}</div><div class="row"><button class="btn ghost" data-x="">סגירה</button></div>`);
+    d.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-x]'); if (!b) return; d.close(); const x = b.dataset.x;
+      if (x === 'daf') toDaf(g, ctx); else if (x === 'cfg') cfgDialog(g, ctx, () => K.toast('✓ נשמר. התפזורת הבאה תיבנה כך')); else if (x === 'site') siteSave(g, ctx); else if (x === 'file') saveFile(ctx.L, g, ctx.lvl, ctx.cfg);
+    });
   }
 
   function curView() {
@@ -432,29 +473,48 @@ window.M = (function () {
     curView();
   }
 
+  // שורה לכל נושא: נושא, רמה, וכמה מילים. n = 0: "רגיל" (רק כשיש נושא אחד), כל משחק לוקח כמה שמתאים לרמה שלו
+  const mixSize = x => x.n || mixCount(x.b, x.l), mixTotal = () => S.mix.reduce((s, x) => s + mixSize(x), 0), isMy = b => /^my:/.test(b);
+  function mixSet() {
+    S.mix = S.mix.filter(x => mixCount(x.b, x.l)); if (!S.mix.length) S.mix = [{ b: B.kvutzot[0].ids[0], l: S.lvl, n: 0 }];
+    const one = S.mix.length === 1 ? S.mix[0] : null;
+    S.mix.forEach(x => { const mx = mixCount(x.b, x.l); if (x.n > mx) x.n = mx; if (!x.n && !(one && !isMy(x.b))) x.n = Math.min(one ? MIXMAX : 8, mx); });
+    if (S.tfc && S.tfc.mx) S.tfc = { ...S.tfc, mx: 0 };   // מספר המילים נקבע כאן
+    selectList(one && !one.n ? bankList(one.b, one.l) : mixList(S.mix, S.mixSeed)); save();
+  }
   function bankView(box) {
-    const curB = L && L.src && L.src.b;
-    box.innerHTML = `
-      <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${S.lvl === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
-      ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id =>
-        `<button data-b="${id}" class="${curB === id && L.src.l === S.lvl ? 'on' : ''}">${esc(B.reshimot[id].t)}</button>`).join('')}</div>`).join('')}
-      <div id="mk-bankprev"></div>
-      <p class="small muted mk-note">המאגר נבדק, אבל כדאי לעבור על הרשימה לפני שמשתמשים. אפשר לשנות כל רשימה ולשמור אותה כרשימה שלכם.</p>`;
-    box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
-      S.lvl = +b.dataset.l; save();
-      if (curB) selectList(bankList(curB, S.lvl));
-      srcView();
+    if (!(L && L.src && (L.src.mix || L.src.b)) || !S.mix.length) mixSet();
+    const mine = S.lists.filter(x => x.items && x.items.length), many1 = S.mix.length > 1, less = L.got ? mixTotal() - L.items.length : 0;
+    const topics = b => B.kvutzot.map(k => `<optgroup label="${esc(k.name)}">${k.ids.filter(id => B.reshimot[id]).map(id => `<option value="${id}"${id === b ? ' selected' : ''}>${esc(B.reshimot[id].t)}</option>`).join('')}</optgroup>`).join('') + (mine.length ? `<optgroup label="הרשימות שלי">${mine.map(x => `<option value="my:${esc(x.id)}"${'my:' + x.id === b ? ' selected' : ''}>${esc(x.t || 'רשימה בלי שם')}</option>`).join('')}</optgroup>` : '');
+    box.innerHTML = S.mix.map((x, i) => { const mx = Math.min(MIXMAX, mixCount(x.b, x.l)), room = Math.min(mx, MIXMAX - mixTotal() + mixSize(x)); return `<div class="mk-mixrow" data-i="${i}">
+        <div class="mk-mixt"><select data-mb aria-label="הנושא">${topics(x.b)}</select>${many1 ? '<button class="mk-mixx" data-del title="להוריד את הנושא" aria-label="להוריד את הנושא">✕</button>' : ''}</div>
+        ${isMy(x.b) ? '' : `<label>הרמה <select data-ml>${RAMOT.map((r, k) => `<option value="${k + 1}"${x.l === k + 1 ? ' selected' : ''}>${esc(r.replace(' · ', ' (') + ')')}</option>`).join('')}</select></label>`}
+        <label>כמה מילים <select data-n>${many1 || isMy(x.b) ? '' : `<option value="0"${x.n ? '' : ' selected'}>רגיל, לפי המשחק</option>`}${Array.from({ length: room }, (_, k) => room - k).map(n => `<option value="${n}"${x.n === n ? ' selected' : ''}>${n === mx ? 'כל ה-' + n : n}</option>`).join('')}</select></label></div>`; }).join('') + `
+      <div class="mk-mixsum"><button class="btn ghost sm" id="mk-mix"${mixTotal() >= MIXMAX ? ' disabled' : ''}>➕ להוסיף עוד נושא</button>${many1 ? `<b>יחד: ${countTxt(L.items.length)}</b>` : ''}</div>
+      ${less > 0 ? `<p class="small muted">${less === 1 ? 'מילה אחת חוזרת' : less + ' מילים חוזרות'} בכמה נושאים, ולכן ${less === 1 ? 'נכנסה' : 'נכנסו'} פעם אחת.</p>` : ''}
+      ${mixTotal() >= MIXMAX ? `<p class="small muted">הגעתם ל-${MIXMAX} מילים, וזה הכי הרבה. כדי להוסיף נושא, מורידים מילים מנושא אחר.</p>` : ''}
+      ${L.all && L.items.length > 18 ? '<p class="small muted">כל המילים נכנסות למשחק, חוץ ממשחק הזיכרון (עד 18) ולוח החידון (לפי גודל הלוח).</p>' : ''}
+      <details class="mk-prev"${S.mixPrev ? ' open' : ''}><summary>לראות את המילים (${L.items.length})</summary>${(k => (L.got || [{ t: L.t, n: L.items.length }]).map(o => `${many1 ? `<p class="mk-mixh"><b>${esc(o.t)}</b> <span class="muted">(${o.n})</span></p>` : ''}<ol>${L.items.slice(k, k += o.n).map(x => `<li><b>${esc(x.w)}</b>${x.c ? ' - ' + esc(x.c) : ''}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol>`).join(''))(0)}
+        <div class="row">${L.all ? '<button class="btn ghost sm" id="mk-remix">🔀 מילים אחרות</button>' : ''}<button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button></div></details>`;
+    const go = () => { mixSet(); srcView(); };
+    box.querySelectorAll('.mk-mixrow').forEach(row => {
+      const x = S.mix[+row.dataset.i], on = (s, f) => { const e = row.querySelector(s); if (e) e.onchange = () => { f(e.value); go(); }; };
+      const fit = () => { if (x.n) x.n = Math.min(x.n, mixCount(x.b, x.l)); if (mixTotal() > MIXMAX) x.n = Math.max(1, MIXMAX - mixTotal() + mixSize(x)); };
+      on('[data-mb]', v => { x.b = v; if (isMy(v) && S.mix.length < 2) x.n = 0; fit(); }); on('[data-ml]', v => { x.l = S.lvl = +v; fit(); }); on('[data-n]', v => { x.n = +v; });
+      const d = row.querySelector('[data-del]'); if (d) d.onclick = () => { S.mix.splice(+row.dataset.i, 1); go(); };
     });
-    box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { selectList(bankList(b.dataset.b, S.lvl)); srcView(); });
-    if (curB) {
-      $('mk-bankprev').innerHTML = `<details class="mk-prev"><summary>מה יש ברשימה? (${countTxt(L.items.length)})</summary>
-        ${L.m ? `<p class="small mk-mmline">📖 מראה מקום לכל הרשימה: <b>${esc(L.m)}</b></p>` : ''}<ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol></details>
-        <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
-      $('mk-tomine').onclick = () => {
-        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + rama(L) + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', m: L.m || '', lvl: L.lvl, d: Date.now() };
-        S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
-      };
-    }
+    $('mk-mix').onclick = () => {
+      if (S.mix.length === 1 && !S.mix[0].n) S.mix[0].n = Math.min(8, mixCount(S.mix[0].b, S.mix[0].l));
+      const ids = B.kvutzot.flatMap(k => k.ids).filter(i => B.reshimot[i]), at = ids.indexOf(S.mix[S.mix.length - 1].b), b = ids.slice(at + 1).concat(ids).find(i => !S.mix.some(x => x.b === i));   // הנושא הבא בסדר
+      S.mix.push({ b, l: S.lvl, n: Math.min(8, MIXMAX - mixTotal(), mixCount(b, S.lvl)) }); go(); [...box.querySelectorAll('[data-mb]')].pop().focus();
+    };
+    if ($('mk-remix')) $('mk-remix').onclick = () => { S.mixSeed = newSeed(); go(); };
+    box.querySelector('details').ontoggle = e => { S.mixPrev = e.target.open; save(); };
+    $('mk-tomine').onclick = () => L.src.b ? toMine(L.t + ' (' + rama(L) + ')', L.p.split(',')[0] || '') : toMine(L.t, '');
+  }
+  function toMine(t, p) {
+    const m = { id: 'r' + Date.now().toString(36), t, items: L.items.map(x => ({ ...x })), p, m: L.m || '', all: !!L.all, lvl: L.lvl, d: Date.now() };
+    S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
   }
 
   function mineView(box) {
@@ -564,9 +624,10 @@ window.M = (function () {
     const d = K.dialog(`<h3>❔ איך זה עובד</h3>
       <ol class="mk-help">
         <li><b>בוחרים רשימה.</b> מהמאגר המוכן (כל הפרשות, המועדים וימי חב"ד, בשלוש רמות או כולן יחד), מהרשימות שלכם, או רשימה חדשה.</li>
+        <li><b>כמה נושאים יחד:</b> לוחצים על "➕ להוסיף עוד נושא", וקובעים כמה מילים ייכנסו מכל אחד, למשל 5 מפרשת נח ו-7 מפרשת לך לך.</li>
         <li><b>רשימה חדשה:</b> כותבים או מדביקים בכל שורה <b>מילה = הסבר</b>. לא רוצים להקליד? כפתור 🤖 מעתיק הוראה לבינה מלאכותית, ואת התשובה מדביקים בתיבה.</li>
         <li><b>📖 מראה מקום:</b> אפשר לכתוב בסוף כל שורה בסוגריים מרובעים איפה כתובה התשובה, למשל <span>[בראשית לז, ג]</span>, או מראה מקום אחד לכל הרשימה. כך תלמיד שלא למד את החומר יכול לחפש ולמצוא.</li>
-        <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד).</li>
+        <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד). בכפתור ⋯ יש עוד: לדף עבודה, שמירה ועוד.</li>
       </ol>
       <p class="muted small">אותה רשימה מתאימה לכל המשחקים, והיא נשמרת לפעם הבאה. בכל משחק יש כפתור 🎨 לבחירת צבעים וכפתור ❔ שמסביר איך משחקים.</p>
       <div class="row"><button class="btn gold" data-x>הבנתי, מתחילים</button></div>`);
@@ -597,7 +658,7 @@ window.M = (function () {
 
   // לדף עבודה: הרשימה עוברת דרך הדפדפן ל"מבחנים, דפי עבודה וכרטיסיות" (mivchanim.js, fromMaker)
   function toDaf(g, ctx) {
-    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: g.id, t: ctx.L.t, lv: ctx.lvl, sd: ctx.seed, cfg: ctx.cfg || {}, ev: ctx.L.ev || (ctx.L.z ? ctx.L.items.map(x => x.c || x.w) : []), items: ctx.L.items.map(x => [x.w, x.c || '']) })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
+    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: g.id, t: ctx.L.t, lv: ctx.lvl, sd: ctx.seed, cfg: { ...(ctx.cfg || {}), ...(ctx.L.all && !(ctx.cfg || {}).mx ? { mx: ctx.L.items.length } : {}) }, all: !!ctx.L.all, ev: ctx.L.ev || (ctx.L.z ? ctx.L.items.map(x => x.c || x.w) : []), items: ctx.L.items.map(x => [x.w, x.c || '']) })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
     if (!window.open('/kelim/mivchanim/', '_blank')) window.top.location.href = '/kelim/mivchanim/';
   }
   function play(g, ctx) {
@@ -669,7 +730,10 @@ window.M = (function () {
   async function start() {
     let x = null;
     try {
-      if (Q.get('b')) x = bankList(Q.get('b'), Q.get('l'));
+      if (Q.get('x')) {
+        const o = mixRead(Q.get('x'), Q.get('xs')); x = mixList(o.rows, o.seed);
+        if (x && !TASK) { S.mix = o.rows; S.mixSeed = o.seed; S.tab = 'bank'; selectList(x); }
+      } else if (Q.get('b')) x = bankList(Q.get('b'), Q.get('l'));
       else if (Q.get('d')) x = await unpack(Q.get('d'));
     } catch (e) { x = null; }
     const pg = G[Q.get('play') || ''];
@@ -683,10 +747,11 @@ window.M = (function () {
     if (TASK) { app.innerHTML = '<div class="mk-empty" style="margin:40px auto">לא הצלחתי לפתוח את המשחק. בקשו מהמורה לשלוח את המשימה שוב.</div>'; return; }
     L = x || restore();
     if (x && x.src && x.src.d && x.items.length) {   // קישור עם רשימה של מישהו אחר: שומרים אותה אצלי
-      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', lvl: 2, d: Date.now() };
+      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', all: !!x.all, lvl: 2, d: Date.now() };
       S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine';
     }
-    if (L && L.src && L.src.b) S.lvl = L.src.l;
+    if (L && L.src && L.src.b) { S.lvl = L.src.l; S.mix = [{ b: L.src.b, l: L.src.l, n: 0 }]; }
+    if (S.tab === 'bank' && !L) { const w = await K.hashavua(); if (w && !S.mix.length) S.mix = [{ b: w, l: S.lvl, n: 0 }]; }
     maker();
   }
 
@@ -720,6 +785,9 @@ window.M = (function () {
     return out;
   }
 
-  return { add, start, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
+  // כמה מילים נכנסות למשחק: לפי הרמה, או כל מה שהמורה בחר ב"כמה מאגרים"
+  const many = (ctx, n, max) => ctx.L.all ? Math.min(ctx.L.items.length, max || MIXMAX) : n;
+
+  return { add, start, many, mixList, mixRead, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
     uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, spread, mm, hasMM };
 })();

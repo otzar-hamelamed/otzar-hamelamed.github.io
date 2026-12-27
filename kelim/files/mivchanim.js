@@ -89,7 +89,7 @@
   function fresh(form) {
     const p = docs()[0], o = {};
     if (p) ['school', 'morah', 'kita', 'theme', 'look', 'size'].forEach(k => { if (p.o && p.o[k] != null) o[k] = p.o[k]; });
-    return { id: 'm' + S.uid(), t: '', form: form || 'mivchan', q: [], o };
+    return { id: 'm' + S.uid(), t: '', form: form || 'daf', q: [], o };
   }
   // קוראים מחדש לפני כל שמירה, כדי לא לדרוס מה שנשמר בחלון אחר או הגיע מהענן
   function save() {
@@ -303,7 +303,7 @@
     const N = D.q.filter(q => S.real(q) && S.shown(q)).length, P = S.points(D.q, o.total), L = D.q.filter(q => q.k !== 'img' && S.shown(q) && S.lack(q)).length, noIm = D.form === 'sheela' ? 0 : D.q.filter(q => q.k === 'img' && S.shown(q) && !I.get(q.im)).length, pgs = n => n === 1 ? 'עמוד אחד' : n + ' עמודים';
     $('sum').innerHTML = !has ? '' : [N === 1 ? 'שאלה אחת' : N ? N + ' שאלות' : '', D.form === 'avoda' ? (workCards().length === 1 ? 'כרטיסייה אחת' : workCards().length + ' כרטיסיות') : D.form === 'sheela' ? S.cards(D.q).length + ' כרטיסים' : '', D.form === 'chov' && r.ch ? (r.ch === 1 ? 'פרק אחד' : r.ch + ' פרקים') : '', paper() && o.vers > 1 ? o.vers + ' נוסחים, ' + pgs(r.one) + ' בכל אחד' : pgs(r.html.length),
       D.form === 'mivchan' && o.pts ? `<span class="${P.sum === o.total ? 'ok' : 'bad'}">${P.sum} נקודות${P.sum === o.total ? ' ✓' : ' (ולא ' + o.total + ')'}${P.bonus ? ' + ' + P.bonus + ' בונוס' : ''}</span>` : ''].filter(Boolean).join(' · ');
-    const m = !has ? 'הדף עוד ריק. מוסיפים שאלות בצד, והוא מתמלא לבד.' : L ? `ל${L === 1 ? 'שאלה אחת' : '־' + L + ' שאלות'} חסר משהו. הן מסומנות באדום ברשימה.`
+    const m = !has ? 'כאן יופיע הדף. בוחרים בצד נושא, ולוחצים "להכין".' : L ? `ל${L === 1 ? 'שאלה אחת' : '־' + L + ' שאלות'} חסר משהו. הן מסומנות באדום ברשימה.`
       : r.bad && r.bad.length ? `יש יותר מדי טקסט ב${D.form === 'avoda' ? 'כרטיסייה' : 'כרטיס'} ${r.bad.join(', ')}. ${D.form === 'avoda' ? 'בחרו פחות שאלות בכרטיסייה, או 2 כרטיסיות בדף.' : 'בחרו פחות כרטיסים בדף, או קצרו.'}`
         : r.big ? '⚠️ יש שאלה, קטע או תמונה שגדולים יותר מעמוד שלם, וחלק מהם לא יודפס. קצרו, או בחרו אותיות קטנות יותר.'
       : noIm ? `${noIm === 1 ? 'תמונה אחת עוד לא הוכנה' : noIm + ' תמונות עוד לא הוכנו'}. לוחצים עליה ברשימה ובוחרים "✨ תמונה מ-AI" או "📂 מהמחשב". מה שלא הוכן לא יודפס.` : r.over ? 'זה לא נכנס במספר העמודים שבחרתם גם באותיות קטנות, ולכן יש יותר עמודים.' : r.small ? 'כדי להיכנס במספר העמודים שבחרתם, האותיות יצאו קטנות.'
@@ -344,14 +344,16 @@
       <button class="btn ghost" data-a="up" title="להזיז למעלה"${i ? '' : ' disabled'}>▲</button><button class="btn ghost" data-a="down" title="להזיז למטה"${i < D.q.length - 1 ? '' : ' disabled'}>▼</button><button class="btn ghost" data-a="del" title="מחיקה">🗑</button></div>${op ? `<div class="qb">${qBody(q, P)}</div>` : ''}</div>`;
   }
   const ptsNow = () => D.form === 'mivchan' && O().pts ? S.points(D.q, O().total).P : null;
-  const ADD = [['➕ שאלות', 'choice tf fill match order short open'], ['➕ עוד סוגי עבודות', 'sort odd who fix mess code table'], ['➕ הסברים ותמונות', 'page text box say rules img', 1], ['➕ יצירה וכתיבה', 'color draw copy line track sign', 1]];
+  const ADD = [['❓ שאלה שאני כותב', 'choice tf fill match order short open'], ['✍️ עבודות אחרות', 'sort odd who fix mess code table'], ['🖼️ הסברים ותמונות', 'page text box say rules img', 1], ['🎨 יצירה וכתיבה', 'color draw copy line track sign', 1]];
   function edit() {
     const o = O(), ed = $('ed'), y = ed.scrollTop, was = [...ed.querySelectorAll('details.dz')].map(d => d.open), P = ptsNow(), op = i => was[i] ? ' open' : '', num = a => Object.fromEntries(a.map(x => [x, String(x)]));
     const used = S.SEDER.filter(k => D.q.some(q => q.k === k));
-    ed.innerHTML = `<div class="docs"><button class="btn sm" id="mydocs">📁 מה שהכנתי${docs().length ? ' (' + docs().length + ')' : ''}</button><button class="btn ghost sm" id="newdoc">➕ חדש</button></div>
-      <div class="forms" id="forms" role="group" aria-label="מה מכינים">${Object.keys(FORMS).map(k => `<button data-form="${k}" class="${D.form === k ? 'on' : ''}" aria-pressed="${D.form === k}"><span>${FORMS[k].ic}</span>${FORMS[k].name}</button>`).join('')}</div>
-      <div class="fd"><label class="w2">כותרת<input type="text" id="ttl" maxlength="90" value="${esc(D.t)}" placeholder="למשל: מבחן בפרשת השבוע"></label>${paper() ? inp('kita', 'כיתה', 'ריק = קו למילוי') + inp('date', 'תאריך', 'ריק = קו למילוי') : D.form === 'chov' ? inp('csub', 'שורה מתחת לכותרת', 'למשל: חוברת חזרה על הפרשה', 'w2') : ''}</div>
-      <details class="dz"${op(0)} id="dz1"><summary>🎨 עיצוב והגדרות</summary><div class="fd">${D.form === 'chov' ? '' : `<label>צבעים${sel('theme', o.theme, THEMES)}</label>`}
+    const empty = !D.q.length; document.body.classList.toggle('mv0', empty);
+    ed.innerHTML = `<div class="docs"><button class="btn sm" id="mydocs">📁 מה שהכנתי${docs().length ? ' (' + docs().length + ')' : ''}</button><button class="btn ghost sm" id="newdoc">➕ להתחיל דף חדש</button></div>
+      <div class="h2">${empty ? '1. ' : ''}מה מכינים?</div><div class="forms" id="forms" role="group" aria-label="מה מכינים">${Object.keys(FORMS).map(k => `<button data-form="${k}" class="${D.form === k ? 'on' : ''}" aria-pressed="${D.form === k}"><span>${FORMS[k].ic}</span>${FORMS[k].name}</button>`).join('')}</div>
+      ${empty ? `<div class="h2">2. על איזה נושא?</div><div class="bx" id="src"></div>
+      <div class="mine"><b>רוצים מתוך חומר משלכם?</b><div>${window.OTZAR_OFF ? '' : '<button class="btn ghost sm" data-a="ai">✨ AI יכין לי מהחומר</button>'}<button class="btn ghost sm" data-a="paste">📋 להדביק שאלות</button><button class="btn ghost sm" data-a="hosafa" id="add">✏️ לכתוב לבד</button></div></div>` : `<div class="fd"><label class="w2">הכותרת<input type="text" id="ttl" maxlength="90" value="${esc(D.t)}" placeholder="למשל: מבחן בפרשת השבוע"></label></div>
+      <details class="dz"${op(0)} id="dz1"><summary>🎨 עיצוב והגדרות</summary><div class="fd">${paper() ? inp('kita', 'כיתה', 'ריק = קו למילוי') + inp('date', 'תאריך', 'ריק = קו למילוי') : D.form === 'chov' ? inp('csub', 'שורה מתחת לכותרת', 'למשל: חוברת חזרה על הפרשה', 'w2') : ''}${D.form === 'chov' ? '' : `<label>צבעים${sel('theme', o.theme, THEMES)}</label>`}
         ${D.form === 'chov' ? `<label>צבעים${sel('cth', o.cth, MVC.THEMES)}</label><label>גודל האותיות${sel('size', o.size, SIZES)}</label>${inp('school', 'בית הספר', 'לא חובה')}${inp('morah', 'שם המורה', 'לא חובה')}${inp('kita', 'כיתה', 'ריק = קו למילוי')}</div>${chk('cover', 'עמוד שער')}${chk('deco', 'כוכבים ולב בתחתית העמוד')}
           ${o.cover ? `<div class="qc open cvr" data-id="cov"><div class="qb"><b>🖼️ הציור שעל השער</b><label class="f">ציור מוכן<select data-o="cpic">${Object.keys(MVC.PICNAMES).map(k => `<option value="${k}"${k === (o.cpic || 'sefer') ? ' selected' : ''}>${MVC.PICNAMES[k]}</option>`).join('')}</select></label><p class="hint">או תמונה, שבאה במקום הציור המוכן:</p>${MVC.form(cov())}</div></div>` : ''}<p class="hint">פרק שגולש קצת לעמוד נוסף מוקטן לבד, כדי שייכנס בעמוד אחד.</p>`
         : paper() ? `<label>צורת הדף${sel('look', o.look, LOOKS)}</label><label>גודל האותיות${sel('size', o.size, SIZES)}</label><label>כמה עמודים${sel('fit', o.fit, { auto: 'לפי הצורך', 1: 'להכניס לעמוד אחד', 2: 'להכניס לשני עמודים' })}</label>
@@ -363,10 +365,11 @@
         : D.form === 'avoda' ? `<label>כמה בדף${sel('per', o.per, { 2: '2 כרטיסיות בדף', 4: '4 כרטיסיות בדף' })}</label><label>שאלות בכל כרטיסייה${sel('qper', o.qper, num([1, 2, 3, 4, 5, 6, 8, 10]))}</label><label>גודל האותיות${sel('size', o.size, SIZES)}</label></div>${chk('mm', 'להראות מראה מקום ליד השאלה')}<p class="hint">טקסט ארוך מקטין את האותיות רק בכרטיסייה שלו.</p>`
           : `<label>כמה בדף${sel('fper', o.side === 'fold' ? Math.min(8, o.fper) : o.fper, o.side === 'fold' ? num([4, 6, 8]) : num([4, 6, 8, 12]))}</label><label class="w2">איך מדפיסים${sel('side', o.side, { duplex: 'דו־צדדי: שאלה מלפנים, תשובה מאחור', fold: 'חד־צדדי: גוזרים ומקפלים', one: 'רק השאלות' })}</label></div>
             <p class="hint">${o.side === 'duplex' ? 'בחלון ההדפסה בוחרים "הדפסה דו־צדדית", והיפוך לפי הצד הארוך. כל תשובה יוצאת בדיוק מאחורי השאלה שלה.' : o.side === 'fold' ? 'גוזרים כל שורה, מקפלים באמצע ומדביקים.' : 'התשובות נמצאות בתרגול על הלוח.'} תרגיל התאמה הופך לכרטיס לכל זוג.</p>`}</details>
-      <div class="h2">${D.form === 'chov' ? 'מה יש בחוברת' : 'השאלות'}${D.q.length ? ' (' + D.q.length + ')' : ''}</div>
-      <div class="src" id="src"><button class="btn gold sm" data-a="maagar">📚 מוכן מהמאגר</button>${window.OTZAR_OFF ? '' : '<button class="btn sm" data-a="ai">✨ בנה לי עם AI</button>'}<button class="btn sm" data-a="paste">📋 הדבקת שאלות</button><button class="btn sm" data-a="old">♻️ ממה שכבר הכנתי</button><button class="btn gold sm" data-a="chidot24">🧠 24 חידות לפרשה</button><button class="btn gold sm" data-a="kef">🎉 דף חווייתי</button><button class="btn sm" data-a="mischak">🧩 חידה או משחק</button><button class="btn sm" data-a="bdicha">😄 בדיחה</button></div>
-      ${D.q.length ? D.q.map((q, i) => qCard(q, i, P)).join('') : `<div class="empty">${D.form === 'chov' ? 'החוברת עוד ריקה. "מוכן מהמאגר" ו"בנה לי עם AI" מכינים חוברת שלמה, ואפשר גם לבנות אותה לבד: מתחילים ב"📑 פרק חדש".' : 'עוד אין שאלות. מתחילים באחד הכפתורים שלמעלה, או מוסיפים שאלה לבד:'}</div>`}
-      <div class="add" id="add">${D.form === 'sheela' ? '' : `<b>➕ חידות ומשחקים</b><div>${Object.keys(S.GAMES).map(k => `<button class="btn ghost sm" data-gm="${k}">${MVX.ICON[k]} ${S.GAMES[k]}</button>`).join('')}${window.OTZAR_OFF ? '' : '<button class="btn ghost sm" data-a="mavoch">🌀 מבוך מצויר, מיוצר המבוכים</button>'}<button class="btn ghost sm" data-a="bdicha">😄 בדיחה</button></div>`}${ADD.filter(g => !(D.form === 'sheela' && g[2])).map(g => `<b>${g[0]}</b><div>${g[1].split(' ').filter(k => !(k === 'page' && D.form !== 'chov' && !paper())).map(k => `<button class="btn ghost sm" data-add="${k}">${TYPES[k].ic} ${TYPES[k].name}</button>`).join('')}</div>`).join('')}</div>`;
+      <div class="h2">${{ chov: 'מה יש בחוברת', mivchan: 'מה יש במבחן', daf: 'מה יש בדף' }[D.form] || 'השאלות'} (${D.q.length})</div>
+      <p class="hint">לוחצים על שורה כדי לשנות אותה.</p>
+      ${D.q.map((q, i) => qCard(q, i, P)).join('')}
+      <button class="btn gold addb" data-a="hosafa" id="add">➕ להוסיף עוד</button>`}`;
+    if (empty) bankBox(ed.querySelector('.bx'), true);
     ed.scrollTop = y;
   }
   const all = () => { edit(); draw(); };
@@ -381,7 +384,7 @@
 
   ed.addEventListener('input', e => {
     const t = e.target, q = qOf(e), d = t.dataset;
-    if (t.id === 'ttl') { D.t = t.value; save(); return later(); }
+    if (t.closest('.bx')) return; if (t.id === 'ttl') { D.t = t.value; save(); return later(); }
     if (q) {
       if (d.f === 'pairs') q.pairs = q.k === 'game' ? t.value.split('\n').map(l => { const m = /^\s*(.+?)\s*[=\t]\s*(.+?)\s*$/.exec(l); return m ? [m[1], m[2]] : [l.trim(), '']; }).filter(p => p[0]).slice(0, 40) : pairs(t.value);
       else if (d.tf) { if (t.type === 'checkbox') return; Object.assign(q, M.G.tifzoret.read(t.closest('.tfx'), q.lv || 1)); }
@@ -400,6 +403,7 @@
     if (d.o === 'total') { setO({ total: Math.min(1000, Math.max(1, Math.round(+t.value) || 100)) }); later(); }
   });
   ed.addEventListener('change', e => {
+    if (e.target.closest('.bx')) return;
     const t = e.target, q = qOf(e), d = t.dataset;
     if (q && d.tf) { Object.assign(q, M.G.tifzoret.read(t.closest('.tfx'), q.lv || 1)); save(); return all(); }
     if (q && d.op) { q.op = [...t.closest('.opts').querySelectorAll('[data-op]:checked')].map(i => i.dataset.op).join(''); save(); return all(); }
@@ -412,7 +416,7 @@
     if (q && 'b' in d) { if (t.checked) q.b = 1; else delete q.b; save(); return all(); }
     if (q && 'k' in d) { retype(q, t.value); save(); return all(); }
     if (d.o && t.type === 'checkbox') { setO({ [d.o]: t.checked }); return all(); }
-    if (d.o && t.tagName === 'SELECT') { setO({ [d.o]: /^(size|vers|per|qper|fper)$/.test(d.o) ? +t.value : t.value }); return all(); }
+    if (d.o && t.tagName === 'SELECT') { if (d.o === 'fit') setO({ fa: 0 }); setO({ [d.o]: /^(size|vers|per|qper|fper)$/.test(d.o) ? +t.value : t.value }); return all(); }
   });
   // החלפת סוג: שומרים מה שאפשר
   function retype(q, k) {
@@ -427,15 +431,13 @@
     c.scrollIntoView({ block: 'nearest' }); const i = c.querySelector(field || '.qb textarea, .qb input[type=text]'); if (i) i.focus();
   }
   ed.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const d = b.dataset, q = qOf(e);
+    const b = e.target.closest('button'); if (!b || b.closest('.bx')) return; const d = b.dataset, q = qOf(e);
     if (b.id === 'mydocs') return myDocs();
-    if (b.id === 'newdoc') { D = fresh(D.form); opened = ''; store.set(CUR, D.id); all(); $('ttl').focus(); return K.toast('דף חדש. הקודם שמור ב"מה שהכנתי"'); }
+    if (b.id === 'newdoc') { D = fresh(D.form); opened = ''; store.set(CUR, D.id); all(); ed.scrollTop = 0; return K.toast('דף חדש. הקודם שמור ב"מה שהכנתי"'); }
     if (b.id === 'ptsauto') { D.q.forEach(x => { if (!x.b) delete x.p; }); save(); return all(); }
     if (d.form) { D.form = d.form; view = 'page'; save(); return all(); }
-    if (d.gm) return mischak(d.gm);
-    if (d.add) { const n = S.make(d.add); D.q.push(n); save(); return show(n.id, /match|order|sort|table|rules|track|mess/.test(d.add) && d.add !== 'mess' ? '.qb textarea' : ''); }
     if (!d.a) return;
-    if (!q) return ({ maagar, ai, paste, old, mischak, kef, bdicha, mavoch, chidot24 })[d.a]();
+    if (!q) return ({ maagar, ai, paste, old, mischak, kef, bdicha, mavoch, hosafa })[d.a]();
     const i = D.q.indexOf(q);
     if (d.a === 'open') { opened = opened === q.id ? '' : q.id; return edit(); }
     if (d.a === 'del') { D.q.splice(i, 1); save(); all(); return undo(q, i); }
@@ -479,31 +481,94 @@
   }
 
   /* ---------- הוספת שאלות: מאגר, הדבקה, קודמות ו-AI ---------- */
-  function addQ(L, msg) { D.q = D.q.filter(q => S.shown(q) || q.q.trim()).concat(L); opened = ''; save(); all(); K.toast(msg || (L.length === 1 ? L.every(S.real) ? '✓ נוספה שאלה אחת' : '✓ נוסף לדף' : `✓ נוספו ${L.length} ${L.every(S.real) ? 'שאלות' : 'חלקים'}`)); }
-  const WANT0 = { choice: 3, tf: 2, fill: 1, match: 1, order: 0, short: 1 };
-  function maagar() {
-    const M = window.MAAGAR || { kvutzot: [], reshimot: {} }, mine = ((store.get('otzar_mischakim_v1', {}) || {}).lists || []).filter(x => x && (x.items || []).filter(i => i.c).length > 3), W = Object.assign({}, WANT0);
-    const w = K.dialog(`<h3>📚 ${D.form === 'chov' ? 'חוברת או שאלות מהמאגר' : 'שאלות מוכנות מהמאגר'}</h3><p class="hint">בוחרים נושא ורמה${D.form === 'chov' ? '. "חוברת שלמה" בונה לבד יותר מעשרה פרקים: התאמה, שאלות, החידות שסימנתם, ציור ועוד. אפשר גם להוסיף רק שאלות, לפי המספרים' : ' וכמה שאלות מכל סוג'}. אחר כך אפשר לשנות ולמחוק כל דבר.</p>
-      <div class="row" style="margin-top:8px"><select data-id aria-label="נושא">${M.kvutzot.map(g => `<optgroup label="${esc(g.name)}">${g.ids.filter(i => M.reshimot[i]).map(i => `<option value="${i}">${esc(M.reshimot[i].t)}</option>`).join('')}</optgroup>`).join('')}${mine.length ? `<optgroup label="הרשימות שלי מיוצר המשחקים">${mine.map((x, i) => `<option value="my:${i}">${esc(x.t)}</option>`).join('')}</optgroup>` : ''}</select>
-      <select data-lv aria-label="רמה">${M.ramot.map((r, i) => `<option value="${i + 1}"${i === 1 ? ' selected' : ''}>${esc(r)}</option>`).join('')}<option value="4">כולן יחד</option></select></div>
-      ${D.form === 'chov' ? kindBox(2) : ''}<div class="want">${Object.keys(W).map(k => `<label>${TYPES[k].ic} ${TYPES[k].name}<input type="number" min="0" max="15" data-w="${k}" value="${W[k]}"></label>`).join('')}</div><p class="hint" data-info></p>
-      <div class="row" style="margin-top:12px">${D.form === 'chov' ? '<button class="btn gold" data-book>📚 חוברת שלמה</button><button class="btn" data-ok>להוסיף רק את השאלות</button>' : '<button class="btn gold" data-ok>✓ להוסיף לדף</button>'}<button class="btn ghost" data-no>ביטול</button></div>`);
-    w.el.classList.add('mid'); const $q = s => w.el.querySelector(s), kindLv = () => $q('[data-lv]').disabled || $q('[data-lv]').value === '4' ? 2 : +$q('[data-lv]').value; let B = null; kindWire(w.el, kindLv);
-    if ($q('[data-book]')) $q('[data-book]').onclick = () => { if (!D.t.trim()) D.t = B.t; const lv = kindLv(), L = MVC.book(B, lv, kinds(w.el, lv)); w.close(); addQ(L, '✓ החוברת מוכנה. אפשר לשנות, למחוק ולהוסיף בכל פרק.'); };
-    const pick = () => {
-      const id = $q('[data-id]').value, my = /^my:/.test(id) && mine[+id.slice(3)];
-      B = my ? { t: my.t, z: my.z ? my.items.map(x => x.c || x.w) : [], items: my.items.filter(x => x.c).map(x => ({ w: x.w, c: x.c, m: x.m || '' })) } : S.bank(id, +$q('[data-lv]').value);
-      $q('[data-lv]').disabled = !!my; const g = B.items.filter(x => S.GAP.test(x.c)).length, z = B.z.length > 3;
-      $q('[data-w=order]').disabled = !z; if (!z) $q('[data-w=order]').value = 0; $q('[data-w=order]').max = 1; $q('[data-w=fill]').disabled = !g; if (!g) $q('[data-w=fill]').value = 0;
-      $q('[data-info]').textContent = `בנושא הזה יש ${B.items.length} מילים, וכל מילה היא שאלה אחת. תרגיל התאמה משתמש בחמש.${g ? '' : ' אין בו משפטים להשלמה ברמה הזאת.'}`;
+  // "דף אחד" או "שני דפים" ממסך הפתיחה: כשמוסיפים עוד, מספר העמודים שוב לפי הצורך
+  const grow = () => { if (D.q.length && D.o && D.o.fa) setO({ fit: 'auto', fa: 0 }); };
+  function addQ(L, msg) { grow(); D.q = D.q.filter(q => S.shown(q) || q.q.trim()).concat(L); opened = ''; save(); all(); K.toast(msg || (L.length === 1 ? L.every(S.real) ? '✓ נוספה שאלה אחת' : '✓ נוסף לדף' : `✓ נוספו ${L.length} ${L.every(S.real) ? 'שאלות' : 'חלקים'}`)); }
+  /* ---------- 📚 מהמאגר: נושא, רמה וכמה. אותה תיבה במסך הפתיחה (first) ובחלון ההוספה ---------- */
+  // בכל צורה כמה אפשרויות מוכנות: [מזהה, שם, הסבר, כמה שאלות מכל סוג, סוגי חידות לפי הרמה, fit = כמה עמודים]
+  const KX = 'otzar_mivchanim_bx', PZ = { 1: ['tifzoret', 'mess'], 2: ['tifzoret', 'tashbetz'], 3: ['tifzoret', 'tashbetz'] };
+  const SIZES_BX = {
+    daf: [['a', 'דף אחד', 'כמה שאלות, וחידה אחת', { choice: 2, tf: 2, match: 1, short: 1 }, 1, '1'], ['b', 'שני דפים', 'שאלות מכל הסוגים, ושתי חידות', { choice: 3, tf: 3, fill: 2, match: 1, short: 2 }, 2, '2'], ['kol', 'חידות מכל הסוגים', '']],
+    mivchan: [['a', 'מבחן קצר', 'עמוד אחד, 8 שאלות', { choice: 3, tf: 2, fill: 1, match: 1, short: 1 }, 0, '1'], ['b', 'מבחן רגיל', 'שני עמודים, עד 14 שאלות', { choice: 5, tf: 3, fill: 2, match: 1, short: 3 }, 0, '2']],
+    avoda: [['a', '4 כרטיסיות', '3 שאלות בכל כרטיסייה', { choice: 4, tf: 4, short: 4 }, 0], ['b', 'כל מה שיש בנושא', 'כרטיסיות מכל המילים', { choice: 6, tf: 6, fill: 4, short: 14 }, 0]],
+    sheela: [['a', '8 כרטיסים', 'שאלה מצד אחד ותשובה מצד שני', { short: 8 }, 0], ['b', 'כל מה שיש בנושא', 'כרטיס לכל מילה', { short: 40 }, 0]],
+    chov: [['book', 'חוברת שלמה', 'שאלות, חידות, ציור ובדיחות. יותר מעשרה עמודים'], ['kol', 'חידות מכל הסוגים', '']]
+  };
+  const BXS = Object.assign({ id: '', lv: 2, sz: '', want: { choice: 3, tf: 2, fill: 1, match: 1, order: 0, short: 2 }, kinds: null }, store.get(KX, {}) || {}); let weekId = '';
+  // סוגי החידות: מה שיש לו מספר בשאלות (בחירה, נכון או לא...) לא מופיע שוב
+  const INQ = ['choice', 'tf', 'match', 'fill', 'order'], ofLv = lv => MV24.KINDS.filter(k => lv > 3 || k.lv === lv).map(k => k.id), listsOf = () => ((store.get('otzar_mischakim_v1', {}) || {}).lists || []).filter(x => x && (x.items || []).filter(i => i.c).length > 3);
+  // בדיוק כמה שהובטח: כשנגמרו המילים בנושא, מילה יכולה לחזור בשאלה מסוג אחר. מה שאין לו תוכן מתאים נכנס כתשובה קצרה
+  function fill(B, want) {
+    let L = S.fromBank(B, want); const key = q => q.k + '|' + q.a, all = Object.values(want).reduce((a, b) => a + b, 0);
+    for (let t = 0; t < 4 && L.length < all; t++) {
+      const miss = {}; Object.keys(want).forEach(k => { const n = want[k] - L.filter(q => q.k === k).length; if (n > 0) { const to = t && k !== 'match' ? 'short' : k; miss[to] = (miss[to] || 0) + n; } });
+      const has = new Set(L.map(key)); L = L.concat(S.fromBank(B, miss).filter(q => !has.has(key(q)))).slice(0, all);
+    }
+    return S.SEDER.flatMap(k => L.filter(q => q.k === k));
+  }
+  function bankBox(el, first, done) {
+    const M0 = window.MAAGAR, mine = listsOf(), F = D.form, my = () => /^my:/.test(BXS.id) && mine.find(x => 'my:' + x.id === BXS.id), sizes = SIZES_BX[F].concat([['own', '✏️ לבחור לבד', 'אילו שאלות וחידות, וכמה']]);
+    if (!my() && !M0.reshimot[BXS.id]) BXS.id = weekId || M0.kvutzot[0].ids[0]; if (!sizes.some(s => s[0] === BXS.sz)) BXS.sz = sizes[0][0];
+    // רשימה של המורה: רק חידות שנבנות ממילים (לפסוקים צריך מאגר)
+    const can = k => !my() || (S.GAMES[k.id] && !MVX.PSK.includes(k.id)), puz = () => F !== 'sheela', opt = i => `<option value="${i}"${i === BXS.id ? ' selected' : ''}>${esc(M0.reshimot[i].t)}</option>`;
+    const kinds = () => Array.isArray(BXS.kinds) ? BXS.kinds : PZ[BXS.lv > 3 ? 2 : BXS.lv].slice(0, 1);
+    el.innerHTML = `<select data-bx="id" aria-label="הנושא">${weekId ? `<optgroup label="השבוע">${opt(weekId)}</optgroup>` : ''}${mine.length ? `<optgroup label="הרשימות שלי">${mine.map(x => `<option value="my:${esc(x.id)}"${'my:' + x.id === BXS.id ? ' selected' : ''}>${esc(x.t || 'רשימה')}</option>`).join('')}</optgroup>` : ''}${M0.kvutzot.map(g => `<optgroup label="${esc(g.name)}">${g.ids.filter(i => M0.reshimot[i] && i !== weekId).map(opt).join('')}</optgroup>`).join('')}</select>
+      <div class="bxr"${my() ? ' hidden' : ''}><b>הרמה</b><span class="seg">${[['1', 'קל', 'א-ב'], ['2', 'בינוני', 'ג-ה'], ['3', 'קשה', 'ו-ח'], ['4', 'הכל', 'כל הרמות']].map(x => `<button type="button" data-lv="${x[0]}" class="${+x[0] === BXS.lv ? 'on' : ''}" aria-pressed="${+x[0] === BXS.lv}">${x[1]} <small>${x[2]}</small></button>`).join('')}</span></div>
+      <b class="bxh">${first ? '3. כמה?' : 'כמה להוסיף?'}</b>
+      <div class="bxs">${sizes.map(s => `<label class="${s[0] === BXS.sz ? 'on' : ''}"><input type="radio" name="bxs" value="${s[0]}"${s[0] === BXS.sz ? ' checked' : ''}><span><b>${first || !/^[ab]$/.test(s[0]) ? s[1] : s[0] === 'a' ? 'מעט' : 'הרבה'}</b><small>${s[0] === 'kol' ? `${allKinds().length} חידות, כל אחת מסוג אחר` : s[2]}</small></span></label>`).join('')}</div>
+      ${BXS.sz === 'own' ? `<div class="bxo"><b>כמה שאלות מכל סוג</b><div class="want">${Object.keys(BXS.want).map(k => `<label>${TYPES[k].ic} ${TYPES[k].name}<input type="number" min="0" max="${k === 'order' ? 1 : 15}" data-w="${k}" value="${BXS.want[k]}"></label>`).join('')}</div>
+        ${puz() ? `<b>אילו חידות</b>${[1, 2, 3].map(l => `<div class="kbs"><i>${MV24.RAMOT[l]}:</i>${MV24.KINDS.filter(k => k.lv === l && !INQ.includes(k.id) && can(k)).map(k => `<label class="chk"><input type="checkbox" data-k="${k.id}"${kinds().includes(k.id) ? ' checked' : ''}> ${k.ic} ${k.name}</label>`).join('')}</div>`).join('')}` : ''}</div>` : ''}
+      <div class="row"><button type="button" class="btn gold big" data-go>✓ ${first ? 'להכין ' + { daf: 'את הדף', mivchan: 'את המבחן', avoda: 'את הכרטיסיות', sheela: 'את הכרטיסים', chov: 'את החוברת' }[F] : 'להוסיף'}</button></div>`;
+    function allKinds() { return my() ? MV24.KINDS.filter(k => can(k)).map(k => k.id) : ofLv(BXS.lv); }
+    const again = () => { store.set(KX, BXS); bankBox(el, first, done); };
+    el.onchange = e => {
+      const t = e.target, d = t.dataset;
+      if (d.bx) BXS.id = t.value; else if (t.name === 'bxs') BXS.sz = t.value;
+      else if (d.w) { BXS.want[d.w] = Math.max(0, Math.min(+t.max, Math.round(+t.value) || 0)); t.value = BXS.want[d.w]; return store.set(KX, BXS); }
+      else if (d.k) { BXS.kinds = [...el.querySelectorAll('[data-k]:checked')].map(i => i.dataset.k); return store.set(KX, BXS); }
+      again();
     };
-    $q('[data-id]').onchange = pick; $q('[data-lv]').onchange = () => { pick(); kindSet(w.el, kindLv()); }; pick();
-    $q('[data-no]').onclick = w.close;
-    $q('[data-ok]').onclick = () => {
-      const want = {}; let n = 0; w.el.querySelectorAll('[data-w]').forEach(i => { n += want[i.dataset.w] = Math.min(15, Math.max(0, Math.round(+i.value) || 0)); }); want.order = Math.min(1, want.order);
-      if (!n) return K.toast('בוחרים כמה שאלות'); const L = S.fromBank(B, want); if (!L.length) return K.toast('לא נמצאו שאלות מתאימות');
-      if (!D.t.trim()) D.t = B.t;
-      w.close(); addQ(L, L.length < n ? `✓ נוספו ${L.length} שאלות. ליותר מזה אין מספיק מילים בנושא` : '');
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.lv) { BXS.lv = +b.dataset.lv; return again(); }
+      if (!('go' in b.dataset)) return;
+      const m = my(), s = sizes.find(x => x[0] === BXS.sz), lv = m ? m.lvl || 2 : BXS.lv, B = m ? { t: m.t, p: [], z: m.z ? m.items.map(x => x.c || x.w) : [], items: m.items.filter(x => x.c).map(x => ({ w: x.w, c: x.c, m: x.m || '' })) } : S.bank(BXS.id, lv), glv = lv > 3 ? 2 : lv;
+      const own = s[0] === 'own', want = own ? BXS.want : s[3], Kn = own ? (puz() ? kinds().filter(k => MV24.KINDS.some(x => x.id === k && can(x))) : []) : s[0] === 'kol' ? allKinds() : s[4] ? PZ[glv].filter(k => can({ id: k })).slice(0, s[4]) : [];
+      let L = [], skip = [];
+      if (s[0] === 'book') L = MVC.book(B, glv);
+      else {
+        if (want) L = own || s[3].short > 8 ? S.fromBank(B, want) : fill(B, want);
+        if (Kn.length) {
+          let P; if (m) P = MVX.fun(B, { lv: glv, kinds: Kn }); else { const x = MV24.build(BXS.id, { kinds: Kn, wl: lv > 3 ? 0 : lv }); P = x.list; skip = x.skip; }
+          // פרק נפרד לכל חידה: בחוברת, או כשהכל חידות. בדף רגיל הן נכנסות ברצף
+          L = L.concat(F === 'chov' || s[0] === 'kol' ? P : P.filter(q => q.k !== 'page'));
+        }
+      }
+      if (!L.length) return K.toast(own ? 'בוחרים לפחות שאלה או חידה אחת' : 'לא נמצאו מספיק מילים בנושא הזה');
+      store.set(KX, BXS); if (!D.t.trim()) D.t = B.t; if (first) { view = 'page'; if (paper()) setO({ fit: s[5] || 'auto', fa: s[5] ? 1 : 0 }); if (F === 'chov') setO({ cover: true }); }
+      if (done) done(); addQ(L, `✓ מוכן. אפשר להדפיס, או לשנות כל דבר${skip.length ? '. לא היה מספיק תוכן ל: ' + skip.join(', ') : ''}`); $('stage').scrollTop = 0; ed.scrollTop = 0;
+    };
+  }
+  K.hashavua().then(id => { if (!id || id === weekId) return; weekId = id; if (!store.get(KX, null)) BXS.id = id; if (!D.q.length) edit(); });
+  function maagar() {
+    const w = K.dialog('<h3>📚 להוסיף מהמאגר</h3><div class="bx"></div>'); w.el.classList.add('mid'); bankBox(w.el.querySelector('.bx'), false, w.close);
+  }
+
+  /* ---------- ➕ מה להוסיף? כל האפשרויות, מסודרות, בחלון אחד ---------- */
+  function hosafa() {
+    const one = (a, t) => `<button class="btn ghost" ${a}>${t}</button>`, sh = D.form === 'sheela', off = window.OTZAR_OFF;
+    const w = K.dialog(`<h3>➕ מה להוסיף?</h3>
+      <div class="hs"><b>📚 מוכן, בלי לכתוב</b><div>${one('data-a="maagar"', '📚 מהמאגר, לפי נושא')}${off ? '' : one('data-a="ai"', '✨ AI יכין מהחומר שלי')}${one('data-a="paste"', '📋 להדביק שאלות')}${one('data-a="old"', '♻️ ממה שכבר הכנתי')}</div></div>
+      <div class="hs"><b>${ADD[0][0]}</b><div>${ADD[0][1].split(' ').map(k => one(`data-add="${k}"`, `${TYPES[k].ic} ${TYPES[k].name}`)).join('')}</div></div>
+      ${sh ? '' : `<div class="hs"><b>🧩 חידה או משחק</b><div>${Object.keys(S.GAMES).map(k => one(`data-gm="${k}"`, `${MVX.ICON[k]} ${S.GAMES[k]}`)).join('')}${off ? '' : one('data-a="mavoch"', '🌀 מבוך מצויר')}${one('data-a="bdicha"', '😄 בדיחה')}${one('data-a="kef"', '🎉 כמה חידות עם בדיחות')}</div></div>`}
+      ${ADD.slice(1).filter(g => !(sh && g[2])).map(g => `<details class="hs"><summary>${g[0]}</summary><div>${g[1].split(' ').filter(k => !(k === 'page' && D.form !== 'chov' && !paper())).map(k => one(`data-add="${k}"`, `${TYPES[k].ic} ${TYPES[k].name}`)).join('')}</div></details>`).join('')}
+      <div class="row" style="margin-top:12px"><button class="btn ghost" data-no>סגירה</button></div>`);
+    w.el.classList.add('mid');
+    w.el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; w.close();
+      if (d.gm) return mischak(d.gm);
+      if (d.add) { grow(); const n = S.make(d.add); D.q.push(n); save(); return show(n.id, /match|order|sort|table|rules|track|mess/.test(d.add) && d.add !== 'mess' ? '.qb textarea' : ''); }
+      if (d.a) ({ maagar, ai, paste, old, mavoch, bdicha, kef })[d.a]();
     };
   }
   /* ---------- 🧩 משחק מיוצר המשחקים, בתוך הדף ---------- */
@@ -536,10 +601,10 @@
   // 🎉 דף חווייתי: כמה חידות, כל אחת מסוג אחר, בלחיצה אחת
   function kef() {
     const here = pageWords(), src = sources(here, true), empty = !D.q.some(S.shown);
-    const w = K.dialog(`<h3>🎉 דף חווייתי בלחיצה אחת</h3><p class="hint">כל חידה מסוג אחר: מתחילים בקל, ובסוף אתגר קטן. הפתרונות נכנסים לדף התשובות. אחר כך אפשר לשנות הכל.</p>
+    const w = K.dialog(`<h3>🎉 כמה חידות עם בדיחות</h3><p class="hint">כל חידה מסוג אחר: מתחילים בקל, ובסוף אתגר קטן. הפתרונות נכנסים לדף התשובות. אחר כך אפשר לשנות הכל.</p>
       <div class="fd" style="margin-top:8px"><label>הנושא<select data-id>${src.html}</select></label><label>הכיתה${lvSel(2)}</label></div>
       <div class="kb" data-ops hidden><b>רק מה שכבר למדו:</b> ${Object.keys(MVX.OPS).map(k => `<label class="chk"><input type="checkbox" data-op1="${k}"> ${MVX.OPS[k]}</label>`).join('')}</div>${kindBox(2)}
-      <div style="margin-top:8px"><label class="chk"><input type="checkbox" data-j checked> 😄 בדיחות שמתאימות לגיל, שיוצאות מתוך החידות</label><label class="chk"><input type="checkbox" data-m checked> אתגר קטן בסוף כל חידה</label><label class="chk"><input type="checkbox" data-pg${empty ? ' checked' : ''}> כל חידה בעמוד צבעוני משלה (צורת חוברת)</label></div>
+      <div style="margin-top:8px"><label class="chk"><input type="checkbox" data-j checked> 😄 בדיחות שמתאימות לגיל, שיוצאות מתוך החידות</label><label class="chk"><input type="checkbox" data-m checked> אתגר קטן בסוף כל חידה</label><label class="chk"><input type="checkbox" data-pg${D.form === 'chov' ? ' checked' : ''}> כל חידה בעמוד צבעוני משלה (הופך את הדף לחוברת)</label></div>
       <div class="row" style="margin-top:12px"><button class="btn gold" data-ok>🎉 להכין</button><button class="btn ghost" data-no>ביטול</button></div>`);
     w.el.classList.add('mid'); const $q = s => w.el.querySelector(s), cl = () => +(/^cl:(\d)$/.exec($q('[data-id]').value) || [])[1] || 0, lv = () => +$q('[data-lv]').value, only = () => cl() ? MVX.MATH : null;
     const pick = () => { const c = cl(); $q('[data-lv]').disabled = !!c; if (c) { $q('[data-lv]').value = c < 3 ? 1 : c < 6 ? 2 : 3; w.el.querySelectorAll('[data-op1]').forEach(i => { i.checked = MVX.CLS[c].ops.includes(i.dataset.op1); }); } $q('[data-ops]').hidden = !c; kindSet(w.el, lv(), false, only()); };
@@ -551,34 +616,6 @@
       if (!L.length) return K.toast('ברשימה הזאת אין מספיק מילים עם הסבר לחידות שסימנתם'); const n = L.filter(q => q.k === 'game').length;
       if (!D.t.trim()) D.t = c ? 'חידות חשבון' : x.t ? 'חידות: ' + x.t : 'דף חידות'; if ($q('[data-pg]').checked) { D.form = 'chov'; view = 'page'; if (empty) D.o = Object.assign({}, D.o, { cover: false }); }
       w.close(); addQ(L, n < Kn.length ? `✓ נכנסו ${n} חידות. לסוגים האחרים אין מספיק מילים מתאימות בנושא` : `✓ נכנסו ${n} חידות. אפשר לשנות כל אחת`);
-    };
-  }
-
-  // 🧠 24 חידות לפרשה או למועד: 8 בכל רמה. בוחרים רמה אחת, שתיים או את כולן יחד
-  const K24 = 'otzar_mivchanim_24';
-  function chidot24() {
-    const M0 = window.MAAGAR || { kvutzot: [], reshimot: {} }, sv = store.get(K24, {}) || {}, off = Array.isArray(sv.off) ? sv.off : [], lvs = Array.isArray(sv.lv) && sv.lv.length ? sv.lv : [1, 2, 3], empty = !D.q.some(S.shown);
-    const w = K.dialog(`<h3>🧠 24 חידות לפרשה או למועד</h3><p class="hint">בכל רמה יש 8 סוגים. בוחרים רמה אחת, כמה רמות, או את כולן יחד, ומורידים את הסימון ממה שלא רוצים. הכל נבנה מהמאגר, עם מראי מקומות, והפתרונות נכנסים לדף התשובות.</p>
-      <div class="fd" style="margin-top:8px"><label>הנושא<select data-id>${M0.kvutzot.map(g => `<optgroup label="${esc(g.name)}">${g.ids.filter(i => M0.reshimot[i]).map(i => `<option value="${i}"${i === sv.id ? ' selected' : ''}>${esc(M0.reshimot[i].t)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-      <label>המילים והרמזים<select data-wl><option value="0">לפי הרמה של כל חידה</option><option value="1">קלים בכל החידות</option><option value="2">בינוניים בכל החידות</option><option value="3">קשים בכל החידות</option></select></label></div>
-      <div class="lv24" role="group" aria-label="איזו רמה"><button type="button" class="btn sm" data-all>🌈 כולן יחד</button>${[1, 2, 3].map(v => `<button type="button" class="btn sm" data-l="${v}">${['🟢', '🟡', '🔴'][v - 1]} ${MV24.RAMOT[v]}</button>`).join('')}</div>
-      ${[1, 2, 3].map(v => `<div class="kb" data-g="${v}"><b>${['🟢', '🟡', '🔴'][v - 1]} ${MV24.RAMOT[v]}</b><div class="kbs">${MV24.KINDS.filter(k => k.lv === v).map(k => `<label class="chk"><input type="checkbox" data-k="${k.id}"${off.includes(k.id) ? '' : ' checked'}> ${k.ic} ${k.name}</label>`).join('')}</div></div>`).join('')}
-      <div style="margin-top:8px"><label class="chk"><input type="checkbox" data-pg${empty || D.form === 'chov' ? ' checked' : ''}> כל חידה בעמוד משלה (צורת חוברת)</label><label class="chk"><input type="checkbox" data-m${sv.more ? ' checked' : ''}> אתגר קטן בסוף החידות</label></div>
-      <div class="row" style="margin-top:12px"><button class="btn gold" data-ok></button><button class="btn ghost" data-no>ביטול</button></div>`);
-    w.el.classList.add('mid'); const $q = s => w.el.querySelector(s), $a = s => [...w.el.querySelectorAll(s)]; let on = new Set(lvs);
-    const picked = () => $a('[data-k]:checked').filter(i => !i.closest('[data-g]').hidden).map(i => i.dataset.k);
-    const look = () => {
-      $a('[data-l]').forEach(b => { const y = on.size < 3 && on.has(+b.dataset.l); b.classList.toggle('gold', y); b.setAttribute('aria-pressed', y); }); $q('[data-all]').classList.toggle('gold', on.size === 3); $q('[data-all]').setAttribute('aria-pressed', on.size === 3);
-      $a('[data-g]').forEach(g => { g.hidden = !on.has(+g.dataset.g); }); const n = picked().length; $q('[data-ok]').textContent = n === 1 ? '🧠 להכין חידה אחת' : `🧠 להכין ${n} חידות`; $q('[data-ok]').disabled = !n;
-    };
-    // לחיצה על רמה כשכולן מסומנות: רק היא. לחיצה נוספת מוסיפה או מורידה רמה
-    $q('.lv24').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('all' in b.dataset) on = new Set([1, 2, 3]); else { const v = +b.dataset.l; if (on.size === 3) on = new Set([v]); else if (!on.delete(v)) on.add(v); if (!on.size) on = new Set([1, 2, 3]); } look(); };
-    w.el.addEventListener('change', look); $q('[data-wl]').value = String(sv.wl || 0); look(); $q('[data-no]').onclick = w.close;
-    $q('[data-ok]').onclick = () => {
-      const id = $q('[data-id]').value, Kn = picked(), wl = +$q('[data-wl]').value, more = $q('[data-m]').checked, x = MV24.build(id, { kinds: Kn, wl, more }); if (!x.list.length) return K.toast('לא נמצאו מספיק מילים לחידות שסימנתם');
-      store.set(K24, { id, wl, more, lv: [...on], off: $a('[data-k]').filter(i => !i.checked).map(i => i.dataset.k) });
-      if (!D.t.trim()) D.t = 'חידות: ' + x.t; if ($q('[data-pg]').checked) { D.form = 'chov'; view = 'page'; if (empty) D.o = Object.assign({}, D.o, { cover: false }); } else if (D.form === 'chov') D.form = 'daf';
-      w.close(); const n = Kn.length - x.skip.length; addQ(x.list, x.skip.length ? `✓ נכנסו ${n} חידות. לא היה מספיק תוכן ל: ${x.skip.join(', ')}` : n === 1 ? '✓ נכנסה חידה אחת' : `✓ נכנסו ${n} חידות. אפשר לשנות ולמחוק כל אחת`);
     };
   }
 
@@ -608,9 +645,11 @@
     w.el.classList.add('mid'); const $q = s => w.el.querySelector(s), t = $q('textarea'), g = () => $q('[data-g]').value, lv = () => +$q('[data-lv]').value, cl = () => +(/^cl:(\d)$/.exec($q('[data-id]').value) || [])[1] || 0; let title = '';
     const WHAT = { tifzoret: 'מחפשים את המילים בטבלת אותיות. מילים באנגלית נותנות תפזורת שכולה באנגלית.', tashbetz: 'התשובות משתלבות זו בזו, ויוצאת מילת פתרון.', mess: 'האותיות של כל מילה מבולבלות.', mavoch: 'עוברים מהכניסה ליציאה רק דרך המשבצות הנכונות. יש דרך אחת בלבד.', sod: 'מאותיות ממוספרות שבתשובות יוצא משפט סודי.', nistar: 'כל תשובה נכונה מגלה צבע, ובסוף יוצא ציור. שם הצבע כתוב, וזה מתאים גם להדפסה בשחור לבן.', taaluma: 'כל רמז מוחק אפשרות אחת, עד שנשארת רק התשובה.', kavim: 'מותחים קו משאלה לתשובה. הקו עובר על אות, ומהאותיות יוצאת מילה.', cheshbon: 'תרגילים, סדרות, ריבוע קסם ופירמידה, לפי הכיתה.',
       chaser: 'חלק מהאותיות של כל מילה נמחקו, והתלמיד משלים אותן לפי הרמז.', gimatria: 'מחשבים את הגימטריה של כל מילה, ומוצאים את המספר שלה.', rashei: 'מכל מילה בפסוק נשארה רק האות הראשונה, והתלמיד כותב את הפסוק המלא.', nachash: 'הפסוק מתפתל בתוך טבלת אותיות, והתלמיד עוקב אחריו.' };
+    // הנושא שכבר נבחר במסך הפתיחה. לחידות של פסוקים צריך נושא מהמאגר, ולא את המילים שבדף
+    const topic = () => (window.MAAGAR.reshimot[BXS.id] ? BXS.id : weekId) || '';
     const psk = () => MVX.PSK.includes(g()); let was = psk();
     const look = () => {
-      if (was !== psk()) { was = psk(); if (!cl()) pick(); }
+      if (was !== psk()) { was = psk(); if (was && $q('[data-id]').value === 'here') $q('[data-id]').value = topic(); if (!cl()) pick(); }
       const k = g(), c = cl(), m = MVX.MATH.includes(k), sel = $q('[data-id]'); if (k === 'cheshbon' && !c) { sel.value = 'cl:' + [2, 4, 7][lv() - 1]; } else if (!m && c) { sel.value = here.length > 3 ? 'here' : ''; pick(); }
       $q('[data-w]').textContent = WHAT[k]; $q('[data-words]').hidden = !!cl(); $q('[data-jl]').hidden = !/^(tifzoret|sod)$/.test(k); $q('[data-lv]').closest('label').hidden = k === 'mess';
       $q('[data-hw]').textContent = k === 'taaluma' ? 'בכל שורה: אפשרות = רמז שמוחק אותה.' : psk() ? 'בכל שורה: פסוק = מראה מקום. המראה מקום לא חובה.' : /^(tifzoret|mess|chaser|gimatria)$/.test(k) ? 'מילה בכל שורה. ההסבר לא חובה.' : 'בכל שורה: מילה = הסבר.';
@@ -618,7 +657,7 @@
     };
     const tf = () => { $q('[data-tfb]').innerHTML = `<details class="dz"${$q('[data-tfb] details[open]') ? ' open' : ''}><summary>⚙️ בדיוק כמו שאני רוצה: משבצות, מילים וכיוונים</summary>${M.G.tifzoret.form({}, lv())}</details>`; $q('.tfx').oninput = () => M.G.tifzoret.read(w.el, lv()); };
     const pick = () => { const id = $q('[data-id]').value; if (!id) { t.value = ''; title = ''; return t.focus(); } if (cl()) return; const x = fromSrc(id, lv(), src, here); title = x.t; t.value = (psk() ? x.p || [] : x.L).map(p => p[1] ? p.join(' = ').replace(/\n/g, ' ') : p[0]).join('\n'); };
-    if (g0 === 'cheshbon') $q('[data-id]').value = 'cl:4'; else if (here.length < 4) $q('[data-id]').value = '';
+    if (g0 === 'cheshbon') $q('[data-id]').value = 'cl:4'; else if (here.length < 4 || MVX.PSK.includes(g0)) $q('[data-id]').value = jk ? '' : topic();
     $q('[data-g]').onchange = look; $q('[data-id]').onchange = () => { pick(); look(); }; $q('[data-lv]').onchange = () => { const id = $q('[data-id]').value; if (id && !/^(here|my:|cl:)/.test(id)) pick(); if (g() === 'tifzoret') tf(); }; pick(); look();
     $q('[data-no]').onclick = w.close;
     $q('[data-ok]').onclick = () => {
@@ -637,7 +676,7 @@
   function fromMaker() {
     let x = null; try { x = JSON.parse(localStorage.getItem('otzar_mivchanim_add')); localStorage.removeItem('otzar_mivchanim_add'); } catch (e) { return; }
     const mz = x && x.g === 'maze' && x.maze && x.maze.z; if (!x || !(mz || Array.isArray(x.items)) || Date.now() - x.at > 600000) return;
-    const P = (mz ? [] : x.items).filter(Array.isArray).map(p => [String(p[0] || ''), String(p[1] || '')]).filter(p => p[0]), t = String(x.t || ''), B = { t, z: (Array.isArray(x.ev) ? x.ev : []).map(String), items: P.filter(p => p[1]).map(p => ({ w: p[0], c: p[1], m: '' })) }, n = Math.min(8, B.items.length);
+    const P = (mz ? [] : x.items).filter(Array.isArray).map(p => [String(p[0] || ''), String(p[1] || '')]).filter(p => p[0]), t = String(x.t || ''), B = { t, z: (Array.isArray(x.ev) ? x.ev : []).map(String), items: P.filter(p => p[1]).map(p => ({ w: p[0], c: p[1], m: '' })) }, n = x.all ? B.items.length : Math.min(8, B.items.length);
     const L = mz ? [S.clean(MVZ.block(x.maze))] : /^(tifzoret|tashbetz|bingo)$/.test(x.g) ? [S.clean({ k: 'game', g: x.g === 'bingo' ? 'mess' : x.g, q: t, pairs: P.slice(0, x.g === 'bingo' ? 8 : 40), lv: x.lv || 2, sd: x.sd || 1, n: +(x.cfg || {}).n || 0, dr: String((x.cfg || {}).dr || ''), mx: +(x.cfg || {}).mx || 0 })] : S.fromBank(B, x.g === 'zikaron' ? { match: 2 } : x.g === 'nachon' ? { tf: n } : x.g === 'tziur-zman' ? { order: 1 } : { short: n });
     if (!L.length) return K.toast('אין ברשימה הזאת מספיק הסברים לדף עבודה');
     const put = neu => { if (neu) { D = fresh('daf'); D.t = t; } w.close(); addQ(L, '✓ נוסף לדף'); }, has = D.q.some(S.shown) && !(mz && D.form === 'sheela'), w = K.dialog(`<h3>📄 ${mz ? 'מיוצר המבוכים' : 'מיוצר המשחקים'} לדף עבודה</h3><p>"${esc(t)}" מוכן להוספה. לאן?</p><div class="sd">${has ? `<button class="btn gold" data-x="here">לסוף הדף הפתוח: ${esc(name())}</button>` : ''}<button class="btn${has ? '' : ' gold'}" data-x="new">לדף עבודה חדש</button><button class="btn ghost" data-x="no">ביטול</button></div>`);
