@@ -263,7 +263,7 @@
     const o = O(), R = { html: [], ch: 0 }, st = { n: 0, r: 0 }, C = chapters(); if (!C.length) return R;
     if (o.cover) R.html.push(coverSheet()); R.ch = C.length;
     C.forEach((c, i) => {
-      c.x = 0; c.i = o.cover ? i + 1 : i; st.pg = c.t; const B = pieces(c.q, 0, 'runs', st), at = fs => { c.fs = fs; return split(B, fs, (h, n) => chovSheet(h, n, c)); };
+      c.x = 0; c.i = o.cover ? i + 1 : i; st.pg = c.t; const B = pieces(c.q, 0, 'runs', st), at = f => { const fs = +f.toFixed(1); c.fs = fs; return split(B, fs, (h, n) => chovSheet(h, n, c)); };
       let fs = +o.size, r = at(fs);
       if (r.pages.length > 1) {   // גלש קצת: מקטינים מעט את האותיות של הפרק הזה, אם זה חוסך עמוד
         let lo = Math.max(12.5, fs * .78), x = at(lo); const want = x.pages.length;
