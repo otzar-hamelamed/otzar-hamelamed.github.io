@@ -439,5 +439,14 @@ window.K = (function () {
     }
   };
 
-  return { $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, awayToday };
+  /* ---------- הנושא של השבוע במאגר (פרשה, או מועד כשאין פרשה). '' = לא ידוע ---------- */
+  async function hashavua() {
+    try {
+      const j = await (await fetch('/assets/data/luach.json')).json(), t = new Date(); t.setDate(t.getDate() + 6 - t.getDay());
+      const s = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, P = j.shabbatot[s] || [], m = j.moadim.find(x => x.start <= s && x.end >= s), R = window.MAAGAR.reshimot;
+      return Object.keys(R).find(i => P.length ? P.some(p => R[i].t === 'פרשת ' + p) : m && (R[i].t.includes(m.name) || m.name.startsWith(R[i].t))) || '';
+    } catch (e) { return ''; }
+  }
+
+  return { hashavua, $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, awayToday };
 })();

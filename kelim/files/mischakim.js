@@ -125,7 +125,7 @@ window.M = (function () {
 
   /* ---------- שמירה ---------- */
   const SK = 'otzar_mischakim_v1';
-  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {}, mixOn: false, mix: [], mixSeed: 1 }, store.get(SK, {}));
+  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {}, mix: [], mixSeed: 1 }, store.get(SK, {}));
   const save = () => store.set(SK, S);
   let L = null;                              // הרשימה שנבחרה עכשיו
   function selectList(x) {
@@ -418,9 +418,7 @@ window.M = (function () {
           <button class="btn sm" data-a="play">▶ ${g.playLabel || 'על הלוח'}</button>
           <button class="btn ghost sm" data-a="print">🖨️ ${g.printLabel || 'הדפסה'}</button>
           ${g.task === false ? '' : '<button class="btn ghost sm" data-a="task">📤 משימה</button>'}
-          ${window.OTZAR_OFF ? '' : '<button class="btn ghost sm" data-a="daf" title="להוסיף את המשחק לדף עבודה, למבחן או לחוברת">📄 לדף עבודה</button>'}
-          ${g.cfg ? '<button class="btn ghost sm" data-a="cfg" title="כמה משבצות, כמה מילים, ואילו כיוונים">⚙️ בדיוק</button>' : ''}
-          <button class="btn ghost sm" data-a="site" title="לשמור את המשחק הזה בחומרים שלי באתר, עם נושא, פרשה או מועד">⭐ לחומרים שלי</button>
+          <button class="btn ghost sm more" data-a="more" title="עוד אפשרויות" aria-label="עוד אפשרויות">⋯</button>
         </div>
       </div>`).join('');
     gamesBox.addEventListener('click', e => {
@@ -429,17 +427,25 @@ window.M = (function () {
       if (!L || !L.items.length) { K.toast('קודם בוחרים רשימה (מצד ימין)'); return; }
       const bad = g.check(L); if (bad) { K.toast(bad); return; }
       const ctx = makeCtx(g, L, L.lvl || 2, seedFor(g, L, L.lvl || 2)); if (g.cfg) ctx.cfg = S.tfc || {};
-      if (a.dataset.a === 'cfg') return cfgDialog(g, ctx, () => K.toast('✓ נשמר. התפזורת הבאה תיבנה כך'));
+      if (a.dataset.a === 'more') return moreDialog(g, ctx);
       if (a.dataset.a === 'play') play(g, ctx);
       else if (a.dataset.a === 'print') printDialog(g, ctx);
-      else if (a.dataset.a === 'site') siteSave(g, ctx);
-      else if (a.dataset.a === 'daf') toDaf(g, ctx);
       else sendTask(g, ctx);
     });
     srcView();
     // בתוך דף האתר יש הדרכה עם זרקור (כפתור "🧭 הדרכה" למטה), ולכן ההסבר נפתח לבד רק כשפותחים את הקובץ ישירות
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
     if (!S.seen) { S.seen = true; save(); if (!framed) setTimeout(helpMaker, 400); }
+  }
+
+  // "⋯": מה עוד אפשר לעשות עם המשחק, עם הסבר ליד כל דבר
+  function moreDialog(g, ctx) {
+    const R = [window.OTZAR_OFF ? null : ['daf', '📄 לדף עבודה', 'להוסיף את זה לדף עבודה, למבחן או לחוברת'], g.cfg ? ['cfg', '⚙️ לקבוע בדיוק', 'כמה משבצות, כמה מילים, ואילו כיוונים'] : null, ['site', '⭐ לחומרים שלי', 'לשמור את המשחק באתר, עם נושא, פרשה או מועד'], ['file', '💾 לשמור במחשב', 'קובץ שאפשר לפתוח אחר כך במחשב אחר']].filter(Boolean);
+    const d = K.dialog(`<h3>${g.icon} ${esc(g.name)}: עוד אפשרויות</h3><div class="mk-more">${R.map(x => `<button data-x="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}</div><div class="row"><button class="btn ghost" data-x="">סגירה</button></div>`);
+    d.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-x]'); if (!b) return; d.close(); const x = b.dataset.x;
+      if (x === 'daf') toDaf(g, ctx); else if (x === 'cfg') cfgDialog(g, ctx, () => K.toast('✓ נשמר. התפזורת הבאה תיבנה כך')); else if (x === 'site') siteSave(g, ctx); else if (x === 'file') saveFile(ctx.L, g, ctx.lvl, ctx.cfg);
+    });
   }
 
   function curView() {
@@ -467,91 +473,48 @@ window.M = (function () {
     curView();
   }
 
-  const mixSeg = () => `<div class="seg mk-mixseg"><button data-mix="" class="${S.mixOn ? '' : 'on'}">מאגר אחד</button><button data-mix="1" class="${S.mixOn ? 'on' : ''}" id="mk-mix">🔢 כמה מאגרים, וכמה מכל אחד</button></div>`;
-  const mixBind = box => box.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => {
-    const on = !!b.dataset.mix; if (on === !!S.mixOn) return;
-    S.mixOn = on;
-    if (on) { if (L && L.src && L.src.b) mixAdd(L.src.b, true); mixSet(); }
-    else { const f = S.mix.find(x => B.reshimot[x.b]); selectList(f ? bankList(f.b, S.lvl) : null); }
-    save(); srcView();
-  });
-  const mixTotal = () => S.mix.reduce((s, x) => s + x.n, 0);
-  function mixAdd(b, first) {
-    if (first) S.mix = [];
-    const left = MIXMAX - mixTotal(); if (left < 1) { K.toast('אפשר עד ' + MIXMAX + ' מילים יחד. מורידים קצת ממאגר אחר.'); return; }
-    S.mix.push({ b, l: S.lvl, n: Math.min(8, left, mixCount(b, S.lvl)) });
-  }
+  // שורה לכל נושא: נושא, רמה, וכמה מילים. n = 0: "רגיל" (רק כשיש נושא אחד), כל משחק לוקח כמה שמתאים לרמה שלו
+  const mixSize = x => x.n || mixCount(x.b, x.l), mixTotal = () => S.mix.reduce((s, x) => s + mixSize(x), 0), isMy = b => /^my:/.test(b);
   function mixSet() {
-    S.mix = S.mix.filter(x => mixCount(x.b, x.l));
-    if (S.tfc && S.tfc.mx) S.tfc = { ...S.tfc, mx: 0 };   // מספר המילים נקבע עכשיו לפי המאגרים
-    selectList(S.mix.length ? mixList(S.mix, S.mixSeed) : null); save();
+    S.mix = S.mix.filter(x => mixCount(x.b, x.l)); if (!S.mix.length) S.mix = [{ b: B.kvutzot[0].ids[0], l: S.lvl, n: 0 }];
+    const one = S.mix.length === 1 ? S.mix[0] : null;
+    S.mix.forEach(x => { const mx = mixCount(x.b, x.l); if (x.n > mx) x.n = mx; if (!x.n && !(one && !isMy(x.b))) x.n = Math.min(one ? MIXMAX : 8, mx); });
+    if (S.tfc && S.tfc.mx) S.tfc = { ...S.tfc, mx: 0 };   // מספר המילים נקבע כאן
+    selectList(one && !one.n ? bankList(one.b, one.l) : mixList(S.mix, S.mixSeed)); save();
   }
-  function mixView(box) {
-    S.mix = S.mix.filter(x => mixCount(x.b, x.l));
-    if (S.mix.length && !(L && L.src && L.src.mix)) selectList(mixList(S.mix, S.mixSeed));   // חזרו ללשונית מרשימה אחרת
-    const name = b => /^my:/.test(b) ? (S.lists.find(x => 'my:' + x.id === b) || {}).t || 'רשימה שלי' : B.reshimot[b].t, on = b => S.mix.some(x => x.b === b);
-    const chip = (b, t) => `<button data-b="${esc(b)}" class="${on(b) ? 'on' : ''}" aria-pressed="${on(b)}">${on(b) ? '✓ ' : ''}${esc(t)}</button>`, mine = S.lists.filter(x => x.items && x.items.length);
-    const same = S.mix.length ? (S.mix.every(x => x.l === S.mix[0].l) ? S.mix[0].l : 0) : S.lvl, less = S.mix.length && L ? mixTotal() - L.items.length : 0;
-    box.innerHTML = mixSeg() + `
-      <p class="small muted mk-mixtip">לוחצים על כל הנושאים שרוצים, וקובעים כמה מילים ייכנסו מכל אחד.</p>
-      <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${same === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
-      <div class="mk-mix">${S.mix.length ? S.mix.map((x, i) => { const mx = mixCount(x.b, x.l); return `<div class="mk-mixrow" data-i="${i}"><b>${esc(name(x.b))}</b><button class="mk-mixx" data-del title="להוריד את הנושא" aria-label="להוריד">✕</button><i></i>
-        ${/^my:/.test(x.b) ? '<span class="muted small">רשימה שלי</span>' : `<select data-ml aria-label="רמה">${RAMOT.map((r, k) => `<option value="${k + 1}"${x.l === k + 1 ? ' selected' : ''}>${esc(r.split(' · ')[0])}</option>`).join('')}</select>`}
-        <span class="mk-num"><button data-d="-1" aria-label="פחות"${x.n < 2 ? ' disabled' : ''}>−</button><input type="number" data-n min="1" max="${mx}" value="${x.n}" aria-label="כמה מילים"><button data-d="1" aria-label="עוד"${x.n >= mx ? ' disabled' : ''}>+</button></span>
-        <span class="muted small">מילים, מתוך ${mx}</span></div>`; }).join('') + `
-        <div class="mk-mixsum"><b>סך הכל: ${countTxt(L ? L.items.length : 0)}</b><button class="btn ghost sm" id="mk-remix">🔀 מילים אחרות</button></div>
-        ${L && L.items.length > 18 ? '<p class="small muted">כל המילים נכנסות למשחק, חוץ ממשחק הזיכרון (עד 18) ולוח החידון (לפי גודל הלוח).</p>' : ''}${less > 0 ? `<p class="small muted">${less === 1 ? 'מילה אחת חוזרת' : less + ' מילים חוזרות'} בכמה מאגרים, ולכן ${less === 1 ? 'נכנסה' : 'נכנסו'} פעם אחת.</p>` : ''}` : '<span class="muted">עדיין לא נבחר נושא.</span>'}</div>
-      <div id="mk-bankprev"></div>
-      ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id => chip(id, B.reshimot[id].t)).join('')}</div>`).join('')}
-      ${mine.length ? `<h3 class="mk-kh">הרשימות שלי</h3><div class="mk-chips">${mine.map(x => chip('my:' + x.id, x.t || 'רשימה בלי שם')).join('')}</div>` : ''}`;
-    mixBind(box);
+  function bankView(box) {
+    if (!(L && L.src && (L.src.mix || L.src.b)) || !S.mix.length) mixSet();
+    const mine = S.lists.filter(x => x.items && x.items.length), many1 = S.mix.length > 1, less = L.got ? mixTotal() - L.items.length : 0;
+    const topics = b => B.kvutzot.map(k => `<optgroup label="${esc(k.name)}">${k.ids.filter(id => B.reshimot[id]).map(id => `<option value="${id}"${id === b ? ' selected' : ''}>${esc(B.reshimot[id].t)}</option>`).join('')}</optgroup>`).join('') + (mine.length ? `<optgroup label="הרשימות שלי">${mine.map(x => `<option value="my:${esc(x.id)}"${'my:' + x.id === b ? ' selected' : ''}>${esc(x.t || 'רשימה בלי שם')}</option>`).join('')}</optgroup>` : '');
+    box.innerHTML = S.mix.map((x, i) => { const mx = Math.min(MIXMAX, mixCount(x.b, x.l)), room = Math.min(mx, MIXMAX - mixTotal() + mixSize(x)); return `<div class="mk-mixrow" data-i="${i}">
+        <div class="mk-mixt"><select data-mb aria-label="הנושא">${topics(x.b)}</select>${many1 ? '<button class="mk-mixx" data-del title="להוריד את הנושא" aria-label="להוריד את הנושא">✕</button>' : ''}</div>
+        ${isMy(x.b) ? '' : `<label>הרמה <select data-ml>${RAMOT.map((r, k) => `<option value="${k + 1}"${x.l === k + 1 ? ' selected' : ''}>${esc(r.replace(' · ', ' (') + ')')}</option>`).join('')}</select></label>`}
+        <label>כמה מילים <select data-n>${many1 || isMy(x.b) ? '' : `<option value="0"${x.n ? '' : ' selected'}>רגיל, לפי המשחק</option>`}${Array.from({ length: room }, (_, k) => room - k).map(n => `<option value="${n}"${x.n === n ? ' selected' : ''}>${n === mx ? 'כל ה-' + n : n}</option>`).join('')}</select></label></div>`; }).join('') + `
+      <div class="mk-mixsum"><button class="btn ghost sm" id="mk-mix"${mixTotal() >= MIXMAX ? ' disabled' : ''}>➕ להוסיף עוד נושא</button>${many1 ? `<b>יחד: ${countTxt(L.items.length)}</b>` : ''}</div>
+      ${less > 0 ? `<p class="small muted">${less === 1 ? 'מילה אחת חוזרת' : less + ' מילים חוזרות'} בכמה נושאים, ולכן ${less === 1 ? 'נכנסה' : 'נכנסו'} פעם אחת.</p>` : ''}
+      ${mixTotal() >= MIXMAX ? `<p class="small muted">הגעתם ל-${MIXMAX} מילים, וזה הכי הרבה. כדי להוסיף נושא, מורידים מילים מנושא אחר.</p>` : ''}
+      ${L.all && L.items.length > 18 ? '<p class="small muted">כל המילים נכנסות למשחק, חוץ ממשחק הזיכרון (עד 18) ולוח החידון (לפי גודל הלוח).</p>' : ''}
+      <details class="mk-prev"${S.mixPrev ? ' open' : ''}><summary>לראות את המילים (${L.items.length})</summary>${(k => (L.got || [{ t: L.t, n: L.items.length }]).map(o => `${many1 ? `<p class="mk-mixh"><b>${esc(o.t)}</b> <span class="muted">(${o.n})</span></p>` : ''}<ol>${L.items.slice(k, k += o.n).map(x => `<li><b>${esc(x.w)}</b>${x.c ? ' - ' + esc(x.c) : ''}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol>`).join(''))(0)}
+        <div class="row">${L.all ? '<button class="btn ghost sm" id="mk-remix">🔀 מילים אחרות</button>' : ''}<button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button></div></details>`;
     const go = () => { mixSet(); srcView(); };
-    const setN = (x, n) => { const mx = Math.min(mixCount(x.b, x.l), MIXMAX - mixTotal() + x.n); if (n > mx && mx < mixCount(x.b, x.l)) K.toast('אפשר עד ' + MIXMAX + ' מילים יחד'); x.n = Math.max(1, Math.min(mx, Math.round(n) || 1)); };
-    box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lvl = +b.dataset.l; S.mix.forEach(x => { x.l = S.lvl; setN(x, x.n); }); go(); });
-    box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const i = S.mix.findIndex(x => x.b === b.dataset.b); if (i >= 0) S.mix.splice(i, 1); else mixAdd(b.dataset.b); go(); });
     box.querySelectorAll('.mk-mixrow').forEach(row => {
-      const x = S.mix[+row.dataset.i];
-      row.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { setN(x, x.n + +b.dataset.d); go(); });
-      row.querySelector('[data-n]').onchange = e => { setN(x, +e.target.value); go(); };
-      row.querySelector('[data-del]').onclick = () => { S.mix.splice(+row.dataset.i, 1); go(); };
-      const l = row.querySelector('[data-ml]'); if (l) l.onchange = () => { x.l = +l.value; setN(x, x.n); go(); };
+      const x = S.mix[+row.dataset.i], on = (s, f) => { const e = row.querySelector(s); if (e) e.onchange = () => { f(e.value); go(); }; };
+      const fit = () => { if (x.n) x.n = Math.min(x.n, mixCount(x.b, x.l)); if (mixTotal() > MIXMAX) x.n = Math.max(1, MIXMAX - mixTotal() + mixSize(x)); };
+      on('[data-mb]', v => { x.b = v; if (isMy(v) && S.mix.length < 2) x.n = 0; fit(); }); on('[data-ml]', v => { x.l = S.lvl = +v; fit(); }); on('[data-n]', v => { x.n = +v; });
+      const d = row.querySelector('[data-del]'); if (d) d.onclick = () => { S.mix.splice(+row.dataset.i, 1); go(); };
     });
+    $('mk-mix').onclick = () => {
+      if (S.mix.length === 1 && !S.mix[0].n) S.mix[0].n = Math.min(8, mixCount(S.mix[0].b, S.mix[0].l));
+      const ids = B.kvutzot.flatMap(k => k.ids).filter(i => B.reshimot[i]), at = ids.indexOf(S.mix[S.mix.length - 1].b), b = ids.slice(at + 1).concat(ids).find(i => !S.mix.some(x => x.b === i));   // הנושא הבא בסדר
+      S.mix.push({ b, l: S.lvl, n: Math.min(8, MIXMAX - mixTotal(), mixCount(b, S.lvl)) }); go(); [...box.querySelectorAll('[data-mb]')].pop().focus();
+    };
     if ($('mk-remix')) $('mk-remix').onclick = () => { S.mixSeed = newSeed(); go(); };
-    if (L && L.got) {
-      let k = 0;
-      $('mk-bankprev').innerHTML = `<details class="mk-prev"${S.mixPrev ? ' open' : ''}><summary>אילו מילים נבחרו?</summary>${L.got.map(o => `<p class="mk-mixh"><b>${esc(o.t)}</b> <span class="muted">(${o.n})</span></p><ol>${L.items.slice(k, k += o.n).map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol>`).join('')}</details>
-        <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
-      $('mk-bankprev').querySelector('details').ontoggle = e => { S.mixPrev = e.target.open; save(); };
-      $('mk-tomine').onclick = () => toMine(L.t, '');
-    }
+    box.querySelector('details').ontoggle = e => { S.mixPrev = e.target.open; save(); };
+    $('mk-tomine').onclick = () => L.src.b ? toMine(L.t + ' (' + rama(L) + ')', L.p.split(',')[0] || '') : toMine(L.t, '');
   }
   function toMine(t, p) {
     const m = { id: 'r' + Date.now().toString(36), t, items: L.items.map(x => ({ ...x })), p, m: L.m || '', all: !!L.all, lvl: L.lvl, d: Date.now() };
     S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
-  }
-
-  function bankView(box) {
-    if (S.mixOn) return mixView(box);
-    const curB = L && L.src && L.src.b;
-    box.innerHTML = mixSeg() + `
-      <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${S.lvl === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
-      ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id =>
-        `<button data-b="${id}" class="${curB === id && L.src.l === S.lvl ? 'on' : ''}">${esc(B.reshimot[id].t)}</button>`).join('')}</div>`).join('')}
-      <div id="mk-bankprev"></div>
-      <p class="small muted mk-note">המאגר נבדק, אבל כדאי לעבור על הרשימה לפני שמשתמשים. אפשר לשנות כל רשימה ולשמור אותה כרשימה שלכם.</p>`;
-    mixBind(box);
-    box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
-      S.lvl = +b.dataset.l; save();
-      if (curB) selectList(bankList(curB, S.lvl));
-      srcView();
-    });
-    box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { selectList(bankList(b.dataset.b, S.lvl)); srcView(); });
-    if (curB) {
-      $('mk-bankprev').innerHTML = `<details class="mk-prev"><summary>מה יש ברשימה? (${countTxt(L.items.length)})</summary>
-        ${L.m ? `<p class="small mk-mmline">📖 מראה מקום לכל הרשימה: <b>${esc(L.m)}</b></p>` : ''}<ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol></details>
-        <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
-      $('mk-tomine').onclick = () => toMine(L.t + ' (' + rama(L) + ')', L.p.split(',')[0] || '');
-    }
   }
 
   function mineView(box) {
@@ -661,10 +624,10 @@ window.M = (function () {
     const d = K.dialog(`<h3>❔ איך זה עובד</h3>
       <ol class="mk-help">
         <li><b>בוחרים רשימה.</b> מהמאגר המוכן (כל הפרשות, המועדים וימי חב"ד, בשלוש רמות או כולן יחד), מהרשימות שלכם, או רשימה חדשה.</li>
-        <li><b>🔢 כמה מאגרים, וכמה מכל אחד:</b> לוחצים על כמה נושאים, וקובעים כמה מילים ייכנסו מכל אחד, למשל 5 מפרשת נח ו-7 מפרשת לך לך. כל המילים שבחרתם נכנסות למשחק.</li>
+        <li><b>כמה נושאים יחד:</b> לוחצים על "➕ להוסיף עוד נושא", וקובעים כמה מילים ייכנסו מכל אחד, למשל 5 מפרשת נח ו-7 מפרשת לך לך.</li>
         <li><b>רשימה חדשה:</b> כותבים או מדביקים בכל שורה <b>מילה = הסבר</b>. לא רוצים להקליד? כפתור 🤖 מעתיק הוראה לבינה מלאכותית, ואת התשובה מדביקים בתיבה.</li>
         <li><b>📖 מראה מקום:</b> אפשר לכתוב בסוף כל שורה בסוגריים מרובעים איפה כתובה התשובה, למשל <span>[בראשית לז, ג]</span>, או מראה מקום אחד לכל הרשימה. כך תלמיד שלא למד את החומר יכול לחפש ולמצוא.</li>
-        <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד).</li>
+        <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד). בכפתור ⋯ יש עוד: לדף עבודה, שמירה ועוד.</li>
       </ol>
       <p class="muted small">אותה רשימה מתאימה לכל המשחקים, והיא נשמרת לפעם הבאה. בכל משחק יש כפתור 🎨 לבחירת צבעים וכפתור ❔ שמסביר איך משחקים.</p>
       <div class="row"><button class="btn gold" data-x>הבנתי, מתחילים</button></div>`);
@@ -769,7 +732,7 @@ window.M = (function () {
     try {
       if (Q.get('x')) {
         const o = mixRead(Q.get('x'), Q.get('xs')); x = mixList(o.rows, o.seed);
-        if (x && !TASK) { S.mix = o.rows; S.mixSeed = o.seed; S.mixOn = true; S.tab = 'bank'; selectList(x); }
+        if (x && !TASK) { S.mix = o.rows; S.mixSeed = o.seed; S.tab = 'bank'; selectList(x); }
       } else if (Q.get('b')) x = bankList(Q.get('b'), Q.get('l'));
       else if (Q.get('d')) x = await unpack(Q.get('d'));
     } catch (e) { x = null; }
@@ -787,7 +750,8 @@ window.M = (function () {
       const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', all: !!x.all, lvl: 2, d: Date.now() };
       S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine';
     }
-    if (L && L.src && L.src.b) S.lvl = L.src.l;
+    if (L && L.src && L.src.b) { S.lvl = L.src.l; S.mix = [{ b: L.src.b, l: L.src.l, n: 0 }]; }
+    if (S.tab === 'bank' && !L) { const w = await K.hashavua(); if (w && !S.mix.length) S.mix = [{ b: w, l: S.lvl, n: 0 }]; }
     maker();
   }
 
