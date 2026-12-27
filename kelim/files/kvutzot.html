@@ -101,11 +101,7 @@
     const a = (S.away || {})[lists.name];
     return a && a.d === K.isoToday() ? a : { d: K.isoToday(), off: [], on: [] };
   }
-  function away(){
-    const m = mark(), out = K.absentToday();
-    m.off.forEach(n => out.add(n)); m.on.forEach(n => out.delete(n));
-    return new Set(lists.names.filter(n => out.has(n)));
-  }
+  function away(){ const out = K.awayToday(lists.name); return new Set(lists.names.filter(n => out.has(n))); }
   function toggleAway(n){
     const m = mark(), was = away().has(n), byBoard = K.absentToday().has(n);
     m.off = m.off.filter(x => x !== n); m.on = m.on.filter(x => x !== n);
@@ -255,6 +251,8 @@
   K.mountLists($('lists'));
   lists.on(() => { if (hand && !cur().length) hand = false; sel = null; render(false); });
   window.addEventListener('focus', () => { if (!hand) render(false); });
+  // הקבוצות השתנו מהלוח הדיגיטלי, בזמן שהכלי פתוח
+  window.addEventListener('storage', e => { if (e.key !== KEY) return; Object.assign(S, { by:'g', n:2, last:{}, byHand:{} }, store.get(KEY, {})); if (hand && !cur().length) hand = false; sel = null; renderCtrl(); render(false); });
   K.soundButton($('sound'));
   K.ktav.mount('kvutzot');
   K.sideToggle($('togglePanel'), $('panel'));

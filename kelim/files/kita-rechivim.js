@@ -251,14 +251,28 @@ window.RECHIVIM = (function () {
     }
   };
 
+  // לבד = לפי הנקודות. בלוחות מלפני גרסה 1.50 זה היה רק ביד: מי שכבר כתב שמות - הם נשארים
+  const mzHand = c => c.src ? c.src === 'hand' : String(c.lines || '').split('\n').some(l => (l.includes(':') ? l.slice(l.indexOf(':') + 1) : l).trim());
   T.metzuyanim = {
-    name: 'מצטייני השבוע', icon: '🏆', cat: 'הכיתה', desc: 'מצטיינים בתפילה, בלימוד, באהבת ישראל, או כל דבר שבוחרים.', size: [12, 7], title: '🏆 מצטייני השבוע',
-    def: { color: '#b8892f', lines: 'תפילה: \nלימוד: \nאהבת ישראל: ' },
-    fields: [{ k: 'lines', label: 'המצטיינים', type: 'textarea', hint: 'שורה לכל תחום: התחום, נקודתיים, והשמות. למשל: תפילה: מנחם, שלום' }],
-    html(it) {
+    name: 'מצטייני השבוע', icon: '🏆', cat: 'הכיתה', desc: 'מי קיבל הכי הרבה נקודות השבוע, ועל מה. מתמלא לבד, או כותבים ביד.', size: [12, 7], title: '🏆 מצטייני השבוע',
+    def: { color: '#b8892f', src: 'auto', lines: 'תפילה: \nלימוד: \nאהבת ישראל: ' }, live: true,
+    prep(c) { c.src = mzHand(c) ? 'hand' : 'auto'; },
+    fields: [{ k: 'src', label: 'מאיפה באים השמות', type: 'select', opts: [['auto', 'לבד, לפי הנקודות של השבוע'], ['hand', 'אני כותב']] },
+      { k: 'lines', label: 'המצטיינים', type: 'textarea', hint: 'שורה לכל תחום: התחום, נקודתיים, והשמות. למשל: תפילה: מנחם, שלום', show: c => c.src === 'hand' }],
+    html(it, ctx) {
+      const line = (a, b) => F((a ? '<b style="color:var(--c)">' + esc(a) + ':</b> ' : '') + (b ? esc(b) : '<span style="opacity:.4">...</span>'), .5, 'sans ink left');
+      if (!mzHand(it.c)) {
+        // בתחילת השבוע, כשעוד אין נקודות: השבוע שעבר
+        let past = false, x = MZ.data(ctx.list, ...MZ.week(0));
+        if (!x.cats.length) { x = MZ.data(ctx.list, ...MZ.week(1)); past = true; }
+        if (!x.cats.length) return EMPTY('עוד אין נקודות השבוע');
+        const who = P => { const n = P[0].names; return n.length > 6 ? n.length + ' ילדים יחד' : n.join(', '); };
+        const top = x.top.filter(c => c.id !== '_' && c.places.length);
+        return (x.all.length ? line('⭐ הכי הרבה נקודות', who(x.all)) : '') + top.map(c => line(c.ic + ' ' + c.name, who(c.places))).join('') + (past ? F('השבוע שעבר', .28, 'one t-sub') : '');
+      }
       const L = String(it.c.lines || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => { const i = s.indexOf(':'); return i < 0 ? ['', s] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; });
       if (!L.length) return EMPTY('כותבים את המצטיינים בהגדרות ⚙️');
-      return L.map(([a, b]) => F((a ? '<b style="color:var(--c)">' + esc(a) + ':</b> ' : '') + (b ? esc(b) : '<span style="opacity:.4">...</span>'), .5, 'sans ink left')).join('');
+      return L.map(([a, b]) => line(a, b)).join('');
     }
   };
 
@@ -433,14 +447,27 @@ window.RECHIVIM = (function () {
   }
   const groupsOf = ctx => ((ctx.K.store.get('otzar_kvutzot_v1', {}).last || {})[ctx.list]) || [];
   const groupOf = (ctx, name) => { const G = groupsOf(ctx), i = G.findIndex(g => (g.members || []).includes(name)); return i < 0 ? null : { name: G[i].name, color: GCOL[i % GCOL.length] }; };
-  const toranutOf = ctx => (((ctx.K.store.get('otzar_toranim_v1', {}).byList || {})[ctx.list]) || {}).last || null;
-  const jobOf = (ctx, name) => { const t = toranutOf(ctx); const j = t && (t.jobs || []).find(x => (x.who || []).includes(name)); return j ? j.name : ''; };
+  // התפקידים של ילד השבוע: [{ id, ic, name, pts }]
+  const jobsOf = (ctx, name) => { const t = TORANUT.view(ctx.list); return t ? t.jobs.flatMap(j => j.who.filter(p => p.name === name).map(p => ({ id: j.id, ic: j.ic, name: j.name, pts: p.pts }))) : []; };
+  // נקודה לתורן (או לכל התורנים בתפקיד), כמו בכלי "הגרלת תורנים"
+  function toranPoint(ctx, id, who, d) {
+    ctx.useList();
+    if (!TORANUT.point(id, who, d)) return false;
+    const j = (TORANUT.view(ctx.list) || { jobs: [] }).jobs.find(x => x.id === id) || {};
+    if (d > 0) NIHUL.cheer(who.map(n => NIHUL.person(n, ctx.list)), { what: j.name, ic: j.ic }); else ctx.K.snd.down();
+    NIHUL.undo((d > 0 ? 'נקודה ל' : 'הורדה ל') + who.join(' ול'), () => TORANUT.point(id, who, -d));
+    ctx.live();
+    return true;
+  }
 
   // כפתור של ילד (במפה וברשימה). לחיצה: נקודה / נוכחות / כרטיס, לפי מה שבחרו
-  function seatBtn(n, ctx, it, ab) {
+  // at = המקום במפה (בשביל החלפת מקומות)
+  function seatBtn(n, ctx, it, ab, at) {
+    const r = ctx.run(it), swap = r.swap && ctx.mode === 'free';
+    if (swap) { const id = at == null ? 'o' + n : String(at); return `<button class="km-seat sw${n ? '' : ' empty'}${r.sel === id ? ' sel' : ''}" data-at="${esc(id)}" aria-pressed="${r.sel === id}" aria-label="${n ? esc(n) : 'מקום פנוי'}"><span>${n ? esc(n) : 'פנוי'}</span></button>`; }
     if (!n) return '<span class="km-seat empty"></span>';
-    const r = ctx.run(it), st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
-    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}"${r.flash === n && r.fic ? ` data-p="+1 ${esc(r.fic)}"` : ''} data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+    const st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
+    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}"${r.flash === n && r.fic ? ` data-p="+1 ${esc(r.fic)}"` : ''} data-n="${esc(n)}" title="${esc(n)}"><span>${NIHUL.faceOf(n, ctx.list)}${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
   }
   const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
   // הורדת נקודה: רק כשלחצו "➖ להוריד", והילדים מקבלים אז מסגרת אדומה כדי שלא יתבלבלו
@@ -451,34 +478,65 @@ window.RECHIVIM = (function () {
     const s = m && MZ.skillOf(m), t = s ? s.ic + ' ' + s.name : MZ.opts().skills ? '❓ שואל על מה' : '🎯 על מה?';
     return `<button class="wbtn km-sk${m || MZ.opts().skills ? ' on' : ''}" data-skill title="על מה הנקודה: המיומנויות של לוח הנקודות">${esc(t)}</button>`;
   }
+  const moreBtn = '<button class="wbtn km-more" data-more title="עוד אפשרויות" aria-label="עוד אפשרויות">⋯</button>';
+  // מעט כפתורים על הלוח: מה לוחצים, על מה, ו"⋯" לכל השאר
   function actBar(ctx, it, n) {
     if (ctx.mode !== 'free') return '';
-    const a = ctx.run(it).act || it.c.act || 'pts';
-    return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}">${x[1]}</button>`).join('')}</span>` +
-      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : a === 'pts' ? `<span class="km-acts km-pm"><button class="wbtn${ctx.run(it).neg ? '' : ' on'}" data-neg="" aria-pressed="${!ctx.run(it).neg}">➕ לתת</button><button class="wbtn neg${ctx.run(it).neg ? ' on' : ''}" data-neg="1" aria-pressed="${!!ctx.run(it).neg}">➖ להוריד</button></span>${ctx.run(it).neg ? '' : skillBtn(fixedSkill(ctx.run(it)))}` : '<span class="km-sum">לחיצה על ילד פותחת את הכרטיס שלו</span>') + '</div>';
+    const r = ctx.run(it), a = r.act || it.c.act || 'pts';
+    if (r.swap) return `<div class="km-bar"><span class="km-sum" aria-live="polite">${r.sel == null ? 'לוחצים על ילד' : 'ועכשיו על המקום שאליו הוא עובר'}</span><span class="km-acts"><button class="wbtn" data-mix>🎲 סידור חדש</button><button class="wbtn on" data-swapend>✓ סיום</button></span></div>`;
+    if (r.neg && a === 'pts') return `<div class="km-bar km-pm"><span class="km-sum">לחיצה על ילד מורידה לו נקודה</span><button class="wbtn neg on" data-neg="">✓ סיום</button></div>`;
+    return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}" aria-pressed="${a === x[0]}">${x[1]}</button>`).join('')}</span>` +
+      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : a === 'pts' ? skillBtn(fixedSkill(r)) : '') + moreBtn + '</div>';
+  }
+  function seatsMenu(it, ctx) {
+    const r = ctx.run(it), map = it.t === 'mapa';
+    NIHUL.menu(map ? '🪑 מפת הכיתה' : '👦 התלמידים', [
+      { ic: '⭐', t: 'נקודה לכמה ילדים', s: 'לכל מי שנמצא, לכל הכיתה, או למי שבוחרים', fn: () => NIHUL.many(ctx) },
+      { ic: '➖', t: 'להוריד נקודות', s: 'לוחצים על ילד, ויורדת לו נקודה', fn: () => { r.act = 'pts'; r.neg = true; ctx.rerender(it); } },
+      map ? { ic: '🪑', t: 'להחליף מקומות', s: 'בין שני ילדים, או סידור חדש לכולם', fn: () => { r.swap = true; r.sel = null; r.neg = false; ctx.rerender(it); } } : null,
+      map ? { ic: '⚙️', t: 'כל האפשרויות של הסידור', s: 'שולחנות, טורים והדפסה', fn: () => ctx.tool('sidur-yeshiva') } : null]);
+  }
+  const SEATS = 'otzar_sidur_yeshiva_v1';
+  function putSeats(ctx, a, text) {
+    ctx.useList();
+    const list = ctx.list, was = JSON.stringify(ctx.K.store.get(SEATS, null)), S = Object.assign({ cols: 3, per: 2, seats: {}, kind: 'grid', free: {} }, ctx.K.store.get(SEATS, {}));
+    if (seating(ctx).kind === 'free') S.free[list].seats = a; else S.seats[list] = a;
+    ctx.K.store.set(SEATS, S);
+    NIHUL.undo(text, () => ctx.K.store.set(SEATS, JSON.parse(was) || {}));
+    ctx.live();
+  }
+  function swapSeat(it, ctx, id) {
+    const r = ctx.run(it), s = seating(ctx), a = s.a;
+    if (r.sel == null) { const n = id[0] === 'o' ? id.slice(1) : a[+id]; if (!n) return; r.sel = id; ctx.K.snd.tick(); return ctx.rerender(it); }
+    const x = r.sel; r.sel = null;
+    if (x === id || (x[0] === 'o' && id[0] === 'o')) return ctx.rerender(it);
+    // מי שעומד בלי מקום נכנס, ומי שישב שם יוצא
+    const out = x[0] === 'o' ? x : id[0] === 'o' ? id : '';
+    if (out) a[+(out === x ? id : x)] = out.slice(1); else [a[+x], a[+id]] = [a[+id], a[+x]];
+    ctx.K.snd.up(); putSeats(ctx, a, 'החלפת מקומות');
+  }
+  function mixSeats(it, ctx) {
+    const s = seating(ctx), N = ctx.K.shuffle(namesOf(ctx)), a = N.slice(0, s.a.length);
+    // מקומות פנויים: בסידור חופשי מתפזרים, ובשורות נשארים בסוף
+    while (a.length < s.a.length) s.kind === 'free' ? a.splice(Math.floor(ctx.K.rnd() * (a.length + 1)), 0, null) : a.push(null);
+    ctx.run(it).sel = null; ctx.K.snd.roll(); putSeats(ctx, a, 'סידור חדש');
   }
   function bindSeats(el, it, ctx) {
-    el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.run(it).neg = false; ctx.rerender(it); });
-    el.querySelectorAll('[data-neg]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).neg = !!b.dataset.neg; ctx.rerender(it); });
-    el.querySelectorAll('[data-skill]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = ctx.run(it); MZ.chooseMode(fixedSkill(r), m => { r.skill = m; r.skillDay = NOCHECHUT.today(); ctx.live(); }); });
+    const on = (s, f) => el.querySelectorAll(s).forEach(b => b.onclick = e => { e.stopPropagation(); f(b); }), r = ctx.run(it);
+    on('[data-act]', b => { r.act = b.dataset.act; r.neg = false; ctx.rerender(it); });
+    on('[data-neg]', () => { r.neg = false; ctx.rerender(it); });
+    on('[data-more]', () => seatsMenu(it, ctx));
+    on('[data-swapend]', () => { r.swap = false; r.sel = null; ctx.rerender(it); });
+    on('[data-mix]', () => mixSeats(it, ctx));
+    on('[data-at]', b => swapSeat(it, ctx, b.dataset.at));
+    on('[data-skill]', () => MZ.chooseMode(fixedSkill(r), m => { r.skill = m; r.skillDay = NOCHECHUT.today(); ctx.live(); }));
     NOCHECHUT.bindBar(el, ctx);
-    el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = async e => {
-      e.stopPropagation();
+    on('.km-seat[data-n]', b => {
       if (ctx.mode !== 'free') return;
-      const n = b.dataset.n, a = ctx.run(it).act || it.c.act || 'pts';
+      const n = b.dataset.n, a = r.act || it.c.act || 'pts';
       if (a === 'card') return ctx.card(n);
-      if (a === 'ab') {
-        const k = ctx.kita; NOCHECHUT.toggle(k, NOCHECHUT.today(), NOCHECHUT.key(k), n);
-        ctx.K.snd.tick(); ctx.save(); ctx.live(); return;
-      }
-      ctx.useList();
-      const neg = !!ctx.run(it).neg;
-      if (neg && !(ctx.K.points.get(n, ctx.list) > 0)) return ctx.K.toast('ל' + n + ' אין נקודות להוריד');
-      const list = ctx.list, o = neg ? null : await MZ.forPoint(n, fixedSkill(ctx.run(it)));
-      if (!neg && (!o || ctx.list !== list)) return;
-      ctx.run(it).flash = n; ctx.run(it).fic = o ? o.ic : ''; ctx.K.snd[neg ? 'down' : 'up']();
-      ctx.K.points.add(n, neg ? -1 : 1, o);
-      clearTimeout(ctx.run(it).ft); ctx.run(it).ft = setTimeout(() => { ctx.run(it).flash = ''; }, 900);
+      if (a === 'ab') { const k = ctx.kita; NOCHECHUT.toggle(k, NOCHECHUT.today(), NOCHECHUT.key(k), n); ctx.K.snd.tick(); ctx.save(); ctx.live(); return; }
+      NIHUL.give(ctx, [n], r.neg ? -1 : 1, { skill: fixedSkill(r), before: o => { r.flash = n; r.fic = o ? o.ic : ''; clearTimeout(r.ft); r.ft = setTimeout(() => { r.flash = ''; }, 900); } });
     });
   }
   // כמה עמודות כדאי, לפי הצורה של הרכיב (משבצות הלוח ריבועיות)
@@ -501,12 +559,12 @@ window.RECHIVIM = (function () {
       let room;
       if (s.kind === 'free') {
         let k = 0;
-        room = `<div class="km-room free">${s.desks.map(d => `<div class="km-desk${d.rot ? ' v' : ''}${d.shape && d.shape !== 'rect' ? ' ' + d.shape : ''}${d.empty ? ' none' : ''}" style="left:${+d.x}%;top:${+d.y}%">${d.empty ? '' : Array.from({ length: d.n }, () => seatBtn(s.a[k++], ctx, it, ab)).join('')}</div>`).join('')}</div>`;
+        room = `<div class="km-room free">${s.desks.map(d => `<div class="km-desk${d.rot ? ' v' : ''}${d.shape && d.shape !== 'rect' ? ' ' + d.shape : ''}${d.empty ? ' none' : ''}" style="left:${+d.x}%;top:${+d.y}%">${d.empty ? '' : Array.from({ length: d.n }, () => { const i = k++; return seatBtn(s.a[i], ctx, it, ab, i); }).join('')}</div>`).join('')}</div>`;
       } else {
         const desks = []; for (let i = 0; i < s.a.length; i += s.per) desks.push(s.a.slice(i, i + s.per));
         const cols = Math.min(s.cols, desks.length), rows = Math.ceil(desks.length / cols);
         const sw = (96 - 2.4 * cols) / (cols * s.per) - .6, sh = 96 / rows - 6;
-        room = `<div class="km-room" style="grid-template-columns:repeat(${cols},auto);--sw:${sw.toFixed(2)}cqw;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .21).toFixed(2)}cqw,${(sh * .3).toFixed(2)}cqh)">${desks.map(d => `<div class="km-desk">${d.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>`).join('')}</div>`;
+        room = `<div class="km-room" style="grid-template-columns:repeat(${cols},auto);--sw:${sw.toFixed(2)}cqw;--sh:${sh.toFixed(2)}cqh;--fs:min(${(sw * .21).toFixed(2)}cqw,${(sh * .3).toFixed(2)}cqh)">${desks.map((d, di) => `<div class="km-desk">${d.map((n, j) => seatBtn(n, ctx, it, ab, di * s.per + j)).join('')}</div>`).join('')}</div>`;
       }
       return `<div class="km${negOn(ctx, it) ? ' neg' : ''}">${it.c.front ? '<div class="km-front">הלוח</div>' : ''}${room}${s.out.length ? `<div class="km-out">בלי מקום: ${s.out.map(n => seatBtn(n, ctx, it, ab)).join('')}</div>` : ''}${actBar(ctx, it, N.length)}</div>`;
     },
@@ -535,42 +593,71 @@ window.RECHIVIM = (function () {
     raw: () => true, live: true,
     html(it, ctx) {
       const G = groupsOf(ctx);
-      if (!G.length) return `<div class="wi">${EMPTY('עוד אין קבוצות לרשימה הזאת')}${toolBtn(ctx, 'kvutzot', '👥 לחלוקה לקבוצות')}</div>`;
+      if (!G.length) return `<div class="wi">${EMPTY('עוד אין קבוצות לרשימה הזאת')}${ctx.mode === 'free' ? '<div class="wrow"><button class="wbtn on" data-div>🎲 לחלק לקבוצות</button></div>' : ''}</div>`;
       const S = ctx.K.points.all(), sc = (S.g || {})[ctx.list] || {}, max = Math.max(0, ...G.map(g => sc[g.name] || 0));
       const { cols, rows } = dims(G.length, it, it.c.mem ? 1.3 : 2);
       const cw = 96 / cols, ch = 80 / rows;
-      return `<div class="kg" style="grid-template-columns:repeat(${cols},1fr);--fs:min(${(cw * .13).toFixed(2)}cqw,${(ch * .22).toFixed(2)}cqh)">${G.map((g, i) => `<div class="kg-c${it.c.pts && max > 0 && (sc[g.name] || 0) === max ? ' lead' : ''}" style="--g:${GCOL[i % GCOL.length]}">
-        <b>${esc(g.name)}</b>${it.c.pts ? `<span class="kg-n">${sc[g.name] || 0}</span>` : ''}${it.c.mem ? `<small>${(g.members || []).map(esc).join(' · ')}</small>` : ''}
-        ${it.c.pts && ctx.mode === 'free' ? `<span class="kg-b"><button data-g="${i}" data-d="1"><bdi dir="ltr">+1</bdi></button><button data-g="${i}" data-d="-1">−</button></span>` : ''}</div>`).join('')}</div>`;
+      const sk = MZ.gSkills(ctx.list), on = MZ.opts().skills;
+      return `<div class="kg-w"><div class="kg" style="grid-template-columns:repeat(${cols},1fr);--fs:min(${(cw * .13).toFixed(2)}cqw,${(ch * .22).toFixed(2)}cqh)">${G.map((g, i) => `<div class="kg-c${it.c.pts && max > 0 && (sc[g.name] || 0) === max ? ' lead' : ''}" style="--g:${GCOL[i % GCOL.length]}">
+        <b>${NIHUL.faceOf(g.name, ctx.list, 'g')}${esc(g.name)}</b>${it.c.pts ? `<span class="kg-b">${ctx.mode === 'free' ? `<button data-g="${i}" data-d="1" aria-label="נקודה ל${esc(g.name)}"><bdi dir="ltr">+1</bdi></button>` : ''}<span class="kg-n">${sc[g.name] || 0}</span>${ctx.mode === 'free' ? `<button data-g="${i}" data-d="-1" aria-label="להוריד נקודה ל${esc(g.name)}">−</button>` : ''}</span>` : ''}${it.c.pts && on ? `<span class="kg-s">${MZ.skills().filter(x => (sk[g.name] || {})[x.id] > 0).map(x => `<i title="${esc(x.name)}">${esc(x.ic)}${sk[g.name][x.id]}</i>`).join(' ')}</span>` : ''}${it.c.mem ? `<small>${(g.members || []).map(esc).join(' · ')}</small>` : ''}</div>`).join('')}</div>${ctx.mode === 'free' ? '<div class="km-bar km-end">' + moreBtn + '</div>' : ''}</div>`;
     },
     bind(el, it, ctx) {
-      bindTools(el, ctx);
-      el.querySelectorAll('[data-g]').forEach(b => b.onclick = e => {
-        e.stopPropagation();
-        const g = groupsOf(ctx)[+b.dataset.g], d = +b.dataset.d; if (!g) return;
-        ctx.useList();
-        const P = ctx.K.points, S = P.all(); S.g = S.g || {}; const sc = S.g[ctx.list] = S.g[ctx.list] || {};
-        if (d < 0 && !(sc[g.name] > 0)) return;
-        sc[g.name] = (sc[g.name] || 0) + d; P.save(S);
-        // לאזור התלמיד: לכל אחד מבני הקבוצה (כמו בלוח הנקודות)
-        (g.members || []).forEach(n => { const u = ctx.K.lists.user(n); if (u) P.queue(u, d); });
-        ctx.K.snd[d > 0 ? 'up' : 'down'](); P.fire();
-      });
+      const on = (q, f) => el.querySelectorAll(q).forEach(b => b.onclick = e => { e.stopPropagation(); f(b); });
+      on('[data-div]', () => NIHUL.divide(ctx));
+      on('[data-more]', () => NIHUL.groupsMenu(ctx));
+      on('[data-g]', b => { const g = groupsOf(ctx)[+b.dataset.g]; if (g) NIHUL.groupPoint(ctx, g, +b.dataset.d); });
     }
   };
 
+  // אחרי ההגרלה: השמות מתחלפים רגע אחד, ואז מופיעים התורנים
+  function rollNames(it, ctx, pool) {
+    const names = () => [...document.querySelectorAll(`.w[data-id="${it.id}"] .tn-n`)];
+    if (!pool.length || matchMedia('(prefers-reduced-motion:reduce)').matches || (TORANUT.view(ctx.list) || {}).next) return ctx.K.snd.win();
+    let k = 0; const t = setInterval(() => {
+      if (++k > 14) { clearInterval(t); ctx.K.snd.win(); return ctx.rerender(it); }
+      names().forEach(x => { x.textContent = pool[Math.floor(ctx.K.rnd() * pool.length)]; }); ctx.K.snd.tick();
+    }, 90);
+  }
+
   T.toranim = {
-    name: 'התורנים של השבוע', icon: '🧹', cat: 'הכיתה', desc: 'מי תורן בכל תפקיד, מתוך הכלי "הגרלת תורנים".', size: [12, 7], title: '🧹 התורנים של השבוע',
+    name: 'התורנים של השבוע', icon: '🧹', cat: 'הכיתה', desc: 'מי תורן בכל תפקיד, מתוך הכלי "הגרלת תורנים". לחיצה על תורן נותנת לו נקודה על התורנות.', size: [12, 7], title: '🧹 התורנים של השבוע',
     def: { color: '#16808a', date: true },
-    fields: [{ k: 'date', label: 'להראות את תאריך ההגרלה', type: 'check' }],
+    fields: [{ k: 'noPts', label: 'בלי נקודות (רק להראות מי התורנים)', type: 'check' }, { k: 'date', label: 'להראות את תאריך השבוע', type: 'check' }],
     live: true,
     html(it, ctx) {
-      const t = toranutOf(ctx);
-      if (!t || !(t.jobs || []).length) return EMPTY('עוד לא הגרילו תורנים') + toolBtn(ctx, 'toranim', '🧹 להגרלת תורנים');
-      return t.jobs.map(j => F(`<b style="color:var(--c)">${esc(j.name)}:</b> ${(j.who || []).map(esc).join(', ')}`, .5, 'sans ink left')).join('') +
-        (it.c.date && t.date ? F('לשבוע של ' + esc(t.date), .28, 'one t-sub') : '');
+      const r = ctx.run(it), t = TORANUT.view(ctx.list), act = ctx.mode === 'free', swap = act && r.swap, free = act && !it.c.noPts;
+      if (!namesOf(ctx).length) return noNames(ctx);
+      const bar = !act ? '' : swap ? '<div class="wrow"><button class="wbtn on" data-swapend>✓ סיום</button></div>' : '<div class="wrow"><button class="wbtn on" data-draw>🎲 הגרלה</button>' + moreBtn + '</div>';
+      if (!t || !t.jobs.length) return EMPTY('עוד לא הגרילו תורנים') + bar;
+      const fl = r.flash || {}, away = ctx.K.awayToday(ctx.list);
+      const who = (j, p) => {
+        const st = p.pts && !it.c.noPts ? ` <small>⭐${p.pts}</small>` : '', gone = away.has(p.name) ? ' <small class="tn-gone">חסר</small>' : '', nm = `<span class="tn-n">${esc(p.name)}</span>${gone}${st}`;
+        if (swap) return `<span class="tn"><button class="tn-b" data-sw="${esc(j.id)}" data-n="${esc(p.name)}" title="להחליף את ${esc(p.name)}">${nm} <i>🔄</i></button></span>`;
+        if (!free) return `<span class="tn">${nm}</span>`;
+        const pop = fl.id === j.id && fl.who.includes(p.name) ? fl.d > 0 ? ' pop' : ' pop down' : '';
+        return `<span class="tn"><button class="tn-b${pop}" data-tj="${esc(j.id)}" data-n="${esc(p.name)}" title="נקודה ל${esc(p.name)} על ${esc(j.name)}">${nm} <i>＋</i></button>${p.pts ? `<button class="tn-m" data-tj="${esc(j.id)}" data-n="${esc(p.name)}" data-d="-1" title="להוריד ל${esc(p.name)} נקודה" aria-label="להוריד ל${esc(p.name)} נקודה">−</button>` : ''}</span>`;
+      };
+      const add = j => swap ? Array.from({ length: j.n - j.who.length }, () => ` <button class="tn-b" data-sw="${esc(j.id)}" data-n="">＋ לבחור</button>`).join('') : '';
+      const when = swap ? 'לוחצים על התורן שרוצים להחליף' : t.isNew ? 'התחיל שבוע חדש, ועוד לא הגרילו' : 'שבוע ' + MZ.span(t.week, ctx.I.iso(ctx.I.addDays(new Date(t.week + 'T12:00'), 5))) + (t.ahead ? ' (השבוע הבא)' : t.next ? ' · לשבוע הבא כבר הגרילו' : '');
+      // "לשניהם" עומד לפני השמות, כדי שלא יזוז מתחת לאצבע כשנוספים כוכב ו"−"
+      return t.jobs.map(j => F(`<b style="color:var(--c)">${esc(j.ic)} ${esc(j.name)}:</b> ${free && !swap && j.who.length > 1 ? `<button class="tn-b all" data-tj="${esc(j.id)}" data-all title="נקודה לכל התורנים בתפקיד הזה">⭐ ${j.who.length === 2 ? 'לשניהם' : 'לכולם'}</button> ` : ''}${j.who.map(p => who(j, p)).join(free || swap ? ' ' : ', ') || (swap ? '' : '<span class="muted-i">אין</span>')}${add(j)}`, .5, 'sans ink left tn-row')).join('') +
+        (it.c.date || swap ? F(esc(when), .28, 't-sub') : '') + bar;
     },
-    bind: (el, it, ctx) => bindTools(el, ctx)
+    bind(el, it, ctx) {
+      const r = ctx.run(it), on = (q, f) => el.querySelectorAll(q).forEach(b => b.onclick = e => { e.stopPropagation(); f(b); });
+      on('[data-draw]', () => NIHUL.draw(ctx, x => rollNames(it, ctx, x.pool)));
+      on('[data-more]', () => NIHUL.toranimMenu(ctx, () => { r.swap = true; ctx.rerender(it); }));
+      on('[data-swapend]', () => { r.swap = false; ctx.rerender(it); });
+      on('[data-sw]', b => NIHUL.replace(ctx, b.dataset.sw, b.dataset.n));
+      on('[data-tj]', b => {
+        const id = b.dataset.tj, d = +b.dataset.d || 1;
+        const j = (TORANUT.view(ctx.list) || { jobs: [] }).jobs.find(x => x.id === id); if (!j) return;
+        const who = 'all' in b.dataset ? j.who.map(p => p.name) : [b.dataset.n];
+        r.flash = { id, who, d };
+        if (!toranPoint(ctx, id, who, d)) r.flash = null;
+        clearTimeout(r.ft); r.ft = setTimeout(() => { r.flash = null; }, 900);
+      });
+    }
   };
 
   T.mekomot = {
@@ -616,5 +703,5 @@ window.RECHIVIM = (function () {
   };
 
   const CATS = ['תאריך ושעה', 'לימוד', 'הכיתה', 'כלים קטנים', 'הודעות', 'קישורים'];
-  return { T, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobOf, namesOf };
+  return { T, GCOL, CATS, KLIM, COLORS, STYLES, esc, inTime, nowRow, todayRows, mins, WD, seatOf, groupOf, jobsOf, toranPoint, namesOf };
 })();
