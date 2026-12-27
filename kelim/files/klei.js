@@ -390,7 +390,9 @@ window.K = (function () {
     },
     setState(st) { pts.state = st; pts.fire(); },
     on(fn) { pts.subs.push(fn); },
-    fire() { pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
+    // כמה נקודות בבת אחת: הלוחות מתעדכנים פעם אחת בסוף
+    batch(fn) { pts.quiet = true; try { fn(); } finally { pts.quiet = false; } pts.fire(); },
+    fire() { if (pts.quiet) return; pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
   };
   window.addEventListener('storage', e => {
     if (e.key === NK || e.key === PK) pts.fire();
@@ -407,6 +409,14 @@ window.K = (function () {
     const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const B = store.get('otzar_kita_shelanu_v2', {}), out = new Set();
     Object.values((B && B.kitot) || {}).forEach(k => { if (k && k.list === list) (((k.absent || {})[iso]) || []).forEach(n => out.add(n)); });
+    return out;
+  }
+
+  // מי לא נמצא היום: הנוכחות של הלוח, ומה שסימנו היום בכלי "חלוקה לקבוצות" (off = לא נמצא, on = נמצא למרות הנוכחות)
+  function awayToday(list) {
+    list = list || lists.name;
+    const out = absentToday(list), a = (store.get('otzar_kvutzot_v1', {}).away || {})[list];
+    if (a && a.d === isoToday()) { (a.off || []).forEach(n => out.add(n)); (a.on || []).forEach(n => out.delete(n)); }
     return out;
   }
 
@@ -429,5 +439,5 @@ window.K = (function () {
     }
   };
 
-  return { $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday };
+  return { $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, awayToday };
 })();

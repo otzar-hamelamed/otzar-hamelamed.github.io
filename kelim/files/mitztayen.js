@@ -14,7 +14,7 @@ window.MZ = (function () {
     get(k, d) { const v = store.get(LK, {})[k]; return v == null ? d : v; },
     set(k, v) { const L = store.get(LK, {}); L[k] = v; store.set(LK, L); }
   };
-  const DEF = { skills: false, big: true, confetti: true, sec: 4 };
+  const DEF = { skills: false, big: true, luach: false, confetti: true, sec: 4 };   // luach = המסך הגדול גם מהלוח הדיגיטלי
   const opts = () => Object.assign({}, DEF, look.get('opts', {}));
   const setOpt = (k, v) => {
     look.set('opts', Object.assign(opts(), { [k]: v }));
@@ -96,10 +96,10 @@ window.MZ = (function () {
     return { doc: w.document, host: fs || w.document.body };
   }
   let closeBig = null;
-  // o.who = [{ name, img, ic }], o.group = קבוצה, o.what = על מה, o.ic = סמל של "על מה"
+  // o.who = [{ name, img, ic }], o.group = קבוצה, o.what = על מה, o.ic = סמל של "על מה", o.verb = "קיבלו נקודה", o.luach = מהלוח הדיגיטלי
   function big(o) {
     K.snd.praise();
-    const op = opts(); if (!op.big) return;
+    const op = opts(); if (!(o.luach ? op.luach : op.big)) return;
     if (closeBig) closeBig();
     const { doc, host } = topDoc(), el = doc.createElement('div'), many = o.who.length > 1, pics = o.who.some(p => p.img || p.ic);
     const longest = Math.max(...o.who.map(p => p.name.length));
@@ -107,7 +107,7 @@ window.MZ = (function () {
     el.style.setProperty('--fs', `min(${Math.min(17, (many && pics ? 90 / o.who.length : 130) / Math.max(4, longest) * 1.5).toFixed(1)}vw,${many ? (pics ? 12 : 46 / o.who.length) : 19}vmin)`);
     el.innerHTML = `<style>${BIG}</style><div class="bx"><div class="t">כל הכבוד!</div>
       <div class="ps${pics ? '' : ' st'}">${o.who.map(p => `<div>${p.img || p.ic ? `<div class="pi">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.ic)}</div>` : ''}<div class="n">${esc(p.name)}</div></div>`).join('')}</div>
-      <div class="g">${o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה'}${o.what ? ' על' : '!'}</div>
+      <div class="g">${o.verb ? esc(o.verb) : o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה'}${o.what ? ' על' : '!'}</div>
       ${o.what ? `<div class="w">${o.ic ? esc(o.ic) + ' ' : ''}${esc(o.what)}</div>` : ''}</div>`;
     host.appendChild(el);
     // שם ארוך או כמה שמות: מקטינים עד שהכל נכנס במסך
@@ -190,10 +190,11 @@ window.MZ = (function () {
       <label class="chk"><input type="checkbox" data-o="skills"> <b>מיומנויות</b>: בלחיצה על תלמיד בוחרים על מה הנקודה</label>
       <div data-list></div>` : ''}
       ${bg ? `<h3${sk ? ' style="margin-top:16px"' : ''}>🎉 כשתלמיד מקבל נקודה</h3>
-      <label class="chk"><input type="checkbox" data-o="big"> מסך גדול עם השם שלו</label>
+      <label class="chk"><input type="checkbox" data-o="big"> מסך גדול עם השם שלו, בלוח הנקודות ובלוח התורנים</label>
+      <label class="chk"><input type="checkbox" data-o="luach"> מסך גדול גם כשנותנים נקודה מהלוח הדיגיטלי</label>
       <label class="chk"><input type="checkbox" data-o="confetti"> קונפטי</label>
       <label class="row small">כמה זמן המסך נשאר (לחיצה סוגרת אותו מיד): <select data-o="sec">${[2, 3, 4, 6, 8].map(n => `<option value="${n}">${n} שניות</option>`).join('')}</select></label>
-      <p class="muted small">ההגדרות משותפות ללוח הנקודות וללוח התורנים.</p>` : '<p class="muted small">המיומנויות משותפות ללוח הנקודות.</p>'}
+      <p class="muted small">ההגדרות משותפות ללוח הנקודות, ללוח התורנים וללוח הדיגיטלי.</p>` : '<p class="muted small">המיומנויות משותפות ללוח הנקודות.</p>'}
       <div class="row" style="margin-top:12px"><button class="btn gold" data-no>סיום</button></div>`);
     d.el.classList.add('mz-mid');
     const box = d.el.querySelector('[data-list]') || document.createElement('div');
@@ -223,6 +224,49 @@ window.MZ = (function () {
     });
     d.el.querySelector('[data-no]').onclick = () => d.close();
     draw();
+  }
+
+  /* ---------- סמל או תמונה לתלמיד ולקבוצה (לוח הנקודות והלוח הדיגיטלי) ---------- */
+  // סמלים בלי דמויות (לפי כללי התמונות)
+  const SYMS = ['⭐','🌟','👑','🏆','🎯','💎','🔥','🚀','⚓','🦁','🦅','🐎','🐬','🐝','🦋','🌳','🌸','🌻','🍎','🍇','📚','📖','✏️','🕯️','🎵','🥁','⚽','🏀','🎈','🎁','⛵','🚂','🌈','☀️','🌙','⚡','🛡️','🗝️','🧭','🔭'];
+  // kind: s = תלמידים, g = קבוצות. מה שנבחר בגרסאות ישנות נשאר בתוך הנקודות (look.sym)
+  const symMap = (kind, list) => { const k = (kind || 's') + ':' + (list || lists.name); return look.get('sym:' + k, ((K.points.all().look || {}).sym || {})[k] || {}); };
+  // names = כל השמות, בשביל "סמל לכולם"
+  function pickSym(name, o) {
+    const kind = o.kind || 's', list = lists.name, ik = kind === 's' ? 'p' : 'g', id = ik + ':' + list + ':' + name, has = img.of(name, ik, list);
+    const d = K.dialog(`<h3>סמל ל${esc(name)}</h3>
+      ${RULE}<div class="row" style="margin-bottom:12px"><button class="btn gold" data-up="1">📷 להעלות תמונה מהמחשב</button>${has ? '<button class="btn ghost" data-rm="1">🗑 להסיר את התמונה</button>' : ''}</div>
+      <div class="syms">${SYMS.map(e => `<button class="btn ghost" data-e="${e}">${e}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" data-e="">בלי סמל</button><button class="btn" data-all="1" title="לכולם סמל אחר, בלי לחזור">🎲 סמל לכולם</button></div>`);
+    d.el.classList.add('mz-mid');
+    d.el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-e],[data-all],[data-up],[data-rm]'); if (!b) return;
+      if (b.dataset.up) { if (await upload(id, true)) { d.close(); o.after(); } return; }
+      if (b.dataset.rm) { img.put(id, ''); d.close(); return o.after(); }
+      const m = Object.assign({}, symMap(kind, list));
+      if (b.dataset.all) { const sh = K.shuffle(SYMS); o.names.forEach((n, k) => { m[n] = sh[k % sh.length]; }); }
+      else { if (b.dataset.e) m[name] = b.dataset.e; else delete m[name]; img.put(id, ''); }
+      look.set('sym:' + kind + ':' + list, m); d.close(); o.after();
+    });
+  }
+
+  /* ---------- נקודה לקבוצה ----------
+   * otzar_nekudot_v1.g[רשימה][קבוצה] = נקודות. על מה: look 'gsk:'+רשימה = { קבוצה: { מיומנות: כמה } }
+   * o = מה שחזר מ-forPoint (או null). מחזיר על מה הייתה הנקודה, או null אם אין מה להוריד
+   */
+  const gSkills = list => look.get('gsk:' + (list || lists.name), {});
+  const gLast = {};
+  function groupPoint(g, d, o) {
+    const P = K.points, S = P.all(), list = lists.name, sc = (S.g = S.g || {})[list] = S.g[list] || {};
+    if (d < 0 && !(sc[g.name] > 0)) return null;
+    const G = Object.assign({}, gSkills(list)), r = G[g.name] = Object.assign({}, G[g.name]);
+    const m = (o && o.m) || (d > 0 ? '_' : r[gLast[g.name]] > 0 ? gLast[g.name] : Object.keys(r).find(k => r[k] > 0) || '_');
+    sc[g.name] = (sc[g.name] || 0) + d; P.save(S);
+    if (m !== '_') { r[m] = (r[m] || 0) + d; if (!(r[m] > 0)) delete r[m]; look.set('gsk:' + list, G); }
+    if (d > 0) gLast[g.name] = m;
+    // לאזור התלמיד: לכל אחד מבני הקבוצה
+    P.batch(() => (g.members || []).forEach(n => { const u = lists.user(n); if (u) P.queue(u, d, m === '_' ? '' : skillOf(m).name); }));
+    return m;
   }
 
   /* ---------- הנתונים: מצטיינים, טבלה ותורנים ---------- */
@@ -407,5 +451,5 @@ window.MZ = (function () {
   const subs = [];   // גם "להפעיל מיומנויות" מתוך הדו"ח
   window.addEventListener('storage', e => { if ([LK, TK, K.yoman.key].includes(e.key)) subs.forEach(f => f()); });
 
-  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, forPoint, chooseMode, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
+  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, forPoint, chooseMode, symMap, pickSym, gSkills, groupPoint, PERIODS, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
 })();

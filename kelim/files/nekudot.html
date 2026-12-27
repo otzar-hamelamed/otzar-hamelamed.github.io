@@ -109,13 +109,9 @@
   const show = () => MZ.look.get('show', old().show || 'num');
   const bg = () => MZ.look.get(listKey('bg'), old().bg || 'none');
   const isImg = () => bg() === 'img' && !!MZ.img.bg();
-  const imgId = x => (S.mode === 's' ? 'p' : 'g') + ':' + lists.name + ':' + x.key;
   const picOf = x => MZ.img.of(x.key, S.mode === 's' ? 'p' : 'g');
-  // סמלים בלי דמויות (לפי כללי התמונות), לכל תלמיד או קבוצה
-  const SYMS = ['⭐','🌟','👑','🏆','🎯','💎','🔥','🚀','⚓','🦁','🦅','🐎','🐬','🐝','🦋','🌳','🌸','🌻','🍎','🍇','📚','📖','✏️','🕯️','🎵','🥁','⚽','🏀','🎈','🎁','⛵','🚂','🌈','☀️','🌙','⚡','🛡️','🗝️','🧭','🔭'];
   const BGS = { none: 'רגיל', night: 'שמי לילה', klaf: 'קלף', luach: 'לוח ירוק', zahav: 'זהב', yam: 'ים' };
-  const symKey = () => 'sym:' + S.mode + ':' + lists.name;
-  const symMap = () => MZ.look.get(symKey(), (old().sym || {})[S.mode + ':' + lists.name] || {});
+  const symMap = () => MZ.symMap(S.mode);
 
   /* ---------- הלוח ---------- */
   function items(){
@@ -129,7 +125,7 @@
     document.querySelectorAll('#show button').forEach(b => b.classList.toggle('on', b.dataset.v === show()));
     drawBg();
     const it = items(), sc = scores(), box = $('board'), sym = symMap(), asIcons = show() === 'icons';
-    const wk = S.mode === 's' && MZ.opts().skills ? MZ.sums(lists.name, ...MZ.week(0)) : null;
+    const wk = !MZ.opts().skills ? null : S.mode === 's' ? MZ.sums(lists.name, ...MZ.week(0)) : MZ.gSkills();
     box.style.setProperty('--w', S.mode === 'g' ? '220px' : (it.length > 30 ? '140px' : '170px'));
     if (!it.length){
       box.innerHTML = S.mode === 's'
@@ -148,7 +144,7 @@
       <button class="minus" data-m="${i}" title="להוריד נקודה">−</button>
       <button class="symb" data-y="${i}" title="סמל או תמונה">${ic || '＋'}</button>
       ${pic ? `<img class="pic" src="${pic}" alt="">` : ''}<div class="nm">${ic && !pic ? '<span class="ic">' + ic + '</span> ' : ''}${esc(x.name)}</div>${score}
-      ${wk ? `<div class="sk" title="השבוע">${MZ.skills().filter(s => (wk[x.key] || {})[s.id] > 0).map(s => `<span title="${esc(s.name)}">${s.ic} ${wk[x.key][s.id]}</span>`).join('')}</div>` : ''}
+      ${wk ? `<div class="sk" title="${S.mode === 's' ? 'השבוע' : 'על מה'}">${MZ.skills().filter(s => (wk[x.key] || {})[s.id] > 0).map(s => `<span title="${esc(s.name)}">${s.ic} ${wk[x.key][s.id]}</span>`).join('')}</div>` : ''}
       ${x.members ? '<div class="mem">' + x.members.map(esc).join(' · ') + '</div>' : ''}
       ${last ? `<button class="wk" data-w="${i}" title="מה ${esc(x.name)} קיבל ב-7 הימים האחרונים, ועל מה">📋 השבוע: ${inWeek(x.key)}</button>` : ''}</div>`;
     }).join('');
@@ -157,7 +153,7 @@
     reload();
     let x = items()[i], skill = null; if (!x) return;
     // מיומנויות (אם המורה בחר): קודם שואלים על מה הנקודה
-    if (d > 0 && S.mode === 's' && MZ.opts().skills){
+    if (d > 0 && MZ.opts().skills){
       const pic = picOf(x), list = lists.name;
       const m = await MZ.chooseSkill(x.name, pic ? `<img class="mz-pic" src="${pic}" alt="">` : '');
       if (!m || lists.name !== list) return;
@@ -166,11 +162,8 @@
     }
     if (S.mode === 's') { if (!P.add(x.key, d, skill ? { m: skill.id, label: skill.name } : null)) return; reload(); }
     else {
-      const sc = scores();
-      if (d < 0 && !(sc[x.key] > 0)) return;
-      sc[x.key] = (sc[x.key] || 0) + d; save();
-      // לאזור התלמיד: לכל אחד מבני הקבוצה
-      (x.members || []).forEach(n => { const u = lists.user(n); if (u) P.queue(u, d); });
+      if (MZ.groupPoint(x, d, skill ? { m: skill.id } : null) === null) return;
+      reload(); P.fire();
     }
     if (d > 0) MZ.big({ who: [{ name: x.name, img: picOf(x), ic: symMap()[x.key] || '' }], group: S.mode === 'g', what: skill && skill.name, ic: skill && skill.ic });
     else snd.down();
@@ -178,24 +171,7 @@
     const card = $('board').querySelector('[data-i="' + i + '"]');
     if (card){ const p = document.createElement('div'); p.className = 'plus' + (d < 0 ? ' neg' : ''); p.textContent = d > 0 ? '+1' : '−1'; card.appendChild(p); }
   }
-  function pickSym(i){
-    const x = items()[i]; if (!x) return;
-    const d = K.dialog(`<h3>סמל ל${esc(x.name)}</h3>
-      ${MZ.RULE}<div class="row" style="margin-bottom:12px"><button class="btn gold" data-up="1">📷 להעלות תמונה מהמחשב</button>${picOf(x) ? '<button class="btn ghost" data-rm="1">🗑 להסיר את התמונה</button>' : ''}</div>
-      <div class="syms">${SYMS.map(e => `<button class="btn ghost" data-e="${e}">${e}</button>`).join('')}</div>
-      <div class="row" style="margin-top:12px"><button class="btn ghost" data-e="">בלי סמל</button><button class="btn" data-all="1" title="לכל התלמידים סמל אחר, בלי לחזור">🎲 סמל לכולם</button></div>`);
-    d.el.classList.add('mz-mid');
-    d.el.addEventListener('click', async e => {
-      const b = e.target.closest('[data-e],[data-all],[data-up],[data-rm]'); if (!b) return;
-      const id = imgId(x);
-      if (b.dataset.up) { if (await MZ.upload(id, true)) { d.close(); render(); } return; }
-      if (b.dataset.rm) { MZ.img.put(id, ''); d.close(); return render(); }
-      reload(); const m = symMap();
-      if (b.dataset.all) { const sh = K.shuffle(SYMS); items().forEach((y, k) => { m[y.key] = sh[k % sh.length]; }); }
-      else if (b.dataset.e) { m[x.key] = b.dataset.e; MZ.img.put(id, ''); } else { delete m[x.key]; MZ.img.put(id, ''); }
-      MZ.look.set(symKey(), m); d.close(); render();
-    });
-  }
+  const pickSym = i => { const x = items()[i]; if (x) MZ.pickSym(x.key, { kind: S.mode, names: items().map(y => y.key), after: render }); };
   $('board').onclick = e => {
     const m = e.target.closest('[data-m]'); if (m){ e.stopPropagation(); return add(+m.dataset.m, -1); }
     const w = e.target.closest('[data-w]'); if (w){ e.stopPropagation(); const x = items()[+w.dataset.w]; return x && MZ.student(x.key); }
@@ -229,7 +205,7 @@
     const b = $('reset');
     if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאיפוס'; setTimeout(() => { b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח'; }, 4000); return; }
     b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח';
-    reload(); S[S.mode][lists.name] = {}; save(); render();
+    reload(); S[S.mode][lists.name] = {}; save(); if (S.mode === 'g') MZ.look.set('gsk:' + lists.name, {}); render();
     if (lists.cur.users) K.toast('הלוח אופס. הנקודות שכבר נשמרו באזור התלמיד נשארות שם.');
   };
 
