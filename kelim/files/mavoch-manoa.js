@@ -122,6 +122,28 @@ window.MV = (function () {
   }
   const symName = k => /^\*/.test(k || '') ? k.slice(1) : (SM().s[k] || [''])[0];
 
+  /* ---------- מבוך אחד: ניקוי הנתונים, מהמאגר, מקישור, מקובץ או מהמורה (גם בדפי העבודה, mivchanim-mavoch.js) ---------- */
+  const isSym = k => /^\*/.test(k || '') ? [...k].length > 1 : !!SM().s[k];
+  const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const letters = w => String(w || '').replace(/[֑-ׇ]/g, '').replace(/[^א-ת]/g, '').slice(0, 14);
+  function clean(x, src) {
+    const o = (Array.isArray(x.o) ? x.o : String(x.o || '').split(',')).map(k => String(k).trim()).filter(isSym).slice(0, 6);
+    const z = { t: str(x.t, 70), s: isSym(x.s) ? x.s : 'bayit', sl: str(x.sl, 24), e: isSym(x.e) ? x.e : 'sefer', el: str(x.el, 24), st: str(x.st, 600), w: str(x.w, 30), q: str(x.q, 200), o, n: Math.max(1, Math.min(12, +x.n || 5)), ol: str(x.ol, 30),
+      r: str(x.r, 400), m: str(x.m, 80), v: str(x.v, 400), th: THEMES[x.th] ? x.th : 'midbar', c: /^[lon]$/.test(x.c) ? x.c : '', L: x.L ? 1 : 0, src };
+    if (!isSym(z.s)) z.s = SM().order.length ? Object.keys(SM().s)[0] : ''; if (!isSym(z.e)) z.e = Object.keys(SM().s)[1] || z.s;
+    z.c = okColl(z, z.c) ? z.c : okColl(z, 'l') ? 'l' : okColl(z, 'o') ? 'o' : 'n';
+    return z;
+  }
+  const okColl = (z, c) => c === 'l' ? letters(z.w).length > 1 : c === 'o' ? z.o.length > 0 : c === 'n';
+  // מה עושים בדרך, במילים
+  function todo(z, c, print) {
+    const a = [];
+    if (c.c === 'l') a.push(print ? 'כתבו למטה, לפי הסדר, את האותיות שבדרך הנכונה. מהן תצא התשובה.' : 'בדרך אוספים אותיות, ומהן יוצאת תשובה לשאלה.');
+    if (c.c === 'o') a.push(`אוספים בדרך: ${esc(z.ol || 'חפצים')}${z.n > 1 ? ' (' + z.n + ')' : ''}. ` + (print ? 'עוברים דרך כולם, ומסמנים כל אחד למטה.' : 'רק אחרי שאוספים הכל אפשר לסיים.'));
+    if (c.L) a.push('באמצע יש חומה, ורק דרך הסולם עוברים אותה.');
+    return a;
+  }
+
   /* ---------- הציור בדו־ממד ----------
      o: { th, T (לאורך: הדף או הטלפון), print, s, sl, e, el, solution, plain } → { svg, u, P(c) = מרכז התא, W, H } */
   const U = 40;
@@ -196,5 +218,5 @@ window.MV = (function () {
   // כיוון על המסך → כיוון במבוך (כשהציור לאורך, הכיוונים מתחלפים)
   const dirOf = (d, T) => { if (!T) return d; const [a, b] = D[d]; const x = -b, y = a; return D.findIndex(v => v[0] === x && v[1] === y); };
 
-  return { D, LEVELS, THEMES, rng, shuffle, build, draw, dirOf, symUrl, symName, base, ALEF, esc };
+  return { D, LEVELS, THEMES, rng, shuffle, build, draw, dirOf, symUrl, symName, base, ALEF, esc, isSym, letters, clean, okColl, todo };
 })();

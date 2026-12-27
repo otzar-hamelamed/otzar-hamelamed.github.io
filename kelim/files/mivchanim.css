@@ -391,3 +391,13 @@ body #ai-check{top:auto;bottom:74px}
 .pg .ks{border-collapse:collapse;margin:0 auto .2em;direction:ltr}.pg .ks td{width:2.9em;height:2.9em;border:1.6px solid #333;text-align:center;font-weight:800;padding:0;background:var(--sf)}
 .pg .pi>div{display:flex;justify-content:center;direction:ltr}.pg .pi span{width:3.2em;height:2.1em;line-height:1.95;border:1.5px solid #333;margin:-.75px;background:var(--sf);font-weight:800}
 @media print{.pg .gm td,.pg .gm span,.pg .gm i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ---------- מבוך מצויר מיוצר המבוכים (mivchanim-mavoch.js) ---------- */
+.pg .mzv{margin:0 auto;background:#fff;border-radius:.6em}
+.pg .mzv svg{display:block;width:100%;height:auto}
+.pg .mzs{line-height:1.4}
+.pg .mzf{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center;justify-content:center;text-align:center}
+.pg .mzo{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
+.pg .mzo span{display:flex;flex-direction:column;align-items:center;gap:.1em}
+.pg .mzo img{width:2.1em;height:2.1em;display:block}
+.pg .mzo i{width:1.2em;height:1.2em;border:1.4px solid #333;background:#fff;font-style:normal;font-weight:800;line-height:1.15;text-align:center}

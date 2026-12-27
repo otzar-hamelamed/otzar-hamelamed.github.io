@@ -96,6 +96,7 @@
     // הצגת פאוורפוינט: ב"לוח דיגיטלי לכיתה" ובדף הפתיחה (matzeget.js כבר הגיע עם הלוח)
     if (T['kita-shelanu']) { const p = '/assets/vendor/pptx/pptx.min.js'; A[p] = safeJs(await getText(base + p)); }
     if (T.mavoch) { const p = '/assets/vendor/three-r128.min.js'; A[p] = safeJs(await getText(base + p)); }   // המבוך בתלת־ממד
+    if (T.mivchanim) for (const p of ['/kelim/files/mavoch-smalim.js', '/kelim/files/mavoch-manoa.js']) if (A[p] == null) A[p] = safeJs(await getText(base + p));   // מבוך בתוך דף עבודה
     say('מוסיף גופנים ונתונים...');
     const faces = [];
     for (const [fam, f, range] of FONTS) faces.push(`@font-face{font-family:'${fam}';font-style:normal;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,${await getB64(base + '/assets/fonts/' + f + '.woff2')}) format('woff2');unicode-range:${range}}`);

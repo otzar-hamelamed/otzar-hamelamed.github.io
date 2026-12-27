@@ -46,6 +46,7 @@ window.MVC = (function () {
     line: q => [{ h: `<div class="ln1"><b>${hl(q.q)}</b>${lines(q.n)}</div>` }],
     track: q => [T(q), { h: `<table class="st tk"><tr><th>מעשה טוב</th>${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'].map(d => `<th class="c">${d}</th>`).join('')}</tr>${q.items.map(x => `<tr><td>${hl(x)}</td>${'<td class="c"><i></i></td>'.repeat(7)}</tr>`).join('')}</table><div class="cp">בכל יום צובעים עיגול לכל מעשה טוב.</div>` }],
     sign: q => [{ h: `<div class="ex sg">${q.q.trim() ? `<b>${hl(q.q)}</b>` : ''}<div class="wh"><span>חתימת הורים:</span><u></u><span>תאריך:</span><u></u></div></div>` }],
+    maze: (q, c) => MVZ.parts(q, c),
     // שם החידה לא נכתב שוב אם הוא כבר השם של הפרק
     game: (q, c) => S.shown(q) ? [c.st && !q.q.trim() && [S.GAMES[q.g], S.strip(MVX.NAMES[q.g])].includes(S.strip(c.st.pg)) ? null : { h: `<div class="tt1">${esc(c.niq && MVX.NAMES[q.g] || S.GAMES[q.g])}${q.q.trim() ? ': ' + hl(q.q) : ''}</div>`, keep: true, cls: 'hb' }, howTo(q, c), { h: `<div class="gm">${safeGame(q, c.v || 0, c.sol)}</div>` }] : []
   };
@@ -81,6 +82,7 @@ window.MVC = (function () {
       case 'line': return i('q', 'תחילת המשפט', 'למשל: השבוע אני רוצה להשתפר ב') + `<div class="opts" style="border:0;padding:0">${n('n', 'שורות לכתיבה:', 14)}</div>`;
       case 'track': return i('q', 'כותרת') + a('items', 'המעשים, אחד בכל שורה', '', true, q.items.join('\n'));
       case 'sign': return i('q', 'מה כתוב מעל החתימה');
+      case 'maze': return i('q', 'כותרת') + MVZ.form(q) + a('a', 'הסיפור (לא חובה)') + hint('הפתרון נמצא בדף התשובות. בכל נוסח של המבחן יש דרך אחרת.');
       case 'game': {
         const G = q.g, math = MVX.MATH.includes(G), cl = G === 'cheshbon' ? q.cl || 3 : q.cl, words1 = !(math && q.cl) && G !== 'cheshbon', z = (k, l, mn, mx, ph) => `<label>${l} <input type="number" data-z="${k}" min="${mn}" max="${mx}" value="${q[k] || ''}" placeholder="${esc(ph || 'לפי הרמה')}"></label>`;
         const kit = Object.assign(G === 'cheshbon' ? {} : { 0: 'מילים והסברים' }, ...Object.keys(MVX.KITOT).map(k => ({ [k]: 'תרגילי חשבון, כיתה ' + MVX.KITOT[k] }))), ops = [...(q.op || (MVX.CLS[cl] || MVX.CLS[3]).ops)];
@@ -97,7 +99,7 @@ window.MVC = (function () {
     return '';
   }
   const PICNAMES = { magen: 'מגן עם לב', torah: 'ספר תורה', luchot: 'לוחות הברית', menora: 'מנורה', chanukia: 'חנוכייה', nerot: 'נרות שבת', kos: 'כוס קידוש', chala: 'חלה', shofar: 'שופר', suka: 'סוכה', arba: 'ארבעת המינים', matza: 'מצה', bayit: 'בית', etz: 'עץ פרי', sefer: 'ספר פתוח', keter: 'כתר', lev: 'לב וכוכב', perot: 'סלסלת פירות', tzedaka: 'קופת צדקה', teiva: 'תיבת נח' };
-  const EDIT = 'sort who fix mess code table page text box say rules img color draw copy line track sign game'.split(' ');
+  const EDIT = 'sort who fix mess code table page text box say rules img color draw copy line track sign game maze'.split(' ');
 
   /* ---------- חוברת שלמה מהמאגר ---------- */
   // lv = רמה, kinds = סוגי החידות שהמורה בחר (או ברירת המחדל של הרמה)
