@@ -567,10 +567,10 @@
   /* ---------- שאלות מהמאגר של יוצר המשחקים ---------- */
   function maagar() {
     const M = window.MAAGAR || { kvutzot: [], reshimot: {} }, P = shabbat(week), ids = Object.keys(M.reshimot);
-    const now = ids.filter(i => (P.parasha || []).some(p => M.reshimot[i].t === 'פרשת ' + p) || (P.name && M.reshimot[i].t === P.name));
+    const now = ids.filter(i => (P.parasha || []).some(p => M.reshimot[i].t === 'פרשת ' + p) || (P.name && !P.parasha && (M.reshimot[i].t.includes(P.name) || P.name.startsWith(M.reshimot[i].t))));
     const d = K.dialog(`<h3>📚 שאלות מהמאגר</h3>${now.length || !P.name ? '' : `<p class="hint">ל${esc(P.name)} עוד אין שאלות במאגר. אפשר לבחור נושא אחר.</p>`}
       <div class="row"><select data-id aria-label="נושא">${M.kvutzot.map(g => `<optgroup label="${esc(g.name)}">${g.ids.map(i => `<option value="${i}"${i === now[0] ? ' selected' : ''}>${esc(M.reshimot[i].t)}</option>`).join('')}</optgroup>`).join('')}</select>
-      <select data-lv aria-label="רמה"><option value="1">קל</option><option value="2">בינוני</option><option value="3">קשה</option></select></div>
+      <select data-lv aria-label="רמה"><option value="1">קל</option><option value="2">בינוני</option><option value="3">קשה</option><option value="4">כולן יחד</option></select></div>
       <div class="pks" data-p></div><div class="row" style="margin-top:10px"><button class="btn gold" data-ok>להוסיף לדף</button><button class="btn ghost" data-no>ביטול</button></div>`);
     d.el.classList.add('mz-mid');
     const $q = s => d.el.querySelector(s); let Q = [];
@@ -578,7 +578,7 @@
       const lv = +$q('[data-lv]').value;
       Q = M.reshimot[$q('[data-id]').value].s.split('\n').map(l => /^([123])\s+(.+?)\s*=\s*(.+)$/.exec(l.trim())).filter(m => m && +m[1] <= lv).map(m => {
         let t = m[3], mk = ''; const x = /\s*\[([^\]]+)\]\s*$/.exec(t); if (x) { mk = x[1]; t = t.slice(0, x.index); }
-        const H = t.split('|').map(s => s.trim()); let q = lv === 3 && H[1] ? H[1] : H[0];
+        const H = t.split('|').map(s => s.trim()); let q = (lv === 4 ? +m[1] : lv) === 3 && H[1] ? H[1] : H[0];
         q = /___|\.\.\.$/.test(q) ? 'השלימו: ' + q : /\?$/.test(q) ? q : 'מי או מה? ' + q;
         return { q, a: m[2] + (mk ? ' (' + mk + ')' : '') };
       });

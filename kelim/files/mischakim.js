@@ -73,19 +73,21 @@ window.M = (function () {
 
   /* ---------- המאגר ---------- */
   const B = window.MAAGAR || { ramot: [], kvutzot: [], reshimot: {} };
+  // רמה 4 = כולן יחד: כל המילים, וכל מילה עם ההסבר של הרמה שלה
+  const RAMOT = B.ramot.concat('כולן יחד · מכל הרמות'), rama = Lx => (RAMOT[(Lx.src && Lx.src.l || Lx.lvl) - 1] || '').split(' · ')[0];
   function bankList(id, lvl, clueLvl) {
     const r = B.reshimot[id]; if (!r) return null;
-    lvl = Math.min(3, Math.max(1, +lvl || 1));
+    lvl = Math.min(4, Math.max(1, +lvl || 1));
     const items = [];
     r.s.trim().split('\n').forEach(line => {
       const m = /^([123])\s+(\S+)\s*=\s*(.+?)(?:\s*\[([^\[\]]+)\])?$/.exec(line.trim()); if (!m || +m[1] > lvl) return;
       const parts = m[3].split('|').map(s => s.trim());
-      const it = { w: m[2], c: (clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] };
+      const it = { w: m[2], c: (lvl === 4 && !clueLvl ? +m[1] : clueLvl || lvl) === 3 && parts[1] ? parts[1] : parts[0], v: +m[1], h: parts[1] || '', e: parts[0] };
       if (m[4]) it.m = m[4].trim();
       items.push(it);
     });
     const z = (B.sdarim || {})[id];
-    return { t: r.t, items, p: r.p || '', m: r.m || '', lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
+    return { t: r.t, items, p: r.p || '', m: r.m || '', lvl: lvl === 4 ? 2 : lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
   }
 
   /* ---------- שמירה ---------- */
@@ -410,7 +412,7 @@ window.M = (function () {
     if (!L || !L.items.length) box.innerHTML = `<div class="mk-cur empty">עדיין לא נבחרה רשימה. בחרו מהמאגר, מהרשימות שלכם, או כתבו רשימה חדשה.</div>`;
     else {
       const withC = L.items.filter(x => x.c).length;
-      box.innerHTML = `<div class="mk-cur"><span>📋</span><b>${esc(L.t || 'רשימה בלי שם')}</b>${L.src && L.src.b ? `<span class="mk-pill">${esc((B.ramot[L.lvl - 1] || '').split(' · ')[0])}</span>` : ''}
+      box.innerHTML = `<div class="mk-cur"><span>📋</span><b>${esc(L.t || 'רשימה בלי שם')}</b>${L.src && L.src.b ? `<span class="mk-pill">${esc(rama(L))}</span>` : ''}
         <span class="muted">${countTxt(L.items.length)}${withC && withC < L.items.length ? ' · ' + withC + ' עם הסבר' : ''}${hasMM(L) ? ' · 📖 עם מראה מקום' : ''}</span></div>`;
     }
     app.querySelectorAll('.mk-game').forEach(el => {
@@ -433,9 +435,9 @@ window.M = (function () {
   function bankView(box) {
     const curB = L && L.src && L.src.b;
     box.innerHTML = `
-      <div class="mk-lvls">${B.ramot.map((r, i) => `<button data-l="${i + 1}" class="${S.lvl === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
+      <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${S.lvl === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
       ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id =>
-        `<button data-b="${id}" class="${curB === id && L.lvl === S.lvl ? 'on' : ''}">${esc(B.reshimot[id].t)}</button>`).join('')}</div>`).join('')}
+        `<button data-b="${id}" class="${curB === id && L.src.l === S.lvl ? 'on' : ''}">${esc(B.reshimot[id].t)}</button>`).join('')}</div>`).join('')}
       <div id="mk-bankprev"></div>
       <p class="small muted mk-note">המאגר נבדק, אבל כדאי לעבור על הרשימה לפני שמשתמשים. אפשר לשנות כל רשימה ולשמור אותה כרשימה שלכם.</p>`;
     box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
@@ -449,7 +451,7 @@ window.M = (function () {
         ${L.m ? `<p class="small mk-mmline">📖 מראה מקום לכל הרשימה: <b>${esc(L.m)}</b></p>` : ''}<ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol></details>
         <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
       $('mk-tomine').onclick = () => {
-        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + (B.ramot[L.lvl - 1] || '').split(' · ')[0] + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', m: L.m || '', lvl: L.lvl, d: Date.now() };
+        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + rama(L) + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', m: L.m || '', lvl: L.lvl, d: Date.now() };
         S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
       };
     }
@@ -561,7 +563,7 @@ window.M = (function () {
   function helpMaker() {
     const d = K.dialog(`<h3>❔ איך זה עובד</h3>
       <ol class="mk-help">
-        <li><b>בוחרים רשימה.</b> מהמאגר המוכן (פרשות וחגים, בשלוש רמות), מהרשימות שלכם, או רשימה חדשה.</li>
+        <li><b>בוחרים רשימה.</b> מהמאגר המוכן (כל הפרשות, המועדים וימי חב"ד, בשלוש רמות או כולן יחד), מהרשימות שלכם, או רשימה חדשה.</li>
         <li><b>רשימה חדשה:</b> כותבים או מדביקים בכל שורה <b>מילה = הסבר</b>. לא רוצים להקליד? כפתור 🤖 מעתיק הוראה לבינה מלאכותית, ואת התשובה מדביקים בתיבה.</li>
         <li><b>📖 מראה מקום:</b> אפשר לכתוב בסוף כל שורה בסוגריים מרובעים איפה כתובה התשובה, למשל <span>[בראשית לז, ג]</span>, או מראה מקום אחד לכל הרשימה. כך תלמיד שלא למד את החומר יכול לחפש ולמצוא.</li>
         <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד).</li>
@@ -684,7 +686,7 @@ window.M = (function () {
       const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', lvl: 2, d: Date.now() };
       S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine';
     }
-    if (L && L.src && L.src.b) S.lvl = L.lvl;
+    if (L && L.src && L.src.b) S.lvl = L.src.l;
     maker();
   }
 

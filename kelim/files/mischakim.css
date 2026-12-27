@@ -24,7 +24,7 @@ body{overflow:hidden}
 .mk-panel h2.k-h{margin-top:0}
 .mk-tabs{margin-bottom:12px;display:flex;width:100%}
 .mk-tabs button{flex:1;padding:8px 6px}
-.mk-lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.mk-lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-bottom:6px}
 .mk-lvls button{display:flex;flex-direction:column;align-items:center;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 4px;color:var(--brown-d);font-size:16px}
 .mk-lvls button small{color:var(--muted);font-size:13px}
 .mk-lvls button.on{border-color:var(--brown);background:var(--gold-xl)}

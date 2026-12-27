@@ -91,7 +91,7 @@ window.MVS = (function () {
     if (/fill|who|fix/.test(q.k) && !q.a.trim()) return 'חסרה התשובה';
     return '';
   }
-  const shown = q => /^(match|sort)$/.test(q.k) ? q.pairs.length : q.k === 'game' ? q.pairs.length > 3 || q.cl > 0 || q.g === 'cheshbon' : /^(order|rules|track)$/.test(q.k) ? q.items.length : /^(text|box)$/.test(q.k) ? q.a.trim() || q.q.trim()
+  const shown = q => /^(match|sort)$/.test(q.k) ? q.pairs.length : q.k === 'game' ? q.pairs.length > (window.MVX && MVX.PSK.includes(q.g) ? 0 : 3) || q.cl > 0 || q.g === 'cheshbon' : /^(order|rules|track)$/.test(q.k) ? q.items.length : /^(text|box)$/.test(q.k) ? q.a.trim() || q.q.trim()
     : q.k === 'say' ? q.a.trim() || q.x.trim() : /^(mess|code|table|copy)$/.test(q.k) ? q.a.trim() : q.k === 'odd' ? q.a.trim() || q.w.some(x => x.trim()) : q.k === 'img' ? q.im || q.pr.trim() : q.k === 'maze' ? q.mz : /^(draw|color|sign)$/.test(q.k) ? true : q.q.trim();
   const cols = q => [...new Set(q.pairs.map(p => p[1]))].slice(0, 5);
   // טבלה למילוי: [[{ t: טקסט, h: מוסתר מהתלמיד }]]. השורה הראשונה היא הכותרות
@@ -267,13 +267,22 @@ window.MVS = (function () {
 
   /* ---------- מהמאגר של יוצר המשחקים (מילה = הסבר) ---------- */
   const plain = w => w.replace(/[\u0591-\u05c7"'׳״\s-]/g, '');
+  // lvl 4 = כולן יחד: כל המילים, וכל מילה עם ההסבר של הרמה שלה
   function bank(id, lvl) {
     const r = (window.MAAGAR || { reshimot: {} }).reshimot[id]; if (!r) return null;
     const items = r.s.split('\n').map(l => /^([123])\s+(\S+)\s*=\s*(.+?)(?:\s*\[([^\[\]]+)\])?$/.exec(l.trim())).filter(m => m && +m[1] <= lvl).map(m => {
-      const H = m[3].split('|').map(s => s.trim()); return { w: m[2], c: lvl === 3 && H[1] ? H[1] : H[0], m: m[4] || '' };
+      const H = m[3].split('|').map(s => s.trim()); return { w: m[2], c: (lvl === 4 ? +m[1] : lvl) === 3 && H[1] ? H[1] : H[0], m: m[4] || '' };
     });
     const z = ((window.MAAGAR.sdarim || {})[id] || '').split('\n').map(s => s.trim()).filter(Boolean);
-    return { t: r.t, items, z };
+    return { t: r.t, items, z, p: pesukim(id).L.filter(x => x.v <= lvl).map(x => [x.t, x.m]) };
+  }
+  // קטעי הפסוקים של הנושא (mischakim-pesukim.js): L = [{ v: רמה, w: המילה שבתוך הקטע, t: הקטע, m: מקור }], yes = מילים שכתובות בנושא, no = מילים שלא כתובות בו
+  function pesukim(id) {
+    const o = { L: [], yes: [], no: [] }; ((window.MAAGAR_PESUKIM || {})[id] || '').split('\n').forEach(l => {
+      if (/^[+-] /.test(l)) { o[l[0] === '+' ? 'yes' : 'no'] = l.slice(2).trim().split(' ').filter(Boolean); return; }
+      const p = l.split('|').map(x => x.trim()); if (p.length === 4) o.L.push({ v: +p[0], w: p[1], t: p[2], m: p[3] });
+    });
+    return o;
   }
   const ask = c => GAP.test(c) ? c : /[?？]$/.test(c) ? c : 'מי או מה? ' + c;
   // want = { choice: 4, tf: 3, ... } → שאלות. כל מילה משמשת פעם אחת, כל עוד יש מספיק
@@ -333,5 +342,5 @@ window.MVS = (function () {
   // הציורים המוכנים לצביעה (הציורים עצמם ב-mivchanim-tziurim.js): מפתח → המילה שמחפשים כשכתוב "צביעה: ..."
   const PICS = { magen: 'מגן', torah: 'ספר תורה', luchot: 'לוחות', menora: 'מנורה', chanukia: 'חנוכי', nerot: 'נרות', kos: 'כוס', chala: 'חל', shofar: 'שופר', suka: 'סוכה', arba: 'לולב', matza: 'מצ', bayit: 'בית', etz: 'עץ', sefer: 'ספר', keter: 'כתר', lev: 'לב', perot: 'פירות', tzedaka: 'צדק', teiva: 'תיבה' };
 
-  return { TYPES, GAMES, PICS, clean, cols, grid, strip, cipher, cipherKey, messy, rng, mix, SEDER, YES, NO, GAP, LET, uid, make, real, lack, shown, options, lefts, mixed, arrange, points, parse, bank, fromBank, answer, letter, cards, toTask };
+  return { TYPES, GAMES, PICS, clean, cols, grid, strip, cipher, cipherKey, messy, rng, mix, SEDER, YES, NO, GAP, LET, uid, make, real, lack, shown, options, lefts, mixed, arrange, points, parse, bank, pesukim, fromBank, answer, letter, cards, toTask };
 })();

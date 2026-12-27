@@ -390,6 +390,25 @@ body #ai-check{top:auto;bottom:74px}
 .pg .kk2{display:flex;flex-wrap:wrap;gap:1em 2em;justify-content:center;margin-top:1em}.pg .k1{text-align:center;width:max-content}.pg .k1 small{color:var(--sub);font-weight:600}
 .pg .ks{border-collapse:collapse;margin:0 auto .2em;direction:ltr}.pg .ks td{width:2.9em;height:2.9em;border:1.6px solid #333;text-align:center;font-weight:800;padding:0;background:var(--sf)}
 .pg .pi>div{display:flex;justify-content:center;direction:ltr}.pg .pi span{width:3.2em;height:2.1em;line-height:1.95;border:1.5px solid #333;margin:-.75px;background:var(--sf);font-weight:800}
+/* 24 חידות (mivchanim-24.js): אותיות חסרות, גימטריה, ראשי תיבות, שביל אותיות */
+.lv24{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kb[hidden]{display:none}
+.pg .cz .qs{gap:.75em}.pg .cz .bx1{min-width:11em}.pg .cz .bx1 i{line-height:1.75}.pg .cz .bx1 i.h{background:var(--sf);border-style:dashed}.pg .cz .bx1 u{width:auto;text-decoration:none}
+.pg .gi .ck{font-size:.86em;margin-bottom:.8em}
+.pg .gr{display:grid;grid-template-columns:1fr 1fr;gap:.7em 2em;margin-top:.8em}
+.pg .gr>div{display:flex;gap:.5em;align-items:flex-end}.pg .gr>div>b{min-width:2.6em;font-size:1.15em;text-align:center;border:1.5px solid var(--g);border-radius:.5em;background:var(--sf)}
+.pg .gr u{flex:1;border-bottom:1.4px solid #333;text-decoration:none;min-height:1.6em;text-align:center}
+.pg .rt{display:grid;gap:1.1em}
+.pg .rt .r{display:grid;grid-template-columns:1.6em 1fr;gap:.2em .3em}.pg .rt small{grid-column:2;color:var(--sub);font-weight:700}
+.pg .rs{display:flex;flex-wrap:wrap;gap:.6em .55em}
+.pg .rs span{min-width:var(--n);border-bottom:1.4px solid #333;line-height:1.7;padding:0 .15em}.pg .rs b{font:900 1.15em/1.4 "Frank Ruhl Libre",serif}
+.pg .nh+.nh{margin-top:1.2em}
+.pg .nb{position:relative;width:max-content;margin:.5em auto 0}
+.pg .nb table{border-collapse:collapse;table-layout:fixed;background:#fff}
+.pg .nb td{width:var(--c);height:var(--c);border:1px solid #8b8172;text-align:center;padding:0;font:800 1.2em/1 "Frank Ruhl Libre",serif;width:calc(var(--c)/1.2);height:calc(var(--c)/1.2)}
+.pg .nb td.a{background:radial-gradient(circle,#fff 56%,#333 58%,#333 63%,#fff 65%)}.pg .nb td.z{background:#d9cfbd}
+.pg .nb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pg .nb polyline{fill:none;stroke:#b3271b;stroke-width:.16;stroke-linejoin:round;opacity:.6}
+.pg .nh .anw u{display:block;width:100%;height:1.6em}
 @media print{.pg .gm td,.pg .gm span,.pg .gm i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* ---------- מבוך מצויר מיוצר המבוכים (mivchanim-mavoch.js) ---------- */
