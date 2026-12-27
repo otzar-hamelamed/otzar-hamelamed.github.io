@@ -243,7 +243,9 @@ window.MVX = (function () {
      מה חסר, תשובות והוראות לתלמיד
      =================================================================== */
   const MATH = ['mavoch', 'sod', 'nistar', 'taaluma', 'kavim', 'cheshbon'];   // אפשר גם עם תרגילי חשבון במקום מילים
+  const LACK = {}, ANS = {};
   function lack(q) {
+    if (LACK[q.g]) return LACK[q.g](q);
     if (q.g === 'cheshbon' || (q.cl && MATH.includes(q.g))) return '';
     if (q.g === 'mavoch' && wrongList(q).length > 2) return q.pairs.length < 6 ? 'במבוך צריך לפחות 6 מילים ששייכות' : '';
     if (q.g === 'taaluma') return q.pairs.filter(p => p[1].trim()).length < 3 || q.pairs.length < 4 ? 'בתעלומה צריך לפחות 4 אפשרויות עם רמזים' : '';
@@ -251,7 +253,7 @@ window.MVX = (function () {
     return n < need ? `צריך לפחות ${need} מילים עם הסבר` : '';
   }
   function answer(q, v) {
-    try { return lack(q) ? '' : q.g === 'sod' ? secret(q) : q.g === 'taaluma' ? taaluma(q, v).ans : q.g === 'kavim' ? kavim(q, v).word : q.g === 'nistar' ? PIX[nistar(q, v).id][0] : ''; } catch (e) { return ''; }
+    try { return lack(q) ? '' : ANS[q.g] ? ANS[q.g](q, v) : q.g === 'sod' ? secret(q) : q.g === 'taaluma' ? taaluma(q, v).ans : q.g === 'kavim' ? kavim(q, v).word : q.g === 'nistar' ? PIX[nistar(q, v).id][0] : ''; } catch (e) { return ''; }
   }
   // ההוראה לתלמיד: [רגיל, מנוקד]
   const HOW = {
@@ -295,14 +297,18 @@ window.MVX = (function () {
   const sd = () => 1 + Math.floor(K.rnd() * 99999);
   // o = { lv, kinds, cl: כיתה בחשבון (0 = מילים), op, joke: לשים בדיחה, more: אתגר } → חלקים. חידה שאין לה מספיק מילים מדולגת
   function fun(B, o) {
-    const out = [], P = (B ? B.items : []).filter(x => x.w && x.c).map(x => [x.w, x.c.replace(/_{2,}/g, '___')]); let jokes = 0;
+    const out = [], pes = B && B.p || [], P = (B ? B.items : []).filter(x => x.w && x.c).map(x => [x.w, x.c.replace(/_{2,}/g, '___')]); let jokes = 0;
     o.kinds.forEach(g => {
-      if (o.cl && !MATH.includes(g)) return; const q = S.make('game', { g, lv: o.lv, sd: sd(), pairs: o.cl || g === 'cheshbon' ? [] : K.shuffle(g === 'mess' || g === 'tifzoret' || g === 'tashbetz' ? P.filter(p => !/\s/.test(p[0].trim())) : P).slice(0, g === 'mess' ? 8 : g === 'mavoch' ? 20 : 16), cl: o.cl || (g === 'cheshbon' ? [2, 4, 7][o.lv - 1] : 0), op: o.cl ? o.op || '' : '', c: g === 'mess' ? 1 : 0 });
+      if (o.cl && !MATH.includes(g) || PSK.includes(g) && !pes.length) return; const q = S.make('game', { g, lv: o.lv, sd: sd(), pairs: o.cl || g === 'cheshbon' ? [] : PSK.includes(g) ? K.shuffle(pes).slice(0, 12) : K.shuffle(g === 'mess' || g === 'tifzoret' || g === 'tashbetz' ? P.filter(p => !/\s/.test(p[0].trim())) : P).slice(0, g === 'mess' ? 8 : g === 'mavoch' ? 20 : 16), cl: o.cl || (g === 'cheshbon' ? [2, 4, 7][o.lv - 1] : 0), op: o.cl ? o.op || '' : '', c: g === 'mess' ? 1 : 0 });
       if (o.joke && /^(sod|tifzoret)$/.test(g) && jokes < 2) { const used = out.map(x => x.s), j = Array.from({ length: 12 }, () => joke(o.lv)).find(x => !used.includes(x[1])); if (j) { q.j = j[0]; q.s = j[1]; jokes++; } }
       if (S.lack(q)) return; out.push(S.make('page', { q: S.GAMES[g] }), q); if (o.more) out.push(S.make('line', { q: o.cl && /sod|kavim/.test(g) ? MORE.cheshbon : MORE[g], n: 1 }));
     });
     return out;
   }
 
-  return { html: { mavoch: hMavoch, sod: hSod, nistar: hNistar, taaluma: hTaaluma, kavim: hKavim, cheshbon: hCheshbon }, state: { mavoch, sod, nistar, taaluma, kavim, cheshbon }, fit, boxes, lack, answer, how, NAMES, MATH, OPS, KITOT, CLS, CK, PIX, JOKES, joke, KINDS, LV, ICON, MORE, fun, paths, solve, L };
+  // חידה שנמצאת בקובץ אחר (mivchanim-24.js): x = { name, niq: השם המנוקד, ic, more, how(q) → [רגיל, מנוקד], html(q, v, פתרון), state(q, v), lack(q), answer(q, v), psk: בנויה מפסוקים ולא ממילים }
+  const HTML = { mavoch: hMavoch, sod: hSod, nistar: hNistar, taaluma: hTaaluma, kavim: hKavim, cheshbon: hCheshbon }, STATE = { mavoch, sod, nistar, taaluma, kavim, cheshbon }, PSK = [];
+  function plus(id, x) { S.GAMES[id] = x.name; NAMES[id] = x.niq; ICON[id] = x.ic; MORE[id] = x.more; HOW[id] = x.how; HTML[id] = x.html; STATE[id] = x.state; LACK[id] = x.lack; ANS[id] = x.answer; if (x.psk) PSK.push(id); }
+
+  return { html: HTML, state: STATE, plus, PSK, memo, R, good, fit, boxes, lack, answer, how, NAMES, MATH, OPS, KITOT, CLS, CK, PIX, JOKES, joke, KINDS, LV, ICON, MORE, fun, paths, solve, L };
 })();
