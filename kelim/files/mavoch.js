@@ -1,4 +1,4 @@
-// מבוך לפי הפרשה: מאגר מוכן לכל פרשה ומועד, או מבוך שהמורה בונה בעצמו.
+// יוצר המבוכים: מאגר מוכן לכל פרשה ומועד, או מבוך שהמורה בונה בעצמו.
 // משחקים בדו־ממד או בתלת־ממד, אוספים בדרך אותיות או חפצים, מדפיסים, או שולחים לתלמידים כמשימה.
 // המבוך עצמו נבנה ב-mavoch-manoa.js, התלת־ממד ב-mavoch-3d.js, המאגר ב-mavoch-maagar.js והציורים ב-mavoch-smalim.js.
 (function () {
@@ -20,18 +20,7 @@
   const newSeed = () => 1 + Math.floor(K.rnd() * 999999);
 
   /* ---------- מבוך אחד: ניקוי הנתונים, מהמאגר, מהקישור, מקובץ או מהמורה ---------- */
-  const isSym = k => /^\*/.test(k || '') ? [...k].length > 1 : !!SMALIM.s[k];
-  const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-  const letters = w => String(w || '').replace(/[֑-ׇ]/g, '').replace(/[^א-ת]/g, '').slice(0, 14);
-  function clean(x, src) {
-    const o = (Array.isArray(x.o) ? x.o : String(x.o || '').split(',')).map(k => String(k).trim()).filter(isSym).slice(0, 6);
-    const z = { t: str(x.t, 70), s: isSym(x.s) ? x.s : 'bayit', sl: str(x.sl, 24), e: isSym(x.e) ? x.e : 'sefer', el: str(x.el, 24), st: str(x.st, 600), w: str(x.w, 30), q: str(x.q, 200), o, n: Math.max(1, Math.min(12, +x.n || 5)), ol: str(x.ol, 30),
-      r: str(x.r, 400), m: str(x.m, 80), v: str(x.v, 400), th: MV.THEMES[x.th] ? x.th : 'midbar', c: /^[lon]$/.test(x.c) ? x.c : '', L: x.L ? 1 : 0, src };
-    if (!isSym(z.s)) z.s = SMALIM.order.length ? Object.keys(SMALIM.s)[0] : ''; if (!isSym(z.e)) z.e = Object.keys(SMALIM.s)[1] || z.s;
-    z.c = okColl(z, z.c) ? z.c : okColl(z, 'l') ? 'l' : okColl(z, 'o') ? 'o' : 'n';
-    return z;
-  }
-  const okColl = (z, c) => c === 'l' ? letters(z.w).length > 1 : c === 'o' ? z.o.length > 0 : c === 'n';
+  const { isSym, letters, clean, okColl } = MV;
   const bank = b => { const [id, i] = String(b).split('.'), p = B.p[id], x = p && p.l[+i || 0]; return x ? clean(x, { b: id + '.' + (+i || 0) }) : null; };
   const mine = x => clean(x, { id: x.id });
 
@@ -84,14 +73,6 @@
   }
   const pic = (k, cls) => `<img class="${cls || ''}" src="${MV.symUrl(k)}" alt="${esc(MV.symName(k))}">`;
   const guard = () => !window.Ai || Ai.guard('mavoch');
-  // מה עושים בדרך, במילים
-  function todo(z, c, print) {
-    const a = [];
-    if (c.c === 'l') a.push(print ? 'כתבו למטה, לפי הסדר, את האותיות שבדרך הנכונה. מהן תצא התשובה.' : 'בדרך אוספים אותיות, ומהן יוצאת תשובה לשאלה.');
-    if (c.c === 'o') a.push(`אוספים בדרך: ${esc(z.ol || 'חפצים')}${z.n > 1 ? ' (' + z.n + ')' : ''}. ` + (print ? 'עוברים דרך כולם, ומסמנים כל אחד למטה.' : 'רק אחרי שאוספים הכל אפשר לסיים.'));
-    if (c.L) a.push('באמצע יש חומה, ורק דרך הסולם עוברים אותה.');
-    return a;
-  }
 
   /* ===================================================================
      מסך הבחירה
@@ -101,7 +82,7 @@
     if (play) { play.stop(); play = null; }
     document.documentElement.style.removeProperty('--sky');
     app.className = 'mk-maker mv-maker';
-    app.innerHTML = `<header class="k-head mk-head"><h1>🌀 מבוכים לפי הפרשה</h1><button class="btn ghost sm" id="mv-help">❔ איך זה עובד</button></header>
+    app.innerHTML = `<header class="k-head mk-head"><h1>🌀 יוצר המבוכים</h1><button class="btn ghost sm" id="mv-help">❔ איך זה עובד</button></header>
       <main class="mk-main"><div class="mk-cols mv-cols">
         <section class="mk-panel" id="mv-src">
           <h2 class="k-h">1. בוחרים מבוך</h2>
@@ -173,7 +154,7 @@
       <div class="mv-acts">
         <button class="btn gold big" data-a="play">▶ על הלוח</button>
         <button class="btn" data-a="print">🖨️ הדפסה</button>
-        ${OFF ? '' : '<button class="btn" data-a="task">📤 משימה לתלמידים</button>'}
+        ${OFF ? '' : '<button class="btn" data-a="daf" title="להוסיף את המבוך לדף עבודה, למבחן או לחוברת">📄 לדף עבודה</button><button class="btn" data-a="task">📤 משימה לתלמידים</button>'}
       </div>
       <div class="mv-set">
         <div><b>רמה</b><div class="seg" data-s="v">${LV.slice(1).map((l, i) => `<button data-v="${i + 1}" title="כיתות ${l.sub}">${l.name}<small>${l.sub}</small></button>`).join('')}</div></div>
@@ -195,7 +176,7 @@
     });
     el.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { C[i.dataset.k] = i.dataset.k === 'L' ? (i.checked ? 1 : 0) : i.checked; mapView(); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({
-      play: () => start(Z, C), print: printDialog, task: taskDialog, link: shareLink, site: siteSave, file: saveFile, send: sendAdmin,
+      play: () => start(Z, C), print: printDialog, daf: toDaf, task: taskDialog, link: shareLink, site: siteSave, file: saveFile, send: sendAdmin,
       new: () => { C.seed = newSeed(); mapView(); },
       edit: () => { if (own) { const y = S.lists.find(x => x.id === Z.src.id); if (y) edit(y); return; } const x = Object.assign(data(Z), { id: uid(), d: Date.now() }); S.lists.unshift(x); select(mine(x), keep()); K.toast('✓ נוצר עותק ב"המבוכים שלי". המבוך שבמאגר לא משתנה.'); edit(x); }
     })[b.dataset.a]());
@@ -217,7 +198,7 @@
     const d = K.dialog(`<h3>❔ איך זה עובד</h3><ol class="mk-help">
       <li>בוחרים מבוך מהמאגר, לפי פרשה או מועד. הפרשה של השבוע מסומנת ב־📅.</li>
       <li>קובעים רמה, איך רואים את המבוך (דו־ממד, תלת־ממד מלמעלה, או הולכים בפנים), ומה אוספים בדרך.</li>
-      <li>"▶ על הלוח" משחקים בכיתה. "🖨️ הדפסה" נותנת דף לתלמיד ודף פתרון. "📤 משימה לתלמידים" שולחת לאזור התלמיד.</li>
+      <li>"▶ על הלוח" משחקים בכיתה. "🖨️ הדפסה" נותנת דף לתלמיד ודף פתרון. "📄 לדף עבודה" מוסיפה את המבוך לדף עבודה, למבחן או לחוברת, יחד עם השאלות שלכם. "📤 משימה לתלמידים" שולחת לאזור התלמיד.</li>
       <li>"✏️ מבוך חדש" בונה מבוך משלכם: סיפור, ציור להתחלה וציור לסוף, מילה שיוצאת מהאותיות או חפצים לאיסוף.</li></ol>
       <p class="small muted">במשחק זזים בחצים שבמקלדת, בגרירת הציור, או בכפתורי החצים שעל המסך.</p>
       <div class="row"><button class="btn gold" data-x>הבנתי</button></div>`);
@@ -507,7 +488,7 @@ ${mt || '(כתבו כאן את הנושא ואת הכיתה)'}
     /* ---- הסיפור בהתחלה, והסוף ---- */
     const over = html => { const o = document.createElement('div'); o.className = 'mk-win mv-over'; o.innerHTML = `<div class="mk-wincard">${html}</div>`; stage.appendChild(o); return o; };
     function intro() {
-      const o = over(`<div class="mv-duo big">${pic(z.s)}<i>⋯</i>${pic(z.e)}</div><h2>${esc(z.t)}</h2>${z.st ? `<p>${esc(z.st)}</p>` : ''}${todo(z, c).map(x => `<p class="mv-todo">${x}</p>`).join('')}<button class="btn gold big" data-go>▶ יוצאים לדרך</button><p class="small muted mv-how">זזים בחצים שבמקלדת, בגרירה, או בכפתורים שעל המסך</p>`);
+      const o = over(`<div class="mv-duo big">${pic(z.s)}<i>⋯</i>${pic(z.e)}</div><h2>${esc(z.t)}</h2>${z.st ? `<p>${esc(z.st)}</p>` : ''}${MV.todo(z, c).map(x => `<p class="mv-todo">${x}</p>`).join('')}<button class="btn gold big" data-go>▶ יוצאים לדרך</button><p class="small muted mv-how">זזים בחצים שבמקלדת, בגרירה, או בכפתורים שעל המסך</p>`);
       const b = o.querySelector('[data-go]'); b.onclick = () => { o.remove(); K.snd.tick(); }; setTimeout(() => b.focus({ preventScroll: true }), 50);
     }
     function finish() {
@@ -565,7 +546,7 @@ ${mt || '(כתבו כאן את הנושא ואת הכיתה)'}
     const foot = c.c === 'l' && w ? `<div class="mvp-q"><b>${esc(z.q || 'איזו מילה יוצאת מהאותיות?')}</b><div class="mvp-boxes">${boxes}</div></div>`
       : c.c === 'o' ? `<div class="mvp-q"><b>מה אספתי? ${esc(z.ol || '')}</b><div class="mvp-objs">${m.items.map(it => `<span>${pic(it.s)}<i>${sol ? '✓' : ''}</i></span>`).join('')}</div></div>` : '';
     return `<section class="mvp"><div class="pr-bsd">בס"ד</div><h1 class="pr-title">${esc(z.t)}${ver ? ` <small>(נוסח ${ver})</small>` : ''}${sol ? ' <small>פתרון למורה</small>' : ''}</h1>
-      ${sol ? '' : `<div class="pr-name"><span>שם: ____________________</span><span>כיתה: ________</span></div>${z.st ? `<p class="mvp-st">${esc(z.st)}</p>` : ''}<p class="mvp-todo">${todo(z, cc, true).join(' ')}</p>`}
+      ${sol ? '' : `<div class="pr-name"><span>שם: ____________________</span><span>כיתה: ________</span></div>${z.st ? `<p class="mvp-st">${esc(z.st)}</p>` : ''}<p class="mvp-todo">${MV.todo(z, cc, true).join(' ')}</p>`}
       <div class="mvp-m">${svg}</div>${foot}
       ${sol && z.r ? `<p class="mvp-st">${esc(z.r)}</p>` : ''}${z.m || z.v ? `<p class="mvp-src">${sol && z.v ? `"${esc(z.v)}" ` : ''}${z.m ? '📖 ' + esc(z.m) : ''}</p>` : ''}
       <div class="mvp-brand"><span class="pr-mark">א</span> אוצר למורה · ${SITE}</div></section>`;
@@ -602,6 +583,12 @@ ${mt || '(כתבו כאן את הנושא ואת הכיתה)'}
       const url = '/talmid/more/?step=' + encodeURIComponent(step) + '&shem=' + encodeURIComponent('מבוך: ' + Z.t);
       const w = window.open(url, '_blank'); if (!w) location.href = url; else K.toast('נפתח דף "כניסת מורה". בוחרים כיתה ולוחצים "שמירה ושליחה לתלמידים".');
     });
+  }
+  // לדף עבודה: המבוך עובר דרך הדפדפן ל"מבחנים, דפי עבודה וכרטיסיות" (mivchanim.js, fromMaker), ושם נבנה שוב מאותו מספר
+  function toDaf() {
+    if (!guard()) return;
+    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: 'maze', t: Z.t || 'מבוך', maze: { z: data(Z), v: C.v, seed: C.seed, c: C.c, L: C.L ? 1 : 0, x: C.x ? 1 : 0 } })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
+    if (!window.open('/kelim/mivchanim/', '_blank')) window.top.location.href = '/kelim/mivchanim/';
   }
   async function copy(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
