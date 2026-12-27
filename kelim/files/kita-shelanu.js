@@ -84,6 +84,7 @@
   let linking = false;   // בזמן שהמורה מחליף רשימה בהגדרות: הכיתה עוברת לרשימה החדשה
   K.lists.on(() => { if (linking && kita().list !== K.lists.name) { kita().list = K.lists.name; save(); } liveAll(); });
   K.points.on(() => { liveAll(); renderSync(); });
+  MZ.on(() => liveAll());   // המיומנויות השתנו בלוח הנקודות או בענן
 
   /* ---------- סימן על הלוח: האם הנקודות נשמרות באזור התלמיד (רק בכיתה שהרשימה שלה הגיעה משם) ---------- */
   function renderSync() {
@@ -403,10 +404,14 @@
         row('✅', les ? 'עכשיו: ' + esc(les.n) : 'היום', `${st ? `<span style="color:${st === 'l' ? '#9a5b00' : '#a12a1a'}">${NOCHECHUT.NAME[st]}</span>` : 'נמצא'} <button class="btn ghost sm" data-a="ab">${st === '' ? 'לסמן שחסר' : st === 'x' && k.nochLate !== false ? 'לסמן שאיחר' : 'לסמן שנמצא'}</button>`) +
         row('📅', 'חיסורים ב־30 הימים האחרונים', s.x || s.l ? past : 'אין');
     };
-    box.onclick = e => {
+    box.onclick = async e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a;
-      if (a === 'up' || a === 'down') { linkList(); if (K.points.add(name, a === 'up' ? 1 : -1)) K.snd[a](); }
+      if (a === 'up' || a === 'down') {
+        linkList();
+        const o = a === 'up' ? await MZ.forPoint(name) : null; if (a === 'up' && !o) return;
+        if (K.points.add(name, a === 'up' ? 1 : -1, o)) K.snd[a]();
+      }
       if (a === 'ab') {
         NOCHECHUT.toggle(k, iso, NOCHECHUT.key(k), name); save(); liveAll();
       }
