@@ -158,18 +158,42 @@ window.MZ = (function () {
       setTimeout(() => { const b = d.el.querySelector('[data-m]'); if (b) b.focus(); }, 30);
     });
   }
+  // לאיזו נקודה: שואלים רק אם המורה הפעיל מיומנויות. fixed = מיומנות שנבחרה מראש לכמה תלמידים ברצף.
+  // מחזיר { m, label, ic } בשביל K.points.add, או null אם ביטלו
+  async function forPoint(name, fixed) {
+    const pic = img.of(name), m = fixed || (opts().skills ? await chooseSkill(name, pic ? `<img class="mz-pic" src="${pic}" alt="">` : '') : '_');
+    if (!m) return null;
+    const s = skillOf(m); return m === '_' ? { m, label: '', ic: '' } : { m, label: s.name, ic: s.ic };
+  }
+  // "על מה הנקודות?" בלוח הדיגיטלי: לשאול בכל לחיצה, או מיומנות אחת לכל מי שלוחצים עליו. done(מיומנות קבועה או '')
+  function chooseMode(cur, done) {
+    const ask = !cur && opts().skills, on = x => x ? ' on' : '';
+    const d = K.dialog(`<h3>🎯 על מה הנקודות?</h3>
+      <button class="mz-sk mz-ask${on(ask)}" data-ask><b>❓ לשאול בכל לחיצה</b><small>לוחצים על ילד, ובוחרים על מה הוא מקבל</small></button>
+      <p class="small" style="margin:12px 0 6px">או בוחרים עכשיו, וכל ילד שלוחצים עליו מקבל נקודה על זה, עד שמחליפים:</p>
+      <div class="mz-sks">${skills().concat(FIXED._).map(s => `<button class="mz-sk${on(cur ? cur === s.id : !ask && s.id === '_')}" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b></button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-ed>✏️ לשנות את המיומנויות</button><button class="btn ghost" data-no>ביטול</button></div>`);
+    d.el.classList.add('mz-mid');
+    d.el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      d.close();
+      if (b.dataset.m) { look.set('skills', allSkills()); done(b.dataset.m); }
+      else if ('ask' in b.dataset) { setOpt('skills', true); done(''); K.toast('מעכשיו כל לחיצה שואלת על מה הנקודה, גם בלוח הנקודות'); }
+      else if ('ed' in b.dataset) settings(() => done(cur === '_' || skills().some(s => s.id === cur) ? cur : ''), { big: false });
+    });
+  }
   const ICONS = ['📖', '📚', '🎯', '🤝', '🧹', '⏰', '✏️', '📝', '💛', '🌟', '🏆', '💎', '🕯️', '🎵', '🧠', '🗣️', '🚪', '👕', '🍎', '🌳', '🛡️', '🚀', '🔑', '📐'];
-  // o.skills = false: רק המסך הגדול (בלוח התורנים אין בחירת מיומנות)
+  // o.skills = false: רק המסך הגדול (בלוח התורנים אין בחירת מיומנות). o.big = false: רק המיומנויות (בלוח הדיגיטלי אין מסך גדול)
   function settings(after, o) {
-    const sk = !(o && o.skills === false);
-    const d = K.dialog(`${sk ? `<h3>⚙️ הגדרות לוח הנקודות</h3>
+    const sk = !(o && o.skills === false), bg = !(o && o.big === false);
+    const d = K.dialog(`${sk ? `<h3>${bg ? '⚙️ הגדרות לוח הנקודות' : '🎯 המיומנויות'}</h3>
       <label class="chk"><input type="checkbox" data-o="skills"> <b>מיומנויות</b>: בלחיצה על תלמיד בוחרים על מה הנקודה</label>
       <div data-list></div>` : ''}
-      <h3${sk ? ' style="margin-top:16px"' : ''}>🎉 כשתלמיד מקבל נקודה</h3>
+      ${bg ? `<h3${sk ? ' style="margin-top:16px"' : ''}>🎉 כשתלמיד מקבל נקודה</h3>
       <label class="chk"><input type="checkbox" data-o="big"> מסך גדול עם השם שלו</label>
       <label class="chk"><input type="checkbox" data-o="confetti"> קונפטי</label>
       <label class="row small">כמה זמן המסך נשאר (לחיצה סוגרת אותו מיד): <select data-o="sec">${[2, 3, 4, 6, 8].map(n => `<option value="${n}">${n} שניות</option>`).join('')}</select></label>
-      <p class="muted small">ההגדרות משותפות ללוח הנקודות וללוח התורנים.</p>
+      <p class="muted small">ההגדרות משותפות ללוח הנקודות וללוח התורנים.</p>` : '<p class="muted small">המיומנויות משותפות ללוח הנקודות.</p>'}
       <div class="row" style="margin-top:12px"><button class="btn gold" data-no>סיום</button></div>`);
     d.el.classList.add('mz-mid');
     const box = d.el.querySelector('[data-list]') || document.createElement('div');
@@ -383,5 +407,5 @@ window.MZ = (function () {
   const subs = [];   // גם "להפעיל מיומנויות" מתוך הדו"ח
   window.addEventListener('storage', e => { if ([LK, TK, K.yoman.key].includes(e.key)) subs.forEach(f => f()); });
 
-  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
+  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, forPoint, chooseMode, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
 })();

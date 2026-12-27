@@ -440,22 +440,29 @@ window.RECHIVIM = (function () {
   function seatBtn(n, ctx, it, ab) {
     if (!n) return '<span class="km-seat empty"></span>';
     const r = ctx.run(it), st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
-    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}" data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}"${r.flash === n && r.fic ? ` data-p="+1 ${esc(r.fic)}"` : ''} data-n="${esc(n)}" title="${esc(n)}"><span>${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
   }
   const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
   // הורדת נקודה: רק כשלחצו "➖ להוריד", והילדים מקבלים אז מסגרת אדומה כדי שלא יתבלבלו
   const negOn = (ctx, it) => ctx.mode === 'free' && !!ctx.run(it).neg && (ctx.run(it).act || it.c.act || 'pts') === 'pts';
+  // על מה הנקודה: המיומנויות של לוח הנקודות (MZ). מיומנות אחת לכולם נשארת רק עד סוף היום, כדי שמחר לא יירשם בטעות
+  const fixedSkill = r => r.skill && r.skillDay === NOCHECHUT.today() ? r.skill : '';
+  function skillBtn(m) {
+    const s = m && MZ.skillOf(m), t = s ? s.ic + ' ' + s.name : MZ.opts().skills ? '❓ שואל על מה' : '🎯 על מה?';
+    return `<button class="wbtn km-sk${m || MZ.opts().skills ? ' on' : ''}" data-skill title="על מה הנקודה: המיומנויות של לוח הנקודות">${esc(t)}</button>`;
+  }
   function actBar(ctx, it, n) {
     if (ctx.mode !== 'free') return '';
     const a = ctx.run(it).act || it.c.act || 'pts';
     return `<div class="km-bar"><span class="km-acts">${ACTS.map(x => `<button class="wbtn${a === x[0] ? ' on' : ''}" data-act="${x[0]}">${x[1]}</button>`).join('')}</span>` +
-      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : a === 'pts' ? `<span class="km-acts km-pm"><button class="wbtn${ctx.run(it).neg ? '' : ' on'}" data-neg="" aria-pressed="${!ctx.run(it).neg}">➕ לתת</button><button class="wbtn neg${ctx.run(it).neg ? ' on' : ''}" data-neg="1" aria-pressed="${!!ctx.run(it).neg}">➖ להוריד</button></span>` : '<span class="km-sum">לחיצה על ילד פותחת את הכרטיס שלו</span>') + '</div>';
+      (a === 'ab' ? NOCHECHUT.bar(ctx.kita, n) : a === 'pts' ? `<span class="km-acts km-pm"><button class="wbtn${ctx.run(it).neg ? '' : ' on'}" data-neg="" aria-pressed="${!ctx.run(it).neg}">➕ לתת</button><button class="wbtn neg${ctx.run(it).neg ? ' on' : ''}" data-neg="1" aria-pressed="${!!ctx.run(it).neg}">➖ להוריד</button></span>${ctx.run(it).neg ? '' : skillBtn(fixedSkill(ctx.run(it)))}` : '<span class="km-sum">לחיצה על ילד פותחת את הכרטיס שלו</span>') + '</div>';
   }
   function bindSeats(el, it, ctx) {
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).act = b.dataset.act; ctx.run(it).neg = false; ctx.rerender(it); });
     el.querySelectorAll('[data-neg]').forEach(b => b.onclick = e => { e.stopPropagation(); ctx.run(it).neg = !!b.dataset.neg; ctx.rerender(it); });
+    el.querySelectorAll('[data-skill]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = ctx.run(it); MZ.chooseMode(fixedSkill(r), m => { r.skill = m; r.skillDay = NOCHECHUT.today(); ctx.live(); }); });
     NOCHECHUT.bindBar(el, ctx);
-    el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = e => {
+    el.querySelectorAll('.km-seat[data-n]').forEach(b => b.onclick = async e => {
       e.stopPropagation();
       if (ctx.mode !== 'free') return;
       const n = b.dataset.n, a = ctx.run(it).act || it.c.act || 'pts';
@@ -467,8 +474,10 @@ window.RECHIVIM = (function () {
       ctx.useList();
       const neg = !!ctx.run(it).neg;
       if (neg && !(ctx.K.points.get(n, ctx.list) > 0)) return ctx.K.toast('ל' + n + ' אין נקודות להוריד');
-      ctx.run(it).flash = n; ctx.K.snd[neg ? 'down' : 'up']();
-      ctx.K.points.add(n, neg ? -1 : 1);
+      const list = ctx.list, o = neg ? null : await MZ.forPoint(n, fixedSkill(ctx.run(it)));
+      if (!neg && (!o || ctx.list !== list)) return;
+      ctx.run(it).flash = n; ctx.run(it).fic = o ? o.ic : ''; ctx.K.snd[neg ? 'down' : 'up']();
+      ctx.K.points.add(n, neg ? -1 : 1, o);
       clearTimeout(ctx.run(it).ft); ctx.run(it).ft = setTimeout(() => { ctx.run(it).flash = ''; }, 900);
     });
   }

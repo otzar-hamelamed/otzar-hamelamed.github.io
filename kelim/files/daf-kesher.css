@@ -29,6 +29,12 @@ details.dz .top{margin-top:8px}
 .src b{color:#1d6a34}.src.hand b{color:#8a5a00}
 .rw{display:grid;grid-template-columns:42px minmax(0,2fr) minmax(0,3fr) 38px;gap:5px;align-items:center}
 .rw .btn{padding:2px;min-height:40px}
+/* מי כבר היה מצטיין (רק בעריכה) */
+.rw .wz{grid-column:1/-1;order:6;display:flex;flex-wrap:wrap;gap:4px 6px;font-size:14.5px;line-height:1.35}
+.rw .wz:empty{display:none}
+.wz span{border-radius:9px;padding:2px 9px;background:#fdefd5;color:#6b4200}
+.wz .new{background:#e3f3e6;color:#1d5a30}
+[data-ny]:empty{display:none}
 .hint{font-size:14.5px;color:var(--muted);margin:0;line-height:1.45}
 .opts{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;font-size:15px}
 .opts label.chk{margin:0}

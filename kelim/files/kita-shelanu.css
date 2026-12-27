@@ -186,6 +186,7 @@ html.show .ks-arrow:hover{opacity:.7}
 .km-seat.pop{animation:km-pop .7s}
 .km-seat.pop::before{content:'+1';direction:ltr;position:absolute;top:-.1em;right:.2em;color:#27ae60;font-weight:900;animation:km-up .9s forwards}
 @keyframes km-pop{40%{transform:scale(1.15);border-color:#27ae60}}
+.km-seat.pop[data-p]::before{content:attr(data-p);white-space:nowrap}
 .km-seat.pop.down::before{content:'−1';color:#c0392b}
 .km.neg .km-seat:not(.empty){border-color:#c0392b}
 .km-pm .wbtn.neg{border-color:#c0392b;color:#c0392b}.km-pm .wbtn.neg.on,.km-pm .wbtn.neg:hover{background:#c0392b;color:#fff}
