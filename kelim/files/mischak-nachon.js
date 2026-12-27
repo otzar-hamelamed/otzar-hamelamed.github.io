@@ -6,7 +6,7 @@
 
   function build(ctx) {
     const r = rng(ctx.seed), all = uniq(ctx.L.items).filter(x => x.c);
-    const pick = shuffle(all, r).slice(0, COUNT[ctx.lvl]);
+    const pick = shuffle(all, r).slice(0, M.many(ctx, COUNT[ctx.lvl]));
     const truth = shuffle(pick.map((_, i) => i % 2 === 0), r);
     const qs = pick.map((x, i) => {
       if (truth[i]) return { c: x.c, m: x.m || '', s: x.w, w: x.w, t: true };

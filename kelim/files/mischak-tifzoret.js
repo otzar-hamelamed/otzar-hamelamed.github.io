@@ -32,9 +32,9 @@
     let words = ctx.L.items.map(x => ({ w: x.w, q: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.a.length >= 2 && x.a.length <= 15 && !seen[x.a] && (seen[x.a] = 1));
     // תפזורת באנגלית: כשרוב המילים באנגלית, כל הטבלה באנגלית ונקראת משמאל לימין
     const isEn = x => /[A-Z]/.test(x.a), en = words.filter(isEn).length * 2 > words.length, other = words.filter(x => isEn(x) !== en); words = words.filter(x => isEn(x) === en);
-    words = shuffle(words, r).slice(0, c.mx || lv.max).sort((x, y) => y.a.length - x.a.length);
+    words = shuffle(words, r).slice(0, c.mx || M.many(ctx, lv.max)).sort((x, y) => y.a.length - x.a.length);
     const long = c.n ? words.filter(x => x.a.length > c.n) : []; words = words.filter(x => !long.includes(x));
-    let n = c.n || Math.max(lv.n, words.length ? words[0].a.length : 0), best = null;
+    let n = c.n || Math.max(lv.n, words.length ? words[0].a.length : 0, ctx.L.all ? Math.ceil(Math.sqrt(words.reduce((s, x) => s + x.a.length, 0) * 1.8)) : 0), best = null;
     if (sec && !c.n) n = Math.max(words.length ? words[0].a.length : 0, 6, Math.min(n + 2, Math.ceil(Math.sqrt((words.reduce((s, x) => s + x.a.length, 0) + sec.length) * 1.12))));
     const free = g => g.reduce((s, row) => s + row.filter(ch => !ch).length, 0);
     for (let t = 0; t < (c.n ? 1 : 6); t++, n++) {

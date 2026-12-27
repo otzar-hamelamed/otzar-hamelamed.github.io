@@ -90,29 +90,63 @@ window.M = (function () {
     return { t: r.t, items, p: r.p || '', m: r.m || '', lvl: lvl === 4 ? 2 : lvl, src: { b: id, l: lvl }, ev: z ? z.trim().split('\n').map(s => s.trim()).filter(Boolean) : null };
   }
 
+  /* ---------- כמה מאגרים יחד, וכמה מילים מכל אחד ---------- */
+  // rows = [{ b: נושא במאגר, או 'my:' + רשימה שלי, l: רמה, n: כמה מילים }]. seed = אילו מילים נבחרות.
+  // הרשימה שיוצאת מסומנת all: המשחק לוקח את כל המילים שלה, ולא רק את המספר הרגיל של הרמה.
+  const MIXMAX = 40;
+  const mixSrc = (b, l) => {
+    if (!/^my:/.test(b)) return bankList(b, l);
+    const m = S.lists.find(x => 'my:' + x.id === b); return m ? { t: m.t || 'רשימה שלי', items: m.items, p: '', m: m.m || '', lvl: m.lvl || 2, own: true } : null;
+  };
+  const mixCount = (b, l) => { const x = mixSrc(b, l); return x ? uniq(x.items).length : 0; };
+  function mixTitle(ts) {
+    const par = ts.length > 1 && ts.every(t => /^פרשת /.test(t)), a = par ? ts.map(t => t.slice(5)) : ts;
+    return (par ? 'פרשות ' : '') + a.slice(0, 3).join(' + ') + (a.length > 3 ? ' ועוד ' + (a.length - 3) : '');
+  }
+  function mixList(rows, seed) {
+    const used = {}, items = [], got = [], R = rows.map(x => ({ x, s: mixSrc(x.b, x.l) })).filter(o => o.s);
+    if (!R.length) return null;
+    // קודם המאגרים שבהם ביקשו כמעט הכל, כדי שמילה שיש בשני מאגרים לא תחסר דווקא שם
+    const spare = o => mixCount(o.x.b, o.x.l) - o.x.n;
+    R.slice().sort((a, b) => spare(a) - spare(b)).forEach(o => {
+      const all = uniq(o.s.items).filter(i => !used[letters(i.w)]);
+      const on = new Set(all.map(i => [hash(seed + '|' + o.x.b + '|' + i.w), i]).sort((a, b) => a[0] - b[0]).slice(0, o.x.n).map(a => a[1]));
+      o.on = all.filter(i => on.has(i)); o.on.forEach(i => { used[letters(i.w)] = 1; });
+    });
+    R.forEach(o => { got.push({ t: o.s.t, n: o.on.length }); items.push(...o.on); });
+    const own = R.some(o => o.s.own), one = R.length === 1, lv = R.every(o => o.s.lvl === R[0].s.lvl) ? R[0].s.lvl : 2;
+    // ציר זמן: נושא אחד, או כמה פרשות לפי הסדר שלהן בתורה
+    const tora = B.kvutzot.filter(k => /^פרשות/.test(k.name)).flatMap(k => k.ids), par = R.every(o => tora.includes(o.x.b));
+    const ev = one ? R[0].s.ev || null : par ? R.slice().sort((a, b) => tora.indexOf(a.x.b) - tora.indexOf(b.x.b)).flatMap(o => o.s.ev || []) : null;
+    return { t: mixTitle(R.map(o => o.s.t)), items: items.slice(0, MIXMAX), got, all: true, p: own ? '' : R.map(o => o.s.p).filter(Boolean).join(','), m: one ? R[0].s.m : '', lvl: lv, ev: ev && ev.length ? ev : null,
+      src: own ? { mix: 1 } : { mix: 1, x: R.map(o => [o.x.b, o.x.l, o.x.n].join('.')).join('_') + '&xs=' + seed } };
+  }
+  const mixRead = (x, xs) => ({ seed: +xs || 1, rows: String(x).split('_').slice(0, MIXMAX).map(s => { const [b, l, n] = s.split('.'); return { b, l: Math.min(4, Math.max(1, +l || 1)), n: Math.min(MIXMAX, Math.max(1, +n || 1)) }; }).filter(o => B.reshimot[o.b]).map(o => ({ ...o, n: Math.min(o.n, mixCount(o.b, o.l)) })) });
+
   /* ---------- שמירה ---------- */
   const SK = 'otzar_mischakim_v1';
-  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {} }, store.get(SK, {}));
+  const S = Object.assign({ lists: [], sel: null, tab: 'bank', lvl: 1, seen: false, themes: {}, mixOn: false, mix: [], mixSeed: 1 }, store.get(SK, {}));
   const save = () => store.set(SK, S);
   let L = null;                              // הרשימה שנבחרה עכשיו
   function selectList(x) {
     L = x;
-    S.sel = x ? (x.src && x.src.b ? { b: x.src.b, l: x.src.l } : { id: x.id }) : null;
+    S.sel = x ? (x.src && x.src.mix ? { x: 1 } : x.src && x.src.b ? { b: x.src.b, l: x.src.l } : { id: x.id }) : null;
     save();
   }
   function restore() {
     const s = S.sel; if (!s) return null;
+    if (s.x) return mixList(S.mix, S.mixSeed);
     if (s.b) return bankList(s.b, s.l);
     const m = S.lists.find(x => x.id === s.id);
     return m ? mine(m) : null;
   }
-  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', m: m.m || '', lvl: m.lvl || 2, z: !!m.z, src: { id: m.id } });
+  const mine = m => ({ id: m.id, t: m.t, items: m.items, p: m.p || '', m: m.m || '', lvl: m.lvl || 2, z: !!m.z, all: !!m.all, src: { id: m.id } });
 
   /* ---------- קישור עם הרשימה בתוכו ---------- */
   const b64 = bytes => { let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
   async function pack(Lx) {
-    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.m ? [x.w, x.c || '', x.m] : x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.m ? { m: Lx.m } : {}), ...(Lx.z ? { z: 1 } : {}) });
+    const json = JSON.stringify({ t: Lx.t, i: Lx.items.map(x => x.m ? [x.w, x.c || '', x.m] : x.c ? [x.w, x.c] : [x.w]), p: Lx.p || '', ...(Lx.m ? { m: Lx.m } : {}), ...(Lx.z ? { z: 1 } : {}), ...(Lx.all ? { a: 1 } : {}) });
     const bytes = new TextEncoder().encode(json);
     if (window.CompressionStream) {
       try { return 'z' + b64(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); } catch (e) { /* בלי דחיסה */ }
@@ -124,10 +158,11 @@ window.M = (function () {
     const txt = d[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(bytes);
     const o = JSON.parse(txt);
     return { t: String(o.t || ''), items: (o.i || []).slice(0, 40).map(a => { const x = { w: String(a[0] || ''), c: String(a[1] || '') }; if (a[2]) x.m = cleanSrc(a[2]); return x; }).filter(x => letters(x.w).length >= 2),
-      p: String(o.p || ''), m: cleanSrc(o.m), lvl: 2, z: !!o.z, src: { d } };
+      p: String(o.p || ''), m: cleanSrc(o.m), lvl: 2, z: !!o.z, all: !!o.a, src: { d } };
   }
   async function listQuery(Lx) {
     if (Lx.src && Lx.src.b) return 'b=' + Lx.src.b + '&l=' + Lx.src.l;
+    if (Lx.src && Lx.src.x) return 'x=' + Lx.src.x;
     return 'd=' + await pack(Lx);
   }
   // ההגדרות המדויקות של התפזורת, בתוך הקישור
@@ -286,7 +321,7 @@ window.M = (function () {
 
   /* ---------- שמירה במחשב, פתיחה מהמחשב ו"שלח למנהל" (assets/js/shmira.js) ---------- */
   const SUG = 'יוצר המשחקים';
-  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(g ? { game: g.id, lvl } : {}) });
+  const listData = (Lx, g, lvl) => ({ t: Lx.t || '', items: Lx.items.map(x => ({ w: x.w, c: x.c || '', ...(x.m ? { m: x.m } : {}) })), p: Lx.p || '', m: Lx.m || '', z: !!Lx.z, ...(Lx.all ? { all: true } : {}), ...(g ? { game: g.id, lvl } : {}) });
   function saveFile(Lx, g, lvl, cfg) {
     if (!window.Shmira) return K.toast('השמירה במחשב לא נטענה. רעננו את הדף.');
     if (window.Ai && !Ai.guard('mischakim')) return;
@@ -300,7 +335,7 @@ window.M = (function () {
       const it = { w: String(x && x.w || ''), c: String(x && x.c || '') }; if (x && x.m) it.m = cleanSrc(x.m); return it;
     }).filter(x => letters(x.w).length >= 2);
     if (!items.length) return K.toast('לא מצאתי רשימת מילים בקובץ הזה.');
-    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, lvl: 2, d: Date.now() };
+    const m = { id: 'r' + Date.now().toString(36), t: String(d.t || 'רשימה מקובץ').slice(0, 80), items, p: String(d.p || ''), m: cleanSrc(d.m), z: !!d.z, all: !!d.all, lvl: 2, d: Date.now() };
     S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine'; save();
     if (d.game && G[d.game]) { const g = G[d.game], lvl = +d.lvl || 2; const cx = makeCtx(g, L, lvl, seedFor(g, L, lvl)); if (g.cfg && d.cfg) cx.cfg = { n: +d.cfg.n || 0, dr: String(d.cfg.dr || ''), mx: +d.cfg.mx || 0 }; return play(g, cx); }
     maker(); K.toast('✓ הרשימה נפתחה ונשמרה ברשימות שלי.');
@@ -432,14 +467,79 @@ window.M = (function () {
     curView();
   }
 
+  const mixSeg = () => `<div class="seg mk-mixseg"><button data-mix="" class="${S.mixOn ? '' : 'on'}">מאגר אחד</button><button data-mix="1" class="${S.mixOn ? 'on' : ''}" id="mk-mix">🔢 כמה מאגרים, וכמה מכל אחד</button></div>`;
+  const mixBind = box => box.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => {
+    const on = !!b.dataset.mix; if (on === !!S.mixOn) return;
+    S.mixOn = on;
+    if (on) { if (L && L.src && L.src.b) mixAdd(L.src.b, true); mixSet(); }
+    else { const f = S.mix.find(x => B.reshimot[x.b]); selectList(f ? bankList(f.b, S.lvl) : null); }
+    save(); srcView();
+  });
+  const mixTotal = () => S.mix.reduce((s, x) => s + x.n, 0);
+  function mixAdd(b, first) {
+    if (first) S.mix = [];
+    const left = MIXMAX - mixTotal(); if (left < 1) { K.toast('אפשר עד ' + MIXMAX + ' מילים יחד. מורידים קצת ממאגר אחר.'); return; }
+    S.mix.push({ b, l: S.lvl, n: Math.min(8, left, mixCount(b, S.lvl)) });
+  }
+  function mixSet() {
+    S.mix = S.mix.filter(x => mixCount(x.b, x.l));
+    if (S.tfc && S.tfc.mx) S.tfc = { ...S.tfc, mx: 0 };   // מספר המילים נקבע עכשיו לפי המאגרים
+    selectList(S.mix.length ? mixList(S.mix, S.mixSeed) : null); save();
+  }
+  function mixView(box) {
+    S.mix = S.mix.filter(x => mixCount(x.b, x.l));
+    if (S.mix.length && !(L && L.src && L.src.mix)) selectList(mixList(S.mix, S.mixSeed));   // חזרו ללשונית מרשימה אחרת
+    const name = b => /^my:/.test(b) ? (S.lists.find(x => 'my:' + x.id === b) || {}).t || 'רשימה שלי' : B.reshimot[b].t, on = b => S.mix.some(x => x.b === b);
+    const chip = (b, t) => `<button data-b="${esc(b)}" class="${on(b) ? 'on' : ''}" aria-pressed="${on(b)}">${on(b) ? '✓ ' : ''}${esc(t)}</button>`, mine = S.lists.filter(x => x.items && x.items.length);
+    const same = S.mix.length ? (S.mix.every(x => x.l === S.mix[0].l) ? S.mix[0].l : 0) : S.lvl, less = S.mix.length && L ? mixTotal() - L.items.length : 0;
+    box.innerHTML = mixSeg() + `
+      <p class="small muted mk-mixtip">לוחצים על כל הנושאים שרוצים, וקובעים כמה מילים ייכנסו מכל אחד.</p>
+      <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${same === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
+      <div class="mk-mix">${S.mix.length ? S.mix.map((x, i) => { const mx = mixCount(x.b, x.l); return `<div class="mk-mixrow" data-i="${i}"><b>${esc(name(x.b))}</b><button class="mk-mixx" data-del title="להוריד את הנושא" aria-label="להוריד">✕</button><i></i>
+        ${/^my:/.test(x.b) ? '<span class="muted small">רשימה שלי</span>' : `<select data-ml aria-label="רמה">${RAMOT.map((r, k) => `<option value="${k + 1}"${x.l === k + 1 ? ' selected' : ''}>${esc(r.split(' · ')[0])}</option>`).join('')}</select>`}
+        <span class="mk-num"><button data-d="-1" aria-label="פחות"${x.n < 2 ? ' disabled' : ''}>−</button><input type="number" data-n min="1" max="${mx}" value="${x.n}" aria-label="כמה מילים"><button data-d="1" aria-label="עוד"${x.n >= mx ? ' disabled' : ''}>+</button></span>
+        <span class="muted small">מילים, מתוך ${mx}</span></div>`; }).join('') + `
+        <div class="mk-mixsum"><b>סך הכל: ${countTxt(L ? L.items.length : 0)}</b><button class="btn ghost sm" id="mk-remix">🔀 מילים אחרות</button></div>
+        ${L && L.items.length > 18 ? '<p class="small muted">כל המילים נכנסות למשחק, חוץ ממשחק הזיכרון (עד 18) ולוח החידון (לפי גודל הלוח).</p>' : ''}${less > 0 ? `<p class="small muted">${less === 1 ? 'מילה אחת חוזרת' : less + ' מילים חוזרות'} בכמה מאגרים, ולכן ${less === 1 ? 'נכנסה' : 'נכנסו'} פעם אחת.</p>` : ''}` : '<span class="muted">עדיין לא נבחר נושא.</span>'}</div>
+      <div id="mk-bankprev"></div>
+      ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id => chip(id, B.reshimot[id].t)).join('')}</div>`).join('')}
+      ${mine.length ? `<h3 class="mk-kh">הרשימות שלי</h3><div class="mk-chips">${mine.map(x => chip('my:' + x.id, x.t || 'רשימה בלי שם')).join('')}</div>` : ''}`;
+    mixBind(box);
+    const go = () => { mixSet(); srcView(); };
+    const setN = (x, n) => { const mx = Math.min(mixCount(x.b, x.l), MIXMAX - mixTotal() + x.n); if (n > mx && mx < mixCount(x.b, x.l)) K.toast('אפשר עד ' + MIXMAX + ' מילים יחד'); x.n = Math.max(1, Math.min(mx, Math.round(n) || 1)); };
+    box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lvl = +b.dataset.l; S.mix.forEach(x => { x.l = S.lvl; setN(x, x.n); }); go(); });
+    box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const i = S.mix.findIndex(x => x.b === b.dataset.b); if (i >= 0) S.mix.splice(i, 1); else mixAdd(b.dataset.b); go(); });
+    box.querySelectorAll('.mk-mixrow').forEach(row => {
+      const x = S.mix[+row.dataset.i];
+      row.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { setN(x, x.n + +b.dataset.d); go(); });
+      row.querySelector('[data-n]').onchange = e => { setN(x, +e.target.value); go(); };
+      row.querySelector('[data-del]').onclick = () => { S.mix.splice(+row.dataset.i, 1); go(); };
+      const l = row.querySelector('[data-ml]'); if (l) l.onchange = () => { x.l = +l.value; setN(x, x.n); go(); };
+    });
+    if ($('mk-remix')) $('mk-remix').onclick = () => { S.mixSeed = newSeed(); go(); };
+    if (L && L.got) {
+      let k = 0;
+      $('mk-bankprev').innerHTML = `<details class="mk-prev"${S.mixPrev ? ' open' : ''}><summary>אילו מילים נבחרו?</summary>${L.got.map(o => `<p class="mk-mixh"><b>${esc(o.t)}</b> <span class="muted">(${o.n})</span></p><ol>${L.items.slice(k, k += o.n).map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol>`).join('')}</details>
+        <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
+      $('mk-bankprev').querySelector('details').ontoggle = e => { S.mixPrev = e.target.open; save(); };
+      $('mk-tomine').onclick = () => toMine(L.t, '');
+    }
+  }
+  function toMine(t, p) {
+    const m = { id: 'r' + Date.now().toString(36), t, items: L.items.map(x => ({ ...x })), p, m: L.m || '', all: !!L.all, lvl: L.lvl, d: Date.now() };
+    S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
+  }
+
   function bankView(box) {
+    if (S.mixOn) return mixView(box);
     const curB = L && L.src && L.src.b;
-    box.innerHTML = `
+    box.innerHTML = mixSeg() + `
       <div class="mk-lvls">${RAMOT.map((r, i) => `<button data-l="${i + 1}" class="${S.lvl === i + 1 ? 'on' : ''}"><b>${esc(r.split(' · ')[0])}</b><small>${esc(r.split(' · ')[1] || '')}</small></button>`).join('')}</div>
       ${B.kvutzot.map(k => `<h3 class="mk-kh">${esc(k.name)}</h3><div class="mk-chips">${k.ids.filter(id => B.reshimot[id]).map(id =>
         `<button data-b="${id}" class="${curB === id && L.src.l === S.lvl ? 'on' : ''}">${esc(B.reshimot[id].t)}</button>`).join('')}</div>`).join('')}
       <div id="mk-bankprev"></div>
       <p class="small muted mk-note">המאגר נבדק, אבל כדאי לעבור על הרשימה לפני שמשתמשים. אפשר לשנות כל רשימה ולשמור אותה כרשימה שלכם.</p>`;
+    mixBind(box);
     box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
       S.lvl = +b.dataset.l; save();
       if (curB) selectList(bankList(curB, S.lvl));
@@ -450,10 +550,7 @@ window.M = (function () {
       $('mk-bankprev').innerHTML = `<details class="mk-prev"><summary>מה יש ברשימה? (${countTxt(L.items.length)})</summary>
         ${L.m ? `<p class="small mk-mmline">📖 מראה מקום לכל הרשימה: <b>${esc(L.m)}</b></p>` : ''}<ol>${L.items.map(x => `<li><b>${esc(x.w)}</b> - ${esc(x.c)}${x.m ? ' <span class="muted">[' + esc(x.m) + ']</span>' : ''}</li>`).join('')}</ol></details>
         <button class="btn ghost sm" id="mk-tomine">✏️ לשנות ולשמור כרשימה שלי</button>`;
-      $('mk-tomine').onclick = () => {
-        const m = { id: 'r' + Date.now().toString(36), t: L.t + ' (' + rama(L) + ')', items: L.items.map(x => ({ ...x })), p: L.p.split(',')[0] || '', m: L.m || '', lvl: L.lvl, d: Date.now() };
-        S.lists.unshift(m); selectList(mine(m)); S.tab = 'new'; save(); maker();
-      };
+      $('mk-tomine').onclick = () => toMine(L.t + ' (' + rama(L) + ')', L.p.split(',')[0] || '');
     }
   }
 
@@ -564,6 +661,7 @@ window.M = (function () {
     const d = K.dialog(`<h3>❔ איך זה עובד</h3>
       <ol class="mk-help">
         <li><b>בוחרים רשימה.</b> מהמאגר המוכן (כל הפרשות, המועדים וימי חב"ד, בשלוש רמות או כולן יחד), מהרשימות שלכם, או רשימה חדשה.</li>
+        <li><b>🔢 כמה מאגרים, וכמה מכל אחד:</b> לוחצים על כמה נושאים, וקובעים כמה מילים ייכנסו מכל אחד, למשל 5 מפרשת נח ו-7 מפרשת לך לך. כל המילים שבחרתם נכנסות למשחק.</li>
         <li><b>רשימה חדשה:</b> כותבים או מדביקים בכל שורה <b>מילה = הסבר</b>. לא רוצים להקליד? כפתור 🤖 מעתיק הוראה לבינה מלאכותית, ואת התשובה מדביקים בתיבה.</li>
         <li><b>📖 מראה מקום:</b> אפשר לכתוב בסוף כל שורה בסוגריים מרובעים איפה כתובה התשובה, למשל <span>[בראשית לז, ג]</span>, או מראה מקום אחד לכל הרשימה. כך תלמיד שלא למד את החומר יכול לחפש ולמצוא.</li>
         <li><b>בוחרים משחק</b> ולוחצים: ▶ על הלוח, 🖨️ הדפסה, או 📤 משימה לתלמידים (דרך אזור התלמיד).</li>
@@ -597,7 +695,7 @@ window.M = (function () {
 
   // לדף עבודה: הרשימה עוברת דרך הדפדפן ל"מבחנים, דפי עבודה וכרטיסיות" (mivchanim.js, fromMaker)
   function toDaf(g, ctx) {
-    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: g.id, t: ctx.L.t, lv: ctx.lvl, sd: ctx.seed, cfg: ctx.cfg || {}, ev: ctx.L.ev || (ctx.L.z ? ctx.L.items.map(x => x.c || x.w) : []), items: ctx.L.items.map(x => [x.w, x.c || '']) })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
+    try { localStorage.setItem('otzar_mivchanim_add', JSON.stringify({ at: Date.now(), g: g.id, t: ctx.L.t, lv: ctx.lvl, sd: ctx.seed, cfg: { ...(ctx.cfg || {}), ...(ctx.L.all && !(ctx.cfg || {}).mx ? { mx: ctx.L.items.length } : {}) }, all: !!ctx.L.all, ev: ctx.L.ev || (ctx.L.z ? ctx.L.items.map(x => x.c || x.w) : []), items: ctx.L.items.map(x => [x.w, x.c || '']) })); } catch (e) { return K.toast('אין מקום בדפדפן'); }
     if (!window.open('/kelim/mivchanim/', '_blank')) window.top.location.href = '/kelim/mivchanim/';
   }
   function play(g, ctx) {
@@ -669,7 +767,10 @@ window.M = (function () {
   async function start() {
     let x = null;
     try {
-      if (Q.get('b')) x = bankList(Q.get('b'), Q.get('l'));
+      if (Q.get('x')) {
+        const o = mixRead(Q.get('x'), Q.get('xs')); x = mixList(o.rows, o.seed);
+        if (x && !TASK) { S.mix = o.rows; S.mixSeed = o.seed; S.mixOn = true; S.tab = 'bank'; selectList(x); }
+      } else if (Q.get('b')) x = bankList(Q.get('b'), Q.get('l'));
       else if (Q.get('d')) x = await unpack(Q.get('d'));
     } catch (e) { x = null; }
     const pg = G[Q.get('play') || ''];
@@ -683,7 +784,7 @@ window.M = (function () {
     if (TASK) { app.innerHTML = '<div class="mk-empty" style="margin:40px auto">לא הצלחתי לפתוח את המשחק. בקשו מהמורה לשלוח את המשימה שוב.</div>'; return; }
     L = x || restore();
     if (x && x.src && x.src.d && x.items.length) {   // קישור עם רשימה של מישהו אחר: שומרים אותה אצלי
-      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', lvl: 2, d: Date.now() };
+      const m = { id: 'r' + Date.now().toString(36), t: x.t || 'רשימה מקישור', items: x.items, p: x.p, m: x.m || '', all: !!x.all, lvl: 2, d: Date.now() };
       S.lists.unshift(m); selectList(mine(m)); S.tab = 'mine';
     }
     if (L && L.src && L.src.b) S.lvl = L.src.l;
@@ -720,6 +821,9 @@ window.M = (function () {
     return out;
   }
 
-  return { add, start, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
+  // כמה מילים נכנסות למשחק: לפי הרמה, או כל מה שהמורה בחר ב"כמה מאגרים"
+  const many = (ctx, n, max) => ctx.L.all ? Math.min(ctx.L.items.length, max || MIXMAX) : n;
+
+  return { add, start, many, mixList, mixRead, G, bankList, cur: () => inst, rng, shuffle, hash, letters, plain, keyLetter, TOFIN, FIN, ALEF, esc, win, confetti, newSeed, URLS,
     uniq, choices, TEAMS, teamsSeg, teamsBind, winnerText, spread, mm, hasMM };
 })();

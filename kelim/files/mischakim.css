@@ -33,6 +33,21 @@ body{overflow:hidden}
 .mk-chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 12px;font-size:15px;color:var(--brown-d);min-height:36px}
 .mk-chips button:hover{border-color:var(--gold)}
 .mk-chips button.on{background:var(--brown);color:var(--gold-xl);border-color:var(--brown)}
+.mk-mixseg{margin-bottom:8px}
+.mk-mixtip{margin:0 0 8px}
+.mk-mix{background:#fff;border:2px solid var(--gold-l);border-radius:12px;padding:8px 12px;margin:8px 0}
+.mk-mixrow{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.mk-mixrow>b{flex:1;min-width:60%}
+.mk-mixrow>i{flex-basis:100%;height:0;margin-top:-8px}
+.mk-mixrow select{padding:4px 6px;font-size:15px;width:auto}
+.mk-num{display:inline-flex;align-items:center;border:1px solid var(--brown);border-radius:10px;overflow:hidden}
+.mk-num button{border:0;background:var(--gold-xl);color:var(--brown-d);width:36px;height:36px;font-size:20px;font-weight:700}
+.mk-num button:disabled{opacity:.35}
+.mk-num input{width:44px;height:36px;border:0;border-radius:0;text-align:center;font-size:17px;font-weight:700;padding:0;-moz-appearance:textfield}
+.mk-num input::-webkit-inner-spin-button{display:none}
+.mk-mixx{border:0;background:none;color:var(--muted);font-size:18px;width:32px;height:36px}
+.mk-mixsum{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px}
+.mk-mixh{margin:10px 0 0}
 .mk-prev{margin:12px 0 8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .mk-prev summary{cursor:pointer;font-weight:700;color:var(--brown)}
 .mk-prev ol{margin:8px 0 0;padding-inline-start:22px;font-size:15px;max-height:260px;overflow:auto}
@@ -365,6 +380,7 @@ body{overflow:hidden}
   .pr-cw td u{position:absolute;bottom:1px;left:1px;width:12px;height:12px;border:1px solid #000;border-radius:50%;font:700 7pt Assistant;text-decoration:none;display:grid;place-items:center}
   .pr-cw td b{font:800 calc(var(--pcs)*.55) "Frank Ruhl Libre",serif}
   .pr-cwclues{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:12pt}
+  .pr-cwclues.p2{break-before:page;font-size:11pt}
   .pr-cwclues h3{margin:4px 0;font:800 14pt "Frank Ruhl Libre",serif}
   .pr-cwclues ol{list-style:none;padding:0;margin:0;line-height:1.55}
   .pr-cwclues .cw-ans{color:#000}
