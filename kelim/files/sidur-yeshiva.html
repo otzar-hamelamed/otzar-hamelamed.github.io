@@ -275,6 +275,8 @@
   };
   K.mountLists($('lists'));
   lists.on(() => { sel = -1; picked = -1; render(false); });
+  // החליפו מקומות מהלוח הדיגיטלי, בזמן שהכלי פתוח
+  window.addEventListener('storage', e => { if (e.key !== KEY) return; Object.assign(S, store.get(KEY, {})); sel = -1; render(false); });
   K.soundButton($('sound'));
   K.sideToggle($('togglePanel'), $('panel'));
   render(false);
