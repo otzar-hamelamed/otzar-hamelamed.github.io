@@ -11,7 +11,7 @@
 //
 // מילון: SAFA.add({ 'טקסט בעברית': 'English' }, { heb: ['#board'] })
 //   #  = מספר ('נשארו # תלמידים': '# student{s} left'; {s} = s כשהמספר אינו 1; ‎#2 = המספר השני)
-//   {0} {1} = טקסט שמשתנה ('הכיתה {0} נשמרה': 'Class {0} saved'). הערך יכול להיות גם פונקציה (this.raw = הטקסט המקורי).
+//   {0} {1} = טקסט שמשתנה ('הכיתה {0} נשמרה': 'Class {0} saved'), ו-{!0} באנגלית = להשאיר אותו בעברית. הערך יכול להיות גם פונקציה (this.raw = הטקסט המקורי).
 (function () {
   if (window.SAFA) return;
   const me = document.currentScript, KEY = 'otzar_safa';
@@ -58,7 +58,7 @@
   function fill(v, nums, caps, raw) {
     if (typeof v === 'function') return v.call({ raw: raw || [], nums }, ...caps, ...nums);
     let i = 0;
-    return v.replace(/#(\d)?|\{(\d|s)\}/g, (m, d, c) => c === 's' ? (nums[0] === '1' ? '' : 's') : c !== undefined ? (caps[+c] === undefined ? '' : caps[+c]) : nums[d ? d - 1 : i++]);
+    return v.replace(/#(\d)?|\{(!?)(\d|s)\}/g, (m, d, h, c) => c === 's' ? (nums[0] === '1' ? '' : 's') : c !== undefined ? ((h ? raw : caps)[+c] || '') : nums[d ? d - 1 : i++]);
   }
   const flip = s => s.replace(/[←→]/g, c => c === '←' ? '→' : '←');
   let depth = 0;
@@ -68,7 +68,7 @@
     if (nums.length) { const k = s.replace(/\d+/g, '#'); if (D.has(k)) return fill(D.get(k), nums, []); }
     // סמל או פיסוק מסביב לטקסט שיש במילון
     const m = /^([^\u05d0-\u05ea"'(\d]*)([\s\S]*?)([\s:.,!?…←→✓✕▾▸)]*)$/.exec(s);
-    if (m && (m[1] || m[3]) && m[2] && m[2] !== s) { const q = m[1] && look1(m[2] + m[3]); if (q) return flip(m[1]) + q; const r = look1(m[2]); if (r != null) return flip(m[1]) + r + flip(m[3]); }
+    if (m && (m[1] || m[3]) && m[2] && m[2] !== s) { const q = m[1] && look1(m[2] + m[3]); if (q) return flip(m[1]) + q; const r = look1(m[2]); if (r != null) return flip(m[1]) + r + flip(m[3]); if (m[1] && depth < 4) { depth++; const p = look(m[2] + m[3]); depth--; if (p != null) return flip(m[1]) + p; } }
     // תיאור שנחתך באמצע ("...")
     if (/(\.\.\.|…)$/.test(s) && s.length > 30) {
       const p = s.replace(/(\.\.\.|…)$/, ''), k = PRE.find(x => x.startsWith(p));
@@ -99,11 +99,12 @@
     if (cache.size > 6000) cache = new Map();
     cache.set(s, r); return r;
   }
-  S.t = tr;
+  S.t = tr; S.heb = heb;
   // רשימה מוכנה שנכנסת לתיבת כתיבה, שורה שורה ("תפקיד = 2")
   S.lines = s => s.split('\n').map(l => l.split(' = ').map(tr).join(' = ')).join('\n');
 
   /* ---------- החלפת הטקסט במסך ---------- */
+  const INL = { SPAN: 1, B: 1, STRONG: 1, I: 1, EM: 1, A: 1, BDI: 1, SMALL: 1 };
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
   let sel = '', selN = 0;
   const inHeb = el => { if (selN !== heb.length) { selN = heb.length; sel = heb.join(','); } return el.closest(sel) || (el.isContentEditable && !el.matches('button')); };
@@ -113,6 +114,8 @@
     const r = tr(v); if (r === v) return;
     if (p && p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.text);   // הערך נשאר בעברית, כדי שהקוד ימצא אותו
     n.nodeValue = r;
+    // בתוכנות שנשארות מימין לשמאל: סימן שאלה או מספר בקצה של מילה באנגלית לא יקפוץ לצד השני
+    if (RTL && p && INL[p.nodeName] && p.childNodes.length === 1 && !p.dir && !HEB.test(r)) p.dir = 'ltr';
   }
   function attrs(el) {
     if (SKIP[el.nodeName] && el.nodeName !== 'TEXTAREA') return;
@@ -149,7 +152,7 @@
   st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote,small){unicode-bidi:plaintext}' +
     'html.en-ltr :where([data-heb]){direction:rtl}' +
     // חלקים משותפים שהכיוון שלהם נקבע בקוד: הסרגל למטה, הכלים בצד, ההדרכה
-    'html.en #ob-bar,html.en #ob-panel,html.en #ob-msg,html.en #ag-root,html.en .ag-win .ag-h,html.en .hd-card{direction:ltr;text-align:left}';
+    'html.en #ob-bar,html.en #ob-panel,html.en #ob-msg,html.en #ag-root,html.en .ag-win .ag-h,html.en .hd-card,html.en .dlg{direction:ltr;text-align:left}';
   document.head.appendChild(st);
 
   // המילונים נטענים לפני המשך הדף, כדי שלא יראו לרגע עברית
