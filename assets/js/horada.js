@@ -63,8 +63,15 @@
       if (!/\brel\s*=\s*["']?stylesheet/i.test(tag) || !href || !local(href)) return tag;
       const p = resolve(href); need.push(['css', p]); return '[[OFF:css:' + p + ']]\n';
     });
-    html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src) => {
+    html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src, rest) => {
       if (!local(src)) return tag;
+      if (/\/safa\.js$/.test(src)) {   // האתר באנגלית: גם הקובץ שיורד באנגלית, והמילונים בתוכו. בעברית אין בזה צורך
+        if (!(window.SAFA && SAFA.en)) return '';
+        const t = a + rest, get = k => (new RegExp('data-' + k + '="([^"]*)"').exec(t) || [])[1] || '';
+        const files = [src].concat(get('d').split(/[\s,]+/).filter(Boolean).concat('klali').map(n => '/assets/en/' + n + '.js'));
+        files.forEach(f => need.push(['js', f]));
+        return '<script>window.SAFA_OFF={dir:"' + get('dir') + '"}</script>' + files.map(f => '[[OFF:js:' + f + ']]').join('');
+      }
       const p = resolve(src); need.push(['js', p]); return '[[OFF:js:' + p + ']]';
     });
     for (const [t, p] of need) if (A[p] == null) A[p] = t === 'js' ? safeJs(await getText(base + p)) : safeCss(await inFonts(await getText(base + p), base));
@@ -109,6 +116,9 @@
       if (y) data.push('/assets/data/limud/limud-' + y + '.json', '/assets/data/limud/limud-' + (y + 1) + '.json');
     }
     for (const p of data) { try { D[p] = await getText(base + p); } catch (e) { /* לא חובה: עם אינטרנט זה יגיע מהאתר */ } }
+    // האתר באנגלית: גם דף הפתיחה של הקובץ באנגלית
+    const lang = [];
+    if (window.SAFA && SAFA.en) for (const p of ['/assets/js/safa.js', '/assets/en/horada.js', '/assets/en/atar.js', '/assets/en/klali.js']) lang.push(A[p] || safeJs(await getText(base + p)));
     const payload = {
       v: 1, girsa: R.girsa || '', built: Date.now(), kol: all,
       tools: tools.map(t => ({ id: t.id, title: t.title, icon: t.icon, desc: t.desc, url: t.url })),
@@ -116,10 +126,10 @@
       base: opts.data && Object.keys(opts.data).length ? { at: opts.at || Date.now(), d: opts.data } : null
     };
     say('מכין את הקובץ...');
-    return page(payload, all ? 'כלי המורה - אוצר למורה' : tools[0].title + ' - אוצר למורה');
+    return page(payload, all ? 'כלי המורה - אוצר למורה' : tools[0].title + ' - אוצר למורה', lang);
   }
 
-  function page(payload, title) {
+  function page(payload, title, lang) {
     const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
     const icon = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%235a3414'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8cf8a' font-family='serif'>א</text></svg>";
     return '<!DOCTYPE html>\n<html lang="he" dir="rtl">\n<head>\n<meta charset="utf-8">\n' +
@@ -129,6 +139,7 @@
       // הנתונים שנשמרו על הדיסק (אם יש). כשאין קובץ כזה, הדפדפן פשוט ממשיך
       '<script src="otzar-netunim.txt"></script>\n' +
       '<script>window.OTZAR_OFF = ' + json + ';</script>\n' +
+      (lang && lang.length ? '<script>window.SAFA_OFF={dir:""}</script>\n' + lang.map(c => '<script>' + c + '</script>\n').join('') : '') +
       '<script>(' + OFF_BOOT.toString() + ')();</script>\n' +
       '</head>\n<body></body>\n</html>\n';
   }
@@ -144,7 +155,7 @@
     const html = await build({ ids, base: opts.base || '', data, progress: opts.progress });
     const one = ids !== 'all' && ids.length === 1;
     const name = one ? (opts.title || ids[0]) + ' - אוצר למורה.html' : 'כלי המורה - אוצר למורה.html';
-    saveBlob(html, name.replace(/[\\/:*?"<>|]/g, ''));
+    saveBlob(html, (window.SAFA ? SAFA.t(name) : name).replace(/[\\/:*?"<>|]/g, ''));
     return { name, size: html.length };
   }
 
@@ -469,7 +480,7 @@
         '#off-logo{width:44px;height:44px;border-radius:12px;background:#5a3414;color:#e8cf8a;font:900 25px "Frank Ruhl Libre",serif!important;box-shadow:0 3px 12px rgba(0,0,0,.3);position:relative;opacity:.88;border:1px solid #b8892f!important}' +
         '#off-logo:hover{opacity:1}#off-logo i{position:absolute;top:-4px;left:-4px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#2f9e6e}#off-logo i.w{background:#e0901a}#off-logo i.n{display:none}' +
         '#off-save{background:#e0901a;color:#fff;border-radius:10px;padding:9px 13px;box-shadow:0 3px 10px rgba(0,0,0,.25)}#off-save[hidden]{display:none}' +
-        '#off-menu{position:fixed;left:12px;bottom:64px;z-index:2147483600;background:#fff;border:1px solid #e3d3ad;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px;min-width:260px;direction:rtl;font:16px Assistant,Arial,sans-serif;color:#2b1a0b}' +
+        '#off-menu{position:fixed;left:12px;bottom:64px;z-index:2147483600;background:#fff;border:1px solid #e3d3ad;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px;min-width:260px;direction:' + (window.SAFA && SAFA.en ? 'ltr' : 'rtl') + ';font:16px Assistant,Arial,sans-serif;color:#2b1a0b}' +
         '#off-menu[hidden]{display:none}#off-menu b{display:block;padding:6px 10px 2px;font-size:16px;color:#5a3414}#off-menu small{display:block;padding:0 10px 8px;color:#6b5a45;font-size:13px}' +
         '#off-menu a,#off-menu button{display:block;width:100%;text-align:right;background:none;border:0;border-radius:9px;padding:9px 10px;font:600 16px Assistant,Arial,sans-serif;color:#2b1a0b;text-decoration:none;cursor:pointer}' +
         '#off-menu a:hover,#off-menu button:hover{background:#f6ecd4}#off-menu button:disabled{opacity:.5;cursor:default}#off-menu .nw{color:#2f80c9}';
@@ -516,7 +527,7 @@
     }).join(''); };
     document.write('<title>' + (ONE ? esc(O.tools[0].title) : 'כלי המורה') + ' - אוצר למורה</title><style>' + O.A['fonts.css'] + '\n' + CSS_COMMON +
       ':root{--brown:#5a3414;--brown-d:#3f240d;--gold:#b8892f;--gold-l:#e8cf8a;--gold-xl:#f6ecd4;--ink:#2b1a0b;--muted:#6b5a45;--line:#e3d3ad}' +
-      '*{box-sizing:border-box}html,body{margin:0}body{background:#faf5ea;color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;direction:rtl}' +
+      '*{box-sizing:border-box}html,body{margin:0}body{background:#faf5ea;color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;direction:rtl}html.en body{direction:ltr}' +
       '.bsd{position:absolute;top:6px;left:14px;font-size:14px;color:var(--gold-l);z-index:2}' +
       'header{background:linear-gradient(135deg,var(--brown-d),var(--brown));color:#fff;padding:26px 18px 34px;position:relative}' +
       '.wrap{max-width:1100px;margin:0 auto}.logo{display:flex;align-items:center;gap:14px}' +

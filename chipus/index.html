@@ -27,6 +27,8 @@ noindex: true
   // בלי ניקוד, גרשיים וסימני פיסוק, ואותיות סופיות כמו רגילות, כדי ש"פרשת נח" ימצא גם "פרשת נֹחַ"
   const norm = s => String(s == null ? '' : s).replace(/[\u0591-\u05C7]/g, '').replace(/["'״׳`.,:;!?()\-–]/g, ' ')
     .replace(/[ךםןףץ]/g, c => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[c])).replace(/\s+/g, ' ').trim();
+  // באתר באנגלית אפשר לחפש גם במילים באנגלית
+  const tr = s => window.SAFA && SAFA.en ? ' ' + norm(SAFA.t(String(s || ''))).toLowerCase() : '';
   const kindOf = it => it.u.startsWith('/mesimot/') ? 'mesima' : it.u.startsWith('/chiddushim/') ? 'chiddush' : it.u.startsWith('/sifriya/') ? 'chomer' : /\?perek=/.test(it.u) || it.u === '/perakim/' ? 'perek' : 'kli';
   const P = new URLSearchParams(location.search);
   let ALL = [], kind = P.get('sug') || '';
@@ -45,7 +47,7 @@ noindex: true
   }
 
   function draw() {
-    const q = $('ch-q').value.trim(), words = norm(q).split(' ').filter(Boolean);
+    const q = $('ch-q').value.trim(), words = norm(q).toLowerCase().split(' ').filter(Boolean);
     document.querySelectorAll('#ch-kinds button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
     let list = ALL.filter(it => !kind || it._k === kind);
     if (words.length) list = list.map(it => [score(it, words), it]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
@@ -64,7 +66,7 @@ noindex: true
   $('ch-count').textContent = 'טוען...';
   fetch('/chipus.json').then(r => r.json()).then(d => {
     const arr = v => Array.isArray(v) ? v : v ? [v] : [];
-    ALL = d.map(it => Object.assign(it, { k: arr(it.k), p: arr(it.p), m: arr(it.m) })).map(it => Object.assign(it, { _k: kindOf(it), _t: norm(it.t), _n: norm([it.n, it.s].concat(it.p || [], it.m || [], (it.k || []).map(k => 'כיתה ' + k)).join(' ')), _r: norm(it.x) }));
+    ALL = d.map(it => Object.assign(it, { k: arr(it.k), p: arr(it.p), m: arr(it.m) })).map(it => Object.assign(it, { _k: kindOf(it), _t: norm(it.t) + tr(it.t), _n: norm([it.n, it.s].concat(it.p || [], it.m || [], (it.k || []).map(k => 'כיתה ' + k)).join(' ')) + tr([it.n, it.s].concat(it.p || [], it.m || []).map(x => SAFA.t(x || '')).join(' ')), _r: norm(it.x) + tr(it.x) }));
     draw();
   }).catch(() => { $('ch-count').textContent = 'החיפוש לא נטען. נסו לרענן את הדף.'; });
 })();
