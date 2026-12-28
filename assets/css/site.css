@@ -39,7 +39,10 @@ h1,h2,h3{font-family:"Frank Ruhl Libre",serif;line-height:1.25;color:var(--brown
 .safa-btn{background:none;border:1px solid var(--gold);color:var(--gold-l);font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:4px 12px;margin-inline-start:6px;cursor:pointer;align-self:center}
 .safa-btn:hover{background:rgba(230,204,133,.16);color:#fff}
 .safa-tel{display:none}
-@media (max-width:760px){.safa-tel{display:block;margin-inline-start:auto}.nav .safa-btn{display:none}}
+/* מקום לכפתור השפה: הכותרת נשארת בשורה אחת */
+@media (min-width:761px){.nav a{padding:8px 9px}.nav .safa-btn{margin-inline-start:2px;padding:4px 9px}html.en .nav{gap:2px}html.en .nav a{font-size:15px;padding:8px 7px}html.en .logo small{font-size:12px}html.en .logo b{font-size:25px}}
+@media (max-width:760px){.safa-tel{display:block;margin-inline-start:auto}.nav .safa-btn{display:none}.head-row{gap:8px}.head-row .logo{gap:8px}.safa-tel{padding:4px 8px;font-size:14px}}
+@media (max-width:480px){.logo small{font-size:12px}html.en .logo small{display:none}html.en .logo b{font-size:21px}}
 html.en-ltr .bsd{right:auto;left:14px}
 
 /* כללי */
