@@ -63,8 +63,15 @@
       if (!/\brel\s*=\s*["']?stylesheet/i.test(tag) || !href || !local(href)) return tag;
       const p = resolve(href); need.push(['css', p]); return '[[OFF:css:' + p + ']]\n';
     });
-    html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src) => {
+    html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src, rest) => {
       if (!local(src)) return tag;
+      if (/\/safa\.js$/.test(src)) {   // האתר באנגלית: גם הקובץ שיורד באנגלית, והמילונים בתוכו. בעברית אין בזה צורך
+        if (!(window.SAFA && SAFA.en)) return '';
+        const t = a + rest, get = k => (new RegExp('data-' + k + '="([^"]*)"').exec(t) || [])[1] || '';
+        const files = [src].concat(get('d').split(/[\s,]+/).filter(Boolean).concat('klali').map(n => '/assets/en/' + n + '.js'));
+        files.forEach(f => need.push(['js', f]));
+        return '<script>window.SAFA_OFF={dir:"' + get('dir') + '"}</script>' + files.map(f => '[[OFF:js:' + f + ']]').join('');
+      }
       const p = resolve(src); need.push(['js', p]); return '[[OFF:js:' + p + ']]';
     });
     for (const [t, p] of need) if (A[p] == null) A[p] = t === 'js' ? safeJs(await getText(base + p)) : safeCss(await inFonts(await getText(base + p), base));

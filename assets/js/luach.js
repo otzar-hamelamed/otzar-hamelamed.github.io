@@ -12,7 +12,10 @@
   }
   let fmt = null;
   try { fmt = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }); } catch (e) {}
+  let fmtEn = null;   // באתר באנגלית (safa.js): 18 Tevet 5787
+  if (window.SAFA && SAFA.en) try { fmtEn = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }); } catch (e) {}
   function hebDate(d) {
+    if (fmtEn) { try { const p = {}; fmtEn.formatToParts(d).forEach(x => { p[x.type] = x.value; }); return p.day + ' ' + p.month + ' ' + p.year; } catch (e) {} }
     if (!fmt) return null;
     try {
       const p = {}; fmt.formatToParts(d).forEach(x => { p[x.type] = x.value; });
@@ -65,7 +68,7 @@
         const days = Math.round((isoToDate(m.start) - isoToDate(today)) / 864e5);
         const when = now ? 'היום' : days === 1 ? 'מחר' : d ? d : m.start;
         return '<a href="/sifriya/?moed=' + encodeURIComponent(m.name) + '">' + m.name + '</a>' +
-          (now ? ' <span class="muted">(עכשיו)</span>' : when && when.indexOf(m.name) < 0 ? ' <span class="muted">(' + when + ')</span>' : '');
+          (now ? ' <span class="muted">(עכשיו)</span>' : when && when.indexOf(m.name) < 0 && !(window.SAFA && when.indexOf(SAFA.t(m.name)) === 0) ? ' <span class="muted">(' + when + ')</span>' : '');
       };
       el.innerHTML = (moadim.length > 1 ? 'מועדים קרובים: ' : moadim[0].start <= today ? 'הזמן: ' : 'מתקרב: ') + moadim.map(one).join(' · ');
       el.hidden = false;

@@ -35,6 +35,13 @@ h1,h2,h3{font-family:"Frank Ruhl Libre",serif;line-height:1.25;color:var(--brown
   .logo b{font-size:24px}
 }
 
+/* החלפת שפה (assets/js/safa.js) */
+.safa-btn{background:none;border:1px solid var(--gold);color:var(--gold-l);font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:4px 12px;margin-inline-start:6px;cursor:pointer;align-self:center}
+.safa-btn:hover{background:rgba(230,204,133,.16);color:#fff}
+.safa-tel{display:none}
+@media (max-width:760px){.safa-tel{display:block;margin-inline-start:auto}.nav .safa-btn{display:none}}
+html.en-ltr .bsd{right:auto;left:14px}
+
 /* כללי */
 main.wrap{padding-top:28px;padding-bottom:40px;min-height:60vh}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
@@ -150,6 +157,7 @@ a.card:hover{transform:translateY(-3px)}
 .filters{display:flex;flex-direction:column;gap:10px;margin:16px 0 8px;padding:16px}
 .f-row{display:flex;align-items:flex-start;gap:10px}
 .f-label{flex:none;width:44px;font-weight:700;padding-top:8px;color:var(--brown)}
+html.en .f-label{width:78px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:16px;border-radius:20px;padding:2px 14px;cursor:pointer}
 .chips button:hover{border-color:var(--gold)}
@@ -177,8 +185,8 @@ a.card:hover{transform:translateY(-3px)}
 @media print{.viewer{display:none!important}}
 /* חידושי תורה */
 .ch-list{display:flex;flex-direction:column;gap:12px}
-.ch-row{display:block;background:var(--paper);border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:var(--r);padding:16px 20px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
-.ch-row:hover{border-right-color:var(--brown)}
+.ch-row{display:block;background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:var(--r);padding:16px 20px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
+.ch-row:hover{border-inline-start-color:var(--brown)}
 .ch-row h3{margin:0;font-size:22px}
 .ch-row p{margin:6px 0 0;color:var(--muted)}
 .ch-row[hidden]{display:none}
@@ -190,8 +198,8 @@ a.card:hover{transform:translateY(-3px)}
 @media print{.print-only{display:block;font-size:10pt;color:#555;margin-top:24px;border-top:1px solid #999;padding-top:6px}.chiddush-body{font-size:15pt;max-width:none}}
 @media print{.no-print{display:none!important}.panel{background:#fff!important;border:0!important;padding:0!important}}
 /* הודעות ומומלצים */
-.hodaa{display:flex;gap:12px;align-items:flex-start;margin-top:14px;background:var(--paper);border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow)}
-.hodaa.chashuv{background:var(--gold-xl);border-color:var(--gold);border-right-color:var(--brown)}
+.hodaa{display:flex;gap:12px;align-items:flex-start;margin-top:14px;background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow)}
+.hodaa.chashuv{background:var(--gold-xl);border-color:var(--gold);border-inline-start-color:var(--brown)}
 .hodaa-ico{font-size:22px;line-height:1.4;color:var(--gold)}
 .hodaa b{color:var(--brown-d)}
 .card.mumlatz{border-top-color:var(--brown)}

@@ -19,7 +19,8 @@ window.TORANUT = (function () {
   const uid = () => 'j' + Date.now().toString(36) + Math.floor(K.rnd() * 1e6).toString(36);
   const today = () => I.iso(I.today()), sun = (d, w) => I.iso(I.addDays(MZ.sunday(d), 7 * (w || 0)));
 
-  const DEF = () => ({ jobs: 'ניקוי הלוח\nסדר בכיתה = 2\nחלוקת דפים\nהשקיית הצמחים\nאחראי חלונות ואור', byList: {} });
+  const EN = window.SAFA ? SAFA.lines : s => s;   // האתר באנגלית: גם הרשימה המוכנה
+  const DEF = () => ({ jobs: EN('ניקוי הלוח\nסדר בכיתה = 2\nחלוקת דפים\nהשקיית הצמחים\nאחראי חלונות ואור'), byList: {} });
   let S = Object.assign(DEF(), store.get(KEY, {}));
   // הלוח הדיגיטלי והכלי יכולים להיות פתוחים יחד: קוראים מחדש, כדי שאחד לא ימחק את מה שהשני שמר
   const reload = () => { S = Object.assign(DEF(), store.get(KEY, {})); };
