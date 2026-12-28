@@ -145,6 +145,7 @@ window.Bricha3D = (function () {
     }));
   }
   function labelTex(text, open) {
+    if (window.SAFA) text = SAFA.t(text);
     return tex(512, 128, (x, w, h) => {
       x.fillStyle = open ? 'rgba(29,61,29,.85)' : 'rgba(52,28,8,.85)'; x.strokeStyle = open ? '#bff5bf' : '#e6cc85'; x.lineWidth = 6;
       x.beginPath(); x.moveTo(30, 10); x.arcTo(w - 10, 10, w - 10, h - 10, 24); x.arcTo(w - 10, h - 10, 10, h - 10, 24); x.arcTo(10, h - 10, 10, 10, 24); x.arcTo(10, 10, w - 10, 10, 24); x.closePath(); x.fill(); x.stroke();

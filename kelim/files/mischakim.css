@@ -24,7 +24,7 @@ body{overflow:hidden}
 .mk-panel h2.k-h{margin-top:0}
 .mk-tabs{margin-bottom:12px;display:flex;width:100%}
 .mk-tabs button{flex:1;padding:8px 6px}
-.mk-lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.mk-lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-bottom:6px}
 .mk-lvls button{display:flex;flex-direction:column;align-items:center;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 4px;color:var(--brown-d);font-size:16px}
 .mk-lvls button small{color:var(--muted);font-size:13px}
 .mk-lvls button.on{border-color:var(--brown);background:var(--gold-xl)}
@@ -33,6 +33,19 @@ body{overflow:hidden}
 .mk-chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 12px;font-size:15px;color:var(--brown-d);min-height:36px}
 .mk-chips button:hover{border-color:var(--gold)}
 .mk-chips button.on{background:var(--brown);color:var(--gold-xl);border-color:var(--brown)}
+.mk-mixrow{background:#fff;border:2px solid var(--gold-l);border-radius:12px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.mk-mixt{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.mk-mixt select{flex:1;min-width:0;font-size:18px;font-weight:700;min-height:46px}
+.mk-mixrow label{font-size:15px;font-weight:700;color:var(--brown)}
+.mk-mixrow label select{display:block;width:100%;min-height:40px;font-weight:400}
+.mk-mixx{border:0;background:none;color:var(--muted);font-size:20px;width:38px;height:44px}
+.mk-mixsum{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mk-mixh{margin:10px 0 0}
+.mk-gbtns .btn.more{flex:none;width:42px;font-size:20px;line-height:1}
+.mk-more{display:grid;gap:8px;margin:10px 0}
+.mk-more button{border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 13px;text-align:start;color:var(--ink)}
+.mk-more button:hover{border-color:var(--gold);background:var(--gold-xl)}
+.mk-more b{display:block;color:var(--brown-d)}.mk-more small{color:var(--muted)}
 .mk-prev{margin:12px 0 8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .mk-prev summary{cursor:pointer;font-weight:700;color:var(--brown)}
 .mk-prev ol{margin:8px 0 0;padding-inline-start:22px;font-size:15px;max-height:260px;overflow:auto}
@@ -365,6 +378,7 @@ body{overflow:hidden}
   .pr-cw td u{position:absolute;bottom:1px;left:1px;width:12px;height:12px;border:1px solid #000;border-radius:50%;font:700 7pt Assistant;text-decoration:none;display:grid;place-items:center}
   .pr-cw td b{font:800 calc(var(--pcs)*.55) "Frank Ruhl Libre",serif}
   .pr-cwclues{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:12pt}
+  .pr-cwclues.p2{break-before:page;font-size:11pt}
   .pr-cwclues h3{margin:4px 0;font:800 14pt "Frank Ruhl Libre",serif}
   .pr-cwclues ol{list-style:none;padding:0;margin:0;line-height:1.55}
   .pr-cwclues .cw-ans{color:#000}
@@ -426,3 +440,6 @@ body{overflow:hidden}
   .pr-mm{font-weight:700;margin:0 0 6px}
 }
 .mk-filebtns{margin-top:10px}
+.tfx{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+.tfx input[type=number]{width:92px}
+.tfd{display:flex;flex-wrap:wrap;gap:4px 14px;width:100%}

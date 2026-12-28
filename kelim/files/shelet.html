@@ -24,6 +24,11 @@
   .show{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:5vmin;cursor:pointer;text-align:center}
   .show.on{display:flex}
   .show div{font-family:"Frank Ruhl Libre",serif;font-weight:900;line-height:1.15;white-space:pre-wrap;overflow-wrap:normal}
+  .show[data-ktav] div,textarea[data-ktav]{font-family:var(--kf)}
+  .show[data-ktav] div{line-height:1.35}
+  .themes.ktavs button{width:auto;height:auto;font-family:Assistant,Arial,sans-serif;min-height:44px;padding:4px 18px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--brown-d);font-size:20px;font-weight:700}
+  .themes.ktavs button[data-ktav]{font-family:var(--kf)}
+  .ktavs button.on{outline:3px solid var(--gold);outline-offset:2px}
   .show small{position:fixed;bottom:12px;left:0;right:0;font:600 15px Assistant;opacity:.55}
   /* הקלדה חיה: כותבים ישר על השלט */
   .show.live{cursor:text}
@@ -45,6 +50,8 @@
     <textarea id="txt" spellcheck="false" placeholder="כותבים כאן..."></textarea>
     <div class="row"><button class="btn gold big" id="go">📺 להציג על כל המסך</button><button class="btn ghost big" id="live">⌨️ להקליד ישר על הלוח</button></div>
     <div class="muted small">"להקליד ישר על הלוח": הכיתה רואה כל אות בגדול, תוך כדי ההקלדה.</div>
+    <h2 class="k-h">סוג הכתב</h2>
+    <div class="themes ktavs" id="ktavs"></div>
     <h2 class="k-h">צבעים</h2>
     <div class="themes" id="themes"></div>
     <h2 class="k-h">שלטים מוכנים</h2>
@@ -54,14 +61,14 @@
   </div>
 </main>
 <div class="show" id="show"><div id="showTxt" spellcheck="false"></div><small>לחיצה או מקש Esc לסגירה</small>
-  <nav><button id="lvColor">🎨 צבע אחר</button><button id="lvClear">🧽 לנקות</button><button id="lvClose">✕ סגירה</button></nav></div>
+  <nav><button id="lvKtav">✍️ כתב אחר</button><button id="lvColor">🎨 צבע אחר</button><button id="lvClear">🧽 לנקות</button><button id="lvClose">✕ סגירה</button></nav></div>
 <script src="klei.js"></script>
 <script>
 (function(){
   'use strict';
   const { $, esc, store } = K;
   const KEY = 'otzar_shelet_v1';
-  const S = Object.assign({ theme:0, recent:[] }, store.get(KEY, {}));
+  const S = Object.assign({ theme:0, recent:[], ktav:'' }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   const THEMES = [['#fffaf0','#341c08'],['#ffffff','#1a1a1a'],['#1a1a1a','#ffe27a'],['#5a3414','#f5e8c4'],['#1f4e79','#ffffff'],['#1e6b3a','#ffffff'],['#fff3b0','#7a1f12']];
   const READY = ['שקט בבקשה 🤫','פותחים את הספרים 📖','עובדים בשקט ✍️','עבודה בזוגות 👥','מסדרים את הכיתה 🧹','מתכוננים לתפילה','יפה מאוד! ⭐','עוד 5 דקות ⏳'];
@@ -69,6 +76,16 @@
   $('themes').innerHTML = THEMES.map((t,i) => `<button data-t="${i}" style="background:${t[0]};color:${t[1]}" title="צבע ${i+1}">א</button>`).join('');
   $('themes').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.theme = +b.dataset.t; save(); renderThemes(); };
   function renderThemes(){ document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', +b.dataset.t === S.theme)); }
+  /* ---------- סוג הכתב ---------- */
+  $('ktavs').innerHTML = K.ktav.LIST.map(k => `<button data-v="${k[0]}" ${k[0] ? `data-ktav="${k[0]}"` : ''}>${esc(k[1])}</button>`).join('');
+  function setKtav(v){
+    S.ktav = v; save();
+    [$('show'), $('txt')].forEach(el => { if (v) el.dataset.ktav = v; else delete el.dataset.ktav; });
+    document.querySelectorAll('#ktavs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    if (isOn()) fit();
+    K.ktav.load(v).then(() => { if (isOn()) fit(); });
+  }
+  $('ktavs').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setKtav(b.dataset.v); };
   const chip = t => `<button data-v="${esc(t)}">${esc(t)}</button>`;
   $('ready').innerHTML = READY.map(chip).join('');
   function renderRecent(){ $('recent').innerHTML = S.recent.map(chip).join(''); $('recentH').hidden = !S.recent.length; }
@@ -123,6 +140,7 @@
   $('live').onclick = goLive;
   $('lvClear').onclick = () => { remember($('txt').value); $('showTxt').textContent = ''; onType(); caretToEnd(); };
   $('lvColor').onclick = () => { S.theme = (S.theme + 1) % THEMES.length; save(); renderThemes(); paint(); caretToEnd(); };
+  $('lvKtav').onclick = () => { const L = K.ktav.LIST, i = L.findIndex(k => k[0] === S.ktav); setKtav(L[(i + 1) % L.length][0]); caretToEnd(); };
   $('lvClose').onclick = hide;
 
   $('go').onclick = show;
@@ -130,7 +148,7 @@
   $('show').onclick = e => { if (!live) hide(); else if (e.target === $('show')) caretToEnd(); };
   window.addEventListener('resize', () => { if (isOn()) fit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-  renderThemes(); renderRecent();
+  renderThemes(); renderRecent(); setKtav(S.ktav);
 })();
 </script>
 </body>

@@ -18,7 +18,7 @@
 
   function build(ctx) {
     const r = rng(ctx.seed), all = uniq(ctx.L.items).filter(x => x.c);
-    const qs = shuffle(all, r).slice(0, COUNT[ctx.lvl]).map(x => ({ w: x.w, m: x.m || '', cl: cluesOf(x), o: choices(x, all, r, 4) }));
+    const qs = shuffle(all, r).slice(0, M.many(ctx, COUNT[ctx.lvl])).map(x => ({ w: x.w, m: x.m || '', cl: cluesOf(x), o: choices(x, all, r, 4) }));
     return { qs };
   }
 

@@ -1,14 +1,14 @@
 // תשבץ: התשובות משתלבות זו בזו לאורך ולרוחב. מאותיות מסומנות יוצאת "מילת הפתרון".
 (function () {
   'use strict';
-  const { esc, letters, plain, rng, shuffle, keyLetter, TOFIN, mm } = M;
+  const { esc, plain, rng, shuffle, keyLetter, TOFIN, mm } = M, letters = w => M.letters(w).replace(/[^א-ת]/g, '');   // התשבץ רק בעברית
   const H = { n: 'h', dy: 0, dx: 1 }, V = { n: 'v', dy: 1, dx: 0 };
   const MAX = { 1: 8, 2: 12, 3: 16 };
   const STOP = ['פרשת', 'פרשה', 'כיתה', 'רשימה', 'חזרה', 'משחק', 'תשבץ', 'שאלות'];
   const key = (y, x) => y + ',' + x;
 
   function layout(words, r) {
-    let best = null;
+    let best = null; const mW = words.length > 18 ? 21 : 17, mH = words.length > 18 ? 19 : 15;   // הרבה מילים: תשבץ גדול יותר
     for (let t = 0; t < 90; t++) {
       const order = t === 0 ? words.slice().sort((a, b) => b.a.length - a.a.length)
         : shuffle(words, r).sort((a, b) => (b.a.length - a.a.length) + (r() - 0.5) * 5);
@@ -46,7 +46,7 @@
                 const y = cell.y - d.dy * i, x = cell.x - d.dx * i, c = fits(w.a, y, x, d);
                 if (c < 1) return;
                 const w2 = Math.max(maxX, x + d.dx * (w.a.length - 1)) - Math.min(minX, x) + 1, h2 = Math.max(maxY, y + d.dy * (w.a.length - 1)) - Math.min(minY, y) + 1;
-                if (w2 > 17 || h2 > 15) return;
+                if (w2 > mW || h2 > mH) return;
                 const s = c * 12 - (w2 * h2) / 6 - Math.abs(w2 - h2 * 1.3) + r() * 3;
                 if (!bestC || s > bestC.s) bestC = { s, y, x, d, c };
               });
@@ -67,7 +67,7 @@
   function build(ctx) {
     const r = rng(ctx.seed), seen = {};
     let words = ctx.L.items.map(x => ({ w: x.w, c: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.c && x.a.length >= 2 && x.a.length <= 14 && !seen[x.a] && (seen[x.a] = 1));
-    words = shuffle(words, r).slice(0, MAX[ctx.lvl]);
+    words = shuffle(words, r).slice(0, +(ctx.cfg || {}).mx || M.many(ctx, MAX[ctx.lvl]));
     // מילת הפתרון שהמורה בחר (או מהמאגר): מנסים כמה סידורים עד שהאותיות שלה נמצאות בתשבץ
     const teacherP = String(ctx.L.p || '').split(/[,،]/).map(s => s.trim()).filter(Boolean);
     const fits = (lay0, w) => { const cnt = {}; lay0.cells.forEach(c => { cnt[c.ch] = (cnt[c.ch] || 0) + 1; }); return letters(w).split('').every(ch => cnt[ch]-- > 0); };
@@ -89,7 +89,7 @@
     // מילת הפתרון
     const fromTitle = plain(ctx.L.t).split(/[\s\-–,.:()"״'׳]+/).filter(s => letters(s).length >= 3 && letters(s).length <= 7 && !STOP.includes(s));
     // אם אף מילה לא נכנסת: מילים אחרות מהרשימה, ובסוף אחת מהתשובות עצמן
-    const own = !(ctx.L.src && ctx.L.src.b) && teacherP.length;
+    const own = !(ctx.L.src && (ctx.L.src.b || ctx.L.src.mix)) && teacherP.length;
     const spare = shuffle(ctx.L.items.map(x => x.w).filter(w => letters(w).length >= 3 && letters(w).length <= 6 && !pl.some(p => p.w === w)), r)
       .concat(shuffle(pl.map(p => p.w).filter(w => letters(w).length >= 3 && letters(w).length <= 6), r));
     const cand = teacherP.concat(teacherP.length ? [] : fromTitle, spare);
@@ -247,13 +247,13 @@
 
   function print(ctx, st, kind) {
     const teach = kind === 'teacher', si = solIdx(st);
-    const cs = Math.min(1.25, 17.5 / st.W, 11.5 / st.H).toFixed(2);
+    const two = st.words.length > 18, cs = Math.min(1.25, 17.5 / st.W, (two ? 19 : 11.5) / st.H).toFixed(2);   // הרבה מילים: התשבץ בעמוד אחד, וההגדרות בעמוד השני
     const fin = (k, ch) => { const [y, x] = k.split(',').map(Number); const ends = st.words.some(p => p.cells[p.cells.length - 1] === key(y, x)); return ends && TOFIN[ch] ? TOFIN[ch] : ch; };
     const html = `<table class="pr-cw" style="--pcs:${cs}cm;width:${(cs * st.W).toFixed(2)}cm;height:${(cs * st.H).toFixed(2)}cm">${Array.from({ length: st.H }, (_, y) => `<tr>${Array.from({ length: st.W }, (_, x) => {
       const k = key(y, x); if (!st.grid[k]) return '<td class="x"></td>';
       return `<td>${st.num[k] ? `<i>${st.num[k]}</i>` : ''}${si[k] ? `<u>${si[k][0]}</u>` : ''}${teach ? `<b>${fin(k, st.grid[k])}</b>` : ''}</td>`;
     }).join('')}</tr>`).join('')}</table>
-      <div class="pr-cwclues"><div><h3>מאוזן ←</h3><ol>${st.words.filter(p => p.d === 'h').map(p => clueLine(p, teach)).join('')}</ol></div>
+      <div class="pr-cwclues${two ? ' p2' : ''}"><div><h3>מאוזן ←</h3><ol>${st.words.filter(p => p.d === 'h').map(p => clueLine(p, teach)).join('')}</ol></div>
       <div><h3>מאונך ↓</h3><ol>${st.words.filter(p => p.d === 'v').map(p => clueLine(p, teach)).join('')}</ol></div></div>
       ${st.sol ? `<div class="pr-sol"><span>מילת הפתרון:</span>${st.sol.a.split('').map((ch, i) => `<span class="pr-sb"><i>${i + 1}</i>${teach ? ch : ''}</span>`).join('')}</div>` : ''}`;
     return { title: 'תשבץ - ' + ctx.L.t + (teach ? ' (פתרון)' : ''), html, noName: teach };

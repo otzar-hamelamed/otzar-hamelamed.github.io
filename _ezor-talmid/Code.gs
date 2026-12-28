@@ -313,7 +313,7 @@ var ACTIONS = {
       return { id: r[0], u: r[1], kod: r[2], n: Number(r[3]) || 0, q: r[4], a: r[5], model: openModel(r[6]) };
     });
     return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending, rank: levelsData(),
-      sheelotNew: sheelotNewCount() };
+      sheelotNew: sheelotNewCount(), mitanyenim: sheetRows(MIT_SHEET).length };
   },
 
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
@@ -1723,11 +1723,132 @@ ACTIONS.ananPut = function (req) {
   } finally { lock.releaseLock(); }
 };
 
+/* ---------- 🖥️ מחשבי הכיתה: המורה קובע מהאתר מה מופיע במחשבים של התלמידים ----------
+ * במחשב של התלמיד פתוח הדף /tachana/, והוא שואל כאן כל כמה שניות מה להציג.
+ * מה שהמורה קבע נשמר ב-Script Properties, ועותק מהיר בזיכרון הזמני. מי מחובר כרגע - רק בזיכרון הזמני.
+ * all = לכל המחשבים, one = מה ששונה במחשב מסוים (גובר על all). בכל אחד:
+ *   c = מה מוצג, d = מסך חשוך, x = משפט על המסך החשוך, r = מתי שוחרר, o = מתי הוציאו את התלמיד מהחשבון, n = שם המחשב
+ */
+var TCH_PROP = 'TACHANA', TCH_MAX = 60;
+var TCH_MODES = ['wait', 'task', 'url', 'talmid', 'site'];
+
+function tchCut(x, n) { return String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); }
+
+function tchLoad() {
+  var cache = CacheService.getScriptCache(), t = cache.get('tch_state');
+  if (!t) {
+    t = PropertiesService.getScriptProperties().getProperty(TCH_PROP);
+    if (t) cache.put('tch_state', t, 21600);
+  }
+  return t ? JSON.parse(t) : null;
+}
+
+function tchSave(s) {
+  var t = JSON.stringify(s);
+  if (Utilities.newBlob(t).getBytes().length > 8800)   // גוגל מרשה עד 9KB
+     throw new Error('יש יותר מדי הוראות שונות למחשבים שונים. לחצו קודם על הוראה אחת לכל המחשבים.');
+  PropertiesService.getScriptProperties().setProperty(TCH_PROP, t);
+  CacheService.getScriptCache().put('tch_state', t, 21600);
+}
+
+// מה שתקף למחשב אחד
+function tchFor(s, id) {
+  var a = s.all || {}, b = (s.one || {})[id] || {}, pick = function (k, d) { return b[k] !== undefined ? b[k] : a[k] !== undefined ? a[k] : d; };
+  return { c: pick('c', { m: 'wait' }), d: pick('d', 0), x: pick('x', ''), n: b.n || '', r: Math.max(a.r || 0, b.r || 0), o: Math.max(a.o || 0, b.o || 0) };
+}
+
+// המחשב של התלמיד שואל מה להציג, ומספר מי הוא ומה פתוח אצלו
+ACTIONS.tachana = function (req) {
+  var s = tchLoad(), id = String(req.id || '');
+  if (!s || String(req.kod || '') !== s.kod) throw new Error('המחשב הזה לא מחובר לכיתה. צריך להוריד קובצי התקנה חדשים מכניסת המורה.');
+  if (!/^[a-z0-9]{6,20}$/.test(id)) throw new Error('מחשב לא מוכר');
+  var cache = CacheService.getScriptCache(), now = Date.now(), e = tchFor(s, id);
+  var ids = JSON.parse(cache.get('tch_ids') || '[]');
+  if (ids.indexOf(id) < 0) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      ids = JSON.parse(cache.get('tch_ids') || '[]');
+      if (ids.indexOf(id) < 0) { ids.push(id); cache.put('tch_ids', JSON.stringify(ids.slice(-TCH_MAX)), 21600); }
+    } finally { lock.releaseLock(); }
+  }
+  cache.put('tch_p_' + id, JSON.stringify({ id: id, n: e.n || tchCut(req.n, 30), u: tchCut(req.u, 40), p: tchCut(req.p, 80), at: now }), 90);
+  // since = מתי המחשב נפתח (לפי השעון של גוגל). שחרור שהיה לפני שנפתח כבר לא נחשב
+  var since = Number(req.since) || now, out = { ok: true, now: now, c: e.c, d: e.d, x: e.x, o: e.o > since ? e.o : 0 };
+  if (e.n) out.n = e.n;
+  if (e.r > since) out.out = '/tachana/sof/?t=' + s.tok;
+  return out;
+};
+
+function tchView(s) {
+  var cache = CacheService.getScriptCache(), ids = JSON.parse(cache.get('tch_ids') || '[]'), list = [];
+  if (ids.length) {
+    var got = cache.getAll(ids.map(function (i) { return 'tch_p_' + i; }));
+    ids.forEach(function (i) {
+      var t = got['tch_p_' + i];
+      if (!t) return;
+      var p = JSON.parse(t), e = tchFor(s, i);
+      list.push({ id: i, n: e.n || p.n, u: p.u, p: p.p, at: p.at, c: e.c, d: e.d });
+    });
+  }
+  return { ok: true, now: Date.now(), kod: s.kod, tok: s.tok, all: s.all || {}, list: list };
+}
+
+ACTIONS.tachanaGet = function (req) {
+  checkTeacher(req);
+  var s = tchLoad();
+  if (!s) {
+    var rnd = function () { return Utilities.getUuid().replace(/-/g, ''); };
+    s = { kod: rnd().slice(0, 16), tok: rnd(), all: { c: { m: 'wait' }, d: 0 }, one: {} };
+    tchSave(s);
+  }
+  return tchView(s);
+};
+
+// who = רשימת מחשבים, או ריק = כולם
+ACTIONS.tachanaSet = function (req) {
+  checkTeacher(req);
+  var q = req.set || {}, set = {}, now = Date.now();
+  if (q.c) {
+    var c = { m: String(q.c.m || '') };
+    if (TCH_MODES.indexOf(c.m) < 0) throw new Error('הוראה לא מוכרת');
+    if (c.m === 'task') { c.k = tchCut(q.c.k, 60); if (!c.k) throw new Error('לא נבחרה משימה'); }
+    if (c.m === 'url') { c.u = toolPath(q.c.u).slice(0, 300); if (!c.u || /^\/(tachana|talmid)(\/|$)/.test(c.u)) throw new Error('אפשר להציג רק דפים מהאתר'); }
+    if (q.c.t) c.t = tchCut(q.c.t, 60);
+    set.c = c;
+  }
+  if (q.d !== undefined) { set.d = q.d ? 1 : 0; set.x = q.d ? tchCut(q.x, 120) : ''; }
+  if (q.r) set.r = now;
+  if (q.o) set.o = now;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var s = tchLoad();
+    if (!s) throw new Error('פתחו מחדש את הלשונית "מחשבי הכיתה"');
+    s.one = s.one || {}; s.all = s.all || {};
+    var who = (req.who || []).map(String).filter(function (i) { return /^[a-z0-9]{6,20}$/.test(i); }).slice(0, TCH_MAX);
+    if (who.length) {
+      if (q.n !== undefined && who.length === 1) set.n = tchCut(q.n, 30);
+      who.forEach(function (i) { var o = s.one[i] = s.one[i] || {}; Object.keys(set).forEach(function (k) { o[k] = set[k]; }); });
+    } else {
+      // הוראה לכולם מבטלת את מה שנקבע באותו עניין למחשב מסוים
+      Object.keys(set).forEach(function (k) { s.all[k] = set[k]; });
+      Object.keys(s.one).forEach(function (i) {
+        Object.keys(set).forEach(function (k) { delete s.one[i][k]; });
+        if (!Object.keys(s.one[i]).length) delete s.one[i];
+      });
+    }
+    tchSave(s);
+    return tchView(s);
+  } finally { lock.releaseLock(); }
+};
+
 /* ---------- ✨ בינה מלאכותית (AI): "בנה לי עם AI" בחדרי הבריחה, בהיכלות וביוצר המשחקים ----------
  * המפתחות שמורים רק כאן: Project Settings > Script Properties > GEMINI_KEY ו-GROQ_KEY (הגיבוי, לא חובה).
  * קודם ג'ימני. כשהמכסה שלו נגמרת (או שהוא לא עונה) - Groq. כשגם הוא לא עונה, האתר מציע "העתקת הנחיה".
  * מגבלות ביום (אפשר לשנות בגיליון, בדף "הגדרות"): לכל האתר, ולכל מלמד לפי הקוד האישי שלו (הקוד של השמירה בענן).
  * לא חובה: GEMINI_MODEL / GROQ_MODEL בהגדרות הסקריפט, כדי לבחור דגם מסוים.
+ * תמונות (לא חובה): CF_ACCOUNT ו-CF_TOKEN של Cloudflare Workers AI. בלעדיהם האתר מציע הנחיה להעתקה, ואין כפתור יצירה.
  */
 var AI_SITE_DEF = 100, AI_MORE_DEF = 10;
 var AI_SET_SITE = 'AI - יצירות ביום לכל האתר', AI_SET_MORE = 'AI - יצירות ביום לכל מלמד';
@@ -1764,6 +1885,7 @@ ACTIONS.aiMatzav = function (req) {
   var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties();
   var r = aiLeft(aiCount(), who, lim);
   r.ok = true; r.ready = !!(p.getProperty('GEMINI_KEY') || p.getProperty('GROQ_KEY'));
+  r.tmunot = !!(p.getProperty('CF_ACCOUNT') && p.getProperty('CF_TOKEN'));
   return r;
 };
 
@@ -1784,15 +1906,48 @@ ACTIONS.ai = function (req) {
   if (!res && p.getProperty('GROQ_KEY')) { try { res = aiGroq(prompt, audio); } catch (e) { errs.push('Groq: ' + (e.message || e)); } }
   if (!res) return { ok: false, busy: true, left: l.left, max: lim.more, error: 'ה-AI לא ענה עכשיו (אולי עמוס, או שנגמרה המכסה החינמית שלו להיום). לא ירדה לך יצירה. אפשר לנסות שוב בעוד כמה דקות, או להשתמש ב"העתקת ההנחיה".', detail: errs.join(' | ').slice(0, 400) };
 
-  // רק יצירה שהצליחה נספרת
-  var lock = LockService.getScriptLock();
+  l = aiLeft(aiUsed(who), who, lim);
+  return { ok: true, text: res.text, by: res.by, left: l.left, max: lim.more };
+};
+
+// רק יצירה שהצליחה נספרת
+function aiUsed(who) {
+  var p = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(), c;
   lock.waitLock(10000);
   try {
     c = aiCount(); c.site++; c.t[who] = (c.t[who] || 0) + 1;
     p.setProperty('AI_COUNT', JSON.stringify(c));
   } finally { lock.releaseLock(); }
-  l = aiLeft(c, who, lim);
-  return { ok: true, text: res.text, by: res.by, left: l.left, max: lim.more };
+  return c;
+}
+
+/* תמונה לחוברת עבודה. המחולל מבין אנגלית טוב יותר, ולכן ג'ימני (או Groq) מתרגם קודם את התיאור.
+ * הכללים (רק גברים ובנים, לבוש צנוע, בלי כתב) נוספים כאן, כך שאי אפשר לשלוח בלעדיהם. */
+var AI_STYLES = {
+  mayim: 'Soft watercolor children\'s book illustration, warm cheerful colors',
+  iyur: 'Clean simple flat illustration, clear shapes, few colors, white background',
+  kav: 'Coloring book page, thick clean black outlines on pure white background, no color, no shading, large empty areas'
+};
+ACTIONS.aiTmuna = function (req) {
+  var who = aiWho(req.kod), lim = aiSettings(), p = PropertiesService.getScriptProperties(), acc = p.getProperty('CF_ACCOUNT'), tok = p.getProperty('CF_TOKEN');
+  if (!acc || !tok) return { ok: false, off: true, error: 'יצירת תמונות עוד לא חוברה לאתר.' };
+  var text = String(req.text || '').trim().slice(0, 600);
+  if (text.length < 3) throw new Error('חסר תיאור של התמונה.');
+  if (aiLeft(aiCount(), who, lim).left <= 0) return { ok: false, limit: 'more', left: 0, max: lim.more, error: 'נגמרו היצירות להיום. אפשר להעתיק את ההנחיה, או לנסות מחר.' };
+  var ask = 'Translate this picture description to one short English paragraph for an image generator. The picture is for a strictly Orthodox Jewish boys\' school. Describe only men and boys (with kippah, white shirt, dark trousers, tzitzit), scenery and objects. Never mention women or girls: replace them with a boy, a man or an object. If the description is not suitable for young children, answer only NO. Answer only with the paragraph.\n\nDescription: ' + text;
+  var en = '';
+  try { en = aiGemini(ask, null).text; } catch (e) { try { en = aiGroq(ask, null).text; } catch (e2) {} }
+  en = String(en || '').trim();
+  if (!en) return { ok: false, busy: true, error: 'ה-AI לא ענה עכשיו. לא ירדה לך יצירה. אפשר לנסות שוב, או להעתיק את ההנחיה.' };
+  if (/^no\b/i.test(en)) return { ok: false, error: 'אי אפשר לצייר את התיאור הזה. נסו תיאור אחר.' };
+  var prompt = (AI_STYLES[req.style] || AI_STYLES.mayim) + '. ' + en.slice(0, 1200) + ' If there are people, only Orthodox Jewish boys and men in modest clothing. The image must not show any woman, women, or girls over the age of 6, or any part of them. No text, no letters, no numbers, no religious symbols of other faiths. A menorah has straight diagonal branches, and the Tablets of the Law are square.';
+  var img = '';
+  try {
+    var j = aiFetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(acc) + '/ai/run/@cf/black-forest-labs/flux-1-schnell', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify({ prompt: prompt.slice(0, 2040), steps: 6 }) });
+    img = j && j.result && j.result.image || j && j.image || '';
+  } catch (e) { return { ok: false, busy: true, error: 'מחולל התמונות לא ענה עכשיו (אולי נגמרה המכסה החינמית להיום). לא ירדה לך יצירה.', detail: String(e.message || e).slice(0, 200) }; }
+  if (!img) return { ok: false, busy: true, error: 'לא התקבלה תמונה. לא ירדה לך יצירה. אפשר לנסות שוב.' };
+  return { ok: true, mime: /^iVBOR/.test(img) ? 'image/png' : 'image/jpeg', data: img, left: aiLeft(aiUsed(who), who, lim).left, max: lim.more };
 };
 
 function aiFetch(url, opt) {
@@ -2519,4 +2674,118 @@ ACTIONS.unshareTask = function (req) {
   if (!old) return { ok: true };
   gh('delete', path, { message: 'הסרת משימה משותפת', sha: old.sha, branch: GH_BRANCH, author: GH_AUTHOR, committer: GH_AUTHOR });
   return { ok: true };
+};
+
+/* ---------- מתעניינים: בקשות הרשמה לאזור התלמיד, ממי שאין לו עדיין שם משתמש ----------
+ * נשמר רק מה שהמבקש כתב: שם, מייל, תפקיד, מוסד והערה. הרשימה נמצאת רק בגיליון ובכניסת המורה.
+ * כשאזור התלמיד מוכן לעוד כיתות, המורה שולח מכניסת המורה מייל אחד לכל מי שביקש.
+ * המייל יוצא מחשבון הגוגל של בעל הגיליון. חשבון רגיל יכול לשלוח בערך ל-100 נמענים ביום.
+ *
+ * חשוב: אחרי שמדביקים את הקוד, מריצים פעם אחת את bdikatMail ומאשרים את ההרשאה לשלוח מיילים,
+ * ורק אחר כך מפרסמים גרסה חדשה.
+ */
+var MIT_SHEET = 'מתעניינים', MIT_MAX = 5000, MIT_HOUR = 60;
+var H_MIT = ['מזהה', 'תאריך', 'שם', 'מייל', 'מי (מורה / מנהל / הורה / אחר)', 'מוסד ועיר', 'הערה', 'נשלח מייל'];
+var MIT_WHO = ['מורה', 'מנהל', 'הורה', 'אחר'];
+
+function bdikatMail() {
+  Logger.log('ההרשאה לשלוח מיילים פעילה. היום אפשר לשלוח עוד ' + MailApp.getRemainingDailyQuota() + ' מיילים.');
+}
+
+// שורה אחת, בלי תווים שגוגל יפרש כנוסחה
+function mitText(x, n) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().replace(/^[=+@\-]+\s*/, '').slice(0, n); }
+function mitMail(x) {
+  x = String(x == null ? '' : x).trim().toLowerCase();
+  return x.length <= 100 && /^[a-z0-9._%+\-]+@[a-z0-9\-]+(\.[a-z0-9\-]+)*\.[a-z]{2,}$/.test(x) && !/^[+\-]/.test(x) ? x : '';
+}
+
+// פתוח לכולם: שליחת בקשה מדף ההיכרות
+ACTIONS.mitanyen = function (req) {
+  if (String(req.atar || '')) return { ok: true };   // שדה נסתר שרק תוכנות ספאם ממלאות
+  var name = mitText(req.name, 60), mail = mitMail(req.mail), who = MIT_WHO.indexOf(req.who) < 0 ? 'אחר' : req.who;
+  if (name.length < 2) throw new Error('צריך לכתוב שם');
+  if (!mail) throw new Error('כתובת המייל לא נראית נכונה. כדאי לבדוק אותה שוב');
+  var cache = CacheService.getScriptCache(), cnt = Number(cache.get('mit_count') || 0);
+  if (cnt >= MIT_HOUR) throw new Error('נשלחו הרבה בקשות בשעה האחרונה. אפשר לנסות שוב מאוחר יותר');
+  cache.put('mit_count', String(cnt + 1), 3600);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = sheetOf(MIT_SHEET, H_MIT), v = sh.getDataRange().getDisplayValues(), mosad = mitText(req.mosad, 100), note = mitText(req.note, 400);
+    // מי שכבר ביקש: הפרטים מתעדכנים, ולא נספרים פעמיים
+    for (var i = 1; i < v.length; i++) if (String(v[i][3]).trim().toLowerCase() === mail) {
+      sh.getRange(i + 1, 3, 1, 5).setValues([[name, mail, who, mosad || v[i][5], note || v[i][6]]]);
+      return { ok: true };
+    }
+    if (v.length > MIT_MAX) throw new Error('הרשימה מלאה כרגע. אפשר לכתוב לנו בתיבת הבקשות');
+    sh.appendRow([Utilities.getUuid().slice(0, 8), nowText(), name, mail, who, mosad, note, '']);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+};
+
+function mitList() {
+  return sheetRows(MIT_SHEET).map(function (r) {
+    return { id: r[0], date: r[1], name: r[2], mail: r[3], who: r[4], mosad: r[5], note: r[6], sent: r[7] };
+  }).reverse();
+}
+
+ACTIONS.mitanyenim = function (req) { checkTeacher(req); return { ok: true, list: mitList() }; };
+
+ACTIONS.mitanyenMechak = function (req) {
+  checkTeacher(req);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = sheetOf(MIT_SHEET, H_MIT);
+    sh.deleteRow(findRow(sh, req.id).row);
+  } finally { lock.releaseLock(); }
+  return { ok: true, list: mitList() };
+};
+
+function mitSend(mail, name, subject, body) {
+  var text = body.split('{שם}').join(name);
+  var html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;text-align:right">' +
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</div>';
+  MailApp.sendEmail({ to: mail, subject: subject.split('{שם}').join(name), body: text, htmlBody: html, name: 'אוצר למורה' });
+}
+
+// test = כתובת אחת לניסיון. בלי test: שולחים לאלה שנבחרו (ids), ורק למי שעוד לא קיבל
+ACTIONS.mitanyenShlach = function (req) {
+  checkTeacher(req);
+  var subject = mitText(req.subject, 150), body = String(req.body || '').replace(/\r/g, '').trim().slice(0, 5000);
+  if (!subject || !body) throw new Error('צריך לכתוב נושא ותוכן למייל');
+  var left;
+  try { left = MailApp.getRemainingDailyQuota(); }
+  catch (e) { throw new Error('אין עדיין הרשאה לשלוח מיילים. בעורך הקוד של גוגל בוחרים למעלה את bdikatMail, לוחצים הפעלה ומאשרים.'); }
+  if (left < 1) throw new Error('נגמרה המכסה של גוגל למיילים היום. אפשר להמשיך מחר.');
+  if (req.test) {
+    var to = mitMail(req.test);
+    if (!to) throw new Error('כתובת המייל לניסיון לא נראית נכונה');
+    mitSend(to, 'ישראל', subject, body);
+    return { ok: true, test: true };
+  }
+  var want = {}, sent = 0, failed = [], over = 0, start = Date.now();
+  (req.ids || []).forEach(function (id) { want[String(id)] = 1; });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('השליחה כבר פועלת. מחכים רגע ומרעננים.');
+  try {
+    var sh = sheetOf(MIT_SHEET, H_MIT), v = sh.getDataRange().getDisplayValues();
+    for (var i = 1; i < v.length; i++) {
+      if (!want[v[i][0]] || v[i][7]) continue;
+      // עוצרים לפני שנגמרת המכסה, או הזמן שגוגל נותן להפעלה אחת. את השאר שולחים בלחיצה נוספת
+      if (sent + failed.length >= left || Date.now() - start > 240000) { over++; continue; }
+      var to2 = mitMail(v[i][3]);
+      try {
+        if (!to2) throw new Error('כתובת לא תקינה');
+        mitSend(to2, v[i][2], subject, body);
+        sent++;
+        sh.getRange(i + 1, 8).setValue(nowText());
+        SpreadsheetApp.flush();
+      } catch (e) { failed.push(v[i][3]); }
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, sent: sent, failed: failed, over: over, list: mitList() };
 };

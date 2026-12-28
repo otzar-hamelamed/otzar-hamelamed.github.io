@@ -390,7 +390,9 @@ window.K = (function () {
     },
     setState(st) { pts.state = st; pts.fire(); },
     on(fn) { pts.subs.push(fn); },
-    fire() { pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
+    // כמה נקודות בבת אחת: הלוחות מתעדכנים פעם אחת בסוף
+    batch(fn) { pts.quiet = true; try { fn(); } finally { pts.quiet = false; } pts.fire(); },
+    fire() { if (pts.quiet) return; pts.subs.forEach(f => { try { f(); } catch (e) {} }); }
   };
   window.addEventListener('storage', e => {
     if (e.key === NK || e.key === PK) pts.fire();
@@ -410,5 +412,41 @@ window.K = (function () {
     return out;
   }
 
-  return { $, esc, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday };
+  // מי לא נמצא היום: הנוכחות של הלוח, ומה שסימנו היום בכלי "חלוקה לקבוצות" (off = לא נמצא, on = נמצא למרות הנוכחות)
+  function awayToday(list) {
+    list = list || lists.name;
+    const out = absentToday(list), a = (store.get('otzar_kvutzot_v1', {}).away || {})[list];
+    if (a && a.d === isoToday()) { (a.off || []).forEach(n => out.add(n)); (a.on || []).forEach(n => out.delete(n)); }
+    return out;
+  }
+
+  /* ---------- סוג הכתב: דפוס, כתב עגול או כתב רש"י (הגופנים ב-klei.css) ---------- */
+  const KTAV = 'otzar_ktav_v1';
+  const ktav = {
+    LIST: [['', 'דפוס'], ['agol', 'כתב עגול'], ['rashi', 'כתב רש"י']],
+    fam: k => (k === 'agol' ? '"Ktav Agol",' : k === 'rashi' ? '"Ktav Rashi",' : '') + 'Assistant,Arial,sans-serif',
+    // טוען את הגופן ומחכה לו (לפני מדידה או ציור)
+    load: k => k && document.fonts ? document.fonts.load('600 40px ' + ktav.fam(k), 'אבג').catch(() => {}) : Promise.resolve(),
+    // בחירה בראש הכלי. הכלי עצמו קובע ב-CSS אילו שמות משתנים: body[data-ktav] ...
+    mount(tool) {
+      const el = document.createElement('select'); el.className = 'k-ktav'; el.title = 'סוג הכתב של השמות על הלוח'; el.setAttribute('aria-label', 'סוג הכתב');
+      el.innerHTML = ktav.LIST.map(x => `<option value="${x[0]}">✍️ ${esc(x[1])}</option>`).join('');
+      const draw = () => { const v = store.get(KTAV, {})[tool] || ''; el.value = v; if (v) document.body.dataset.ktav = v; else delete document.body.dataset.ktav; ktav.load(v).then(() => window.dispatchEvent(new Event('resize'))); };
+      el.onchange = () => { const all = store.get(KTAV, {}); if (el.value) all[tool] = el.value; else delete all[tool]; store.set(KTAV, all); draw(); };
+      const h = document.querySelector('.k-head h1'); h.after(el);
+      window.addEventListener('storage', e => { if (e.key === KTAV) draw(); });
+      draw();
+    }
+  };
+
+  /* ---------- הנושא של השבוע במאגר (פרשה, או מועד כשאין פרשה). '' = לא ידוע ---------- */
+  async function hashavua() {
+    try {
+      const j = await (await fetch('/assets/data/luach.json')).json(), t = new Date(); t.setDate(t.getDate() + 6 - t.getDay());
+      const s = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, P = j.shabbatot[s] || [], m = j.moadim.find(x => x.start <= s && x.end >= s), R = window.MAAGAR.reshimot;
+      return Object.keys(R).find(i => P.length ? P.some(p => R[i].t === 'פרשת ' + p) : m && (R[i].t.includes(m.name) || m.name.startsWith(R[i].t))) || '';
+    } catch (e) { return ''; }
+  }
+
+  return { hashavua, $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, awayToday };
 })();

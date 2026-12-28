@@ -10,6 +10,11 @@
 .ks-acts{display:flex;gap:6px;flex:none}
 .ks-editbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--gold-xl);border-bottom:1px solid var(--gold);flex:none}
 .ks-editbar[hidden]{display:none}
+.ks-ktav{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;color:var(--brown)}
+.ks-ktav select{min-height:36px;padding:2px 8px}
+/* כתב עגול / כתב רש"י: כל הכתוב ברכיב, חוץ מהכפתורים */
+.w[data-ktav] .wt,.w[data-ktav] .wb,.w[data-ktav] .wb :not(.wbtn,select,input,textarea){font-family:var(--kf)!important}
+.w[data-ktav] .fit{line-height:1.36}
 .ks-hint{flex:1;color:var(--muted);font-size:14px;min-width:200px}
 
 /* הלוח: תמיד ביחס של מסך רחב (16:9), ומתאים את עצמו לכל מסך */
@@ -181,6 +186,7 @@ html.show .ks-arrow:hover{opacity:.7}
 .km-seat.pop{animation:km-pop .7s}
 .km-seat.pop::before{content:'+1';direction:ltr;position:absolute;top:-.1em;right:.2em;color:#27ae60;font-weight:900;animation:km-up .9s forwards}
 @keyframes km-pop{40%{transform:scale(1.15);border-color:#27ae60}}
+.km-seat.pop[data-p]::before{content:attr(data-p);white-space:nowrap}
 .km-seat.pop.down::before{content:'−1';color:#c0392b}
 .km.neg .km-seat:not(.empty){border-color:#c0392b}
 .km-pm .wbtn.neg{border-color:#c0392b;color:#c0392b}.km-pm .wbtn.neg.on,.km-pm .wbtn.neg:hover{background:#c0392b;color:#fff}
@@ -211,8 +217,8 @@ html.show .km-seat{cursor:default}
 .kg-c small{font-size:.62em;color:var(--muted);font-weight:600;overflow:hidden;max-height:3.6em;flex:0 1 auto;min-height:1.2em}
 .kg-c.lead{box-shadow:0 0 0 3px #f0c040}
 .kg-c.lead::after{content:'👑';position:absolute;top:.1em;left:.25em;font-size:.9em}
-.kg-b{display:flex;gap:.4em;margin-top:.2em}
-.kg-b button{border:1px solid var(--g);background:#fff;color:var(--g);border-radius:999px;font:800 .7em Assistant,Arial,sans-serif;padding:.05em .7em;cursor:pointer}
+.kg-b{display:flex;align-items:center;justify-content:center;gap:.7em;margin:.1em 0}
+.kg-b button{border:1px solid var(--g);background:#fff;color:var(--g);border-radius:999px;font:800 .95em/1.35 Assistant,Arial,sans-serif;min-width:2.2em;min-height:30px;padding:.05em .5em;cursor:pointer}
 .kg-b button:first-child{background:var(--g);color:#fff}
 /* כרטיס ילד, רשימה בהגדרות */
 .kcard{display:flex;flex-direction:column;gap:2px}
@@ -249,3 +255,73 @@ html.show .km-seat{cursor:default}
 .kn-c.kn-x{background:#fbe3df;color:#a12a1a}.kn-c.kn-l{background:#fdefd5;color:#9a5b00}.kn-c.kn-j{background:#eceef0;color:#5b6470}
 .kn-c.pale{opacity:.38}
 .kn-c:hover{outline:2px solid var(--gold)}
+
+/* התורנים של השבוע: לחיצה על תורן = נקודה */
+.tn{white-space:nowrap}
+.tn small{font-size:.72em;color:#a77d1c}
+.w.s-full .tn small{color:inherit}
+.tn-row{line-height:1.6}
+.tn-b,.tn-m{position:relative;font:inherit;line-height:1.3;border:1px solid var(--c);border-radius:.5em;background:var(--c2);color:var(--brown-d);padding:0 .4em;cursor:pointer}
+.tn-b i{font-style:normal;color:var(--c)}
+.tn-b:hover{background:var(--c);color:#fff}.tn-b:hover :is(i,small){color:inherit}
+.tn-b.all{font-size:.75em;background:#fff;white-space:nowrap}.tn-b.all:hover{background:var(--c)}
+.tn-m{margin-inline-start:.15em;background:#fff;border-color:#c0392b;color:#c0392b}
+.tn-m:hover{background:#c0392b;color:#fff}
+.tn-b.pop{animation:km-pop .7s}
+.tn-b.pop::before{content:'+1';direction:ltr;position:absolute;top:-.55em;left:.1em;color:#27ae60;font-weight:900;animation:km-up .9s forwards}
+.tn-b.pop.down::before{content:'−1';color:#c0392b}
+.wi:has(.tn-row) .wbtn{font-size:clamp(12px,min(5.4cqh,3.8cqw),20px)}
+/* חסר היום */
+.tn-gone{color:#a12a1a!important}
+
+/* ניהול מתוך הלוח: "⋯" בכל רכיב, החלפת מקומות, סמלים */
+.wbtn.km-more{font-size:clamp(18px,min(6cqh,3.4cqw),26px)!important;line-height:1;padding:0 .6em;min-width:48px;min-height:34px;margin-inline-start:auto}
+.wrow .km-more{margin:0}
+.km-end{justify-content:flex-end}
+/* בקבוצות ה"⋯" עומד בשורת הכותרת, כדי לא לקחת מקום מהקבוצות */
+.wb:has(>.kg-w){position:static!important}
+.kg-w{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.kg-w>.kg{position:relative;inset:auto;flex:1;min-height:0;padding:0}
+.wt+.wb .km-end{position:absolute;top:1.5cqh;left:1.5cqw}
+.kg-s{font-size:.7em}.kg-s i{font-style:normal;white-space:nowrap}
+.km-seat.sw{border-color:var(--c);border-style:dashed;cursor:pointer}
+.km-seat.sw.empty{color:var(--muted);font-weight:600}
+.km-seat.sw.sel{background:var(--c);color:#fff;border-style:solid}
+.km-f{font-style:normal;margin-inline-end:.25em}
+img.km-f{width:1.3em;height:1.3em;border-radius:50%;object-fit:cover;vertical-align:middle}
+.ks-board button:focus-visible{outline:3px solid #1a56c4;outline-offset:1px}
+
+/* "↩ ביטול" בראש הלוח, והחלונות של הניהול */
+/* המקום של "ביטול" שמור תמיד, כדי שהלוח לא יזוז מתחת לאצבע כשהוא מופיע */
+#undoBtn[hidden]{display:inline-flex!important;visibility:hidden}
+@media (max-width:1300px){#undoBtn span{display:none!important}}
+/* במסך צר שם הכלי יורד, כדי שיישאר מקום ללשוניות של הדפים */
+@media (max-width:1150px){.k-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#undoBtn span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#undoBtn span::before{content:'· '}
+.nh-menu{display:flex;flex-direction:column;gap:8px}
+.nh-row{display:flex;align-items:center;gap:14px;width:100%;text-align:right;min-height:62px;padding:8px 14px;border:2px solid var(--gold-l);border-radius:14px;background:#fff;color:var(--brown-d);font-size:19px;line-height:1.25}
+.nh-row small{display:block;color:var(--muted);font-size:15px}
+.nh-i{font-size:28px;width:36px;text-align:center;flex:none}
+.nh-row:hover,.nh-t:hover{background:var(--gold-xl);border-color:var(--gold)}
+.nh-row.warn[data-sure]{background:#a12a1a;border-color:#a12a1a;color:#fff}.nh-row.warn[data-sure] small{color:#fff}
+.dlg button:focus-visible{outline:3px solid #1a56c4;outline-offset:2px}
+.nh-h{margin:12px 0 6px;font-size:17px;color:var(--muted)}
+.nh-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:10px}
+.nh-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;padding:8px 6px;border:2px solid var(--gold-l);border-radius:16px;background:#fff;color:var(--brown-d);font-size:17px;line-height:1.2}
+.nh-t span{font-size:30px;line-height:1.1}
+.nh-end{margin-top:14px}
+.nh-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nh-n{min-height:46px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--brown-d);font-size:18px;font-weight:700}
+.nh-n[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--gold-xl)}
+.nh-n small{color:#a12a1a}.nh-n[aria-pressed=true] small{color:inherit}
+.nh-step{display:flex;align-items:center;justify-content:center;gap:18px;font-size:26px;margin:14px 0 6px}
+.nh-step .btn{min-width:56px;min-height:56px;font-size:28px}
+.nh-gs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;max-height:60vh;overflow:auto}
+.nh-g{--g:var(--muted);border:2px solid var(--g);border-radius:14px;padding:10px;background:#fff}
+.nh-g>b{color:var(--g);display:block;min-height:46px;font-size:20px;line-height:46px}
+.nh-g .nh-names{margin-top:4px;gap:6px}
+.nh-g .nh-n{padding:4px 10px;font-size:17px}
+.nh-to{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:800;font-size:18px}
+.kc-h{display:flex;align-items:center;gap:10px}
+.kc-h .btn{font-size:24px;min-width:48px;padding:2px 8px}.kc-h .km-f{margin:0}

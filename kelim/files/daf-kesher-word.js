@@ -1,7 +1,7 @@
-// קובצי וורד (docx) לדף הקשר, בלי ספריות ובלי אינטרנט.
+// קובצי וורד (docx) לדף הקשר ולמבחנים, בלי ספריות ובלי אינטרנט.
 // DKWord.make([['t' כותרת | 's' שורה באמצע | 'h' כותרת חלק | 'p' שורה, טקסט]]) → קובץ וורד חדש
 // DKWord.fill(קובץ, { שם: טקסט }) → { blob, used, unknown, empty }   מחליף כל {שם} בטקסט, ושומר על כל העיצוב של הקובץ
-// DKWord.keep({ name, buf }) / DKWord.saved()   התבנית של המורה, בדפדפן הזה (IndexedDB)
+// DKWord.keep({ name, buf }, מפתח) / DKWord.saved(מפתח)   התבנית של המורה, בדפדפן הזה (IndexedDB). בלי מפתח = דף הקשר; 'mivchan' = מבחנים
 window.DKWord = (function () {
   'use strict';
   const X = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,5 +103,5 @@ window.DKWord = (function () {
       r.onsuccess = () => { const D = r.result, tx = D.transaction('t', 'readwrite'), q = fn(tx.objectStore('t')); tx.oncomplete = () => { D.close(); ok(q.result); }; tx.onerror = () => { D.close(); bad(tx.error); }; };
     });
   }
-  return { make, fill, keep: t => db(s => s.put(t, 'tavnit')), saved: () => db(s => s.get('tavnit')) };
+  return { make, fill, keep: (t, k) => db(s => s.put(t, k || 'tavnit')), saved: k => db(s => s.get(k || 'tavnit')) };
 })();

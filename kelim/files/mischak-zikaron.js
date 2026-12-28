@@ -11,7 +11,7 @@
     const items = ctx.L.items.filter(x => !seen[letters(x.w)] && (seen[letters(x.w)] = 1));
     const withC = items.filter(x => x.c);
     const useC = withC.length >= 3;
-    const pick = shuffle(useC ? withC : items, r).slice(0, PAIRS[ctx.lvl]);
+    const pick = shuffle(useC ? withC : items, r).slice(0, M.many(ctx, PAIRS[ctx.lvl], 18));
     const cards = [];
     pick.forEach((x, i) => { cards.push({ p: i, k: 'w', t: x.w }); cards.push({ p: i, k: useC ? 'c' : 'w', t: useC ? x.c : x.w }); });
     return { pairs: pick.length, cards: shuffle(cards, r), useC };
@@ -41,7 +41,7 @@
     function size() {
       const cs0 = getComputedStyle(stage), n = st.cards.length, W = gridEl.clientWidth, Hh = stage.clientHeight - parseFloat(cs0.paddingTop) - parseFloat(cs0.paddingBottom) - top.offsetHeight - 14;
       let best = { s: 0, cols: 4 };
-      for (let cols = 3; cols <= 8; cols++) {
+      for (let cols = 3; cols <= (n > 24 ? 10 : 8); cols++) {
         const rows = Math.ceil(n / cols), w = (W - (cols - 1) * 10) / cols, h = (Hh - (rows - 1) * 10) / rows;
         const cw = Math.min(w, h * 1.35);
         if (cw > best.s) best = { s: cw, cols };

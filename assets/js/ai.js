@@ -6,6 +6,7 @@
 // המפתחות לא נמצאים באתר. כל מורה מזוהה לפי הקוד האישי של השמירה בענן, ויש לו מספר יצירות ביום.
 //
 // Ai.open({ id, title, ask, example, note, choices:[[ערך, תיאור]], prompt(material, choice) → טקסט ההנחיה, apply(text) → true או הודעת שגיאה, pasteTip })
+// Ai.canImage() → האם אפשר ליצור תמונות באתר (תלוי בהגדרת השרת)    Ai.image(תיאור, סגנון) → התמונה, כ-data URL
 // Ai.guard(id) → false אם יש תוכן מ-AI שהמורה עוד לא סימן שבדק (ואז מוצגת לו תזכורת)
 (function () {
   if (window.Ai) return;
@@ -337,5 +338,12 @@
   // אם המורה רענן את הדף לפני שסימן שבדק: הפס הצהוב חוזר
   function remind(id) { if (ss.get(PK(id))) banner(id); }
 
-  window.Ai = { open, guard, mark, remind };
+  /* ---------- תמונות ---------- */
+  async function canImage() { if (!kod()) return false; try { const j = await api('aiMatzav', {}); return !!(j.ok && j.tmunot && j.left > 0); } catch (e) { return false; } }
+  async function image(text, style) {
+    const j = await api('aiTmuna', { text, style }); if (!j.ok) throw new Error(j.error || 'התמונה לא נוצרה.');
+    return 'data:' + (/^image\/(png|jpeg|webp)$/.test(j.mime) ? j.mime : 'image/jpeg') + ';base64,' + j.data;
+  }
+
+  window.Ai = { canImage, image, open, guard, mark, remind };
 })();

@@ -8,6 +8,9 @@
   let me = store.get(KEY);      // {u, p}
   let data = null;              // מה שחזר מהכניסה
   let run = null;               // משימה פתוחה
+  // ?mesima=קוד: המורה פתח משימה אחת במחשבי הכיתה. נכנסים ישר אליה, ורק היא מופיעה
+  const ONLY = (new URLSearchParams(location.search).get('mesima') || '').trim().toLowerCase();
+  let onlyWent = false;
   root.classList.add('ez-kid');
   // הדמות המלווה (אם הקובץ נטען)
   const D = window.Dmut || { say() {}, mood() {}, hide() {}, show() {} };
@@ -56,6 +59,10 @@
 
   window.addEventListener('beforeunload', e => { if (run && !run.sent && run.started) { e.preventDefault(); e.returnValue = ''; } });
 
+  // למי שאין לו שם משתמש: מצגת היכרות ובקשת הרשמה
+  const NEWCOMER = `<aside class="ez-newcomer"><b>אין לכם שם משתמש, ורוצים לדעת מה זה?</b>
+        <span class="ez-actions"><a class="btn" href="/talmid/hekerut/">🎬 מה יש באזור התלמיד?</a><a class="btn ghost" href="/talmid/hekerut/#harshama">✋ בקשת הרשמה</a></span></aside>`;
+
   /* ---------- ברוכים הבאים ---------- */
   function welcome() {
     view(`
@@ -66,7 +73,8 @@
         <p class="ez-wel-hi">שלום! אני <b>שלוימי</b>, ואני אהיה איתך כל הדרך.</p>
         <p>כאן פותרים משימות מהמורה, אוספים נקודות וכוכבים, ועולים מדרגה לדרגה.</p>
         <button class="btn gold ez-wel-go" id="ez-wel-go">נכנסים ←</button>
-      </div>`);
+      </div>
+      ${NEWCOMER}`);
     D.hide();
     document.getElementById('ez-wel-go').onclick = () => {
       try { sessionStorage.setItem('ezor_welcome', '1'); } catch (e) {}
@@ -85,7 +93,8 @@
         <label>סיסמה<input name="p" type="password" autocomplete="current-password" required></label>
         ${msg ? errBox(msg) : ''}
         <button class="btn gold" type="submit">כניסה</button>
-      </form>`);
+      </form>
+      ${NEWCOMER}`);
     const f = document.getElementById('ez-login');
     f.u.focus();
     D.say(msg ? 'לא נורא, בודקים ומנסים שוב' : 'שלום! כותבים שם משתמש וסיסמה, ומתחילים ללמוד', msg ? 'comfort' : 'wave', 6000);
@@ -105,7 +114,10 @@
   }
 
   // t = האישור של המכשיר הזה (מגיע מהשרת בכל כניסה)
-  function enter(c) { me = { u: c.u, p: c.p, t: data.t || c.t }; store.set(KEY, me); }
+  function enter(c) {
+    me = { u: c.u, p: c.p, t: data.t || c.t }; store.set(KEY, me);
+    if (ONLY) data.tasks = (data.tasks || []).filter(t => String(t.kod).toLowerCase() === ONLY);
+  }
 
   function logout(msg) { me = null; data = null; store.del(KEY); loginForm(typeof msg === 'string' ? msg : ''); }
 
@@ -149,6 +161,7 @@
   /* ---------- רשימת משימות ---------- */
   function list() {
     run = null;
+    if (ONLY && !onlyWent) { onlyWent = true; if (data.tasks[0] && !data.tasks[0].attempts) return start(data.tasks[0].kod); }
     const tasks = data.tasks.slice().sort((a, b) => (a.ad || '9999') < (b.ad || '9999') ? -1 : (a.ad || '9999') > (b.ad || '9999') ? 1 : 0);
     const todo = tasks.filter(t => !t.attempts), done = tasks.filter(t => t.attempts);
     const urgent = todo.filter(t => t.ad && due(t.ad, data.today).left <= 1);
@@ -185,7 +198,7 @@
       ${T2 ? T2.mid(data) : ''}
       ${urgent.length ? `<div class="ez-remind" role="status">⏰ תזכורת: ${urgent.length === 1 ? 'יש משימה אחת' : `יש ${urgent.length} משימות`} שצריך להגיש ${urgent.some(t => due(t.ad, data.today).left < 0) ? '(חלק באיחור!)' : 'בקרוב'}: ${urgent.map(t => esc(t.shem)).join(', ')}</div>` : ''}
       <h2 class="section-title">משימות לביצוע</h2>
-      ${todo.length ? todo.map(card).join('') : '<div class="panel empty">אין משימות חדשות. כל הכבוד!</div>'}
+      ${todo.length ? todo.map(card).join('') : `<div class="panel empty">${ONLY && !tasks.length ? 'המשימה שהמורה פתח עכשיו לא מיועדת לשם המשתמש הזה. אפשר לקרוא למורה.' : 'אין משימות חדשות. כל הכבוד!'}</div>`}
       ${done.length ? '<h2 class="section-title">משימות שסיימתי</h2>' + done.map(card).join('') : ''}
       ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמורה</h2><div class="ez-files">${data.files.map(f =>
         `<button class="ez-file" data-file="${esc(f.id)}"><span class="ez-ficon">${fileIcon(f.mime, f.name)}</span><span>${esc(f.name)}</span></button>`).join('')}</div>` : ''}
@@ -848,5 +861,5 @@
 
   let welcomed = false;
   try { welcomed = !!sessionStorage.getItem('ezor_welcome'); } catch (e) {}
-  if (me) load(); else if (welcomed) loginForm(); else welcome();
+  if (me) load(); else if (welcomed || ONLY) loginForm(); else welcome();
 })();

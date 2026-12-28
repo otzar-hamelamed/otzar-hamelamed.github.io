@@ -15,7 +15,7 @@
     boker: { name: 'לוח בוקר', desc: 'תאריך, שעון, פרשה, מועד, ימי הולדת, חת"ת, משפט היום והודעה.', make: () => [it('taarich', 0, 0, 20, 6), it('clock', 20, 0, 12, 6), it('parasha', 0, 6, 10, 5), it('moed', 10, 6, 10, 5), it('yomuledet', 20, 6, 12, 5), it('chitat', 0, 11, 14, 7), it('mishpat', 14, 11, 18, 4), it('hodaa', 14, 15, 18, 3)] },
     shiur: { name: 'לוח שיעור', desc: 'מערכת שעות, טיימר, שעון, כפתורי קישורים והשיעור של היום.', make: () => [it('maarechet', 0, 0, 14, 6), it('timer', 14, 0, 10, 6), it('clock', 24, 0, 8, 6), it('kishurim', 0, 6, 20, 12), it('shiur', 20, 6, 12, 12)] },
     sof: { name: 'סוף היום', desc: 'מה למדנו היום, מצטייני השבוע, יעד כיתתי והודעה.', make: () => [it('lamadnu', 0, 0, 20, 9), it('metzuyanim', 20, 0, 12, 9), it('yaad', 0, 9, 16, 9), it('hodaa', 16, 9, 16, 9, { style: 'soft', color: '#2f80c9' })] },
-    nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים, המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
+    nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים (עם נקודות), המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
     mini: { name: 'לוח מינימלי', desc: 'רק התאריך והשעה, גדולים.', make: () => [it('taarich', 0, 1, 32, 11), it('clock', 10, 12, 12, 5)] },
     reik: { name: 'דף ריק', desc: 'מתחילים מאפס ומוסיפים רק מה שרוצים.', make: () => [] }
   };
@@ -28,6 +28,8 @@
     const id = uid(), k = newKita('הכיתה שלי');
     const old = store.get(OLD, null);   // מעבר מהגרסה הקודמת: ימי הולדת והודעה
     if (old) { k.bd = old.bd || []; const m = k.pages[0].items.find(x => x.t === 'hodaa'); if (m && old.msg) m.c.text = old.msg; }
+    // איך נראה הלוח הראשון לפני שהמורה נגע בו: כך השמירה בענן (anan.js) יודעת לא להעדיף אותו על לוח שכבר סודר במחשב אחר
+    else k.start = JSON.stringify(k.pages[0].items.map(x => [x.t, x.x, x.y, x.w, x.h, x.c]));
     return { cur: id, kitot: { [id]: k } };
   }
   const S = load();
@@ -68,7 +70,7 @@
     useList: () => K.lists.select(listName()),
     card: name => card(name),
     names: () => R.namesOf(ctx), live: () => liveAll(), settings: tab => kitaSettings(tab),
-    tool: f => openTool(f)
+    tool: f => openTool(f), gcol: R.GCOL
   };
 
   /* ---------- רשימת התלמידים של הכיתה ---------- */
@@ -82,6 +84,7 @@
   let linking = false;   // בזמן שהמורה מחליף רשימה בהגדרות: הכיתה עוברת לרשימה החדשה
   K.lists.on(() => { if (linking && kita().list !== K.lists.name) { kita().list = K.lists.name; save(); } liveAll(); });
   K.points.on(() => { liveAll(); renderSync(); });
+  MZ.on(() => liveAll());   // המיומנויות השתנו בלוח הנקודות או בענן
 
   /* ---------- סימן על הלוח: האם הנקודות נשמרות באזור התלמיד (רק בכיתה שהרשימה שלה הגיעה משם) ---------- */
   function renderSync() {
@@ -126,9 +129,13 @@
     const def = T[item.t]; if (!def) return;
     el = el || board.querySelector('.w[data-id="' + item.id + '"]'); if (!el) return;
     const c = item.c, vis = !def.visible || def.visible(item, ctx);
+    // מי שעובד מהמקלדת: הסמן נשאר על אותו כפתור גם אחרי שהרכיב מצויר מחדש
+    const at = el.contains(document.activeElement) && document.activeElement.matches('button') ? JSON.stringify(document.activeElement.dataset) : '';
     el.className = 'w s-' + (c.style || 'card') + (def.teacher ? ' teacher' : '') + (vis ? '' : ' off-time') + (el.classList.contains('sel') ? ' sel' : '');
     el.hidden = !vis && mode === 'show';
     el.style.setProperty('--c', c.color || '#5a3414');
+    const kt = c.ktav || kita().ktav || '';   // הכתב של הרכיב, ואם לא נבחר: של כל הלוח
+    if (kt && kt !== 'dfus') el.dataset.ktav = kt; else delete el.dataset.ktav;
     el.style.setProperty('--c2', soft(c.color || '#5a3414'));
     let body = '';
     try { body = def.html(item, ctx); } catch (e) { body = '<div class="fit t-sub" data-r=".3">שגיאה ברכיב</div>'; }
@@ -140,6 +147,7 @@
     el.querySelectorAll('iframe[data-ifr]').forEach(f => { f.src = f.dataset.ifr; });
     if (def.bind) try { def.bind(el, item, ctx); } catch (e) {}
     fit(el);
+    if (at) { const b = [...el.querySelectorAll('button')].find(x => JSON.stringify(x.dataset) === at); if (b) b.focus({ preventScroll: true }); }
   }
   function soft(hex) { const n = parseInt(hex.slice(1), 16); const m = v => Math.round(v + (255 - v) * .86); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; }
 
@@ -180,6 +188,7 @@
     const k = kita();
     $('kitaSel').innerHTML = Object.keys(S.kitot).map(id => `<option value="${id}">${esc(S.kitot[id].name)}</option>`).join('') + '<option value="+">➕ כיתה חדשה...</option>';
     $('kitaSel').value = S.cur;
+    $('ktavSel').value = k.ktav || '';
     $('tabs').innerHTML = k.pages.map(p => `<button data-p="${p.id}" class="${p.id === page().id ? 'on' : ''}" title="${p.id === k.main ? 'הדף הראשי (נפתח ראשון)' : ''}">${p.id === k.main ? '⭐ ' : ''}${esc(p.name)}</button>`).join('') +
       (mode === 'edit' ? '<button data-p="+" title="דף חדש">➕ דף</button>' : '');
     const many = k.pages.length > 1;
@@ -191,6 +200,12 @@
   function goPage(id) { if (!kita().pages.some(p => p.id === id)) return; pageId = id; lastAutoRow = autoKey(); render(); }
   function stepPage(d) { const P = kita().pages, i = P.findIndex(p => p.id === page().id); goPage(P[(i + d + P.length) % P.length].id); }
 
+  $('ktavSel').innerHTML = K.ktav.LIST.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join('');
+  $('ktavSel').onchange = e => {
+    const k = kita(); delete k.start;   // הלוח כבר לא "חדש שלא נגעו בו"
+    if (e.target.value) k.ktav = e.target.value; else delete k.ktav;
+    save(); renderBoard();
+  };
   $('tabs').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === '+') return addPage(); goPage(b.dataset.p); };
   $('dots').onclick = e => { const b = e.target.closest('[data-p]'); if (b) goPage(b.dataset.p); };
   $('nextPg').onclick = () => stepPage(1);
@@ -198,7 +213,7 @@
   $('kitaSel').onchange = async () => {
     const v = $('kitaSel').value;
     if (v === '+') { $('kitaSel').value = S.cur; return newKitaDlg(); }
-    S.cur = v; save(); pageId = kita().main; linkList(); render();
+    S.cur = v; save(); pageId = kita().main; linkList(); NIHUL.clearUndo(); render();
   };
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,textarea,select,.dlg') || document.querySelector('.shade.on') || !$('ov').hidden) return;
@@ -218,7 +233,8 @@
     document.documentElement.classList.toggle('show', m === 'show');
     board.classList.toggle('editing', m === 'edit'); board.classList.toggle('grid', m === 'edit');
     $('editBar').hidden = m !== 'edit';
-    $('editBtn').hidden = m === 'edit';
+    $('editBtn').hidden = $('nihulBtn').hidden = m === 'edit';
+    NIHUL.clearUndo();
     $('unlock').hidden = m !== 'show';
     render(); setTimeout(() => { sizeBoard(); refitAll(); }, 30);
   }
@@ -357,7 +373,7 @@
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; delete k.start; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
       k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
       S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
@@ -369,16 +385,19 @@
   /* ---------- כרטיס של ילד ---------- */
   function card(name) {
     const k = kita(), iso = NOCHECHUT.today();
-    const d = K.dialog(`<h3>👤 ${esc(name)}</h3><div class="kcard" data-c></div>
+    const d = K.dialog(`<h3 class="kc-h"><button class="btn ghost" data-sym title="סמל או תמונה" aria-label="סמל או תמונה ל${esc(name)}"></button> ${esc(name)}</h3><div class="kcard" data-c></div>
       <details class="sec"><summary><b>📝 הערה שלי</b> <span class="muted small">(רק למורה, לא מופיע על הלוח)</span></summary><textarea rows="3" data-note style="width:100%;margin-top:6px"></textarea></details>
       <div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
     d.el.classList.add('mid');
     const ta = d.el.querySelector('[data-note]'); ta.value = (k.notes || {})[name] || '';
     ta.oninput = () => { k.notes = k.notes || {}; const v = ta.value.trim(); if (v) k.notes[name] = v; else delete k.notes[name]; save(); };
     const box = d.el.querySelector('[data-c]');
+    const sym = d.el.querySelector('[data-sym]');
+    sym.onclick = () => { linkList(); MZ.pickSym(name, { names: K.lists.names, after: () => { draw(); liveAll(); } }); };
     const draw = () => {
+      sym.innerHTML = NIHUL.faceOf(name, listName()) || '👤';
       const bd = (k.bd || []).find(b => b.name === name);
-      const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), job = R.jobOf(ctx, name), p = K.points.get(name, listName());
+      const g = R.groupOf(ctx, name), seat = R.seatOf(ctx, name), jobs = R.jobsOf(ctx, name), p = K.points.get(name, listName());
       const ky = NOCHECHUT.key(k), st = NOCHECHUT.now(k).m[name] || '', les = NOCHECHUT.lessons(k, iso).find(x => x.key === ky);
       const s = NOCHECHUT.stats(NOCHECHUT.collect(k, I.iso(I.addDays(I.today(), -30)), iso), name);
       const past = [s.full ? 'ימים שלמים: ' + s.full : '', les || s.x !== s.full ? 'שיעורים: ' + s.x : '', s.l ? 'איחורים: ' + s.l : ''].filter(Boolean).join(' · ');
@@ -387,15 +406,17 @@
         row('🎂', 'יום הולדת', bd ? I.gim(bd.day) + ' ' + esc(bd.month) : '<span class="muted">לא נרשם <button class="btn ghost sm" data-a="bd">➕ להוסיף</button></span>') +
         row('🪑', 'מקום ישיבה', seat ? esc(seat) : '<span class="muted">עוד לא סודר</span>') +
         row('👥', 'קבוצה', g ? `<span style="color:${g.color}">●</span> ${esc(g.name)}` : '<span class="muted">אין</span>') +
-        row('🧹', 'תורנות השבוע', job ? esc(job) : '<span class="muted">אין</span>') +
-        row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button>`) +
+        (jobs.length ? jobs.map(j => row(esc(j.ic), 'תורנות השבוע', `${esc(j.name)}${j.pts ? ' ⭐' + j.pts : ''} <button class="btn sm" data-a="tor" data-j="${esc(j.id)}" title="נקודה על התורנות"><bdi dir="ltr">+1</bdi></button>${j.pts ? ` <button class="btn ghost sm" data-a="tor" data-j="${esc(j.id)}" data-d="-1" title="להוריד נקודה"><bdi dir="ltr">−1</bdi></button>` : ''}`)).join('') : row('🧹', 'תורנות השבוע', '<span class="muted">אין</span>')) +
+        row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button> <button class="btn ghost sm" data-a="rep" title="מה קיבל, מתי ועל מה">📋 דו"ח</button>`) +
         row('✅', les ? 'עכשיו: ' + esc(les.n) : 'היום', `${st ? `<span style="color:${st === 'l' ? '#9a5b00' : '#a12a1a'}">${NOCHECHUT.NAME[st]}</span>` : 'נמצא'} <button class="btn ghost sm" data-a="ab">${st === '' ? 'לסמן שחסר' : st === 'x' && k.nochLate !== false ? 'לסמן שאיחר' : 'לסמן שנמצא'}</button>`) +
         row('📅', 'חיסורים ב־30 הימים האחרונים', s.x || s.l ? past : 'אין');
     };
-    box.onclick = e => {
+    box.onclick = async e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a;
-      if (a === 'up' || a === 'down') { linkList(); if (K.points.add(name, a === 'up' ? 1 : -1)) K.snd[a](); }
+      if (a === 'up' || a === 'down') await NIHUL.give(ctx, [name], a === 'up' ? 1 : -1);
+      if (a === 'rep') { linkList(); MZ.student(name); }
+      if (a === 'tor') R.toranPoint(ctx, b.dataset.j, [name], +b.dataset.d || 1);
       if (a === 'ab') {
         NOCHECHUT.toggle(k, iso, NOCHECHUT.key(k), name); save(); liveAll();
       }
@@ -465,7 +486,11 @@
   }
   function closeOv() { $('ov').hidden = true; $('ovFrame').src = 'about:blank'; KVATZIM.clear($('ovLocal')); ovSeq = null; liveAll(); }
   // כלי של האתר בגדול על הלוח (סידור ישיבה, קבוצות, תורנים...)
-  function openTool(f) { const k = R.KLIM.find(x => x[0] === f); linkList(); openLink({ name: k ? k[2] : '', icon: k ? k[1] : '', url: '/kelim/files/' + f + '.html', how: 'board' }); }
+  function openTool(f) {
+    const k = R.KLIM.find(x => x[0] === f);
+    NIHUL.clearUndo();   // בכלי עצמו משנים את אותם נתונים, והביטול כבר לא מתאים
+    linkList(); openLink({ name: k ? k[2] : '', icon: k ? k[1] : '', url: '/kelim/files/' + f + '.html', how: 'board' });
+  }
   $('ovBack').onclick = closeOv; $('ovNext').onclick = () => moveOv(1); $('ovPrev').onclick = () => moveOv(-1);
 
   /* ---------- רשימת הדברים באתר (לבחירת קישור) ---------- */
@@ -479,6 +504,7 @@
     const d = K.dialog(`<h3>${def.icon} ${esc(def.name)}</h3><p class="muted small" style="margin-top:0">${esc(def.desc)}</p><div class="frm" id="sf"></div>
       <div class="acts"><button class="btn gold" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`);
     d.el.classList.add('mid');
+    if (def.prep) def.prep(work);
     const f = d.el.querySelector('#sf');
     const fields = (def.fields || []).concat([{ k: '_look', type: 'look' }]);
     function draw() {
@@ -514,7 +540,8 @@
           <label class="chk"><input type="checkbox" data-k="noTitle" ${work.noTitle ? 'checked' : ''}> בלי כותרת</label>
           ${work.noTitle ? '' : `<label class="f">הכותרת<input type="text" data-k="title" value="${esc(work.title || '')}" placeholder="${esc(def.title)}"></label>`}
           <div class="f" style="font-weight:700;font-size:15px">צבע</div><div class="colors">${R.COLORS.map(cc => `<button type="button" data-color="${cc[0]}" title="${cc[1]}" style="background:${cc[0]}" class="${(work.color || '#5a3414') === cc[0] ? 'on' : ''}"></button>`).join('')}</div>
-          <label class="f">סגנון<select data-k="style">${R.STYLES.map(s => `<option value="${s[0]}" ${(work.style || 'card') === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label></div>`;
+          <label class="f">סגנון<select data-k="style">${R.STYLES.map(s => `<option value="${s[0]}" ${(work.style || 'card') === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
+          <label class="f">סוג הכתב<select data-k="ktav">${[['', 'כמו בכל הלוח'], ['dfus', 'דפוס']].concat(K.ktav.LIST.slice(1)).map(o => `<option value="${o[0]}" ${(work.ktav || '') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label></div>`;
       }
       return '';
     }
@@ -623,6 +650,8 @@
 
   /* ---------- הגדרות הכיתה ---------- */
   $('setBtn').onclick = () => kitaSettings();
+  $('nihulBtn').onclick = () => NIHUL.panel(ctx);
+  $('undoBtn').onclick = () => NIHUL.doUndo(ctx);
   function kitaSettings(tab) {
     const k = kita();
     const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🔔 מערכת שעות'], ['noch', '✅ נוכחות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
@@ -777,7 +806,7 @@
   /* ---------- התחלה ---------- */
   K.soundButton($('sound'));
   new ResizeObserver(() => { sizeBoard(); refitAll(); }).observe(wrap);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(refitAll); document.fonts.addEventListener('loadingdone', refitAll); }
   // בפתיחה: אם יש מערכת שעות עם החלפת דף, פותחים את הדף של השיעור הנוכחי
   (function () { const k = kita(), r = R.nowRow(k).cur; if (k.auto && r && r.page && k.pages.some(p => p.id === r.page)) pageId = r.page; })();
   linkList();

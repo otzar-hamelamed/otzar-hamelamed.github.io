@@ -2,27 +2,48 @@
 (function () {
   'use strict';
   const { esc, letters, rng, shuffle, ALEF, mm } = M;
-  // [שורה, עמודה]. עמודה עולה = משמאל לימין בעברית (מימין לשמאל על המסך)
+  // [שורה, עמודה]. עמודה עולה = בכיוון הקריאה (בעברית מימין לשמאל, באנגלית משמאל לימין)
   const LV = {
     1: { n: 9, max: 8, dirs: [[0, 1], [1, 0]], txt: 'ישר ולמטה' },
     2: { n: 12, max: 12, dirs: [[0, 1], [1, 0], [1, 1], [0, -1]], txt: 'ישר, למטה, באלכסון והפוך' },
     3: { n: 14, max: 16, dirs: [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]], txt: 'כל הכיוונים' }
   };
+  // הגדרות מדויקות של המורה: { n: כמה משבצות בצד (0 = לפי הרמה), dr: הכיוונים ('' = לפי הרמה), mx: כמה מילים (0 = לפי הרמה) }
+  const DIRS = { r: ['ישר', [[0, 1]]], d: ['מלמעלה למטה', [[1, 0]]], l: ['הפוך, מהסוף להתחלה', [[0, -1]]], u: ['מלמטה למעלה', [[-1, 0]]], a: ['אלכסון יורד', [[1, 1], [1, -1]]], b: ['אלכסון הפוך, עולה', [[-1, 1], [-1, -1]]] };
+  const dirsOf = c => [...String(c && c.dr || '')].flatMap(k => DIRS[k] ? DIRS[k][1] : []);
+  const has = (lv, k) => DIRS[k][1].some(([y, x]) => LV[lv].dirs.some(d => d[0] === y && d[1] === x));
+  const cfgOf = c => ({ n: c && +c.n >= 5 ? Math.min(20, Math.round(+c.n)) : 0, dr: [...String(c && c.dr || '')].filter(k => DIRS[k]).join(''), mx: c && +c.mx >= 3 ? Math.min(40, Math.round(+c.mx)) : 0 });
+  // הטופס של ההגדרות המדויקות, גם ביוצר המשחקים וגם בדפי העבודה. data-tf = שם השדה
+  function form(c, lvl) {
+    c = cfgOf(c); const lv = LV[lvl] || LV[1], on = k => c.dr ? c.dr.includes(k) : has(lvl, k), n = c.n || lv.n;
+    return `<div class="tfx"><label>כמה משבצות בכל צד <input type="number" data-tf="n" min="5" max="20" value="${c.n || ''}" placeholder="${lv.n}"></label> <span class="muted" data-tfn>${n} × ${n} = ${n * n} משבצות</span>
+      <label>כמה מילים <input type="number" data-tf="mx" min="3" max="40" value="${c.mx || ''}" placeholder="עד ${lv.max}"></label>
+      <div class="tfd"><b>איך המילים כתובות:</b> ${Object.keys(DIRS).map(k => `<label class="chk"><input type="checkbox" data-tf="dr" value="${k}"${on(k) ? ' checked' : ''}> ${DIRS[k][0]}</label>`).join(' ')}</div></div>`;
+  }
+  function read(el, lvl) {
+    const v = k => +(el.querySelector(`[data-tf="${k}"]`) || {}).value || 0, D = [...el.querySelectorAll('[data-tf="dr"]')], dr = D.filter(i => i.checked).map(i => i.value).join(''), same = D.every(i => i.checked === has(lvl, i.value));
+    const c = cfgOf({ n: v('n'), mx: v('mx'), dr: same ? '' : dr || 'r' }), n = c.n || LV[lvl].n, t = el.querySelector('[data-tfn]'); if (t) t.textContent = `${n} × ${n} = ${n * n} משבצות`; return c;
+  }
   const COLS = ['#f2c14e', '#7ad3a8', '#83c5f7', '#f59fb0', '#c3a5f5', '#f7a35c', '#9be15d', '#5fd4d4', '#f78fd0', '#e6d25a', '#a0b4ff', '#ff9e7a', '#77e0b5', '#d4a5f5', '#ffc36b', '#8fd3ff'];
 
   function build(ctx) {
-    const r = rng(ctx.seed), lv = LV[ctx.lvl];
+    const r = rng(ctx.seed), c = cfgOf(ctx.cfg), lv = LV[ctx.lvl], dirs = c.dr ? dirsOf(c) : lv.dirs, sec = ctx.sec || '';   // sec = אותיות של משפט סודי, שנכתבות במשבצות שנשארו
     const seen = {};
     let words = ctx.L.items.map(x => ({ w: x.w, q: x.c, m: x.m || '', a: letters(x.w) })).filter(x => x.a.length >= 2 && x.a.length <= 15 && !seen[x.a] && (seen[x.a] = 1));
-    words = shuffle(words, r).slice(0, lv.max).sort((x, y) => y.a.length - x.a.length);
-    let n = Math.max(lv.n, words.length ? words[0].a.length : 0), best = null;
-    for (let t = 0; t < 6; t++, n++) {
-      for (let k = 0; k < 4; k++) {
+    // תפזורת באנגלית: כשרוב המילים באנגלית, כל הטבלה באנגלית ונקראת משמאל לימין
+    const isEn = x => /[A-Z]/.test(x.a), en = words.filter(isEn).length * 2 > words.length, other = words.filter(x => isEn(x) !== en); words = words.filter(x => isEn(x) === en);
+    words = shuffle(words, r).slice(0, c.mx || M.many(ctx, lv.max)).sort((x, y) => y.a.length - x.a.length);
+    const long = c.n ? words.filter(x => x.a.length > c.n) : []; words = words.filter(x => !long.includes(x));
+    let n = c.n || Math.max(lv.n, words.length ? words[0].a.length : 0, ctx.L.all ? Math.ceil(Math.sqrt(words.reduce((s, x) => s + x.a.length, 0) * 1.8)) : 0), best = null;
+    if (sec && !c.n) n = Math.max(words.length ? words[0].a.length : 0, 6, Math.min(n + 2, Math.ceil(Math.sqrt((words.reduce((s, x) => s + x.a.length, 0) + sec.length) * 1.12))));
+    const free = g => g.reduce((s, row) => s + row.filter(ch => !ch).length, 0);
+    for (let t = 0; t < (c.n ? 1 : 6); t++, n++) {
+      for (let k = 0; k < (c.n ? 24 : 4); k++) {
         const g = Array.from({ length: n }, () => Array(n).fill(''));
         const placed = [], missed = [];
         words.forEach(w => {
           for (let i = 0; i < 400; i++) {
-            const [dr, dc] = lv.dirs[Math.floor(r() * lv.dirs.length)];
+            const [dr, dc] = dirs[Math.floor(r() * dirs.length)];
             const row = Math.floor(r() * n), col = Math.floor(r() * n);
             let ok = true;
             for (let j = 0; j < w.a.length && ok; j++) {
@@ -34,14 +55,21 @@
             placed.push({ ...w, r: row, c: col, dr, dc });
             return;
           }
+          // לא נמצא מקום בהגרלה: עוברים על כל המקומות
+          const all = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) dirs.forEach(([dy, dx]) => { for (let j = 0; j < w.a.length; j++) { const a = y + dy * j, b = x + dx * j; if (a < 0 || a >= n || b < 0 || b >= n || (g[a][b] && g[a][b] !== w.a[j])) return; } all.push([y, x, dy, dx]); });
+          if (all.length) { const [y, x, dy, dx] = all[Math.floor(r() * all.length)]; for (let j = 0; j < w.a.length; j++) g[y + dy * j][x + dx * j] = w.a[j]; placed.push({ ...w, r: y, c: x, dr: dy, dc: dx }); return; }
           missed.push(w);
         });
-        if (!best || missed.length < best.missed.length) best = { n, g, placed, missed };
-        if (!missed.length) break;
+        const bad = missed.length + (free(g) < sec.length ? 100 : 0);
+        if (!best || bad < best.bad) best = { n, g, placed, missed, bad };
+        if (!bad) break;
       }
-      if (!best.missed.length) break;
+      if (!best.bad) break;
     }
-    best.g.forEach(row => row.forEach((ch, i) => { if (!ch) row[i] = ALEF[Math.floor(r() * ALEF.length)]; }));
+    // באנגלית פחות אותיות תנועה בין המילים, כדי שלא ייצאו מילים מיותרות
+    const AB = en ? 'BCDFGHJKLMNPQRSTVWXYZBCDFGHKLMNPRSTAEIO' : ALEF; let si = 0; const okSec = free(best.g) >= sec.length;
+    best.g.forEach(row => row.forEach((ch, i) => { if (!ch) row[i] = okSec && si < sec.length ? sec[si++] : AB[Math.floor(r() * AB.length)]; }));
+    best.en = en; best.secOk = okSec; best.missed = best.missed.concat(long, other);
     best.placed.sort((x, y) => ctx.L.items.findIndex(i => i.w === x.w) - ctx.L.items.findIndex(i => i.w === y.w));
     return best;
   }
@@ -54,7 +82,7 @@
     const found = [], t0 = Date.now();
     stage.innerHTML = `
       <div class="tf">
-        <div class="tf-board" id="tf-board"><div class="tf-grid" id="tf-grid" style="grid-template-columns:repeat(${st.n},var(--cs))">
+        <div class="tf-board" id="tf-board"><div class="tf-grid" id="tf-grid" style="${st.en ? 'direction:ltr;' : ''}grid-template-columns:repeat(${st.n},var(--cs))">
           ${st.g.map((row, y) => row.map((ch, x) => `<div class="tf-c" data-r="${y}" data-c="${x}">${ch}</div>`).join('')).join('')}
         </div><div id="tf-caps"></div></div>
         <aside class="tf-side">
@@ -164,7 +192,7 @@
     const on = {};
     if (teach) st.placed.forEach(p => { for (let j = 0; j < p.a.length; j++) on[(p.r + p.dr * j) + ',' + (p.c + p.dc * j)] = 1; });
     const cs = Math.min(1.3, 17 / st.n).toFixed(2);
-    const html = `<table class="pr-tf" style="--pcs:${cs}cm;width:${(cs * st.n).toFixed(2)}cm">${st.g.map((row, y) => `<tr>${row.map((ch, x) => `<td class="${on[y + ',' + x] ? 'on' : ''}">${ch}</td>`).join('')}</tr>`).join('')}</table>
+    const html = `<table class="pr-tf" style="${st.en ? 'direction:ltr;' : ''}--pcs:${cs}cm;width:${(cs * st.n).toFixed(2)}cm">${st.g.map((row, y) => `<tr>${row.map((ch, x) => `<td class="${on[y + ',' + x] ? 'on' : ''}">${ch}</td>`).join('')}</tr>`).join('')}</table>
       <h3 class="pr-h">${clues ? 'מצאו את התשובות:' : 'מחסן מילים:'}</h3>
       ${clues ? `<ol class="pr-clues">${st.placed.map(p => `<li>${esc(p.q)}${mm(p.m)} ${teach ? '<b>(' + esc(p.w) + ')</b>' : '<span class="pr-line"></span>'}</li>`).join('')}</ol>`
         : `<div class="pr-words">${st.placed.map(p => `<span>${esc(p.w)}</span>`).join('')}</div>`}`;
@@ -175,7 +203,7 @@
     id: 'tifzoret', name: 'תפזורת', icon: '🔠', color: '#1597a0', theme: 'yam',
     line: 'מחפשים את המילים בטבלת אותיות. על הלוח מסמנים בגרירה.',
     check(L) { return L.items.filter(x => letters(x.w).length >= 2 && letters(x.w).length <= 15).length < 3 ? 'צריך לפחות 3 מילים' : ''; },
-    build, mount, print,
+    build, mount, print, form, read, cfg: true,
     // משימה: המורה נועל מה התלמיד רואה, כדי שלא יחליף לבד
     taskOpts: ctx => ctx.L.items.every(x => x.c) ? {
       q: 'מה התלמידים יראו ליד הטבלה?', key: 'k',
@@ -185,7 +213,8 @@
     printForm: ctx => ctx.L.items.every(x => x.c) ? `<label class="chk"><input type="checkbox" data-o="clues"> הסברים במקום מילים (קשה יותר)</label>` : '',
     help: ctx => `<ul class="mk-help">
       <li>מוצאים מילה בטבלה וגוררים עליה מהאות הראשונה עד האחרונה. אפשר גם לגעת באות הראשונה ואחר כך באחרונה.</li>
-      <li>המילים כתובות ${esc(LV[ctx.lvl].txt)}. אותיות סופיות כתובות כרגילות (ם כמו מ).</li>
+      <li>המילים כתובות ${esc(ctx.cfg && ctx.cfg.dr ? [...ctx.cfg.dr].map(k => DIRS[k][0]).join(', ') : LV[ctx.lvl].txt)}. אותיות סופיות כתובות כרגילות (ם כמו מ).</li>
+      ${ctx.task ? '' : '<li>"⚙️ בדיוק": בוחרים כמה משבצות, כמה מילים ואילו כיוונים. רשימה של מילים באנגלית נותנת תפזורת שכולה באנגלית.</li>'}
       ${ctx.lock ? `<li>${ctx.lock === 'c' ? 'רואים רק את ההסברים, וצריך לגלות לבד איזו מילה לחפש.' : 'רואים את המילים שצריך למצוא.'}</li>` : '<li>"💡 הסברים במקום מילים": רואים רק את ההסבר, וצריך לגלות לבד איזו מילה לחפש.</li>'}
       ${M.hasMM(ctx.L) ? '<li>📖 ליד הסבר יש מראה מקום: שם אפשר לחפש את התשובה.</li>' : ''}
       ${ctx.task ? '' : '<li>"👁️ פתרון" מראה איפה כל המילים. "🔄 ערבוב" יוצר טבלה חדשה מאותה רשימה.</li><li>המחולל הקודם, עם 10 רמות, עדיין כאן: <a href="tifzoret.html" target="_blank">למחולל הקודם</a>.</li>'}
