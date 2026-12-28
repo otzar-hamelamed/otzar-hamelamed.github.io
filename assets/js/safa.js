@@ -90,12 +90,14 @@
     const nums = s.match(/\d+/g); if (nums) { const k = s.replace(/\d+/g, '#'); if (D.has(k)) return fill(D.get(k), nums, []); }
     return null;
   }
+  const DONE = new Set();
   function tr(s) {
-    if (typeof s !== 'string' || !HEB.test(s)) return s;
+    if (typeof s !== 'string' || !HEB.test(s) || DONE.has(s)) return s;
     let r = cache.get(s); if (r !== undefined) return r;
     const k = norm(s), v = look(k);
     r = v == null ? s : /^\s*/.exec(s)[0] + v + /\s*$/.exec(s)[0];
     if (v == null && S.miss) S.miss.add(k);
+    if (v != null && HEB.test(r)) { if (DONE.size > 6000) DONE.clear(); DONE.add(r); }   // תרגום שיש בו גם עברית: לא לתרגם אותו שוב
     if (cache.size > 6000) cache = new Map();
     cache.set(s, r); return r;
   }
@@ -145,11 +147,18 @@
     walk(d);
   }
   S.watch = watch;
+  // לקובץ שיורד למחשב ועובד בלי האתר: הקוד והמילונים בתוך הקובץ עצמו (במקום תגית ה-script של safa.js)
+  S.embed = async tag => {
+    const at = k => (new RegExp('data-' + k + '="([^"]*)"').exec(tag) || [])[1] || '';
+    const files = ['js/safa'].concat(at('d').split(/[\s,]+/).filter(Boolean).concat('klali').map(n => 'en/' + n));
+    const code = await Promise.all(files.map(f => fetch('/assets/' + f + '.js').then(r => { if (!r.ok) throw new Error(f); return r.text(); })));
+    return '<script>window.SAFA_OFF={dir:"' + at('dir') + '"}</script>' + code.map(c => '<script>' + c.replace(/<\/(script)/gi, '<\\/$1') + '</script>').join('');
+  };
   ['alert', 'confirm', 'prompt'].forEach(f => { const o = window[f]; if (o) window[f] = (t, ...a) => o.call(window, String(t == null ? '' : t).split('\n').map(tr).join('\n'), ...a); });
 
   // כיוון הטקסט: כל שורה לפי השפה שלה (אנגלית משמאל, פסוק או שם בעברית מימין)
   const st = document.createElement('style');
-  st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote,small){unicode-bidi:plaintext}' +
+  st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote,small,text){unicode-bidi:plaintext}' +
     'html.en-ltr :where([data-heb]){direction:rtl}' +
     // חלקים משותפים שהכיוון שלהם נקבע בקוד: הסרגל למטה, הכלים בצד, ההדרכה
     'html.en #ob-bar,html.en #ob-panel,html.en #ob-msg,html.en #ag-root,html.en .ag-win .ag-h,html.en .hd-card,html.en .dlg{direction:ltr;text-align:left}';

@@ -164,3 +164,8 @@ SAFA.add({
 });
 // הסיפורים, השאלות והפסוקים של המבוכים נשארים בעברית
 SAFA.add({ 'מועדים ושבת': 'Holidays and Shabbat', 'לימוד, תפילה ומידות': 'Learning, tefillah and middot' }, { heb: ['.mv-story', '.mv-q', '.mv-pasuk', '#print .pr-title', '.mvp-st'] });
+SAFA.add({
+  'כיתות ג-ד': 'Grades 3-4', 'כיתות ה-ו': 'Grades 5-6', 'כיתות ז-ח': 'Grades 7-8', 'לימוד תורה': 'Learning Torah', 'מידות טובות': 'Good middot', 'בין המצרים': 'The Three Weeks', 'הפרשה של השבוע': 'This week’s parashah',
+  'דו־ממד: מבט מלמעלה, כמו על דף': '2D: from above, like on paper', 'תלת־ממד מלמעלה: קירות גבוהים, רואים את כל המבוך': '3D from above: high walls, see the whole maze', 'הולכים בפנים: הולכים בתוך המבוך, עם מפה קטנה': 'Walk inside: walk in the maze, with a small map',
+  '#. מבוך בלי שם': '#. Maze with no name'
+});

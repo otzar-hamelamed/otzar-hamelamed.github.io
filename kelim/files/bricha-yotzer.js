@@ -1528,7 +1528,9 @@ ${draw ? '' : `- גוון בחפצים: יש כמעט 250, אז בחר בכל ח
       const [html, ol, ts, kr, td] = await Promise.all([get('bricha.html'), get('bricha-olamot.js'), get('bricha-tosafot.js'), get('bricha-kirot.js'), get('bricha-3d.js')]);
       const safe = t => t.replace(/<\/script/gi, '<\\/script');
       const json = JSON.stringify(d).replace(/</g, '\\u003c');
-      const out = html.replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`)
+      const safa = (/<script src="\/assets\/js\/safa\.js"[^>]*><\/script>/.exec(html) || [''])[0];   // האתר באנגלית: גם הקובץ באנגלית
+      const lang = window.SAFA && SAFA.en && safa ? await SAFA.embed(safa) : '';
+      const out = html.replace(safa, () => lang).replace('<script src="bricha-olamot.js"></script>', () => `<script>${safe(ol)}</script>`).replace('<script src="bricha-tosafot.js"></script>', () => `<script>${safe(ts)}</script>`).replace('<script src="bricha-kirot.js"></script>', () => `<script>${safe(kr)}</script>`)
         .replace('<script src="bricha-3d.js"></script>', () => `<script>${safe(td)}</script>\n<script>window.BRICHA_DATA = ${json};</script>`);
       if (!out.includes('window.BRICHA_DATA')) throw new Error('bad player');
       download(out, fileName(d) + '.html', 'text/html');

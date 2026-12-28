@@ -12,7 +12,7 @@
   SAFA.par = s => s.split(/(\s*[-–,]\s*)/).map(x => PAR[x] || x).join('');
   // "ד', ה'" → "4, 5"
   const KIT = 'אבגדהוזח';
-  SAFA.kita = s => /^[א-ח]['׳]?(\s*,\s*[א-ח]['׳]?)*$/.test(s) ? s.replace(/([א-ח])['׳]?/g, (m, x) => KIT.indexOf(x) + 1) : null;
+  SAFA.kita = s => /^[א-ח]['׳]?(\s*[,-]\s*[א-ח]['׳]?)*$/.test(s) ? s.replace(/([א-ח])['׳]?/g, (m, x) => KIT.indexOf(x) + 1) : null;
   const kita = function () { const r = this.raw[0], k = SAFA.kita(r); return k ? (k.length > 1 ? 'Grades ' : 'Grade ') + k : 'Class ' + r; };
 
   // תאריך עברי: י"ח טבת תשפ"ז → 18 Tevet 5787
