@@ -34,6 +34,7 @@
     view('<div class="panel empty">טוען את הנתונים מהגיליון...</div>');
     try {
       D = await api('teacher', { pw });
+      E.ezor = D.ezor || null;   // אזור של מורה אחר (בלי ניהול האתר), או null באזור הראשי
       E.rememberStudents(D.students);
       E.setRank(D.rank); dirty = false;
       store.set(KEY, pw);
@@ -51,7 +52,12 @@
   const attempts = (u, kod) => D.results.filter(r => same(r.u, u) && same(r.kod, kod));
   const full = a => a.filter(r => r.type !== 'תיקון טעויות');
 
+  // באזור של מורה אחר יש רק הלשוניות האלה (השרת חוסם את כל השאר)
+  const EZ_TABS = ['table', 'charts', 'tasks', 'new', 'kita', 'studs', 'rank', 'report', 'etgarim'];
+
   function table() {
+    const EZ = D.ezor;
+    if (EZ && !EZ_TABS.includes(tab)) tab = 'table';
     if (PRE || IMP) { tab = 'new'; B = null; }
     const kitot = [...new Set(D.students.map(s => s.kita).filter(Boolean))].sort();
     if (kita && !kitot.includes(kita)) kita = '';
@@ -119,12 +125,18 @@
 
     view(`
       <div class="ez-bar">
-        <b>כניסת מורה</b>
-        <span><button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
+        <b>כניסת מורה${EZ ? ' · ' + esc(EZ.name) : ''}</b>
+        <span>${EZ ? '<a class="btn ghost sm" href="/bakashot/" target="_blank" rel="noopener">💬 הערות והצעות</a> ' : ''}<button class="btn ghost sm" id="ez-tools-btn">קישורים לתוכנות</button> <button class="btn ghost sm" id="ez-refresh">רענון</button> <button class="btn ghost sm" id="ez-out">יציאה</button></span>
       </div>
       ${kitot.length > 1 ? `<div class="chips ez-kitot"><button data-k="" class="${kita ? '' : 'on'}">כל הכיתות</button>${kitot.map(k => `<button data-k="${esc(k)}" class="${k === kita ? 'on' : ''}">כיתה ${esc(k)}</button>`).join('')}</div>` : ''}
-      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button><button data-tab="pcs" class="${tab === 'pcs' ? 'on' : ''}">🖥️ מחשבי הכיתה</button><button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button><button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="mitanyenim" class="${tab === 'mitanyenim' ? 'on' : ''}">✋ מתעניינים<span id="ez-mit-n">${D.mitanyenim ? ` (${D.mitanyenim})` : ''}</span></button><button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button><button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button><button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button><button data-tab="etgarim" class="${tab === 'etgarim' ? 'on' : ''}">🏆 אתגרים ומבצעים</button><button data-tab="sheelot" class="${tab === 'sheelot' ? 'on' : ''}">✉️ שאלות מתלמידים${D.sheelotNew ? ` <span class="ez-badge-n">${D.sheelotNew}</span>` : ''}</button></div>
-      ${tab === 'pcs' ? '<div id="ez-pcs"></div>' : tab === 'etgarim' ? '<div id="ez-etgarim"></div>' : tab === 'mitanyenim' ? '<div id="ez-mitanyenim"></div>' : tab === 'sheelot' ? '<div id="ez-sheelot"></div>' : /^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
+      <div class="tabs ez-tabs"><button data-tab="table" class="${tab === 'table' ? 'on' : ''}">טבלה</button><button data-tab="charts" class="${tab === 'charts' ? 'on' : ''}">📊 גרפים</button><button data-tab="tasks" class="${tab === 'tasks' || tab === 'new' ? 'on' : ''}">📝 משימות</button>${EZ ? '' : `<button data-tab="pcs" class="${tab === 'pcs' ? 'on' : ''}">🖥️ מחשבי הכיתה</button>`}<button data-tab="kita" class="${tab === 'kita' ? 'on' : ''}">📢 הודעות ויעד</button>${EZ ? '' : `<button data-tab="nihul" class="${tab === 'nihul' ? 'on' : ''}">🛠️ ניהול האתר</button><button data-tab="stats" class="${tab === 'stats' ? 'on' : ''}">📈 כניסות לאתר</button><button data-tab="bakashot" class="${tab === 'bakashot' ? 'on' : ''}">📬 בקשות</button><button data-tab="mitanyenim" class="${tab === 'mitanyenim' ? 'on' : ''}">✋ מתעניינים<span id="ez-mit-n">${D.mitanyenim ? ` (${D.mitanyenim})` : ''}</span></button><button data-tab="azorim" class="${tab === 'azorim' ? 'on' : ''}">🏫 אזורי מורים</button>`}<button data-tab="studs" class="${tab === 'studs' ? 'on' : ''}">👥 תלמידים</button><button data-tab="rank" class="${tab === 'rank' ? 'on' : ''}">🏅 דרגות</button>${EZ ? '' : `<button data-tab="files" class="${tab === 'files' ? 'on' : ''}">🔒 קבצים</button>`}<button data-tab="report" class="${tab === 'report' ? 'on' : ''}">📅 דוח שבועי</button><button data-tab="etgarim" class="${tab === 'etgarim' ? 'on' : ''}">🏆 אתגרים ומבצעים</button>${EZ ? '' : `<button data-tab="sheelot" class="${tab === 'sheelot' ? 'on' : ''}">✉️ שאלות מתלמידים${D.sheelotNew ? ` <span class="ez-badge-n">${D.sheelotNew}</span>` : ''}</button>`}</div>
+      ${EZ && !D.students.length && tab === 'table' ? `<div class="panel ez-start"><h2>ברוך הבא, ${esc(EZ.name)}!</h2>
+        <p>זה אזור התלמיד של הכיתה שלך. רק אתה רואה את התלמידים שלך, ומנהל האתר שפתח לך אותו. מתחילים בשלושה צעדים:</p>
+        <ol><li><button class="linkbtn" data-go="studs">👥 מוסיפים תלמידים</button>. מספיק שם פרטי. כל תלמיד מקבל שם משתמש וסיסמה, ואפשר להדפיס פתקי כניסה.</li>
+        <li><button class="linkbtn" data-go="new">📝 שולחים משימה</button>: מצגת, משחק או תוכנה מהאתר.</li>
+        <li><button class="linkbtn" data-go="kita">📢 כותבים הודעה לתלמידים</button>, או קובעים יעד כיתתי עם פרס.</li></ol>
+        <p class="small muted">זו תקופת ניסיון. נשמח לשמוע מה טוב ומה חסר, בכפתור "💬 הערות והצעות" למעלה.</p></div>` : ''}
+      ${tab === 'pcs' ? '<div id="ez-pcs"></div>' : tab === 'etgarim' ? '<div id="ez-etgarim"></div>' : tab === 'mitanyenim' ? '<div id="ez-mitanyenim"></div>' : tab === 'azorim' ? '<div id="ez-azorim"></div>' : tab === 'sheelot' ? '<div id="ez-sheelot"></div>' : /^(studs|rank|files|report)$/.test(tab) ? '<div id="ez-more2"></div>' : tab === 'bakashot' ? '<div id="ez-bakashot"></div>' : tab === 'stats' ? '<div id="ez-stats"></div>' : tab === 'nihul' ? '<div id="ez-nihul"></div>' : tab === 'new' ? '<div id="ez-builder"></div>' : tab === 'tasks' ? '<div id="ez-tasks"></div>' : tab === 'kita' ? '<div id="ez-kita"></div>' : tab === 'charts' ? charts(studs, kitot) : `
       ${shownP.length ? `<div class="ez-pend"><b>✍️ תשובות לבדיקה (${pend.length})</b>
         <p class="muted small">תשובות לשאלות פתוחות. מה שתסמן נכון מוסיף לתלמיד נקודות.</p>
         ${shownP.map((p, k) => `<div class="ez-pitem">
@@ -152,6 +164,8 @@
     document.getElementById('ez-tools-btn').onclick = toolsPanel;
     root.querySelectorAll('.ez-kitot button').forEach(b => b.onclick = () => { kita = b.dataset.k; table(); });
     root.querySelectorAll('.ez-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; if (dirty) load(); else table(); });
+    root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; table(); });
+    if (tab === 'azorim' && window.EzAzorim) window.EzAzorim(document.getElementById('ez-azorim'), pw);
     const m2 = document.getElementById('ez-more2');
     if (m2 && tab === 'studs' && window.EzStudents) window.EzStudents(m2, pw, () => { dirty = true; });
     if (m2 && tab === 'rank' && window.EzRank) window.EzRank(m2, pw, rank => { D.rank = rank; });
@@ -601,8 +615,13 @@
     if (!B) {
       B = { shem: '', hesber: '', lemi: [], lemiText: '', ad: '', nose: '', steps: [], manual: true, qs: [], nekudot: '', kochavim: '' };
       if (PRE) { B.steps = [(() => { try { return decodeURIComponent(PRE); } catch (e) { return PRE; } })()]; B.shem = PRE_SHEM; PRE = ''; PRE_SHEM = ''; history.replaceState(null, '', location.pathname); }
+      // משחק או חדר שהמורה הכין בעצמו שמור בתוך הקישור. באזור של מורה אחר שולחים רק מה שבאתר
+      if (D.ezor && B.steps.some(u => /[?#]/.test(u) && !/^\/(mishna|gemara)\/\?perek=[^&#]+$/.test(u))) {
+        B.steps = []; B.shem = '';
+        setTimeout(() => siteToast('בתקופת הניסיון אפשר לשלוח לתלמידים רק חומרים ותוכנות שכבר נמצאים באתר, ולא מה שמכינים לבד.'), 300);
+      }
       if (IMP) {
-        B = Object.assign(B, { shem: IMP.title || '', hesber: IMP.takzir || '', nose: IMP.nose || '', steps: (IMP.kli || []).slice(0, 10), qs: (IMP.shealot || []).map(sharedToQ) });
+        B = Object.assign(B, { shem: IMP.title || '', hesber: IMP.takzir || '', nose: IMP.nose || '', steps: (IMP.kli || []).slice(0, 10), qs: (IMP.shealot || []).map(sharedToQ), mesima: IMP.slug || '' });
         IMP = null; try { localStorage.removeItem('ez_import_task'); } catch (e) {}
         history.replaceState(null, '', location.pathname);
       }
@@ -680,7 +699,8 @@
           </div>
         </div>
 
-        <div class="ez-drop" id="b-drop">
+        ${D.ezor ? `<p class="small muted ez-only-site">שולחים לתלמידים חומרים ותוכנות מהאתר.${B.qs.length ? ` במשימה הזאת יש גם ${B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות'} מהאתר${B.qs.some(q => q.type === 'open') ? ' (שאלות פתוחות לא נשלחות)' : ''}.` : ''}</p>` : ''}
+        <div class="ez-drop" id="b-drop"${D.ezor ? ' style="display:none"' : ''}>
           <textarea id="b-paste" class="ez-in" rows="3" placeholder="📋 הדביקו כאן את דף העבודה (Ctrl+V), או גררו לכאן קובץ Word"></textarea>
           <div class="ez-drop-row">
             <label class="btn ghost sm" tabindex="0">📄 בחירת קובץ Word<input type="file" id="b-file" accept=".docx,.txt" hidden></label>
@@ -699,14 +719,16 @@
           </div>
         </div>
 
+        <div${D.ezor ? ' style="display:none"' : ''}>
         ${B.qs.length ? `<div class="ez-qhead"><b>${B.qs.length === 1 ? 'שאלה אחת' : B.qs.length + ' שאלות'}</b>${nBad ? `<span class="due-late">${nBad === 1 ? 'שאלה אחת צריכה' : nBad + ' שאלות צריכות'} תיקון</span>` : '<span class="due-ok">✓ הכל מוכן</span>'}</div>` : ''}
         <div id="b-qs">${B.qs.map(qCard).join('')}</div>
         <p class="ez-actions" style="margin:0"><button class="btn ghost sm" id="b-add">+ שאלה</button> <button class="btn ghost sm" id="b-bank">📚 מבנק השאלות</button>
           <label class="ez-check ez-ramot"><input type="checkbox" id="b-ramot" ${B.ramot ? 'checked' : ''}> 📶 משימה בשלוש רמות</label></p>
         ${B.ramot ? `<p class="small ez-ramot-help">לכל שאלה בוחרים רמה. כל תלמיד מקבל את השאלות "לכולם" ואת השאלות ברמה שלו (🟢 ${lvCount(1)} · 🟡 ${lvCount(2)} · 🔵 ${lvCount(3)}). את הרמה של כל תלמיד או כיתה קובעים בלשונית "👥 תלמידים". תלמיד בלי רמה מקבל "רגיל".</p>` : ''}
         <div id="b-bankbox"></div>
+        </div>
 
-        <div class="ez-lbl">לפני השאלות: מצגת או תוכנה מהאתר (לא חובה)
+        <div class="ez-lbl">${D.ezor ? 'מצגת, חומר או תוכנה מהאתר. אפשר כמה, אחד אחרי השני' : 'לפני השאלות: מצגת או תוכנה מהאתר (לא חובה)'}
           ${B.steps.length ? `<ol class="ez-steps">${B.steps.map((u, k) => `<li><span>${esc(titleOf(u))}</span>
             <button type="button" class="btn ghost sm" data-up="${k}" ${k ? '' : 'disabled'} aria-label="למעלה">↑</button>
             <button type="button" class="btn ghost sm" data-rm="${k}" aria-label="הסרה">✕</button></li>`).join('')}</ol>` : ''}
@@ -867,8 +889,8 @@
       sync();
       const msg = t => { $b('b-msg').innerHTML = '<span class="ez-err">' + esc(t) + '</span>'; };
       const list = B.qs.filter(q => q.q || q.ans.some(Boolean) || (q.type === 'match' && q.pairs.some(p => p[0] || p[1])) || (q.type === 'order' && q.items.some(Boolean)));
-      if (!B.steps.length && !list.length) return msg('אין עדיין שאלות או שלבים');
-      const bad = list.findIndex(warnOf);
+      if (!B.steps.length && !list.length) return msg(D.ezor ? 'קודם בוחרים חומר או תוכנה מהאתר' : 'אין עדיין שאלות או שלבים');
+      const bad = D.ezor ? -1 : list.findIndex(warnOf);
       if (bad >= 0) {
         msg('שאלה ' + (B.qs.indexOf(list[bad]) + 1) + ': ' + warnOf(list[bad]));
         const c = box.querySelector(`.ez-bq[data-i="${B.qs.indexOf(list[bad])}"]`);
@@ -884,7 +906,7 @@
         const ans = q.ans.filter((a, k) => a || k === q.ok), ok = q.ans.length > 1 ? q.ans.slice(0, q.ok).filter(Boolean).length : 0;
         return { q: q.q, right: ans[ok], wrong: ans.filter((a, k) => k !== ok && a !== ans[ok]).slice(0, 3), stage: q.stage, lvl };
       });
-      if (B.ramot) {
+      if (B.ramot && !D.ezor) {
         const lv = new Set(list.map(q => q.lvl || 0));
         if (lv.size === 1 && lv.has(0)) return msg('סימנת "משימה בשלוש רמות", אבל לא בחרת רמה לאף שאלה');
       }
@@ -892,7 +914,7 @@
       const lemi = B.lemi.filter(x => x !== 'כולם').concat(B.lemiText.split(/[,،]/).map(x => x.trim()).filter(Boolean)).join(', ') || 'כולם';
       const btn = $b('b-save'), label = btn.textContent, edit = B.edit; btn.disabled = true; btn.textContent = 'שומר...';
       try {
-        const r = await api(edit ? 'taskSave' : 'addTask', { pw, kod: edit || undefined, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual, nekudot: B.nekudot, kochavim: B.kochavim }, questions });
+        const r = await api(edit ? 'taskSave' : 'addTask', { pw, kod: edit || undefined, mekor: B.mekor || undefined, mesima: B.mesima || undefined, task: { shem, hesber: B.hesber, lemi, ad: B.ad, nose: B.nose, tool: B.steps, manual: B.manual, nekudot: B.nekudot, kochavim: B.kochavim }, questions });
         B = null;
         E.confetti(50);
         siteToast(edit ? 'השינויים במשימה "' + shem + '" נשמרו' : 'המשימה "' + shem + '" נשלחה לתלמידים' + (r.count ? ' (' + r.count + ' שאלות)' : ''));
@@ -911,7 +933,7 @@
       <section class="panel ez-tlist">
         <div class="st-top"><h2>📝 המשימות שלי <small class="muted">(${list.length})</small></h2>
           <button class="btn gold" id="tl-new">➕ משימה חדשה</button></div>
-        <p class="muted small">אפשר לשנות כל משימה: את השם, למי, התאריך, ולהוסיף, למחוק או לתקן שאלות. משימה סגורה לא מופיעה אצל התלמידים, אבל התוצאות שלה נשמרות.</p>
+        <p class="muted small">אפשר לשנות כל משימה: את השם, למי, ${D.ezor ? 'ואת התאריך' : 'התאריך, ולהוסיף, למחוק או לתקן שאלות'}. משימה סגורה לא מופיעה אצל התלמידים, אבל התוצאות שלה נשמרות.</p>
         <div id="tl-msg"></div>
         ${list.length ? list.map(t => `
           <div class="ez-trow${t.active ? '' : ' off'}">
@@ -921,8 +943,8 @@
             <span class="ez-trow-btns">
               <button class="btn sm" data-tedit="${esc(t.kod)}">✏️ עריכה</button>
               <button class="btn ghost sm" data-tcopy="${esc(t.kod)}" title="משימה חדשה עם אותן שאלות, למשל לכיתה אחרת">📄 שכפול</button>
-              <button class="btn ghost sm" data-tprint="${esc(t.kod)}" title="הדפסה כדף עבודה">🖨️ הדפסה</button>
-              <button class="btn ghost sm" data-tshare="${esc(t.kod)}" title="שיתוף המשימה לכל האתר, כדף עבודה">🌐 ${shared(t.kod) ? 'עדכון באתר' : 'שיתוף באתר'}</button>
+              ${D.ezor && !t.qcount ? '' : `<button class="btn ghost sm" data-tprint="${esc(t.kod)}" title="הדפסה כדף עבודה">🖨️ הדפסה</button>`}
+              ${D.ezor ? '' : `<button class="btn ghost sm" data-tshare="${esc(t.kod)}" title="שיתוף המשימה לכל האתר, כדף עבודה">🌐 ${shared(t.kod) ? 'עדכון באתר' : 'שיתוף באתר'}</button>`}
               <button class="btn ghost sm" data-tact="${esc(t.kod)}" data-on="${t.active ? '' : '1'}">${t.active ? '🔒 סגירה' : '🔓 פתיחה'}</button>
               <button class="btn ghost sm" data-tdel="${esc(t.kod)}" aria-label="מחיקה" title="מחיקה">🗑️</button>
             </span>
@@ -947,7 +969,7 @@
     box.querySelectorAll('[data-tcopy]').forEach(b => b.onclick = async () => {
       const r = await getTask(b); if (!r) return;
       B = taskToB(r.task, r.questions, kitot);
-      delete B.edit; B.shem = r.task.shem + ' (העתק)'; B.lemi = []; B.lemiText = ''; B.ad = '';
+      delete B.edit; B.mekor = r.task.kod; B.shem = r.task.shem + ' (העתק)'; B.lemi = []; B.lemiText = ''; B.ad = '';
       tab = 'new'; table(); window.scrollTo(0, 0);
       siteToast('זה העתק של המשימה. בחרו למי לשלוח אותו, ולחצו "שמירה ושליחה"');
     });

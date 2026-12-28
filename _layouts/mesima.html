@@ -47,7 +47,7 @@ layout: default
 <script>
 (function(){
   const ALL = {{ page.shealot | jsonify }} || [];
-  const META = { title: {{ page.title | jsonify }}, nose: {{ page.nose | jsonify }}, takzir: {{ page.takzir | jsonify }}, kli: {{ page.kli | jsonify }} || [], shealot: ALL };
+  const META = { title: {{ page.title | jsonify }}, nose: {{ page.nose | jsonify }}, takzir: {{ page.takzir | jsonify }}, kli: {{ page.kli | jsonify }} || [], shealot: ALL, slug: {{ page.slug | jsonify }} };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // כמו בקוד גוגל: בלי ניקוד, בלי גרשיים ורווחים כפולים

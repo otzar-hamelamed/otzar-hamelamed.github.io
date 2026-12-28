@@ -50,7 +50,7 @@ function onOpen() {
 }
 
 function hachana() {
-  var ss = SpreadsheetApp.getActive();
+  var ss = gilayon();
   Object.keys(HEADERS).forEach(function (name) {
     var sh = ss.getSheetByName(name) || ss.insertSheet(name);
     // שורת הכותרות תמיד מעודכנת (גם בגיליון ישן)
@@ -102,13 +102,19 @@ function doGet() {
 
 function doPost(e) {
   var out;
-  Q_CACHE = null; SET_CACHE = null; MIV_CACHE = null;
+  EZ_CACHE = null;
+  ezorSet_(0);
   try {
     var req = JSON.parse(e.postData.contents);
-    var fn = ACTIONS[req.action];
+    var fn = ACTIONS.hasOwnProperty(req.action) ? ACTIONS[req.action] : null;
+    // לאיזה אזור הבקשה שייכת: 0 = האזור הראשי, 1 עד 5 = אזור של מורה אחר (ראו למטה "אזורי מורים")
+    if (fn) ezorSet_(ezorOf(req));
+    if (EZOR || EZ_U_ACTIONS.concat('shlichaLamenahel').indexOf(req.action) >= 0) req = bliNuscha(req);
     out = fn ? fn(req) : { ok: false, error: 'פעולה לא מוכרת' };
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
+  } finally {
+    ezorSet_(0);
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -123,7 +129,7 @@ var ACTIONS = {
     // אישור למכשיר הזה: מי שכבר בפנים לא נתקע אם מישהו אחר ינסה סיסמאות על השם שלו
     var tok = Utilities.getUuid();
     CacheService.getScriptCache().put('st_ok_' + tok, norm(st.u), 21600);
-    return { ok: true, t: tok, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
+    return { ok: true, t: tok, ezor: EZOR ? 1 : 0, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
       msgs: msgsFor(st), goals: goalsFor(st, res, bonus), top: topFor(st, res, bonus, set), mivtzaim: mivtzaimFor(st), sheelot: sheelotFor(st),
       yom: yomFor(st, set), chazara: chazaraCount(st, set), omer: omerFor(st, set), choker: chokerOf(st, bonus, set) };
   },
@@ -176,7 +182,7 @@ var ACTIONS = {
   submit: function (req) {
     var st = student(req);
     var task = findTask(st, req.kod);
-    var ss = SpreadsheetApp.getActive();
+    var ss = gilayon();
     var id = Utilities.getUuid().slice(0, 8);
     var date = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
     var before = progressOf(st.u, rows('תוצאות').map(resultObj), bonusMap());
@@ -252,6 +258,7 @@ var ACTIONS = {
       if (details.length) {
         var sh = ss.getSheetByName('תשובות');
         var out = details.map(function (d) { return [id, st.u, task.kod, d.n, d.q, d.a, d.right, d.pending ? PENDING : d.ok ? 'כן' : 'לא', d.sec]; });
+        makom(sh, out.length);
         sh.getRange(sh.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
       }
     } finally {
@@ -312,15 +319,16 @@ var ACTIONS = {
     var pending = answers.filter(function (r) { return r[7] === PENDING; }).slice(-300).map(function (r) {
       return { id: r[0], u: r[1], kod: r[2], n: Number(r[3]) || 0, q: r[4], a: r[5], model: openModel(r[6]) };
     });
-    return { ok: true, today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending, rank: levelsData(),
+    return { ok: true, ezor: ezorInfo(), today: today(), students: studs, tasks: tasks, results: results, qstats: qstats, pending: pending, rank: levelsData(),
       sheelotNew: sheelotNewCount(), mitanyenim: sheetRows(MIT_SHEET).length };
   },
 
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
   addTask: function (req) {
     checkTeacher(req);
+    if (EZOR) ezorMesima(req, req.mekor);
     var c = cleanTask(req), clean = c.clean;
-    var ss = SpreadsheetApp.getActive();
+    var ss = gilayon();
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -333,6 +341,7 @@ var ACTIONS = {
       if (clean.length) {
         var out = questionRows(kod, clean);
         var sh = ss.getSheetByName('שאלות');
+        makom(sh, out.length);
         sh.getRange(sh.getLastRow() + 1, 1, out.length, 9).setNumberFormat('@').setValues(out);
       }
     } finally {
@@ -354,7 +363,7 @@ var ACTIONS = {
   // כניסת מורה: סימון תשובה לשאלה פתוחה כנכונה או לא נכונה. מעדכן גם את הציון והנקודות של ההגשה
   mark: function (req) {
     checkTeacher(req);
-    var ss = SpreadsheetApp.getActive(), now = req.ok ? 'כן' : 'לא';
+    var ss = gilayon(), now = req.ok ? 'כן' : 'לא';
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -436,7 +445,7 @@ function progressOf(u, results, bonus) {
 
 // סך הנקודות מהכיתה לכל תלמיד (before = רק מה שנוסף לפני התאריך הזה)
 function bonusMap(before) {
-  var sh = SpreadsheetApp.getActive().getSheetByName('נקודות כיתה');
+  var sh = gilayon().getSheetByName('נקודות כיתה');
   var m = {};
   Object.defineProperty(m, '__x', { value: extraMap(before), enumerable: false });
   if (!sh || sh.getLastRow() < 2) return m;
@@ -449,7 +458,7 @@ function bonusMap(before) {
 }
 // התאריך (yyyy-MM-dd) מתוך תא בגיליון
 function dateOf(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  if (v instanceof Date) return Utilities.formatDate(v, gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
   return String(v || '').slice(0, 10);
 }
 
@@ -461,7 +470,7 @@ ACTIONS.nekudot = function (req) {
   var studs = {};
   rows('תלמידים').forEach(function (r) { if (r[0].trim()) studs[norm(r[0])] = { u: r[0].trim(), name: r[2].trim() || r[0].trim(), kita: r[3].trim() }; });
   var from = String(req.from || 'לוח נקודות').slice(0, 60);
-  var now = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
+  var now = Utilities.formatDate(new Date(), gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
   var out = [];
   (req.items || []).slice(0, 300).forEach(function (x) {
     var st = studs[norm(x.u)], n = Math.round(Number(x.n) || 0);
@@ -472,7 +481,7 @@ ACTIONS.nekudot = function (req) {
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
-      var ss = SpreadsheetApp.getActive();
+      var ss = gilayon();
       var sh = ss.getSheetByName('נקודות כיתה');
       if (!sh) {
         sh = ss.insertSheet('נקודות כיתה');
@@ -480,6 +489,7 @@ ACTIONS.nekudot = function (req) {
         sh.setFrozenRows(1);
         try { sh.setRightToLeft(true); } catch (e) {}
       }
+      makom(sh, out.length);
       var r0 = sh.getLastRow() + 1;
       sh.getRange(r0, 1, out.length, 4).setNumberFormat('@');
       sh.getRange(r0, 1, out.length, 6).setValues(out);
@@ -492,8 +502,26 @@ ACTIONS.nekudot = function (req) {
 
 /* ---------- עזרים ---------- */
 
+// טקסט שמתחיל כמו נוסחה (=, +, -, @) נכתב לגיליון כטקסט, עם גרש לפניו. כך מי שאינו המורה הראשי
+// לא יכול להכניס לגיליון נוסחה שקוראת דפים אחרים. שדות שרק מחפשים לפיהם נשארים כמו שהם
+var BLI_NUSCHA_LO = ['action', 'u', 'p', 'pw', 't', 'id', 'kod', 'q', 'orig', 'mekor', 'mesima', 'n'];
+function bliNuscha(x, inside) {
+  if (typeof x === 'string') return /^\s*[=+\-@]\s*\S/.test(x) && isNaN(Number(x)) ? "'" + x.trim() : x;
+  if (Array.isArray(x)) return x.map(function (y) { return bliNuscha(y, true); });
+  if (!x || typeof x !== 'object') return x;
+  var o = {};
+  Object.keys(x).forEach(function (k) { o[k] = !inside && BLI_NUSCHA_LO.indexOf(k) >= 0 && typeof x[k] !== 'object' ? x[k] : bliNuscha(x[k], true); });
+  return o;
+}
+
+// מוודא שיש בגיליון מספיק שורות ריקות לפני שכותבים n שורות (last = השורה האחרונה שתפוסה)
+function makom(sh, n, last) {
+  var need = (last == null ? sh.getLastRow() : last) + n, max = sh.getMaxRows();
+  if (need > max) sh.insertRowsAfter(max, need - max + 200);
+}
+
 function rows(name) {
-  var sh = SpreadsheetApp.getActive().getSheetByName(name);
+  var sh = gilayon().getSheetByName(name);
   if (!sh) throw new Error('חסר בגיליון הדף "' + name + '". צריך להריץ את הכנת הגיליון.');
   var v = sh.getDataRange().getDisplayValues();
   v.shift();
@@ -583,7 +611,7 @@ function onlyList(only, n) {
 }
 
 function today() {
-  return Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  return Utilities.formatDate(new Date(), gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
 }
 
 // "5/12/2026", "5.12.26", "2026-12-05" → "2026-12-05"
@@ -639,6 +667,7 @@ function checkTime(st, task, auto) {
 }
 
 function checkTeacher(req) {
+  if (EZOR) return ezorTeacher(req);
   var pw = '';
   rows('הגדרות').forEach(function (r) { if (norm(r[0]) === norm('סיסמת מורה')) pw = String(r[1]).trim(); });
   if (!pw || pw === DEFAULT_PW) throw new Error('קודם צריך לקבוע סיסמת מורה בגיליון, בדף "הגדרות".');
@@ -1034,14 +1063,14 @@ ACTIONS.statistika = function (req) {
  * נוצר דף "תגובות לטופס 1", והקוד קורא אותו משם. מה שסומן "טופל" נשמר בדף "בקשות שטופלו".
  */
 function bakashotSheet() {
-  return SpreadsheetApp.getActive().getSheets().filter(function (sh) {
+  return gilayon().getSheets().filter(function (sh) {
     return /^(form responses|תגובות לטופס|תשובות לטופס)/i.test(sh.getName().trim());
   })[0] || null;
 }
 
 // הבקשות שסומנו "טופל" נשמרות בדף נפרד בגיליון
 function bakashotDoneSheet() {
-  var ss = SpreadsheetApp.getActive();
+  var ss = gilayon();
   var sh = ss.getSheetByName('בקשות שטופלו');
   if (!sh) {
     sh = ss.insertSheet('בקשות שטופלו');
@@ -1056,7 +1085,7 @@ function bakashotDoneSheet() {
 // והבקשה "חוזרת" לחדשות. לכן קוראים את הערך עצמו, ותאריך מחזירים לאותה צורה של המזהה.
 function bakashotDoneKeys(sh) {
   if (!sh || sh.getLastRow() < 2) return [];
-  var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  var tz = gilayon().getSpreadsheetTimeZone();
   return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) {
     var v = r[0];
     if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) return Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss");
@@ -1066,7 +1095,7 @@ function bakashotDoneKeys(sh) {
 
 function bakashotDone() {
   var done = {};
-  bakashotDoneKeys(SpreadsheetApp.getActive().getSheetByName('בקשות שטופלו')).forEach(function (k) { if (k) done[k] = 1; });
+  bakashotDoneKeys(gilayon().getSheetByName('בקשות שטופלו')).forEach(function (k) { if (k) done[k] = 1; });
   return done;
 }
 
@@ -1074,7 +1103,7 @@ ACTIONS.bakashot = function (req) {
   checkTeacher(req);
   var sh = bakashotSheet();
   if (!sh) throw new Error('תיבת הבקשות עוד לא מחוברת לגיליון הזה. ראו במדריך איך מחברים את הטופס.');
-  var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  var tz = gilayon().getSpreadsheetTimeZone();
   var range = sh.getDataRange(), vals = range.getValues(), shown = range.getDisplayValues();
   var head = shown.shift() || [];
   vals.shift();
@@ -1145,7 +1174,7 @@ var DEF_BADGES = [['כוכב עולה', '🌟', 'כוכבים', 10], ['בלי ט
 var BADGE_KINDS = ['נקודות', 'כוכבים', 'משימות', 'משימות בלי טעויות', 'נקודות כיתה', 'שאלות היום', 'שאלות חזרה', 'ימי ספירת העומר'];
 
 function levelsData() {
-  var ss = SpreadsheetApp.getActive(), out = { levels: null, badges: [] };
+  var ss = gilayon(), out = { levels: null, badges: [] };
   if (ss.getSheetByName('דרגות')) {
     var l = rows('דרגות').map(function (r) { return [Math.max(0, Math.round(Number(r[0]) || 0)), String(r[1]).trim(), String(r[2]).trim() || '⭐']; })
       .filter(function (r) { return r[1]; }).sort(function (a, b) { return a[0] - b[0]; });
@@ -1181,7 +1210,7 @@ ACTIONS.saveRank = function (req) {
   lv[0][0] = 0;
   var bd = (req.badges || []).slice(0, 50).map(function (b) { return [cut(b.name, 40), cut(b.icon, 8) || '🏅', badgeKind(b.kind), Math.max(1, Math.round(Number(b.n) || 0))]; })
     .filter(function (b) { return b[0] && b[2]; });
-  var ss = SpreadsheetApp.getActive();
+  var ss = gilayon();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1215,7 +1244,7 @@ ACTIONS.studentSave = function (req) {
   var x = req.student || {}, cut = function (v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
   var name = cut(x.name, 60), kita = cut(x.kita, 20), pw = cut(x.p, 30);
   if (!name) throw new Error('חסר שם לתלמיד');
-  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים');
+  var sh = gilayon().getSheetByName('תלמידים');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1226,7 +1255,8 @@ ACTIONS.studentSave = function (req) {
       sh.getRange(row + 1, 2, 1, 3).setValues([[pw || v[row][1], name, kita]]);
       return { ok: true, u: v[row][0] };
     }
-    var u = cut(x.u, 30) || nextUser(used);
+    var u = EZOR ? ezorUser(used, 1)[0] : cut(x.u, 30) || nextUser(used);
+    if (!EZOR && EZ_U.test(u)) throw new Error('המספרים 1000 עד 5999 שמורים לתלמידים של מורים אחרים. אפשר לבחור שם משתמש אחר, או להשאיר ריק');
     if (!U_RE.test(u)) throw new Error('שם משתמש: 2 עד 30 אותיות או ספרות, בלי רווחים');
     if (used[norm(u)]) throw new Error('שם המשתמש "' + u + '" כבר תפוס');
     sh.appendRow([u, pw || randomPw(), name, kita]);
@@ -1242,13 +1272,15 @@ ACTIONS.studentsAdd = function (req) {
   var kita = String(req.kita || '').trim().slice(0, 20);
   var names = (req.names || []).map(function (n) { return String(n).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60); }).filter(String).slice(0, 80);
   if (!names.length) throw new Error('אין שמות');
-  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים');
+  var sh = gilayon().getSheetByName('תלמידים');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var used = {};
     rows('תלמידים').forEach(function (r) { used[norm(r[0])] = 1; });
-    var out = names.map(function (n) { var u = nextUser(used); used[u] = 1; return [u, randomPw(), n, kita]; });
+    var us = EZOR ? ezorUser(used, names.length) : null;
+    var out = names.map(function (n, i) { var u = us ? us[i] : nextUser(used); used[u] = 1; return [u, randomPw(), n, kita]; });
+    makom(sh, out.length);
     sh.getRange(sh.getLastRow() + 1, 1, out.length, 4).setValues(out);
     return { ok: true, count: out.length };
   } finally {
@@ -1258,7 +1290,7 @@ ACTIONS.studentsAdd = function (req) {
 
 ACTIONS.studentDelete = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues();
+  var sh = gilayon().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues();
   for (var i = v.length - 1; i >= 1; i--) if (norm(v[i][0]) === norm(req.u)) { sh.deleteRow(i + 1); return { ok: true }; }
   throw new Error('התלמיד לא נמצא');
 };
@@ -1268,14 +1300,14 @@ ACTIONS.classRename = function (req) {
   checkTeacher(req);
   var from = norm(req.from), to = String(req.to || '').trim().slice(0, 20);
   if (!from || !to) throw new Error('חסר שם כיתה');
-  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues(), n = 0;
+  var sh = gilayon().getSheetByName('תלמידים'), v = sh.getDataRange().getDisplayValues(), n = 0;
   for (var i = 1; i < v.length; i++) if (norm(v[i][3]) === from) { sh.getRange(i + 1, 4).setValue(to); n++; }
   return { ok: true, count: n };
 };
 
 // שם משתמש פנוי: מספר מ-101 (קל לילדים להקליד)
 function nextUser(used) {
-  for (var n = 101; n < 100000; n++) if (!used[String(n)]) return String(n);
+  for (var n = 101; n < 100000; n++) if (!used[String(n)] && !EZ_U.test(String(n))) return String(n);
   return 't' + Date.now();
 }
 function randomPw() { return String(1000 + Math.floor(Math.random() * 9000)); }
@@ -1304,7 +1336,7 @@ function privateFolder(key, name) {
 }
 
 function fileRows() {
-  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים');
+  var sh = gilayon().getSheetByName('קבצים פרטיים');
   if (!sh) return [];
   return rows('קבצים פרטיים').filter(function (r) { return r[0].trim(); }).map(function (r) {
     return { id: r[0].trim(), name: r[1], lemi: r[2], visible: norm(r[3]) === 'כן', date: r[4], mime: r[5], size: Number(r[6]) || 0 };
@@ -1335,8 +1367,8 @@ ACTIONS.fileAdd = function (req) {
     if (bytes.length > MAX_FILE) throw new Error('הקובץ גדול מדי (עד 25MB). קובץ גדול: מעלים לדרייב ומדביקים כאן קישור');
     file = privateFolder('FILES_FOLDER', 'אוצר המלמד - קבצים פרטיים').createFile(Utilities.newBlob(bytes, String(req.mime || 'application/octet-stream'), String(req.name || 'קובץ').slice(0, 120)));
   }
-  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים');
-  var date = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  var sh = gilayon().getSheetByName('קבצים פרטיים');
+  var date = Utilities.formatDate(new Date(), gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
   sh.appendRow([file.getId(), file.getName(), String(req.lemi || '').slice(0, 200), req.visible ? 'כן' : 'לא', date, file.getMimeType(), String(file.getSize())]);
   return { ok: true, files: fileRows() };
 };
@@ -1344,7 +1376,7 @@ ACTIONS.fileAdd = function (req) {
 // שינוי: למי, גלוי/מוסתר, שם. remove = הסרה מהרשימה (הקובץ נשאר בדרייב)
 ACTIONS.fileSet = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים פרטיים'), v = sh.getDataRange().getDisplayValues();
+  var sh = gilayon().getSheetByName('קבצים פרטיים'), v = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < v.length; i++) {
     if (v[i][0].trim() !== String(req.id)) continue;
     if (req.remove) sh.deleteRow(i + 1);
@@ -1396,7 +1428,7 @@ ACTIONS.sendFile = function (req) {
   if (bytes.length > MAX_SEND) throw new Error('הקובץ גדול מדי (עד 15MB)');
   cache.put('send_count', String(cnt + 1), 3600);
   var file = privateFolder('SENT_FOLDER', 'אוצר המלמד - קבצים שנשלחו').createFile(Utilities.newBlob(bytes, 'application/octet-stream', fname));
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('קבצים שנשלחו');
+  var ss = gilayon(), sh = ss.getSheetByName('קבצים שנשלחו');
   var id = Utilities.getUuid().slice(0, 8);
   sh.appendRow([id, Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'), name, phone, who,
     String(req.note || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 500), fname, file.getUrl(), '']);
@@ -1405,7 +1437,7 @@ ACTIONS.sendFile = function (req) {
 
 ACTIONS.sentFiles = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים שנשלחו');
+  var sh = gilayon().getSheetByName('קבצים שנשלחו');
   if (!sh) return { ok: true, list: [] };
   return { ok: true, list: rows('קבצים שנשלחו').map(function (r) {
     return { id: r[0], date: r[1], sender: r[2], phone: r[3], who: r[4], note: r[5], fname: r[6], url: r[7], done: norm(r[8]) === 'כן', link: r[9] || '' };
@@ -1414,7 +1446,7 @@ ACTIONS.sentFiles = function (req) {
 
 ACTIONS.sentFileDone = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('קבצים שנשלחו'), v = sh.getDataRange().getDisplayValues();
+  var sh = gilayon().getSheetByName('קבצים שנשלחו'), v = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < v.length; i++) if (v[i][0] === String(req.id)) { sh.getRange(i + 1, 9).setValue(req.done ? 'כן' : ''); return { ok: true }; }
   throw new Error('לא נמצא');
 };
@@ -1422,7 +1454,7 @@ ACTIONS.sentFileDone = function (req) {
 // קוד השליחה, כדי שהמורה יראה וישנה אותו מכניסת המורה
 ACTIONS.sendCode = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('הגדרות'), v = sh.getDataRange().getDisplayValues(), row = -1;
+  var sh = gilayon().getSheetByName('הגדרות'), v = sh.getDataRange().getDisplayValues(), row = -1;
   for (var i = 1; i < v.length; i++) if (norm(v[i][0]) === norm('קוד לשליחת קבצים')) row = i;
   if (req.set != null) {
     var c = String(req.set).trim().slice(0, 30);
@@ -1455,7 +1487,7 @@ ACTIONS.shlichaLamenahel = function (req) {
   var sug = cut(req.sug, 40) || 'יצירה', title = cut(req.title, 120);
   var fname = (sug + (title ? ' - ' + title : '') + ' - ' + name).replace(/[\\\/:*?"<>|]+/g, '_').slice(0, 150) + '.json';
   var file = privateFolder('SENT_FOLDER', 'אוצר המלמד - קבצים שנשלחו').createFile(Utilities.newBlob(data, 'application/json', fname));
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('קבצים שנשלחו');
+  var ss = gilayon(), sh = ss.getSheetByName('קבצים שנשלחו');
   if (!sh) {
     sh = ss.insertSheet('קבצים שנשלחו');
     sh.appendRow(['מזהה', 'תאריך', 'שם', 'טלפון', 'מי', 'הערה', 'קובץ', 'קישור', 'טופל', 'קישור פתיחה']);
@@ -1516,7 +1548,7 @@ function taskRow(sh, kod) {
 // כל הפרטים של משימה, כולל התשובות הנכונות (רק למורה)
 ACTIONS.taskGet = function (req) {
   checkTeacher(req);
-  var r = taskRow(SpreadsheetApp.getActive().getSheetByName('משימות'), req.kod), t = taskObj(r.v);
+  var r = taskRow(gilayon().getSheetByName('משימות'), req.kod), t = taskObj(r.v);
   var qs = rows('שאלות').filter(function (q) { return norm(q[0]) === norm(t.kod) && q[1].trim(); }).map(function (q) {
     return { q: q[1].trim(), right: String(q[2] || '').trim(), wrong: [q[3], q[4], q[5]].map(function (x) { return String(x || '').trim(); }).filter(String), stage: String(q[6] || '').trim(), kind: kindOf(q[7]), lvl: levelOf(q[8]) };
   });
@@ -1526,7 +1558,8 @@ ACTIONS.taskGet = function (req) {
 // שמירת שינויים במשימה: הפרטים, והשאלות מחליפות את הישנות (באותו מקום בגיליון)
 ACTIONS.taskSave = function (req) {
   checkTeacher(req);
-  var c = cleanTask(req), ss = SpreadsheetApp.getActive();
+  if (EZOR) ezorMesima(req, req.kod);
+  var c = cleanTask(req), ss = gilayon();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1543,6 +1576,7 @@ ACTIONS.taskSave = function (req) {
     if (at < 0) at = out.length;
     out = out.slice(0, at).concat(fresh, out.slice(at));
     if (last > 1) sh.getRange(2, 1, last - 1, 9).clearContent();
+    if (out.length > old.length) makom(sh, out.length - old.length, old.length + 1);
     if (out.length) sh.getRange(2, 1, out.length, 9).setNumberFormat('@').setValues(out.map(function (row) { return row.map(function (x) { return x == null ? '' : String(x); }); }));
   } finally {
     lock.releaseLock();
@@ -1553,7 +1587,7 @@ ACTIONS.taskSave = function (req) {
 // פתיחה או סגירה של משימה, או מחיקה (התוצאות של התלמידים נשארות בגיליון)
 ACTIONS.taskSet = function (req) {
   checkTeacher(req);
-  var ss = SpreadsheetApp.getActive();
+  var ss = gilayon();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1575,7 +1609,7 @@ var H_GOAL = ['מזהה', 'למי (כיתה / כולם)', 'כמה נקודות',
 
 // הדף נוצר לבד בפעם הראשונה (לא צריך להריץ שוב את הכנת הגיליון)
 function sheetOf(name, head) {
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  var ss = gilayon(), sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#f5e8c4');
@@ -1585,9 +1619,9 @@ function sheetOf(name, head) {
   }
   return sh;
 }
-function sheetRows(name) { return SpreadsheetApp.getActive().getSheetByName(name) ? rows(name) : []; }
+function sheetRows(name) { return gilayon().getSheetByName(name) ? rows(name) : []; }
 function yes(s) { return ['לא', 'no', 'false', '0'].indexOf(norm(s)) < 0; }
-function nowText() { return Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'); }
+function nowText() { return Utilities.formatDate(new Date(), gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm'); }
 function findRow(sh, id) {
   var v = sh.getDataRange().getDisplayValues();
   for (var i = 1; i < v.length; i++) if (v[i][0] === String(id)) return { row: i + 1, v: v[i] };
@@ -1641,7 +1675,7 @@ function goalList(res, bonus) {
   }).reverse();
 }
 function goalsFor(st, res, bonus) {
-  if (!SpreadsheetApp.getActive().getSheetByName('יעדים')) return [];
+  if (!gilayon().getSheetByName('יעדים')) return [];
   return goalList(res, bonus).filter(function (g) { return g.active && isAssigned({ lemi: g.lemi }, st); }).slice(0, 3)
     .map(function (g) { return { id: g.id, lemi: g.lemi, need: g.need, got: g.got, prize: g.prize }; });
 }
@@ -1862,7 +1896,7 @@ function aiSettings() {
       if (norm(r[0]) === norm(AI_SET_SITE)) site = Number(r[1]);
       if (norm(r[0]) === norm(AI_SET_MORE)) more = Number(r[1]);
     });
-    var h = SpreadsheetApp.getActive().getSheetByName('הגדרות');
+    var h = gilayon().getSheetByName('הגדרות');
     if (h && site === null) h.appendRow([AI_SET_SITE, AI_SITE_DEF, 'כמה פעמים ביום כל המלמדים יחד יכולים ללחוץ "בנה לי עם AI"']);
     if (h && more === null) h.appendRow([AI_SET_MORE, AI_MORE_DEF, 'כמה פעמים ביום כל מלמד יכול ללחוץ "בנה לי עם AI"']);
   } catch (e) {}
@@ -2122,7 +2156,7 @@ ACTIONS.hagdarotGet = function (req) {
 
 ACTIONS.hagdarotSave = function (req) {
   checkTeacher(req);
-  var sh = SpreadsheetApp.getActive().getSheetByName('הגדרות'), set = req.set || {};
+  var sh = gilayon().getSheetByName('הגדרות'), set = req.set || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -2148,7 +2182,7 @@ ACTIONS.ramot = function (req) {
   checkTeacher(req);
   var want = {};
   (req.items || []).slice(0, 500).forEach(function (x) { var l = levelOf(x.lvl); if (l) want[norm(x.u)] = String(l); });
-  var sh = SpreadsheetApp.getActive().getSheetByName('תלמידים');
+  var sh = gilayon().getSheetByName('תלמידים');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   var n = 0;
@@ -2283,7 +2317,7 @@ function extraAdd(st, n, src, prat) {
 
 // תאריך ושעה בצורה אחת (yyyy-MM-dd HH:mm), גם אם הגיליון הציג אותם אחרת. כך המיון נכון
 function dateTime(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
+  if (v instanceof Date) return Utilities.formatDate(v, gilayon().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
   var p = String(v || '').trim().split(/[\sT]+/), t = /^(\d{1,2}):(\d{2})/.exec(p[1] || '');
   return (isoDate(p[0]) || p[0]) + (t ? ' ' + pad(t[1]) + ':' + t[2] : '');
 }
@@ -2319,7 +2353,7 @@ ACTIONS.nekudotSheli = function (req) {
     }
     log.push(e);
   });
-  var sh = SpreadsheetApp.getActive().getSheetByName('נקודות כיתה');
+  var sh = gilayon().getSheetByName('נקודות כיתה');
   if (sh && sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
     var n = Number(r[4]) || 0;
     if (norm(r[1]) !== me || !n) return;
@@ -2634,7 +2668,7 @@ function yamlStr(s) { return JSON.stringify(String(s == null ? '' : s)); }
 ACTIONS.shareTask = function (req) {
   nihulAuth(req);
   if (!req.ishur) throw new Error('צריך לאשר שבדקת שהתוכן מתאים לפרסום');
-  var r = taskRow(SpreadsheetApp.getActive().getSheetByName('משימות'), req.kod), t = taskObj(r.v);
+  var r = taskRow(gilayon().getSheetByName('משימות'), req.kod), t = taskObj(r.v);
   var meta = req.meta || {}, cut = function (v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
   var qs = questions(t.kod).map(function (q) {
     var o = { q: q.q };
@@ -2788,4 +2822,230 @@ ACTIONS.mitanyenShlach = function (req) {
     }
   } finally { lock.releaseLock(); }
   return { ok: true, sent: sent, failed: failed, over: over, list: mitList() };
+};
+
+/* ==========================================================================
+ * 🏫 אזורי מורים: עד 5 מורים נוספים, ולכל אחד אזור נפרד עם התלמידים שלו
+ * --------------------------------------------------------------------------
+ * הנתונים של כל אזור נמצאים בדפים נפרדים (ומוסתרים) באותו גיליון: "מורה 1 - תלמידים", "מורה 1 - משימות"...
+ * הקוד של אזור התלמיד הוא אותו קוד. gilayon() מחזיר לו רק את הדפים של האזור שהבקשה שייכת אליו.
+ *
+ * איך יודעים לאיזה אזור הבקשה שייכת:
+ *   תלמיד - לפי שם המשתמש. באזור 1 השמות הם 1101 עד 1999, באזור 2 הם 2101 עד 2999, וכן הלאה.
+ *   מורה  - לפי הסיסמה. סיסמה של אזור נראית כך: 1-48205713 (מספר האזור, מקף, ו-8 ספרות).
+ *
+ * מורה באזור כזה לא מנהל את האתר. מותר לו רק מה שכתוב ברשימות EZ_TALMID ו-EZ_MORE. כל השאר חסום כאן, בשרת:
+ *   - תלמיד לא יכול לכתוב למורה (שאלה פרטית, בקשת בירור, שליחת קובץ, שאלה פתוחה במשימה).
+ *   - המורה לא יכול לתת חומר משלו (קבצים, שאלות שכתב, קישור עם תוכן משלו). רק חומרים, תוכנות ומשימות מהאתר.
+ * ========================================================================== */
+
+var EZ_MAX = 5, EZ_STUDS = 120;
+var EZ_SHEET = 'אזורי מורים', H_EZ = ['מספר', 'שם המורה', 'סיסמה', 'פתוח (כן/לא)', 'נפתח בתאריך'];
+var EZ_U = /^[1-5]\d{3}$/, EZ_PW = /^([1-5])-\d{8}$/;
+// קישור לחומר מהאתר, בלי תוספות (משחק שמורה יצר בעצמו שמור בתוך הקישור, ולכן הוא לא עובר כאן)
+var EZ_LINK = /^\/(?:(?:mishna|gemara)\/(?:\?perek=[^\s&#]{1,80})?|(?:kelim|sifriya)\/[^\/\s?#.]+\/)$/;
+
+// הפעולות של תלמיד (לכולן יש שם משתמש), והפעולות שמותרות באזור של מורה אחר
+var EZ_U_ACTIONS = ['login', 'task', 'check', 'submit', 'nekudotSheli', 'chazara', 'chazaraAnswer', 'omer', 'yomAnswer', 'sheelaShlach', 'fileGet', 'sendFile'];
+var EZ_TALMID = ['login', 'task', 'check', 'submit', 'nekudotSheli', 'chazara', 'chazaraAnswer', 'omer'];
+var EZ_MORE = ['teacher', 'addTask', 'taskGet', 'taskSave', 'taskSet', 'pirut', 'nekudot', 'saveRank',
+  'students', 'studentSave', 'studentsAdd', 'studentDelete', 'classRename', 'ramot',
+  'hodaot', 'hodaaSave', 'hodaaSet', 'yaadim', 'yaadSave', 'yaadSet',
+  'hagdarotGet', 'hagdarotSave', 'mivtzaim', 'mivtzaSave', 'mivtzaSet', 'yomList'];
+
+var EZOR = 0;          // האזור של הבקשה הזאת. 0 = האזור הראשי
+var EZ_CACHE = null;
+
+function ezorSet_(n) { EZOR = n; Q_CACHE = null; SET_CACHE = null; MIV_CACHE = null; }
+// מריץ פעולה בתוך אזור אחר, וחוזר
+function ezorIn(n, fn) {
+  var was = EZOR;
+  ezorSet_(n);
+  try { return fn(); } finally { ezorSet_(was); }
+}
+function ezorPre(n) { return 'מורה ' + n + ' - '; }
+
+// הגיליון, כמו שהאזור הנוכחי רואה אותו
+function gilayon() {
+  var ss = SpreadsheetApp.getActive();
+  if (!EZOR) return ss;
+  var pre = ezorPre(EZOR);
+  return {
+    getSheetByName: function (name) { return ss.getSheetByName(pre + name); },
+    insertSheet: function (name) { var sh = ss.insertSheet(pre + name); try { sh.hideSheet(); } catch (e) {} return sh; },
+    getSpreadsheetTimeZone: function () { return ss.getSpreadsheetTimeZone(); }
+  };
+}
+
+function ezorList() {
+  if (EZ_CACHE) return EZ_CACHE;
+  return EZ_CACHE = ezorIn(0, function () {
+    return sheetRows(EZ_SHEET).map(function (r) { return { n: Number(r[0]) || 0, name: r[1].trim(), pw: r[2].trim(), on: norm(r[3]) === 'כן', date: r[4] }; })
+      .filter(function (z) { return z.n >= 1 && z.n <= EZ_MAX; });
+  });
+}
+function ezorGet(n) { return ezorList().filter(function (z) { return z.n === Number(n); })[0] || null; }
+function ezorInfo() { return EZOR ? { n: EZOR, name: ezorGet(EZOR).name } : null; }
+
+function ezorOf(req) {
+  var z = null, act = String(req.action), pw = String(req.pw == null ? '' : req.pw).trim();
+  if (EZ_U_ACTIONS.indexOf(act) >= 0) {
+    var u = norm(req.u);
+    if (!EZ_U.test(u)) return 0;
+    z = ezorGet(u.charAt(0));
+    // שם כזה שכבר קיים באזור הראשי (מלפני שהיו אזורים) נשאר שם
+    if (!z || ezorRashi()[u]) return 0;
+  } else {
+    var m = EZ_PW.exec(pw);
+    if (!m) return 0;
+    z = ezorGet(m[1]);
+    if (!z) return 0;
+  }
+  if (!z.on) throw new Error('האזור הזה סגור כרגע. אפשר לפנות למנהל האתר.');
+  if (EZ_TALMID.concat(EZ_MORE).indexOf(act) < 0) throw new Error('האפשרות הזאת לא פתוחה באזור הזה.');
+  return z.n;
+}
+
+// שמות המשתמש של האזור הראשי
+function ezorRashi() {
+  return ezorIn(0, function () {
+    var m = {};
+    rows('תלמידים').forEach(function (r) { m[norm(r[0])] = 1; });
+    return m;
+  });
+}
+
+// סיסמת המורה של האזור. הנעילה נפרדת לכל אזור
+function ezorTeacher(req) {
+  var z = ezorGet(EZOR), cache = CacheService.getScriptCache(), key = 'more_fails_' + EZOR, fails = Number(cache.get(key) || 0);
+  if (fails >= 5) throw new Error('הסיסמה הוקשה לא נכון כמה פעמים. מטעמי אבטחה כניסת המורה נעולה ל-15 דקות.');
+  if (!z || !z.pw || String(req.pw == null ? '' : req.pw).trim() !== z.pw) {
+    cache.put(key, String(fails + 1), 900);
+    Utilities.sleep(1000);
+    throw new Error('הסיסמה לא נכונה');
+  }
+  if (fails) cache.remove(key);
+  return z.pw;
+}
+
+// שמות משתמש פנויים לתלמידים חדשים באזור (count שמות)
+function ezorUser(used, count) {
+  var rashi = ezorRashi(), out = [];
+  if (Object.keys(used).filter(function (u) { return EZ_U.test(u); }).length + count > EZ_STUDS) throw new Error('בתקופת הניסיון אפשר עד ' + EZ_STUDS + ' תלמידים לכל מורה.');
+  for (var n = EZOR * 1000 + 101; n < EZOR * 1000 + 1000 && out.length < count; n++) if (!used[String(n)] && !rashi[String(n)]) out.push(String(n));
+  if (out.length < count) throw new Error('נגמרו שמות המשתמש באזור הזה.');
+  return out;
+}
+
+/* משימה באזור של מורה אחר: רק מהאתר. השאלות לא נלקחות ממה שנשלח, אלא רק מאחד משני מקומות:
+ *   req.mesima - משימה ששותפה באתר (הקובץ נקרא מהאתר עצמו)
+ *   kod        - משימה שכבר קיימת באזור (בעריכה, או בשכפול) */
+function ezorMesima(req, kod) {
+  var t = req.task = req.task || {}, qs = [], had = {};
+  if (req.mesima) {
+    var name = String(req.mesima).toLowerCase().replace(/[^a-z0-9\-]/g, ''), j = name ? gh('get', MESIMOT_DIR + name + '.md') : null;
+    if (!j) throw new Error('המשימה לא נמצאה באתר');
+    var text = ghText(j), line = function (k) { var m = new RegExp('^' + k + ': (.*)$', 'm').exec(text); try { return m ? JSON.parse(m[1]) || [] : []; } catch (e) { throw new Error('לא הצלחתי לקרוא את המשימה מהאתר'); } };
+    toolList(line('kli').join(' ')).forEach(function (p) { had[p] = 1; });
+    qs = line('shealot').filter(function (o) { return o && o.t !== 'open'; }).map(function (o) {
+      var right = o.t === 'match' ? (o.pairs || []).map(function (p) { return p[0] + ' = ' + p[1]; }).join(' | ') : o.t === 'order' ? (o.items || []).join(' | ') : [].concat(o.a || []).join('; ');
+      return { q: o.q, type: o.t || '', right: right, wrong: o.w || [], stage: '', lvl: o.r || 0 };
+    });
+  } else if (kod) {
+    var old = taskObj(taskRow(gilayon().getSheetByName('משימות'), kod).v), K = {};
+    K[K_MATCH] = 'match'; K[K_ORDER] = 'order';
+    steps(old).forEach(function (p) { had[p] = 1; });
+    qs = rows('שאלות').filter(function (r) { return norm(r[0]) === norm(old.kod) && r[1].trim() && kindOf(r[7]) !== K_OPEN; }).map(function (r) {
+      return { q: r[1], type: K[kindOf(r[7])] || '', right: r[2], wrong: [r[3], r[4], r[5]].filter(String), stage: r[6], lvl: r[8] };
+    });
+  }
+  [].concat(t.tool || []).join(' ').split(/[\s,]+/).filter(String).forEach(function (x) {
+    var p = toolPath(x);
+    if (!p || !(EZ_LINK.test(p) || had[p])) throw new Error('באזור הזה אפשר לשלוח לתלמידים רק חומרים ותוכנות מהאתר, כמו שהם. משחק או חדר בריחה שהכנת בעצמך עוד לא נפתח לתלמידים.');
+  });
+  req.questions = qs;
+}
+
+/* ---------- ניהול האזורים (רק מכניסת המורה הראשית) ---------- */
+
+function ezorHachana(n) {
+  ezorIn(n, function () {
+    var ss = gilayon();
+    ['תלמידים', 'משימות', 'שאלות', 'תוצאות', 'תשובות', 'הגדרות', 'נקודות כיתה', 'דרגות', 'הצטיינויות'].forEach(function (name) {
+      if (ss.getSheetByName(name)) return;
+      var sh = sheetOf(name, HEADERS[name]), def = name === 'דרגות' ? DEF_LEVELS : name === 'הצטיינויות' ? DEF_BADGES : null;
+      // נקודות הן מספרים, ולא טקסט
+      if (name === 'תוצאות') sh.getRange('H:N').setNumberFormat('0');
+      if (name === 'נקודות כיתה') sh.getRange('E:E').setNumberFormat('0');
+      if (def) sh.getRange(2, 1, def.length, def[0].length).setValues(def);
+    });
+  });
+}
+
+function ezorPwNew(n) { return n + '-' + ('0000000' + parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1e8).slice(-8); }
+
+function ezorView() {
+  EZ_CACHE = null;
+  return { ok: true, max: EZ_MAX, list: ezorList().map(function (z) {
+    return ezorIn(z.n, function () {
+      var res = sheetRows('תוצאות');
+      return { n: z.n, name: z.name, pw: z.pw, on: z.on, date: z.date, studs: sheetRows('תלמידים').length, tasks: sheetRows('משימות').length, results: res.length, last: res.length ? res[res.length - 1][1] : '' };
+    });
+  }).sort(function (a, b) { return a.n - b.n; }) };
+}
+
+ACTIONS.ezorim = function (req) { checkTeacher(req); return ezorView(); };
+
+// פתיחת אזור חדש, במקום הפנוי הראשון
+ACTIONS.ezorPtach = function (req) {
+  if (EZ_PW.test(checkTeacher(req))) throw new Error('הסיסמה הראשית דומה לסיסמה של אזור מורה. צריך להחליף אותה קודם, בגיליון, בדף "הגדרות".');
+  var name = mitText(req.name, 60), n = 0;
+  if (name.length < 2) throw new Error('צריך לכתוב את שם המורה');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    EZ_CACHE = null;
+    for (var k = 1; k <= EZ_MAX && !n; k++) if (!ezorGet(k)) n = k;
+    if (!n) throw new Error('כל ' + EZ_MAX + ' האזורים כבר תפוסים. אפשר למחוק אזור שלא צריך.');
+    var sh = sheetOf(EZ_SHEET, H_EZ);
+    makom(sh, 1);
+    // עד שהדפים מוכנים האזור רשום כסגור
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setNumberFormat('@').setValues([[String(n), name, ezorPwNew(n), 'לא', today()]]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  ezorHachana(n);
+  var s2 = sheetOf(EZ_SHEET, H_EZ);
+  s2.getRange(findRow(s2, n).row, 4).setValue('כן');
+  return ezorView();
+};
+
+// סגירה או פתיחה, שינוי שם, סיסמה חדשה
+ACTIONS.ezorShina = function (req) {
+  checkTeacher(req);
+  var sh = sheetOf(EZ_SHEET, H_EZ), r = findRow(sh, req.n), n = Number(r.v[0]);
+  if (req.name != null) {
+    var name = mitText(req.name, 60);
+    if (name.length < 2) throw new Error('צריך לכתוב את שם המורה');
+    sh.getRange(r.row, 2).setValue(name);
+  }
+  if (req.sisma) { sh.getRange(r.row, 3).setNumberFormat('@').setValue(ezorPwNew(n)); CacheService.getScriptCache().remove('more_fails_' + n); }
+  if (req.on != null) { if (req.on) ezorHachana(n); sh.getRange(r.row, 4).setValue(req.on ? 'כן' : 'לא'); }
+  return ezorView();
+};
+
+// מחיקה של אזור עם כל התלמידים, המשימות והתוצאות שלו. רק אזור סגור, ורק אם נכתב השם שלו
+ACTIONS.ezorMechak = function (req) {
+  checkTeacher(req);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = sheetOf(EZ_SHEET, H_EZ), r = findRow(sh, req.n), n = Number(r.v[0]);
+    if (!(n >= 1 && n <= EZ_MAX)) throw new Error('לא נמצא');
+    if (norm(r.v[3]) === 'כן') throw new Error('קודם סוגרים את האזור, ורק אחר כך מוחקים');
+    if (norm(req.shem) !== norm(r.v[1])) throw new Error('השם שנכתב לא זהה לשם של האזור');
+    var ss = SpreadsheetApp.getActive(), pre = ezorPre(n);
+    ss.getSheets().forEach(function (x) { if (x.getName().indexOf(pre) === 0) ss.deleteSheet(x); });
+    sh.deleteRow(r.row);
+  } finally { lock.releaseLock(); }
+  return ezorView();
 };

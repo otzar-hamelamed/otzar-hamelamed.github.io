@@ -37,16 +37,17 @@
               <button class="btn ghost sm" data-open="print">🖨️ פתקי כניסה</button>
             </span></div>
           ${dl}
+          ${E.ezor ? '<p class="small muted">🔒 לשמירה על הפרטיות מספיק לכתוב שם פרטי, או שם פרטי ואות ראשונה של שם המשפחה.</p>' : ''}
           ${open === 'one' ? `<form class="st-form" id="st-one">
               <label>שם התלמיד<input name="name" required class="ez-in"></label>
               <label>כיתה<input name="kita" list="st-kitot" class="ez-in" value="${esc(kita)}" placeholder="למשל: ג"></label>
-              <label>שם משתמש<input name="u" class="ez-in" placeholder="ריק = מספר אוטומטי" dir="ltr" autocomplete="off"></label>
+              <label${E.ezor ? ' style="display:none"' : ''}>שם משתמש<input name="u" class="ez-in" placeholder="ריק = מספר אוטומטי" dir="ltr" autocomplete="off"></label>
               <label>סיסמה<input name="p" class="ez-in" placeholder="ריק = 4 ספרות אוטומטיות" dir="ltr" autocomplete="off"></label>
               <p class="ez-actions"><button class="btn gold">הוספה</button><button type="button" class="btn ghost" data-open="">ביטול</button></p></form>` : ''}
           ${open === 'many' ? `<form class="st-form" id="st-many">
               <label>כיתה<input name="kita" list="st-kitot" class="ez-in" required value="${esc(kita)}" placeholder="למשל: ג"></label>
               <label class="st-wide">שמות התלמידים, כל שם בשורה (אפשר להדביק מאקסל או מוורד)<textarea name="names" rows="6" class="ez-in" required></textarea></label>
-              <p class="small muted st-wide">כל תלמיד יקבל שם משתמש של מספר (101, 102...) וסיסמה של 4 ספרות. אפשר לשנות אחר כך.</p>
+              <p class="small muted st-wide">כל תלמיד יקבל שם משתמש של מספר (${E.ezor ? `${E.ezor.n}101, ${E.ezor.n}102` : '101, 102'}...) וסיסמה של 4 ספרות. אפשר לשנות אחר כך.</p>
               <p class="ez-actions"><button class="btn gold">הוספת כולם</button><button type="button" class="btn ghost" data-open="">ביטול</button></p></form>` : ''}
           ${open === 'print' ? `<div class="st-form"><label>פתקים לכיתה<select id="st-pk" class="ez-in"><option value="">כל הכיתות</option>${cls.map(k => `<option>${esc(k)}</option>`).join('')}</select></label>
               <label class="st-wide">ברכה לתלמיד (אפשר לשנות)<textarea id="st-bless" rows="3" class="ez-in st-bless-in">${esc(noteBless())}</textarea></label>
