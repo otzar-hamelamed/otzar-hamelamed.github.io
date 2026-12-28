@@ -656,12 +656,14 @@ body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38
 .rp-tiles span{font-size:14px;color:var(--muted)}
 .rp-table td{text-align:center}
 #ez-print{display:none}
+html.en-ltr :is(.ez-ws,.ws-page){direction:rtl}   /* דף העבודה עצמו בעברית */
 .st-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
 .st-card{border:1px dashed #888;padding:12px 14px;display:grid;gap:2px;font-size:15px;break-inside:avoid}
 .st-card b{font-size:18px}
 @media print{
   body.ez-printing>*:not(#ez-print){display:none!important}
   body.ez-printing #ez-print{display:block;direction:rtl;color:#000}
+  html.en-ltr body.ez-printing #ez-print{direction:ltr}
   body.ez-printing .ez-sky{display:none}
   .rp-print .ez-table{width:100%;border-collapse:collapse}
   .rp-print .ez-table th,.rp-print .ez-table td{border:1px solid #999;padding:4px 6px}

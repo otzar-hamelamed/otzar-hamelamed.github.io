@@ -31,6 +31,19 @@
 
   SAFA.add(MOED); SAFA.add(PAR); SAFA.add(DATE);
   SAFA.add({
+  // תאריך לועזי
+  '# בינואר #': 'January #1, #2',
+  '# בפברואר #': 'February #1, #2',
+  '# במרץ #': 'March #1, #2',
+  '# באפריל #': 'April #1, #2',
+  '# במאי #': 'May #1, #2',
+  '# ביוני #': 'June #1, #2',
+  '# ביולי #': 'July #1, #2',
+  '# באוגוסט #': 'August #1, #2',
+  '# בספטמבר #': 'September #1, #2',
+  '# באוקטובר #': 'October #1, #2',
+  '# בנובמבר #': 'November #1, #2',
+  '# בדצמבר #': 'December #1, #2',
     '#. {0}': '#. {0}',
     'פרשת {0}': function () { return 'Parashat ' + SAFA.par(this.raw[0]); },
     'ספר {0}': function () { return SEFER[this.raw[0]] ? 'Sefer ' + SEFER[this.raw[0]] : 'Sefer ' + this.raw[0]; },

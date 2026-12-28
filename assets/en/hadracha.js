@@ -567,3 +567,9 @@ SAFA.add({
   "פותח לוח עם כל האותיות.": "Opens a chart of all the letters.",
   "חוזרים לתפריט ובוחרים משחק אחר.": "Go back to the menu and choose another game.",
 });
+// הלוח הדיגיטלי (גרסה 1.58)
+SAFA.add({
+  "כל ריבוע בלוח הוא רכיב: תאריך, שעון, פרשה, הודעה, קישורים, מפת הכיתה, קבוצות, תורנים, \"מי עונה?\" ועוד. על חלק מהרכיבים אפשר ללחוץ, למשל לכתוב הודעה **ישר על הלוח** (הכיתה רואה כל אות, וב\"📝 ל'מה למדנו היום'\" ההודעה נרשמת ביומן), להפעיל טיימר או לתת נקודה.": "Every square on the board is a widget: date, clock, parashah, message, links, class map, groups, class jobs, \"Who's Answering?\" and more. Some widgets can be pressed, for example to write a message **straight on the board** (the class sees every letter, and with \"📝 To 'What we learned today'\" the message is written in the diary), to start the timer or to give a point.",
+  "כל היום לפי הסדר: ✔ מה שכבר עברנו, ▶ מה שעכשיו וכמה זמן נשאר, ○ מה שעוד יהיה. לחיצה עליו פותחת את **הסדר של היום בלבד**: מכניסים מסיבת יום הולדת או בלת\"ם, מאריכים שיעור או עוברים לדבר הבא. מחר הלוח חוזר לבד לסדר הקבוע.": "The whole day in order: ✔ what is done, ▶ what is now and how much time is left, ○ what is still to come. Pressing it opens **the schedule of today only**: add a birthday party or a surprise, make a lesson longer or go on to the next thing. Tomorrow the board goes back to the regular schedule by itself.",
+  "כאן ממלאים את **רשימת התלמידים של הכיתה** (עם כרטיס לכל ילד), סדר היום הקבוע (עם צלצול והחלפת דף לבד בכל שיעור), **טבלת הנוכחות** עם הורדה לאקסל, ימי הולדת, היומן \"מה למדנו היום\", ושיתוף הלוח בקובץ עם מורה אחר.": "Here you fill in **the class student list** (with a card for every student), the regular schedule (with a bell, and changing the page by itself in each lesson), **the attendance table** with download to Excel, birthdays, the diary \"What we learned today\", and sharing the board in a file with another teacher."
+});
