@@ -47,10 +47,13 @@
   };
 
   // מה אפשר לבקש משלוימי בתפריט ❓ (לא באמצע משימה, כדי שהיא לא תאבד)
+  // באזור של מורה אחר (data.ezor) התלמיד לא כותב למורה מכאן, ולכן גם שלוימי לא מציע את זה
+  const SHLOMI = window.EZ_SHLOMI || [];
+  const shlomiFor = () => { window.EZ_SHLOMI = !data.ezor ? SHLOMI : SHLOMI.map(x => Object.assign({}, x, { tshuva: String(x.tshuva || '').replace(/מבקשים מהרב לבדוק, וכותבים לו מה קרה\. התשובה תגיע לכאן\./, 'שואלים את הרב בכיתה.').replace(/מבקשים מהרב לבדוק/g, 'שואלים את הרב בכיתה') })); };
   window.EZ_SHLOMI_ACTIONS = () => !data || !me || (run && !run.sent) ? [] : [
     N && { nose: 'נקודות', text: '🪙 הנקודות שלי', fn: () => N.page(ctx()) },
-    N && { nose: 'נקודות', text: '✉️ לבקש מהרב לבדוק נקודות', fn: () => N.ask(ctx()) },
-    T2 && { ask: true, text: '✉️ לשאול את הרב', fn: () => { T2.bind(ctx()); T2.ask(); } }
+    N && !data.ezor && { nose: 'נקודות', text: '✉️ לבקש מהרב לבדוק נקודות', fn: () => N.ask(ctx()) },
+    T2 && !data.ezor && { ask: true, text: '✉️ לשאול את הרב', fn: () => { T2.bind(ctx()); T2.ask(); } }
   ].filter(Boolean);
 
   const view = html => { stopTool(); D.show(); root.innerHTML = html; window.scrollTo(0, 0); };
@@ -115,7 +118,7 @@
 
   // t = האישור של המכשיר הזה (מגיע מהשרת בכל כניסה)
   function enter(c) {
-    me = { u: c.u, p: c.p, t: data.t || c.t }; store.set(KEY, me);
+    me = { u: c.u, p: c.p, t: data.t || c.t }; store.set(KEY, me); shlomiFor();
     if (ONLY) data.tasks = (data.tasks || []).filter(t => String(t.kod).toLowerCase() === ONLY);
   }
 
@@ -203,7 +206,7 @@
       ${(data.files || []).length ? `<h2 class="section-title">📁 קבצים מהמורה</h2><div class="ez-files">${data.files.map(f =>
         `<button class="ez-file" data-file="${esc(f.id)}"><span class="ez-ficon">${fileIcon(f.mime, f.name)}</span><span>${esc(f.name)}</span></button>`).join('')}</div>` : ''}
       ${T2 ? T2.end(data) : ''}
-      <p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למורה</button>${T2 ? ' <button class="btn ghost" id="ez-ask-btn">✉️ שאלה פרטית לרב</button>' : ''}</p>`);
+      ${data.ezor ? '' : `<p class="ez-actions"><button class="btn ghost" id="ez-send-btn">📤 שליחת קובץ למורה</button>${T2 ? ' <button class="btn ghost" id="ez-ask-btn">✉️ שאלה פרטית לרב</button>' : ''}</p>`}`);
     const h = new Date().getHours(), first = String(data.name || '').split(' ')[0];
     const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב') + ', ' + first + '!';
     const fresh = newMsgs(), reached = newGoals(), replies = T2 ? T2.newReplies(data) : [];
@@ -234,7 +237,8 @@
     root.querySelectorAll('[data-why]').forEach(b => b.onclick = () => N.page(ctx(), 'mine', b.dataset.why));
     root.querySelectorAll('[data-kod]').forEach(b => b.onclick = () => start(b.dataset.kod, undefined, b.dataset.part));
     root.querySelectorAll('[data-file]').forEach(b => b.onclick = () => openFile(data.files.find(f => f.id === b.dataset.file)));
-    document.getElementById('ez-send-btn').onclick = () => window.EzSend && window.EzSend(root, me, list);
+    const sb = document.getElementById('ez-send-btn');
+    if (sb) sb.onclick = () => window.EzSend && window.EzSend(root, me, list);
     if (T2) T2.bind(ctx());
   }
 
@@ -249,7 +253,7 @@
       ['.ez-prog', 'הכרטיס שלך', 'כאן רואים את הדרגה שלך, כמה נקודות וכוכבים אספת, וכמה משימות סיימת.'],
       ['#ez-lvbar', 'הפס של הדרגה', 'הפס מתמלא כשאוספים נקודות. כשהוא מתמלא עד הסוף, עולים לדרגה הבאה!'],
       ['.ez-prog-nums', 'איך צוברים נקודות?', 'על כל תשובה נכונה 10 נקודות, ועל כל כוכב עוד 5. על סיום משימה בתוכנה, כשהאתר מזהה לבד שהגעת עד מסך הסיום, 30 נקודות וגם כוכבים. לחיצה על "סיימתי" בעצמך נותנת 10 נקודות. לפעמים המורה קובע כמה נקודות וכוכבים יש במשימה, וזה כתוב בה. בכל משימה נספרת הפעם הכי טובה שלך, אז תמיד אפשר לנסות שוב ולשפר.'],
-      ['#ez-nek-btn', 'הנקודות שלי', 'כאן רואים מאיפה באה כל נקודה, על מה מקבלים וכמה. נדמה לך שלא קיבלת מה שמגיע לך? לוחצים כאן, ואז "חסר לי משהו?". אפשר גם לבקש מהרב לבדוק.'],
+      ['#ez-nek-btn', 'הנקודות שלי', 'כאן רואים מאיפה באה כל נקודה, על מה מקבלים וכמה. נדמה לך שלא קיבלת מה שמגיע לך? לוחצים כאן, ואז "חסר לי משהו?".' + (data.ezor ? '' : ' אפשר גם לבקש מהרב לבדוק.')],
       ['#ez-ladder-btn', 'כל הדרגות', 'כאן רואים את כל הדרגות' + (E.BADGES.length ? ' וההצטיינויות' : '') + ', ומה צריך כדי להגיע לכל אחת.'],
       ['#ez-cert-btn', 'תעודת הצטיינות', 'כאן מדפיסים תעודת הצטיינות על הדרגה שלך.'],
       ['.ez-msgs', 'הודעה מהרב', 'כאן מופיעות הודעות מהרב. כשיש הודעה חדשה, אני מודיע לך.'],
