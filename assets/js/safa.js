@@ -18,7 +18,7 @@
   let en = false;
   try {
     const m = /[?&]lang=(en|he)\b/.exec(location.search);
-    if (m) localStorage.setItem(KEY, m[1]);
+    if (m || /^\/en\//.test(location.pathname)) localStorage.setItem(KEY, m ? m[1] : 'en');   // הדף /en/ תמיד באנגלית
     en = localStorage.getItem(KEY) === 'en';
   } catch (e) {}
   // חלון שנפתח מתוך דף באנגלית (הדפסה, חלון צף) בדפדפן ששמירה חסומה בו
