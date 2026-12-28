@@ -146,10 +146,10 @@
 
   // כיוון הטקסט: כל שורה לפי השפה שלה (אנגלית משמאל, פסוק או שם בעברית מימין)
   const st = document.createElement('style');
-  st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote){unicode-bidi:plaintext}' +
+  st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote,small){unicode-bidi:plaintext}' +
     'html.en-ltr :where([data-heb]){direction:rtl}' +
     // חלקים משותפים שהכיוון שלהם נקבע בקוד: הסרגל למטה, הכלים בצד, ההדרכה
-    'html.en-ltr #ob-bar,html.en-ltr #ob-panel,html.en-ltr #ob-msg,html.en-ltr #ag-root,html.en-ltr .ag-win .ag-h,html.en .hd-card{direction:ltr;text-align:left}';
+    'html.en #ob-bar,html.en #ob-panel,html.en #ob-msg,html.en #ag-root,html.en .ag-win .ag-h,html.en .hd-card{direction:ltr;text-align:left}';
   document.head.appendChild(st);
 
   // המילונים נטענים לפני המשך הדף, כדי שלא יראו לרגע עברית
