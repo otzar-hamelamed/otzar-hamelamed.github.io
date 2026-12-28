@@ -5,7 +5,7 @@ window.SHELET = (function () {
   const { store } = K, KEY = 'otzar_shelet_v1';
   const S = Object.assign({ theme: 0, recent: [], ktav: '' }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
-  const READY = ['שקט בבקשה 🤫', 'פותחים את הספרים 📖', 'עובדים בשקט ✍️', 'עבודה בזוגות 👥', 'מסדרים את הכיתה 🧹', 'מתכוננים לתפילה', 'יפה מאוד! ⭐', 'עוד 5 דקות ⏳'];
+  const READY = ['שקט בבקשה 🤫', 'פותחים את הספרים 📖', 'עובדים בשקט ✍️', 'עבודה בזוגות 👥', 'מסדרים את הכיתה 🧹', 'מתכוננים לתפילה', 'יפה מאוד! ⭐', 'עוד 5 דקות ⏳'].map(x => window.SAFA ? SAFA.t(x) : x);
   function remember(t) {
     t = String(t || '').trim();
     if (!t || READY.includes(t)) return;

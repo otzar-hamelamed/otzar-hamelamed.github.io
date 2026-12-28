@@ -74,6 +74,8 @@
       const p = s.replace(/(\.\.\.|…)$/, ''), k = PRE.find(x => x.startsWith(p));
       if (k) { const w = fill(D.get(k), [], []).split(' '); return w.length > 26 ? w.slice(0, 26).join(' ').replace(/[,.;:]$/, '') + '...' : w.join(' '); }
     }
+    // כמה משפטים ברצף: אם כל אחד מהם מתורגם עד הסוף
+    if (depth < 4 && /[.!?] /.test(s)) { depth++; const w = s.split(/(?<=[.!?]) /), x = w.map(tr); depth--; if (x.every((y, i) => y !== w[i] && !HEB.test(y) || !HEB.test(w[i]))) return x.join(' '); }
     if (dirty) { PAT.sort((a, b) => b.n - a.n); dirty = false; }
     if (depth < 4) for (const p of PAT) {
       const r = p.re.exec(s); if (!r) continue;
@@ -91,10 +93,12 @@
     return null;
   }
   const DONE = new Set();
+  const YACHID = /(^|[(·+]\s*)1 (question|student|point|star|assignment|word|name|answer|file|class|level|award|day|message|letter)(?:e?s)\b/g;   // 1 questions → 1 question
   function tr(s) {
     if (typeof s !== 'string' || !HEB.test(s) || DONE.has(s)) return s;
     let r = cache.get(s); if (r !== undefined) return r;
-    const k = norm(s), v = look(k);
+    const k = norm(s); let v = look(k);
+    if (typeof v === 'string') v = v.replace(YACHID, (m, a, w) => a + '1 ' + w);
     r = v == null ? s : /^\s*/.exec(s)[0] + v + /\s*$/.exec(s)[0];
     if (v == null && S.miss) S.miss.add(k);
     if (v != null && HEB.test(r)) { if (DONE.size > 6000) DONE.clear(); DONE.add(r); }   // תרגום שיש בו גם עברית: לא לתרגם אותו שוב
@@ -160,6 +164,8 @@
   const st = document.createElement('style');
   st.textContent = 'html.en :where(p,div,h1,h2,h3,h4,h5,li,td,th,dt,dd,button,label,legend,summary,option,input,textarea,figcaption,blockquote,small,text){unicode-bidi:plaintext}' +
     'html.en-ltr :where([data-heb]){direction:rtl}' +
+    // אזור התלמיד: שם של תלמיד או של משימה בעברית נשאר בצד של השורה
+    'html.en-ltr #ezor :where(td,th,li,h3,.small,.muted,.ez-remind div,.ez-chart-name,.ez-trow b,.ez-trow div,.nk-log b,.nk-log div,.ez-task-main p){unicode-bidi:isolate}' +
     // חלקים משותפים שהכיוון שלהם נקבע בקוד: הסרגל למטה, הכלים בצד, ההדרכה
     'html.en #ob-bar,html.en #ob-panel,html.en #ob-msg,html.en #ag-root,html.en .ag-win .ag-h,html.en .hd-card,html.en .dlg{direction:ltr;text-align:left}';
   document.head.appendChild(st);

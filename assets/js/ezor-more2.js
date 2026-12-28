@@ -12,7 +12,7 @@
   const printHtml = E.printHtml;
   // הברכה בפתק הכניסה: המורה יכול לשנות, ונשמרת בדפדפן שלו
   const BLESS_KEY = 'ezor_note_bless';
-  const DEF_BLESS = 'ברוך הבא לכיתה הווירטואלית שלנו!\nשתזכה ללמוד בשמחה, להצליח ולעלות מדרגה לדרגה.\nשלוימי ואני מחכים לך. בהצלחה!';
+  const DEF_BLESS = 'ברוך הבא לכיתה הווירטואלית שלנו!\nשתזכה ללמוד בשמחה, להצליח ולעלות מדרגה לדרגה.\nשלוימי ואני מחכים לך. בהצלחה!'.split('\n').map(x => window.SAFA ? SAFA.t(x) : x).join('\n');
   function noteBless() { try { const v = localStorage.getItem(BLESS_KEY); return v == null ? DEF_BLESS : v; } catch (e) { return DEF_BLESS; } }
 
   /* ---------- 👥 תלמידים וכיתות ---------- */
