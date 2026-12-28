@@ -31,6 +31,7 @@
 
   SAFA.add(MOED); SAFA.add(PAR); SAFA.add(DATE);
   SAFA.add({
+    '#. {0}': '#. {0}',
     'פרשת {0}': function () { return 'Parashat ' + SAFA.par(this.raw[0]); },
     'ספר {0}': function () { return SEFER[this.raw[0]] ? 'Sefer ' + SEFER[this.raw[0]] : 'Sefer ' + this.raw[0]; },
     'כיתה {0}': kita, 'לכיתה {0}': function () { return 'for ' + kita.call(this).toLowerCase(); }, 'לכיתות {0}': function () { return 'for ' + kita.call(this).toLowerCase(); },

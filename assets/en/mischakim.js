@@ -449,3 +449,4 @@ SAFA.add({
   '# מאוזן:': '# Across:', '# מאונך:': '# Down:',
   '{0} ועוד {1}': '{0} and {1}'
 }, { heb: ['.mk-prev li', '.qz-q', '.qz-opt', '.bg-txt', '#bg-drawn', '.bg-card', '.pr-bggrid', '.cw-ans', '.tf-cl', '.tf-list b', '.tz-ev', '.zk-t', '.pr-words', '.pr-zk', '.pr-clues', '.pr-tz', '.pr-tbl td b', '.nc-s b', '.mk-mm bdi'] });
+SAFA.add({ 'עם מראה מקום': 'with a source' });

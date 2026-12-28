@@ -54,4 +54,3 @@ SAFA.add({
   "נָכוֹן! זֶה {0}!": "Correct! This is {!0}!",
   "טַעֲמֵי הַמִּקְרָא – לִמּוּד עַצְמִי": "Torah trop – learning on your own",
 });
-SAFA.add({ '#. {0}': '#. {0}' });
