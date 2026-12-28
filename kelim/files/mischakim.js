@@ -277,7 +277,7 @@ window.M = (function () {
   }
   async function shareLink(g, ctx) {
     if (window.Ai && !Ai.guard('mischakim')) return;
-    const u = location.origin + await playLink(g, ctx, false);
+    const u = location.origin + await playLink(g, ctx, false) + (window.SAFA && SAFA.en ? '&lang=en' : '');
     if (await copy(u)) return K.toast('✓ הקישור הועתק. מי שפותח אותו מקבל את המשחק הזה בדיוק.');
     const d = K.dialog(`<h3>🔗 הקישור למשחק</h3><p class="small muted">מסמנים ומעתיקים (Ctrl+C):</p><input type="text" readonly value="${esc(u)}" dir="ltr"><div class="row"><button class="btn gold" data-x>סגירה</button></div>`);
     const inp = d.el.querySelector('input'); setTimeout(() => { inp.focus(); inp.select(); }, 30);

@@ -753,7 +753,7 @@ ${m || '(כאן כותבים את החומר ואת הכיתה)'}
       if (s === 'link') {
         if (!window.CompressionStream) return K.toast('הדפדפן הזה ישן מדי לקישור. אפשר להעתיק טקסט או לשמור PDF.');
         const base = /^https?:/.test(location.protocol) && !window.OTZAR_OFF ? location.origin : SITE;
-        const u = base + FILE + '#d=' + await pack(d);
+        const u = base + FILE + (window.SAFA && SAFA.en ? '?lang=en' : '') + '#d=' + await pack(d);
         return copy(u, u.length > 6000 ? '✓ הקישור הועתק. הוא ארוך מאוד, כדאי לשלוח קודם לעצמכם ולבדוק שהוא נפתח' : '✓ הקישור הועתק. מדביקים אותו בהודעה להורים');
       }
       if (s === 'img') {

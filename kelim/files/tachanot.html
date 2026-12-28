@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="googlebot" content="noindex, indexifembedded">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="/assets/js/safa.js" data-d="kelim"></script>
 <title>טיימר תחנות - כלי למורה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,7 +73,7 @@
   const { $, esc, store, snd } = K;
   const KEY = 'otzar_tachanot_v1';
   const COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#16a085','#b8892f','#2c3e50'];
-  const S = Object.assign({ st: 'קריאה = קוראים יחד את הקטע\nשאלות = עונים על דף השאלות\nמשחק = משחק זיכרון על המחשב\nציור = מציירים את הסיפור', min: 8, fromK: false }, store.get(KEY, {}));
+  const S = Object.assign({ st: (window.SAFA ? SAFA.lines : s => s)('קריאה = קוראים יחד את הקטע\nשאלות = עונים על דף השאלות\nמשחק = משחק זיכרון על המחשב\nציור = מציירים את הסיפור'), min: 8, fromK: false }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   let round = 0, left = S.min * 60, timer = null, endAt = 0;
 

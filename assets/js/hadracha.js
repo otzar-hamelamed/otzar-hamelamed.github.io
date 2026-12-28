@@ -22,7 +22,9 @@
   .hd-card .hd-note{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff3c4;border:2px solid #f0a92e;font-size:17px;line-height:1.5}
   .hd-card b{color:#7a3a10}`;
   function css(doc) { if (doc.getElementById('hd-css')) return; const s = doc.createElement('style'); s.id = 'hd-css'; s.textContent = CSS; doc.head.appendChild(s); }
-  const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const EN = !!(window.SAFA && SAFA.en), T = s => EN ? SAFA.t(s) : s;   // האתר באנגלית (safa.js)
+  if (EN) SAFA.load('hadracha', () => live && live.show());
+  const rich = s => esc(T(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // התוכנה שבתוך המסגרת (בדפי "תוכנות לכיתה"), או הדף עצמו
@@ -75,7 +77,7 @@
     }
     function show() {
       const [sel, h, t, note] = steps[i], el = find(sel);
-      card.innerHTML = `<h3>🧭 ${esc(h)}</h3><p>${rich(t)}</p>${note ? `<div class="hd-note">${rich(note)}</div>` : ''}
+      card.innerHTML = `<h3>🧭 ${esc(T(h))}</h3><p>${rich(t)}</p>${note ? `<div class="hd-note">${rich(note)}</div>` : ''}
         <div class="hd-nav">${i ? '<button data-t="-1">→ הקודם</button>' : ''}
           <button class="go" data-t="1">${i === steps.length - 1 ? 'סיום ✓' : 'הבא ←'}</button>
           ${i < steps.length - 1 ? '<button data-t="0">דילוג על ההדרכה</button>' : ''}
@@ -88,12 +90,12 @@
     function go(d) { if (!d || i + d >= steps.length) return end(); i = Math.max(0, i + d); show(); }
     function key(e) {
       if (e.key === 'Escape') { e.preventDefault(); end(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(1); }
-      else if (e.key === 'ArrowRight' && i) { e.preventDefault(); go(-1); }
+      else if (e.key === (EN ? 'ArrowRight' : 'ArrowLeft')) { e.preventDefault(); go(1); }
+      else if (e.key === (EN ? 'ArrowLeft' : 'ArrowRight') && i) { e.preventDefault(); go(-1); }
     }
     block.addEventListener('click', () => go(1));
     addEventListener('resize', place); addEventListener('keydown', key, true);
-    live = { end };
+    live = { end, show };
     show();
     return true;
   }

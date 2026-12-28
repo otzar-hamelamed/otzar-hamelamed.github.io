@@ -925,7 +925,7 @@ ${/daf|avoda/.test(D.form) ? MVC.RULES : MVC.RULES.split('\n').filter(l => /קר
         if (a === 'fill') { for (const v of V()) dl((await DKWord.fill(tpl.buf, map(v))).blob, nm + (nus(v) ? ' - ' + nus(v) : '') + '.docx'); return st('✓ הקובץ ירד לתיקיית ההורדות.'); }
         if (a === 'link') {
           if (!window.CompressionStream) return K.toast('הדפדפן הזה ישן מדי לקישור.');
-          const u = (/^https?:/.test(location.protocol) && !window.OTZAR_OFF ? location.origin : SITE) + FILE + '#d=' + await pack({ t: name(), c: S.cards(D.q) });
+          const u = (/^https?:/.test(location.protocol) && !window.OTZAR_OFF ? location.origin : SITE) + FILE + (window.SAFA && SAFA.en ? '?lang=en' : '') + '#d=' + await pack({ t: name(), c: S.cards(D.q) });
           try { await navigator.clipboard.writeText(u); } catch (er) { const t = document.createElement('textarea'); t.value = u; w.el.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
           return K.toast(u.length > 6000 ? '✓ הקישור הועתק. הוא ארוך, כדאי לבדוק קודם שהוא נפתח' : '✓ הקישור הועתק');
         }

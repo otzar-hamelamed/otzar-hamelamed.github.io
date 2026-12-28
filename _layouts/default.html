@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html {% if page.lang == "en" %}lang="en" dir="ltr"{% else %}lang="he" dir="rtl"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/assets/js/safa.js" data-d="atar"></script>
 {% include seo.html %}<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%235a3414'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8cf8a' font-family='serif'>א</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,6 +19,7 @@
       <span class="logo-mark">א</span>
       <span><b>{{ site.title }}</b><small>כלים וחומרי לימוד למורים</small></span>
     </a>
+    <button class="safa-btn safa-tel" data-safa></button>
     <button class="menu-btn" aria-label="תפריט" onclick="document.body.classList.toggle('nav-open')">☰</button>
     <nav class="nav">
       <a href="/" {% if page.url == "/" %}class="on"{% endif %}>ראשי</a>
@@ -27,6 +29,7 @@
       {% assign ezor = site.data.hagdarot.ezor_talmid | default: "" | strip %}{% if ezor != "" %}<a href="/talmid/" {% if page.url contains "/talmid" %}class="on"{% endif %}>אזור תלמיד</a>{% endif %}
       <a href="/odot/" {% if page.url contains "/odot" %}class="on"{% endif %}>אודות</a>
       <a href="/chipus/" class="nav-chipus{% if page.url contains "/chipus" %} on{% endif %}" title="חיפוש בכל האתר" aria-label="חיפוש בכל האתר">🔍 חיפוש</a>
+      <button class="safa-btn" data-safa></button>
     </nav>
   </div>
 </header>
@@ -42,6 +45,7 @@
     <p class="foot-zchuyot">© {{ site.title }}. כל הזכויות שמורות. מותר להשתמש, להוריד ולהדפיס לצורך לימוד. אין להעתיק את האתר או את התוכנות, לפרסם אותם במקום אחר או למכור אותם בלי רשות.</p>
   </div>
 </footer>
+<script>document.querySelectorAll("[data-safa]").forEach(b=>{b.textContent=SAFA.en?"עב":"English";b.lang=SAFA.en?"he":"en";b.title=SAFA.en?"לאתר בעברית":"This site in English";b.setAttribute("aria-label",b.title);b.onclick=()=>SAFA.set(SAFA.en?"he":"en")})</script>
 <script src="/assets/js/site.js"></script>
 <script src="/assets/js/anan-chalon.js" defer></script>
 <script src="/assets/js/luach.js" defer></script>

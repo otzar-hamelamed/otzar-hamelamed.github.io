@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="googlebot" content="noindex, indexifembedded">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="/assets/js/safa.js" data-d="kelim"></script>
 <title>גלגל ההגרלות - כלי למורה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,7 +132,7 @@
       ctx.beginPath(); ctx.arc(c,c,R,0,Math.PI*2); ctx.fillStyle = '#fffaf0'; ctx.fill();
       ctx.fillStyle = '#6b5641'; ctx.textAlign = 'center'; ctx.direction = 'rtl';
       ctx.font = '700 ' + Math.round(size/22) + 'px Assistant, Arial';
-      ctx.fillText(lists.names.length ? 'כולם כבר יצאו מהגלגל' : 'הקלידו שמות ברשימה', c, c - size/5);
+      ctx.fillText((window.SAFA ? SAFA.t : s => s)(lists.names.length ? 'כולם כבר יצאו מהגלגל' : 'הקלידו שמות ברשימה'), c, c - size/5);
       return;
     }
     const seg = Math.PI*2 / n;
