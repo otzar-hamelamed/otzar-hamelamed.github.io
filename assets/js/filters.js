@@ -10,7 +10,7 @@
     document.querySelectorAll('select.pick').forEach(x=>x.value=f[x.dataset.f]);
     cards.forEach(c=>{
       const k=c.dataset.kitot||'';
-      const ok=(!f.nose||c.dataset.nose===f.nose)&&(!f.parasha||(c.dataset.parasha||'').includes('|'+f.parasha+'|'))&&(!f.moed||(c.dataset.moed||'').includes('|'+f.moed+'|'))&&(!f.sug||c.dataset.sug===f.sug)&&(!f.kita||k==='||'||k.includes('|'+f.kita+'|'))&&(!s||(c.dataset.text||c.textContent).includes(s));
+      const ok=(!f.nose||c.dataset.nose===f.nose)&&(!f.parasha||(c.dataset.parasha||'').includes('|'+f.parasha+'|'))&&(!f.moed||(c.dataset.moed||'').includes('|'+f.moed+'|'))&&(!f.sug||c.dataset.sug===f.sug)&&(!f.kita||k==='||'||k.includes('|'+f.kita+'|'))&&(!s||(c.dataset.text||c.textContent).includes(s)||(window.SAFA&&SAFA.en&&c.textContent.toLowerCase().includes(s.toLowerCase())));
       c.hidden=!ok; if(ok) n++;
     });
     document.getElementById('none').hidden=n>0;

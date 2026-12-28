@@ -598,7 +598,7 @@ ${mt || '(כתבו כאן את הנושא ואת הכיתה)'}
   }
   async function shareLink() {
     if (!guard()) return;
-    const u = location.origin + URL0 + '?' + await query(Z, C);
+    const u = location.origin + URL0 + '?' + await query(Z, C) + (window.SAFA && SAFA.en ? '&lang=en' : '');
     if (await copy(u)) return K.toast('✓ הקישור הועתק. מי שפותח אותו מקבל את המבוך הזה בדיוק.');
     const d = K.dialog(`<h3>🔗 הקישור למבוך</h3><p class="small muted">מסמנים ומעתיקים:</p><input type="text" readonly value="${esc(u)}" dir="ltr"><div class="row"><button class="btn gold" data-x>סגירה</button></div>`);
     d.el.querySelector('input').select(); d.el.querySelector('[data-x]').onclick = d.close;
