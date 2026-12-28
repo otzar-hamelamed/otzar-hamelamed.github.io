@@ -325,3 +325,36 @@ img.km-f{width:1.3em;height:1.3em;border-radius:50%;object-fit:cover;vertical-al
 .nh-to{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:800;font-size:18px}
 .kc-h{display:flex;align-items:center;gap:10px}
 .kc-h .btn{font-size:24px;min-width:48px;padding:2px 8px}.kc-h .km-f{margin:0}
+
+/* סדר היום: ✔ מה שעבר, ▶ עכשיו (הפס מתמלא), ○ מה שעוד יהיה */
+.sd{width:100%;display:flex;flex-direction:column;gap:1cqh}
+.sd-r{border-radius:clamp(4px,1.4cqh,10px);padding:.6cqh 2.5cqw;border:1px solid transparent}
+.sd-r .sd-m{color:var(--c)}.sd-r .sd-t{opacity:.6;font-weight:600}.sd-r small{font-size:.7em;opacity:.7}
+.sd-r.past .fit{opacity:.5}
+.sd-r.now{border-color:var(--c);background:linear-gradient(to left,color-mix(in srgb,var(--c) 30%,#fff) var(--p),var(--c2) var(--p))}
+.w.s-full .sd-r.now{border-color:#fff;background:linear-gradient(to left,rgba(255,255,255,.4) var(--p),rgba(255,255,255,.15) var(--p))}
+.w.s-full .sd-r .sd-m{color:inherit}
+.sd.strip{flex-direction:row;align-items:stretch;gap:.8cqw}
+.sd.strip .sd-r{flex:1;min-width:0;padding:1cqh .6cqw;display:flex;flex-direction:column;justify-content:center;border-color:var(--line)}
+.sd.strip .sd-m{display:block;line-height:1}
+.sd.strip .sd-r.now{border-color:var(--c);flex:1.35}
+.wb:has(.sd){cursor:pointer}
+html.show .wb:has(.sd){cursor:default}
+.sd-li.now{border-color:var(--gold);background:var(--gold-xl)}.sd-li.past{opacity:.65}
+.sd-m{min-width:1.1em;display:inline-block;text-align:center}
+.sd-add,.sd-ext{border:2px solid var(--gold-l);border-radius:12px;padding:10px;background:#fff}
+.sd-add{display:flex;flex-direction:column;gap:10px}
+.sd-ext{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sd-ext label{flex-basis:100%}
+
+/* הקלדה ישר על הלוח */
+.w.typing{outline:3px solid var(--gold);outline-offset:1px;z-index:45!important}
+.ks-ed{outline:0;white-space:pre-wrap;cursor:text;min-width:1ch}
+.typing .wb{cursor:text}
+.ks-ed.empty::before{content:"כותבים כאן...";opacity:.35}
+.ks-type{position:fixed;z-index:60;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 16px);padding:8px;border-radius:14px;background:var(--paper);border:1px solid var(--gold);box-shadow:0 10px 30px rgba(52,28,8,.3)}
+.ks-type.top{top:12px;left:12px}
+.ks-type-pop{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.ks-type-pop[hidden]{display:none}
+.ks-full{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:76px 5vmin 5vmin;text-align:center;cursor:text}
+.ks-full .ks-ed{font-family:"Frank Ruhl Libre",serif;font-weight:900;line-height:1.15;max-width:100%}
+.ks-full[data-ktav] .ks-ed{font-family:var(--kf);line-height:1.35}

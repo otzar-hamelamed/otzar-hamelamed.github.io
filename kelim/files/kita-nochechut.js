@@ -32,7 +32,8 @@ window.NOCHECHUT = (function () {
   function lessons(k, iso) {
     const rec = dayRec(k, iso), wd = at(iso).getDay();
     const L = Object.keys(rec).filter(x => x !== DAY && mins(x) != null).map(x => ({ key: x, n: rec[x].n, f: x, t: rec[x].t || x, own: true }));
-    if (byLesson(k)) (k.sched || []).forEach(r => {
+    // היום: לפי הסדר של היום, גם אם המורה שינה אותו. מה שנוסף רק להיום, או המשך של שיעור שנחתך, הוא לא שיעור חדש
+    if (byLesson(k)) (iso === today() ? SEDER.rows(k) : k.sched || []).forEach(r => {
       const a = mins(r.from), b = mins(r.to);
       if (a == null || b == null || !counts(r) || (r.days && r.days.length && !r.days.includes(wd))) return;
       const same = L.find(x => x.key === r.from);

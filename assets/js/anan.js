@@ -131,7 +131,7 @@
   const has = o => !!o && Object.keys(o).length > 0;
   function emptyKita(k) {
     if (!k || k.name !== 'הכיתה שלי' || !Array.isArray(k.pages) || k.pages.length !== 1) return false;
-    if (has(k.bd) || has(k.sched) || has(k.log) || has(k.absent) || has(k.noch) || has(k.notes)) return false;
+    if (has(k.bd) || has(k.sched) || has(k.log) || has(k.absent) || has(k.noch) || has(k.notes) || has(k.shinui)) return false;
     const now = JSON.stringify((k.pages[0].items || []).map(x => [x.t, x.x, x.y, x.w, x.h, x.c]));
     return k.start ? now === k.start : hash(now) === OLD_START;
   }
