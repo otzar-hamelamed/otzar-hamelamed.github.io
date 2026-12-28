@@ -25,11 +25,9 @@ window.RECHIVIM = (function () {
   }
 
   /* ---------- מערכת השעות ---------- */
-  // השיעורים של היום (לפי היום בשבוע), מסודרים לפי שעה
+  // השיעורים של היום (לפי היום בשבוע, עם השינויים שהמורה עשה רק להיום), מסודרים לפי שעה
   function todayRows(kita) {
-    const wd = new Date().getDay();
-    return (kita.sched || []).filter(r => mins(r.from) != null && mins(r.to) != null && (!r.days || !r.days.length || r.days.includes(wd)))
-      .sort((a, b) => mins(a.from) - mins(b.from));
+    return SEDER.rows(kita);
   }
   function nowRow(kita) {
     const n = nowMin(), rows = todayRows(kita);
@@ -214,22 +212,28 @@ window.RECHIVIM = (function () {
     }
   };
 
+  // היומן "מה למדנו היום": הרכיב, וגם ההודעה שמעבירים אליו
+  const setLog = (kita, iso, v) => { kita.log = kita.log || {}; if (v.trim()) kita.log[iso] = v; else delete kita.log[iso]; };
+  const addLine = (t, m) => (t.trim() ? t.trim().split('\n').concat(m.split('\n').filter(x => !t.includes(x))).join('\n') : m);   // שורה שכבר כתובה לא נכנסת פעמיים
+  const hodaot = kita => [...new Set(kita.pages.flatMap(p => p.items).filter(x => x.t === 'hodaa' && (x.c.text || '').trim()).map(x => x.c.text.trim()))];
   T.lamadnu = {
-    name: 'מה למדנו היום', icon: '📝', cat: 'לימוד', desc: 'בסוף היום כותבים שורה. הכל נשמר ביומן (בהגדרות ⚙️), ואפשר להעתיק משם לדף קשר להורים.', size: [16, 6], title: '📝 מה למדנו היום',
+    name: 'מה למדנו היום', icon: '📝', cat: 'לימוד', desc: 'בסוף היום כותבים שורה, או מעבירים לכאן את ההודעה לכיתה בלחיצה. הכל נשמר ביומן (בהגדרות ⚙️), ואפשר להעתיק משם לדף קשר להורים.', size: [16, 6], title: '📝 מה למדנו היום',
     def: { color: '#2f9e6e' },
     html(it, ctx) {
       const t = (ctx.kita.log || {})[ctx.I.iso(ctx.today())];
       return t ? F(br(t), 1, 'ink') : (ctx.mode === 'show' ? EMPTY('...') : EMPTY('לוחצים כאן וכותבים מה למדנו היום'));
     },
     bind(el, it, ctx) {
-      el.querySelector('.wb').onclick = async () => {
-        if (ctx.mode !== 'free') return;
-        const k = ctx.I.iso(ctx.today()), cur = (ctx.kita.log || {})[k] || '';
-        const v = await ctx.text('מה למדנו היום', cur, 'נשמר ביומן של הכיתה (בהגדרות ⚙️ ← יומן).');
-        if (v == null) return;
-        ctx.kita.log = ctx.kita.log || {};
-        if (v.trim()) ctx.kita.log[k] = v.trim(); else delete ctx.kita.log[k];
-        ctx.save(); ctx.rerender(it);
+      el.querySelector('.wb').onclick = () => {
+        if (ctx.mode !== 'free' || HAKLADA.is(it.id)) return;
+        const kita = ctx.kita, iso = ctx.I.iso(ctx.today()), msgs = hodaot(kita);
+        HAKLADA.start(ctx, it, el, {
+          undo: 'מה למדנו היום', cls: 'ink', get: () => (kita.log || {})[iso] || '', set: v => setLog(kita, iso, v),
+          extra: msgs.length ? { t: '📢 להביא מההודעה', title: 'מוסיף לכאן את מה שכתוב בהודעה לכיתה', fn: a => {
+            const add = m => a.setText(addLine(a.text, m));
+            if (msgs.length === 1) add(msgs[0]); else a.pop(msgs, add);
+          } } : null
+        });
       };
     }
   };
@@ -324,9 +328,39 @@ window.RECHIVIM = (function () {
     }
   };
 
+  // סדר היום: מה כבר היה, מה עכשיו ומה עוד יהיה. לחיצה = לשנות את הסדר של היום בלבד
+  T.seder = {
+    name: 'סדר היום', icon: '🗓️', cat: 'הכיתה', desc: 'כל היום לפי הסדר: מה כבר עברנו ✔, מה עכשיו ▶ וכמה זמן נשאר, ומה עוד יהיה. לוחצים עליו כדי לשנות משהו רק להיום (בלת"ם, יום הולדת, אורח).', size: [9, 12], title: '🗓️ סדר היום',
+    def: { color: '#16808a', kiv: 'auto', time: true, past: 'show' }, tick: 'min',
+    fields: [{ k: 'kiv', label: 'איך מסודר', type: 'select', opts: [['auto', 'לבד, לפי צורת הרכיב'], ['list', 'רשימה מלמעלה למטה'], ['strip', 'פס לרוחב הלוח']] },
+      { k: 'past', label: 'מה שכבר עבר', type: 'select', opts: [['show', 'נשאר עם ✔'], ['hide', 'יורד מהלוח']] },
+      { k: 'time', label: 'להראות את השעות', type: 'check' }],
+    html(it, ctx) {
+      const k = ctx.kita, n = nowMin(), all = SEDER.rows(k), c = it.c;
+      if (!all.length) return EMPTY((k.sched || []).length || SEDER.changed(k) ? 'אין היום סדר יום' : ctx.mode === 'show' ? '—' : 'לוחצים כאן וכותבים את סדר היום הקבוע');
+      const rows = all.filter(r => c.past !== 'hide' || mins(r.to) > n), strip = c.kiv === 'strip' || (c.kiv !== 'list' && it.w > it.h * 2.4);
+      if (!rows.length) return F('סיימנו להיום! 👏', .6, 'ink');
+      const h = rows.map(r => {
+        const a = mins(r.from), b = mins(r.to), st = b <= n ? 'past' : a <= n ? 'now' : 'next', left = b - n;
+        return `<div class="sd-r ${st}"${st === 'now' ? ` style="--p:${Math.round((n - a) / (b - a) * 100)}%"` : ''}>` +
+          `<div class="fit sans${strip ? '' : ' left'} ink" data-r=".5"><span class="sd-m">${st === 'past' ? '✔' : st === 'now' ? '▶' : '○'}</span> ${c.time && !strip ? `<span class="sd-t" dir="ltr">${esc(r.from)}</span> ` : ''}${esc(r.name || 'שיעור')}${r.hem ? ' <small>(המשך)</small>' : ''}</div>` +
+          (strip && c.time ? F('<span dir="ltr">' + esc(r.from) + '</span>', .3, 'one sans sd-t') : '') +
+          (st === 'now' ? F(left <= 1 ? 'עוד דקה' : 'עוד ' + left + ' דקות', .3, 'sans sd-l' + (strip ? '' : ' left')) : '') + '</div>';
+      }).join('');
+      return `<div class="sd${strip ? ' strip' : ''}">${h}</div>`;
+    },
+    bind(el, it, ctx) {
+      el.querySelector('.wb').onclick = () => {
+        if (ctx.mode !== 'free') return;
+        if (!(ctx.kita.sched || []).length && !SEDER.changed(ctx.kita)) return ctx.settings('sched');
+        SEDER.open(ctx);
+      };
+    }
+  };
+
   /* ===== הודעות ===== */
   T.hodaa = {
-    name: 'הודעה', icon: '📢', cat: 'הודעות', desc: 'הודעה לכיתה. אפשר כמה הודעות, כל אחת במקום אחר, וגם הודעה שמופיעה רק בזמן שקובעים.', size: [32, 4], title: '📢 הודעה',
+    name: 'הודעה', icon: '📢', cat: 'הודעות', desc: 'הודעה לכיתה, שכותבים ישר על הלוח והכיתה רואה כל אות. אפשר כמה הודעות, כל אחת במקום אחר, וגם הודעה שמופיעה רק בזמן שקובעים.', size: [32, 4], title: '📢 הודעה',
     def: { color: '#341c08', style: 'full', text: '', noTitle: true, ticker: false, sch: { on: false } },
     fields: [{ k: 'text', label: 'ההודעה', type: 'textarea' }, { k: 'ticker', label: 'טקסט שזז (רץ לאורך ההודעה)', type: 'check' }, { k: 'sch', label: 'מתי מופיעה', type: 'sch' }],
     tick: 'min',
@@ -337,10 +371,19 @@ window.RECHIVIM = (function () {
       return F(br(it.c.text), 1);
     },
     bind(el, it, ctx) {
-      el.querySelector('.wb').onclick = async () => {
-        if (ctx.mode !== 'free') return;
-        const v = await ctx.text('הודעה לכיתה', it.c.text || '', 'ריק = בלי הודעה. בהגדרות ⚙️ של ההודעה אפשר לקבוע מתי היא מופיעה.');
-        if (v == null) return; it.c.text = v.trim(); ctx.save(); ctx.rerender(it);
+      el.querySelector('.wb').onclick = () => {
+        if (ctx.mode !== 'free' || HAKLADA.is(it.id)) return;
+        HAKLADA.start(ctx, it, el, {
+          undo: 'ההודעה לכיתה', sign: true, get: () => it.c.text || '', set: v => { it.c.text = v; },
+          extra: { t: '📝 ל"מה למדנו היום"', title: 'רושם את ההודעה ב"מה למדנו היום" (ובדף הקשר להורים)', fn: a => {
+            const m = a.text.trim(); if (!m) return ctx.K.toast('ההודעה ריקה');
+            const kita = ctx.kita, iso = ctx.I.iso(ctx.today()), was = (kita.log || {})[iso] || '', all = addLine(was, m);
+            if (all === was) return ctx.K.toast('זה כבר רשום ב"מה למדנו היום"');
+            HAKLADA.finish(); setLog(kita, iso, all); ctx.save(); ctx.redraw('lamadnu');
+            NIHUL.undo('הרישום ב"מה למדנו"', () => { setLog(kita, iso, was); ctx.save(); ctx.redraw('lamadnu'); });
+            ctx.K.toast('✓ נרשם ב"מה למדנו היום"');
+          } }
+        });
       };
     }
   };
@@ -351,10 +394,9 @@ window.RECHIVIM = (function () {
     fields: [{ k: 'text', label: 'מה לזכור', type: 'textarea' }],
     html(it) { return it.c.text ? F(br(it.c.text), .6, 'sans ink left') : EMPTY('לוחצים כאן וכותבים תזכורת'); },
     bind(el, it, ctx) {
-      el.querySelector('.wb').onclick = async () => {
-        if (ctx.mode !== 'free') return;
-        const v = await ctx.text('פתק למורה', it.c.text || '', 'רק אתם רואים את זה. במצב הקרנה הפתק לא מופיע.');
-        if (v == null) return; it.c.text = v.trim(); ctx.save(); ctx.rerender(it);
+      el.querySelector('.wb').onclick = () => {
+        if (ctx.mode !== 'free' || HAKLADA.is(it.id)) return;
+        HAKLADA.start(ctx, it, el, { undo: 'הפתק למורה', priv: true, cls: 'sans ink left', r: .6, get: () => it.c.text || '', set: v => { it.c.text = v; } });
       };
     }
   };

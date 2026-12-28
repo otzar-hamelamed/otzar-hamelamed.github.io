@@ -16,6 +16,7 @@
     shiur: { name: 'לוח שיעור', desc: 'מערכת שעות, טיימר, שעון, כפתורי קישורים והשיעור של היום.', make: () => [it('maarechet', 0, 0, 14, 6), it('timer', 14, 0, 10, 6), it('clock', 24, 0, 8, 6), it('kishurim', 0, 6, 20, 12), it('shiur', 20, 6, 12, 12)] },
     sof: { name: 'סוף היום', desc: 'מה למדנו היום, מצטייני השבוע, יעד כיתתי והודעה.', make: () => [it('lamadnu', 0, 0, 20, 9), it('metzuyanim', 20, 0, 12, 9), it('yaad', 0, 9, 16, 9), it('hodaa', 16, 9, 16, 9, { style: 'soft', color: '#2f80c9' })] },
     nihul: { name: 'ניהול הכיתה', desc: 'מפת הכיתה, הקבוצות, התורנים (עם נקודות), המובילים בנקודות ו"מי עונה?".', make: () => [it('mapa', 0, 0, 18, 12), it('mioneh', 18, 0, 14, 10), it('mekomot', 18, 10, 6, 8), it('toranim', 24, 10, 8, 8), it('kvutzot', 0, 12, 18, 6)] },
+    yom: { name: 'סדר היום', desc: 'מה כבר עברנו, מה עכשיו ומה עוד יהיה, עם תאריך, שעון, הודעה ו"מה למדנו היום".', make: () => [it('seder', 0, 0, 11, 18), it('taarich', 11, 0, 14, 6), it('clock', 25, 0, 7, 6), it('hodaa', 11, 6, 21, 7), it('lamadnu', 11, 13, 21, 5)] },
     mini: { name: 'לוח מינימלי', desc: 'רק התאריך והשעה, גדולים.', make: () => [it('taarich', 0, 1, 32, 11), it('clock', 10, 12, 12, 5)] },
     reik: { name: 'דף ריק', desc: 'מתחילים מאפס ומוסיפים רק מה שרוצים.', make: () => [] }
   };
@@ -64,7 +65,9 @@
     today: () => I.today(), limud: getLimud, save,
     run: item => RUN[item.id] || (RUN[item.id] = { left: 0 }),
     rerender: item => drawItem(item),
-    open: openLink, text: askText, confetti,
+    open: openLink, confetti, fit, look: (item, el) => look(el, item),
+    redraw: t => page().items.forEach(x => { if (x.t === t) drawItem(x); }),   // כל הרכיבים מסוג אחד בדף
+    dayChanged: () => dayChanged(),
     // רשימת התלמידים של הכיתה (משותפת לכל הכלים באתר)
     get list() { return listName(); },
     useList: () => K.lists.select(listName()),
@@ -128,15 +131,13 @@
   function drawItem(item, el) {
     const def = T[item.t]; if (!def) return;
     el = el || board.querySelector('.w[data-id="' + item.id + '"]'); if (!el) return;
+    if (HAKLADA.is(item.id)) return;   // כותבים בו עכשיו: לא מוחקים מתחת לידיים
     const c = item.c, vis = !def.visible || def.visible(item, ctx);
     // מי שעובד מהמקלדת: הסמן נשאר על אותו כפתור גם אחרי שהרכיב מצויר מחדש
     const at = el.contains(document.activeElement) && document.activeElement.matches('button') ? JSON.stringify(document.activeElement.dataset) : '';
     el.className = 'w s-' + (c.style || 'card') + (def.teacher ? ' teacher' : '') + (vis ? '' : ' off-time') + (el.classList.contains('sel') ? ' sel' : '');
     el.hidden = !vis && mode === 'show';
-    el.style.setProperty('--c', c.color || '#5a3414');
-    const kt = c.ktav || kita().ktav || '';   // הכתב של הרכיב, ואם לא נבחר: של כל הלוח
-    if (kt && kt !== 'dfus') el.dataset.ktav = kt; else delete el.dataset.ktav;
-    el.style.setProperty('--c2', soft(c.color || '#5a3414'));
+    look(el, item);
     let body = '';
     try { body = def.html(item, ctx); } catch (e) { body = '<div class="fit t-sub" data-r=".3">שגיאה ברכיב</div>'; }
     const title = c.noTitle ? '' : `<div class="wt">${esc(c.title || (def.titleOf ? def.titleOf(item) : def.title))}</div>`;
@@ -149,6 +150,12 @@
     fit(el);
     if (at) { const b = [...el.querySelectorAll('button')].find(x => JSON.stringify(x.dataset) === at); if (b) b.focus({ preventScroll: true }); }
   }
+  // הצבע והכתב של הרכיב
+  function look(el, item) {
+    const c = item.c, kt = c.ktav || kita().ktav || '';   // הכתב של הרכיב, ואם לא נבחר: של כל הלוח
+    el.style.setProperty('--c', c.color || '#5a3414'); el.style.setProperty('--c2', soft(c.color || '#5a3414'));
+    if (kt && kt !== 'dfus') el.dataset.ktav = kt; else delete el.dataset.ktav;
+  }
   function soft(hex) { const n = parseInt(hex.slice(1), 16); const m = v => Math.round(v + (255 - v) * .86); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; }
 
   // מתאים את גודל הטקסט לגודל הרכיב
@@ -160,12 +167,13 @@
     if (H <= 0 || W <= 0) return;
     const setS = s => fs.forEach(f => { f.style.fontSize = Math.max(8, s * (+f.dataset.r || 1)) + 'px'; });
     const ok = () => wi.scrollHeight <= H * .95 && fs.every(f => f.scrollWidth <= f.clientWidth + 1);
-    let lo = 4, hi = Math.min(H * .8, 520);
+    let lo = 4, hi = Math.min(H * (el.classList.contains('typing') ? .5 : .8), 520);   // בזמן הקלדה האות הראשונה לא תופסת את כל הרכיב
     for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; setS(m); if (ok()) lo = m; else hi = m; }
     setS(lo);
   }
 
   function renderBoard() {
+    HAKLADA.finish();
     const p = page();
     board.innerHTML = '';
     p.items.forEach((item, i) => {
@@ -216,12 +224,12 @@
     S.cur = v; save(); pageId = kita().main; linkList(); NIHUL.clearUndo(); render();
   };
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input,textarea,select,.dlg') || document.querySelector('.shade.on') || !$('ov').hidden) return;
+    if (e.target.closest('input,textarea,select,.dlg,[contenteditable]') || document.querySelector('.shade.on') || !$('ov').hidden) return;
     if (e.key === 'ArrowLeft') stepPage(1); else if (e.key === 'ArrowRight') stepPage(-1);
   });
   // החלקה בין הדפים (במגע)
   let sw = null;
-  board.addEventListener('pointerdown', e => { if (mode !== 'edit' && !e.target.closest('button,iframe,input,select')) sw = { x: e.clientX, y: e.clientY }; });
+  board.addEventListener('pointerdown', e => { if (mode !== 'edit' && !e.target.closest('button,iframe,input,select,[contenteditable]')) sw = { x: e.clientX, y: e.clientY }; });
   window.addEventListener('pointerup', e => {
     if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && kita().pages.length > 1) stepPage(dx < 0 ? 1 : -1);
@@ -373,7 +381,7 @@
     const ok = () => {
       const v = inp.value.trim(); if (!v) return inp.focus();
       const id = uid(); let k;
-      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; delete k.start; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
+      if (d.el.querySelector('[data-copy]').checked) { k = clone(kita()); k.name = v; delete k.start; k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; delete k.list; delete k.shinui; k.pages.forEach(p => { const o = p.id; p.id = uid(); if (k.main === o) k.main = p.id; (k.sched || []).forEach(s => { if (s.page === o) s.page = p.id; }); p.items.forEach(x => x.id = uid()); }); }
       else k = newKita(v);
       k.list = d.el.querySelector('[data-newlist]').checked ? K.lists.add(v) : listName();
       S.kitot[id] = k; S.cur = id; save(); d.close(); pageId = k.main; linkList(); render(); K.toast('נוספה הכיתה: ' + v);
@@ -425,16 +433,6 @@
     };
     d.el.querySelector('[data-no]').onclick = d.close;
     draw();
-  }
-
-  /* ---------- חלון טקסט ---------- */
-  function askText(title, val, hint) {
-    return new Promise(res => {
-      const d = K.dialog(`<h3>${esc(title)}</h3>${hint ? `<p class="muted small" style="margin-top:0">${esc(hint)}</p>` : ''}<div class="frm"><textarea rows="4"></textarea></div><div class="acts"><button class="btn gold" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`);
-      const ta = d.el.querySelector('textarea'); ta.value = val || ''; setTimeout(() => ta.focus(), 30);
-      d.el.querySelector('[data-ok]').onclick = () => { d.close(); res(ta.value); };
-      d.el.querySelector('[data-no]').onclick = () => { d.close(); res(null); };
-    });
   }
 
   /* ---------- קונפטי ---------- */
@@ -654,7 +652,7 @@
   $('undoBtn').onclick = () => NIHUL.doUndo(ctx);
   function kitaSettings(tab) {
     const k = kita();
-    const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🔔 מערכת שעות'], ['noch', '✅ נוכחות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
+    const TABS = [['kita', '🏫 הכיתה'], ['talmidim', '👦 התלמידים'], ['sched', '🗓️ סדר יום קבוע'], ['noch', '✅ נוכחות'], ['bd', '🎂 ימי הולדת'], ['log', '📝 יומן'], ['share', '📤 שיתוף']];
     const d = K.dialog(`<h3>⚙️ הגדרות: ${esc(k.name)}</h3><div class="tabs2">${TABS.map(t => `<button data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div id="kt" class="frm"></div><div class="acts"><button class="btn gold" data-no>סגירה</button></div>`);
     d.el.classList.add('mid');
     const box = d.el.querySelector('#kt');
@@ -704,7 +702,7 @@
       const k = kita(); k.sched = k.sched || [];
       const pages = k.pages;
       const draw = () => {
-        box.innerHTML = `<p class="muted small" style="margin:0">השיעורים וההפסקות של היום. רכיב "🔔 מערכת שעות" מראה מה עכשיו ומה אחר כך.</p>
+        box.innerHTML = `<p class="muted small" style="margin:0">סדר היום הקבוע: השיעורים, התפילה וההפסקות. הרכיב "🗓️ סדר היום" מראה את כל היום, ו"🔔 מערכת שעות" מראה רק מה עכשיו ומה אחר כך. שינוי שהוא רק להיום עושים בלחיצה על "סדר היום" שבלוח.</p>${SEDER.changed(k) ? '<p class="note-warn" style="margin:0">היום יש שינוי בסדר, ולכן מה שמשנים כאן יופיע בלוח ממחר. <button class="btn sm" data-a="back">↺ לבטל את השינוי של היום</button></p>' : ''}
           <div class="lst">${k.sched.map((r, i) => `<div class="li" data-i="${i}" style="flex-direction:column;align-items:stretch"><div class="row">
             <input type="time" data-f="from" value="${esc(r.from || '')}" title="מתחיל"> עד <input type="time" data-f="to" value="${esc(r.to || '')}" title="נגמר">
             <input type="text" class="grow" data-f="name" value="${esc(r.name || '')}" placeholder="שם: תפילה, חומש, הפסקה...">
@@ -731,6 +729,7 @@
       box.onclick = e => {
         const b = e.target.closest('[data-a]'); if (!b) return;
         if (b.dataset.a === 'add') { const last = k.sched[k.sched.length - 1]; const from = last && last.to || '08:00'; const m = R.mins(from) + 45; k.sched.push({ from, to: String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), name: '', days: [], page: '' }); }
+        if (b.dataset.a === 'back') delete k.shinui;
         if (b.dataset.a === 'sort') k.sched.sort((a, c) => (R.mins(a.from) || 0) - (R.mins(c.from) || 0));
         if (b.dataset.a === 'del') k.sched.splice(+b.closest('[data-i]').dataset.i, 1);
         save(); draw();
@@ -753,7 +752,7 @@
         const b = e.target.closest('[data-a]'); if (!b) return;
         if (b.dataset.a === 'out') {
           const k = clone(kita());
-          delete k.list;
+          delete k.list; delete k.shinui;
           // קובץ מהמחשב: מורה אחר יבחר אותו אצלו. הנתיב (שיש בו לפעמים שם פרטי) לא יוצא
           k.pages.forEach(p => p.items.forEach(x => (x.c.items || []).forEach(l => { if (KVATZIM.isFile(l)) { if (!l.f) KVATZIM.fromPath(l); l.url = ''; } })));
           if (!box.querySelector('[data-priv]').checked) { k.bd = []; k.log = {}; k.absent = {}; k.noch = {}; k.notes = {}; k.pages.forEach(p => p.items.forEach(x => { if (x.t === 'petek') x.c.text = ''; })); }
@@ -783,6 +782,8 @@
   let lastDay = I.iso(I.today()), lastNoch = NOCHECHUT.key(kita()), lastRow = rowKey(), lastAutoRow = autoKey();
   function rowKey() { const r = R.nowRow(kita()).cur; return r ? r.from + r.to + r.name : ''; }
   function autoKey() { const r = R.nowRow(kita()).cur; return r && r.page ? r.from + r.page : ''; }
+  // הסדר השתנה ביד: בלי צלצול ובלי לקפוץ לדף אחר, רק מראים את החדש
+  function dayChanged() { lastRow = rowKey(); lastAutoRow = autoKey(); lastNoch = NOCHECHUT.key(kita()); liveAll(); page().items.forEach(x => { if (T[x.t] && T[x.t].tick === 'min') drawItem(x); }); }
   setInterval(() => {
     const day = I.iso(I.today());
     if (day !== lastDay) { lastDay = day; renderBoard(); return; }

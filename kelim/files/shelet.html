@@ -63,15 +63,12 @@
 <div class="show" id="show"><div id="showTxt" spellcheck="false"></div><small>לחיצה או מקש Esc לסגירה</small>
   <nav><button id="lvKtav">✍️ כתב אחר</button><button id="lvColor">🎨 צבע אחר</button><button id="lvClear">🧽 לנקות</button><button id="lvClose">✕ סגירה</button></nav></div>
 <script src="klei.js"></script>
+<script src="shelet.js"></script>
 <script>
 (function(){
   'use strict';
-  const { $, esc, store } = K;
-  const KEY = 'otzar_shelet_v1';
-  const S = Object.assign({ theme:0, recent:[], ktav:'' }, store.get(KEY, {}));
-  const save = () => store.set(KEY, S);
+  const { $, esc } = K, { S, save, READY } = SHELET;
   const THEMES = [['#fffaf0','#341c08'],['#ffffff','#1a1a1a'],['#1a1a1a','#ffe27a'],['#5a3414','#f5e8c4'],['#1f4e79','#ffffff'],['#1e6b3a','#ffffff'],['#fff3b0','#7a1f12']];
-  const READY = ['שקט בבקשה 🤫','פותחים את הספרים 📖','עובדים בשקט ✍️','עבודה בזוגות 👥','מסדרים את הכיתה 🧹','מתכוננים לתפילה','יפה מאוד! ⭐','עוד 5 דקות ⏳'];
 
   $('themes').innerHTML = THEMES.map((t,i) => `<button data-t="${i}" style="background:${t[0]};color:${t[1]}" title="צבע ${i+1}">א</button>`).join('');
   $('themes').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.theme = +b.dataset.t; save(); renderThemes(); };
@@ -91,21 +88,10 @@
   function renderRecent(){ $('recent').innerHTML = S.recent.map(chip).join(''); $('recentH').hidden = !S.recent.length; }
   document.querySelectorAll('.chips').forEach(c => c.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('txt').value = b.dataset.v; show(); });
 
-  // מגדיל את הטקסט עד שהוא ממלא את המסך
-  // בהקלדה חיה יש גודל מרבי, כדי שהאות הראשונה לא תתפוס את כל הלוח
-  function fit(){
-    const el = $('showTxt'), box = $('show');
-    const W = box.clientWidth - 2 * parseFloat(getComputedStyle(box).paddingLeft) + 1, H = box.clientHeight * 0.85;
-    let lo = 10, hi = live ? Math.min(600, box.clientHeight * 0.35) : 600;
-    while (hi - lo > 2){ const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; (el.scrollWidth <= W && el.scrollHeight <= H) ? lo = m : hi = m; }
-    el.style.fontSize = lo + 'px';
-  }
+  const fit = () => SHELET.fit($('showTxt'), $('show'), live);
   let live = false;
   const isOn = () => $('show').classList.contains('on');
-  function remember(t){
-    if (!t || READY.includes(t)) return;
-    S.recent = [t].concat(S.recent.filter(x => x !== t)).slice(0, 8); save(); renderRecent();
-  }
+  const remember = t => { SHELET.remember(t); renderRecent(); };
   function paint(){ const th = THEMES[S.theme] || THEMES[0], box = $('show'); box.style.background = th[0]; box.style.color = th[1]; }
   function open(t){ paint(); $('showTxt').textContent = t; $('show').classList.add('on'); }
   function show(){
@@ -114,10 +100,7 @@
   }
 
   /* ---------- הקלדה חיה ---------- */
-  function caretToEnd(){
-    const el = $('showTxt'); el.focus();
-    const g = getSelection(); g.selectAllChildren(el); g.collapseToEnd();
-  }
+  const caretToEnd = () => SHELET.caretToEnd($('showTxt'));
   function onType(){
     const t = $('showTxt').innerText;
     $('showTxt').classList.toggle('empty', !t.trim());
@@ -126,7 +109,7 @@
   function goLive(){
     const el = $('showTxt'); live = true;
     open($('txt').value.trim()); $('show').classList.add('live');
-    try { el.contentEditable = 'plaintext-only'; } catch (e) { el.contentEditable = 'true'; }
+    SHELET.editable(el);
     onType(); caretToEnd();
   }
   function hide(){
