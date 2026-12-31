@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="klei.css">
 <link rel="stylesheet" href="mitztayen.css">
+<link rel="stylesheet" href="mivtzaim.css">
 <style>
   main{flex:1;display:flex;min-height:0}
   .stage{flex:1;min-width:0;overflow:auto;padding:14px 16px 80px}
@@ -52,6 +53,8 @@
   body:not([data-bg=""]) .ctrl label{padding:2px 8px}
   .card .wk{display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--brown);font-size:15px;font-weight:700;padding:4px 6px;min-height:34px}
   .card .wk:hover{background:var(--gold-xl)}
+  .card .nz{border-color:var(--gold);background:var(--gold-xl)}
+  .card .us{font-size:14px;color:var(--muted)}
   .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:20px;grid-column:1/-1}
   .sync{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
   .sync b{color:var(--brown)}
@@ -74,6 +77,8 @@
       <div class="seg" id="mode"><button data-v="s">תלמידים</button><button data-v="g">קבוצות</button></div>
       <div class="seg" id="show" title="איך להציג את הנקודות"><button data-v="num">מספר</button><button data-v="icons">סמלים</button></div>
       <label class="row small" style="gap:4px">🎨 רקע <select id="bg" aria-label="רקע ללוח"></select></label>
+      <button class="btn gold" id="undo" hidden></button>
+      <button class="btn" id="miv" title="על מה אפשר לנצל נקודות, כמה זה עולה, ודף להציג לכיתה">🎁 מבצעים</button>
       <button class="btn gold" id="week" title="מה כל תלמיד קיבל בשבוע האחרון, ועל מה. עם ייצוא לאקסל">📋 דו"ח נקודות</button>
       <button class="btn gold" id="rep" title="מי הצטיין השבוע ובמה, עם ייצוא לאקסל ולדף הקשר">🏆 מצטיינים וייצוא</button>
       <button class="btn ghost" id="sets" title="מיומנויות, המסך הגדול והקונפטי">⚙️ הגדרות</button>
@@ -92,6 +97,7 @@
 <script src="ivri.js"></script>
 <script src="excel.js"></script>
 <script src="mitztayen.js"></script>
+<script src="mivtzaim.js"></script>
 <script>
 (function(){
   'use strict';
@@ -135,19 +141,20 @@
       return;
     }
     const last = S.mode === 's' ? MZ.recent(lists.name) : null, inWeek = n => Object.values(last[n] || {}).reduce((a, b) => a + b, 0);
-    const max = Math.max(...it.map(x => sc[x.key] || 0));
+    // הכתר לפי כל מה שאספו, כדי שמי שניצל נקודות לא יפסיד אותו
+    const us = MIV.used(S.mode), all = x => (sc[x.key] || 0) + (us[x.key] || 0), max = Math.max(...it.map(all)), miv = MIV.active().length > 0;
     box.innerHTML = it.map((x,i) => {
       const n = sc[x.key] || 0, ic = sym[x.key] || '', pic = picOf(x);
       const score = asIcons && n > 0
         ? `<div class="icons" title="${n} נקודות">${(ic || '⭐').repeat(Math.min(n, 12))}${n > 12 ? `<b> ${n}</b>` : ''}</div>`
         : `<div class="sc">${n}</div>`;
-      return `<div class="card${max > 0 && n === max ? ' lead' : ''}" style="--c:${COLORS[i % COLORS.length]}" data-i="${i}">
+      return `<div class="card${max > 0 && all(x) === max ? ' lead' : ''}" style="--c:${COLORS[i % COLORS.length]}" data-i="${i}">
       <button class="minus" data-m="${i}" title="להוריד נקודה">−</button>
       <button class="symb" data-y="${i}" title="סמל או תמונה">${ic || '＋'}</button>
       ${pic ? `<img class="pic" src="${pic}" alt="">` : ''}<div class="nm">${ic && !pic ? '<span class="ic">' + ic + '</span> ' : ''}${esc(x.name)}</div>${score}
       ${wk ? `<div class="sk" title="${S.mode === 's' ? 'השבוע' : 'על מה'}">${MZ.skills().filter(s => (wk[x.key] || {})[s.id] > 0).map(s => `<span title="${esc(s.name)}">${s.ic} ${wk[x.key][s.id]}</span>`).join('')}</div>` : ''}
       ${x.members ? '<div class="mem">' + x.members.map(esc).join(' · ') + '</div>' : ''}
-      ${last ? `<button class="wk" data-w="${i}" title="מה ${esc(x.name)} קיבל ב-7 הימים האחרונים, ועל מה">📋 השבוע: ${inWeek(x.key)}</button>` : ''}</div>`;
+      ${last ? `<button class="wk" data-w="${i}" title="מה ${esc(x.name)} קיבל ב-7 הימים האחרונים, ועל מה">📋 השבוע: ${inWeek(x.key)}</button>` : ''}${miv && n > 0 ? `<button class="wk nz" data-z="${i}" title="לבחור על מה ${esc(x.name)} מנצל נקודות">🎁 לנצל נקודות</button>` : ''}${us[x.key] ? `<div class="us">כבר ניצל ${us[x.key]}</div>` : ''}</div>`;
     }).join('');
   }
   async function add(i, d){
@@ -161,21 +168,31 @@
       if (m !== '_') skill = MZ.skillOf(m);
       reload(); i = items().findIndex(y => y.key === x.key); if (i < 0) return;
     }
-    if (S.mode === 's') { if (!P.add(x.key, d, skill ? { m: skill.id, label: skill.name } : null)) return; reload(); }
+    if (d > 0 && skill) d = MZ.worth(skill.id);
+    const m = skill ? skill.id : S.mode === 's' ? d < 0 ? K.yoman.guess(x.key) : '_' : null, o = m && { m, label: skill ? skill.name : '' };
+    if (S.mode === 's') { if (!P.add(x.key, d, o)) return; reload(); canUndo(x.name, d, () => P.add(x.key, -d, o)); }
     else {
-      if (MZ.groupPoint(x, d, skill ? { m: skill.id } : null) === null) return;
-      reload(); P.fire();
+      const g = MZ.groupPoint(x, d, o || (d > 0 ? { m: '_' } : null)); if (g === null) return;
+      reload(); P.fire(); canUndo(x.name, d, () => { MZ.groupPoint(x, -d, { m: g }); P.fire(); });
     }
-    if (d > 0) MZ.big({ who: [{ name: x.name, img: picOf(x), ic: symMap()[x.key] || '' }], group: S.mode === 'g', what: skill && skill.name, ic: skill && skill.ic });
+    if (d > 0) MZ.big({ who: [{ name: x.name, img: picOf(x), ic: symMap()[x.key] || '' }], n: d, group: S.mode === 'g', what: skill && skill.name, ic: skill && skill.ic });
     else snd.down();
     render();
     const card = $('board').querySelector('[data-i="' + i + '"]');
-    if (card){ const p = document.createElement('div'); p.className = 'plus' + (d < 0 ? ' neg' : ''); p.textContent = d > 0 ? '+1' : '−1'; card.appendChild(p); }
+    if (card){ const p = document.createElement('div'); p.className = 'plus' + (d < 0 ? ' neg' : ''); p.textContent = d > 0 ? '+' + d : '−' + -d; card.appendChild(p); }
   }
+  // ביטול הפעולה האחרונה: כפתור שמופיע רק כשיש מה לבטל
+  let undo = null;
+  function setUndo(text, fn){ undo = fn && { fn, list: lists.name }; $('undo').hidden = !fn; $('undo').textContent = '↩ ביטול: ' + text; }
+  const canUndo = (name, d, fn) => setUndo((d > 0 ? (d > 1 ? MZ.nPts(d) : 'נקודה') + ' ל' : 'הורדה ל') + name, fn);
+  $('undo').onclick = () => { const u = undo; setUndo('', null); if (u && u.list === lists.name) { u.fn(); snd.tick(); reload(); render(); K.toast('בוטל'); } };
+  MIV.done = setUndo; MIV.on(() => { reload(); render(); });
+  $('miv').onclick = () => MIV.edit();
   const pickSym = i => { const x = items()[i]; if (x) MZ.pickSym(x.key, { kind: S.mode, names: items().map(y => y.key), after: render }); };
   $('board').onclick = e => {
     const m = e.target.closest('[data-m]'); if (m){ e.stopPropagation(); return add(+m.dataset.m, -1); }
     const w = e.target.closest('[data-w]'); if (w){ e.stopPropagation(); const x = items()[+w.dataset.w]; return x && MZ.student(x.key); }
+    const z = e.target.closest('[data-z]'); if (z){ e.stopPropagation(); const x = items()[+z.dataset.z]; return x && MIV.open({ kind: S.mode, who: x.key }); }
     const y = e.target.closest('[data-y]'); if (y){ e.stopPropagation(); return pickSym(+y.dataset.y); }
     const c = e.target.closest('.card'); if (c) add(+c.dataset.i, 1);
   };
@@ -206,6 +223,7 @@
     const b = $('reset');
     if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאיפוס'; setTimeout(() => { b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח'; }, 4000); return; }
     b.dataset.sure = ''; b.textContent = '↺ איפוס הלוח';
+    MIV.zero(S.mode); setUndo('', null);
     reload(); S[S.mode][lists.name] = {}; save(); if (S.mode === 'g') MZ.look.set('gsk:' + lists.name, {}); render();
     if (lists.cur.users) K.toast('הלוח אופס. הנקודות שכבר נשמרו באזור התלמיד נשארות שם.');
   };
@@ -232,7 +250,7 @@
   }
 
   K.mountLists($('lists'));
-  lists.on(() => { render(); renderSync(); });
+  lists.on(() => { setUndo('', null); render(); renderSync(); });
   MZ.on(render);
   P.on(() => { reload(); render(); renderSync(); });
   K.soundButton($('sound'));

@@ -342,12 +342,13 @@ window.K = (function () {
     all() { return Object.assign({ mode: 's', s: {}, g: {}, sync: true }, store.get(NK, {})); },
     save(S) { store.set(NK, S); },
     get(name, list) { const S = pts.all(); return ((S.s[list || lists.name] || {})[name]) || 0; },
-    // נקודה לתלמיד ברשימה הפתוחה (d = 1 או -1). מחזיר false אם אין מה להוריד
+    // נקודות לתלמיד ברשימה הפתוחה (d = כמה, או מינוס כמה). מחזיר false אם אין מה להוריד
     // o.m = על מה (מיומנות), o.label = איך לכתוב את זה באזור התלמיד
     add(name, d, o) {
       o = o || {};
       const S = pts.all(), L = lists.name, sc = S.s[L] = S.s[L] || {};
       if (d < 0 && !(sc[name] > 0)) return false;
+      if (d < 0) d = Math.max(d, -sc[name]);
       sc[name] = (sc[name] || 0) + d; pts.save(S);
       const m = o.m || (d < 0 ? yoman.guess(name, L) : '_');
       yoman.add(name, m, d, L);
@@ -371,7 +372,7 @@ window.K = (function () {
       const keys = Object.keys(pending);
       if (!keys.length) return pts.setState('ok');
       // כל שליחה היא על דבר אחד (השרת רושם "על מה" פעם אחת לכל שליחה). השאר נשלח מיד אחריה
-      const label = keys[0].split('\t')[1] || '', items = keys.filter(k => (k.split('\t')[1] || '') === label).map(k => ({ k, u: k.split('\t')[0], n: pending[k] }));
+      const label = keys[0].split('\t')[1] || '', items = keys.filter(k => (k.split('\t')[1] || '') === label).map(k => ({ k, u: k.split('\t')[0], n: Math.max(-100, Math.min(100, pending[k])) }));   // השרת מקבל עד 100 בכל שורה. מה שנשאר נשלח מיד אחר כך
       const pw = teacherPw();
       if (!pw) return pts.setState('pw');
       pts.busy = true; pts.setState('wait');

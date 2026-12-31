@@ -509,7 +509,7 @@ window.RECHIVIM = (function () {
     if (swap) { const id = at == null ? 'o' + n : String(at); return `<button class="km-seat sw${n ? '' : ' empty'}${r.sel === id ? ' sel' : ''}" data-at="${esc(id)}" aria-pressed="${r.sel === id}" aria-label="${n ? esc(n) : 'מקום פנוי'}"><span>${n ? esc(n) : 'פנוי'}</span></button>`; }
     if (!n) return '<span class="km-seat empty"></span>';
     const st = Object.prototype.hasOwnProperty.call(ab, n) ? ab[n] : '', p = it.c.pts ? ctx.K.points.get(n, ctx.list) : 0;
-    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}"${r.flash === n && r.fic ? ` data-p="+1 ${esc(r.fic)}"` : ''} data-n="${esc(n)}" title="${esc(n)}"><span>${NIHUL.faceOf(n, ctx.list)}${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
+    return `<button class="km-seat${st ? st === 'l' ? ' late' : ' ab' : ''}${r.flash === n ? r.neg ? ' pop down' : ' pop' : ''}"${r.flash === n && !r.neg && (r.fic || r.fn > 1) ? ` data-p="+${r.fn || 1} ${esc(r.fic)}"` : ''} data-n="${esc(n)}" title="${esc(n)}"><span>${NIHUL.faceOf(n, ctx.list)}${esc(n)}</span>${it.c.pts && p ? `<small>⭐${p}</small>` : ''}</button>`;
   }
   const ACTS = [['pts', '⭐ נקודה'], ['ab', '✅ נוכחות'], ['card', '👤 כרטיס']];
   // הורדת נקודה: רק כשלחצו "➖ להוריד", והילדים מקבלים אז מסגרת אדומה כדי שלא יתבלבלו
@@ -517,7 +517,7 @@ window.RECHIVIM = (function () {
   // על מה הנקודה: המיומנויות של לוח הנקודות (MZ). מיומנות אחת לכולם נשארת רק עד סוף היום, כדי שמחר לא יירשם בטעות
   const fixedSkill = r => r.skill && r.skillDay === NOCHECHUT.today() ? r.skill : '';
   function skillBtn(m) {
-    const s = m && MZ.skillOf(m), t = s ? s.ic + ' ' + s.name : MZ.opts().skills ? '❓ שואל על מה' : '🎯 על מה?';
+    const s = m && MZ.skillOf(m), t = s ? s.ic + ' ' + s.name + (MZ.worth(m) > 1 ? ' (' + MZ.worth(m) + ')' : '') : MZ.opts().skills ? '❓ שואל על מה' : '🎯 על מה?';
     return `<button class="wbtn km-sk${m || MZ.opts().skills ? ' on' : ''}" data-skill title="על מה הנקודה: המיומנויות של לוח הנקודות">${esc(t)}</button>`;
   }
   const moreBtn = '<button class="wbtn km-more" data-more title="עוד אפשרויות" aria-label="עוד אפשרויות">⋯</button>';
@@ -534,6 +534,7 @@ window.RECHIVIM = (function () {
     const r = ctx.run(it), map = it.t === 'mapa';
     NIHUL.menu(map ? '🪑 מפת הכיתה' : '👦 התלמידים', [
       { ic: '⭐', t: 'נקודה לכמה ילדים', s: 'לכל מי שנמצא, לכל הכיתה, או למי שבוחרים', fn: () => NIHUL.many(ctx) },
+      { ic: '🎁', t: 'מבצעים וניצול נקודות', s: 'על מה אפשר לנצל, ומי מנצל עכשיו', fn: () => NIHUL.mivtzaim(ctx) },
       { ic: '➖', t: 'להוריד נקודות', s: 'לוחצים על ילד, ויורדת לו נקודה', fn: () => { r.act = 'pts'; r.neg = true; ctx.rerender(it); } },
       map ? { ic: '🪑', t: 'להחליף מקומות', s: 'בין שני ילדים, או סידור חדש לכולם', fn: () => { r.swap = true; r.sel = null; r.neg = false; ctx.rerender(it); } } : null,
       map ? { ic: '⚙️', t: 'כל האפשרויות של הסידור', s: 'שולחנות, טורים והדפסה', fn: () => ctx.tool('sidur-yeshiva') } : null]);
@@ -578,7 +579,7 @@ window.RECHIVIM = (function () {
       const n = b.dataset.n, a = r.act || it.c.act || 'pts';
       if (a === 'card') return ctx.card(n);
       if (a === 'ab') { const k = ctx.kita; NOCHECHUT.toggle(k, NOCHECHUT.today(), NOCHECHUT.key(k), n); ctx.K.snd.tick(); ctx.save(); ctx.live(); return; }
-      NIHUL.give(ctx, [n], r.neg ? -1 : 1, { skill: fixedSkill(r), before: o => { r.flash = n; r.fic = o ? o.ic : ''; clearTimeout(r.ft); r.ft = setTimeout(() => { r.flash = ''; }, 900); } });
+      NIHUL.give(ctx, [n], r.neg ? -1 : 1, { skill: fixedSkill(r), before: o => { r.flash = n; r.fic = o ? o.ic : ''; r.fn = o ? o.n : 1; clearTimeout(r.ft); r.ft = setTimeout(() => { r.flash = ''; }, 900); } });
     });
   }
   // כמה עמודות כדאי, לפי הצורה של הרכיב (משבצות הלוח ריבועיות)
@@ -702,6 +703,23 @@ window.RECHIVIM = (function () {
     }
   };
 
+  T.nitzul = {
+    name: 'ניצול נקודות', icon: '🎁', cat: 'הכיתה', desc: 'על מה אפשר לנצל נקודות, וכמה זה עולה. לוחצים על מבצע ובוחרים מי מנצל.', size: [16, 9], title: '🎁 על מה אפשר לנצל נקודות?',
+    def: { color: '#b8892f' }, live: true, raw: () => true,
+    html(it, ctx) {
+      const A = MIV.active(ctx.list), free = ctx.mode === 'free';
+      if (!A.length) return `<div class="wi">${EMPTY('עוד אין מבצעים')}${free ? '<div class="wrow"><button class="wbtn on" data-nzed>➕ לכתוב מבצעים</button></div>' : ''}</div>`;
+      const { cols, rows } = dims(A.length, it, 2.2), cw = 96 / cols, ch = 78 / rows, tag = free ? 'button' : 'div';
+      return `<div class="kg-w"><div class="kg" style="grid-template-columns:repeat(${cols},1fr);--fs:min(${(cw * .1).toFixed(2)}cqw,${(ch * .21).toFixed(2)}cqh)">${A.map(p => `<${tag} class="kg-c nz-c" style="--g:var(--c)" data-nz="${esc(p.id)}"><b>${esc(p.ic)} ${esc(p.name)}</b><span class="nz-n">${MZ.nPts(p.n)}</span>${MIV.scopeH(p) ? `<small>רק על: ${MIV.scopeH(p)}</small>` : ''}</${tag}>`).join('')}</div>${free ? `<div class="km-bar km-end">${moreBtn}</div>` : ''}</div>`;
+    },
+    bind(el, it, ctx) {
+      const on = (q, f) => el.querySelectorAll(q).forEach(b => b.onclick = e => { e.stopPropagation(); ctx.useList(); f(b); });
+      on('[data-nzed]', () => MIV.edit());
+      on('[data-more]', () => NIHUL.mivtzaim(ctx));
+      if (ctx.mode === 'free') on('[data-nz]', b => MIV.open({ mid: b.dataset.nz }));
+    }
+  };
+
   T.mekomot = {
     name: 'המקומות הראשונים', icon: '🥇', cat: 'הכיתה', desc: 'מי מוביל בנקודות: תלמידים או קבוצות, לפי "לוח נקודות" ו"מי עונה?".', size: [10, 8], title: '🥇 המובילים',
     def: { color: '#b8892f', n: '3', of: 's' },
@@ -710,7 +728,8 @@ window.RECHIVIM = (function () {
     html(it, ctx) {
       const S = ctx.K.points.all(), sc = ((it.c.of === 'g' ? S.g : S.s) || {})[ctx.list] || {};
       const who = it.c.of === 'g' ? groupsOf(ctx).map(g => g.name) : namesOf(ctx);
-      const L = who.map(n => [n, sc[n] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, +it.c.n || 3);
+      const us = MIV.used(it.c.of === 'g' ? 'g' : 's', ctx.list);   // מי שניצל נקודות לא יורד מהמקומות הראשונים
+      const L = who.map(n => [n, (sc[n] || 0) + (us[n] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, +it.c.n || 3);
       if (!L.length) return EMPTY('עוד אין נקודות');
       const M = ['🥇', '🥈', '🥉'];
       let rank = 0, prev = null;

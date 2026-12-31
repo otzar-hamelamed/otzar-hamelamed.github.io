@@ -29,6 +29,10 @@ window.MZ = (function () {
   const skills = () => allSkills().filter(s => !s.off);
   const skillOf = m => FIXED[m] || allSkills().find(s => s.id === m) || { id: m, ic: '⭐', name: 'מיומנות שנמחקה' };
 
+  // כמה נקודות שווה מיומנות (המורה קובע בהגדרות, s.pt). נקודה כללית, "מי עונה?" ותורנות = תמיד 1
+  const worth = m => { const s = FIXED[m] || !m ? null : allSkills().find(x => x.id === m); return Math.max(1, Math.min(50, Math.round(+(s && s.pt)) || 1)); };
+  const nPts = n => n === 1 ? 'נקודה אחת' : n + ' נקודות';
+
   /* ---------- תמונות ---------- */
   const img = {
     all() { return store.get(TK, {}); },
@@ -84,7 +88,7 @@ window.MZ = (function () {
     .mzb .pi img{width:100%;height:100%;object-fit:cover}
     .mzb .n{font:900 calc(var(--fs)*var(--k,1))/1.1 "Frank Ruhl Libre",serif;color:#fff;text-shadow:0 .5vmin 2vmin rgba(0,0,0,.6);white-space:nowrap}
     .mzb .g{font-weight:800;font-size:min(6vmin,56px);color:#fbeecb;margin-top:2vmin}
-    .mzb .w{display:inline-block;margin-top:2.4vmin;padding:1.2vmin 5vmin;border-radius:99px;background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;font-weight:800;font-size:min(7vmin,66px);line-height:1.25;box-shadow:0 1vmin 3vmin rgba(0,0,0,.4)}
+    .mzb .mzw{display:inline-block;margin-top:2.4vmin;padding:1.2vmin 5vmin;border-radius:99px;background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;font-weight:800;font-size:min(7vmin,66px);line-height:1.25;box-shadow:0 1vmin 3vmin rgba(0,0,0,.4)}
     @keyframes mzin{from{opacity:0}}@keyframes mzpop{from{transform:scale(.5);opacity:0}}@keyframes mzspin{to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){.mzb,.mzb::before,.mzb .bx{animation:none}}`;
   // המסך נפתח על כל החלון, גם כשהכלי עצמו פתוח בחלון קטן בצד
@@ -96,7 +100,8 @@ window.MZ = (function () {
     return { doc: w.document, host: fs || w.document.body };
   }
   let closeBig = null;
-  // o.who = [{ name, img, ic }], o.group = קבוצה, o.what = על מה, o.ic = סמל של "על מה", o.verb = "קיבלו נקודה", o.luach = מהלוח הדיגיטלי
+  // o.who = [{ name, img, ic }], o.group = קבוצה, o.what = על מה, o.ic = סמל של "על מה", o.verb = "קיבלו נקודה", o.n = כמה נקודות, o.luach = מהלוח הדיגיטלי
+  // o.title ו-o.line = כותרת ושורה אחרות (mivtzaim.js: "ניצל 10 נקודות וקיבל")
   function big(o) {
     K.snd.praise();
     const op = opts(); if (!(o.luach ? op.luach : op.big)) return;
@@ -105,10 +110,10 @@ window.MZ = (function () {
     const longest = Math.max(...o.who.map(p => p.name.length));
     el.className = 'mzb'; el.setAttribute('role', 'status');
     el.style.setProperty('--fs', `min(${Math.min(17, (many && pics ? 90 / o.who.length : 130) / Math.max(4, longest) * 1.5).toFixed(1)}vw,${many ? (pics ? 12 : 46 / o.who.length) : 19}vmin)`);
-    el.innerHTML = `<style>${BIG}</style><div class="bx"><div class="t">כל הכבוד!</div>
+    el.innerHTML = `<style>${BIG}</style><div class="bx"><div class="t">${esc(o.title || 'כל הכבוד!')}</div>
       <div class="ps${pics ? '' : ' st'}">${o.who.map(p => `<div>${p.img || p.ic ? `<div class="pi">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.ic)}</div>` : ''}<div class="n">${esc(p.name)}</div></div>`).join('')}</div>
-      <div class="g">${o.verb ? esc(o.verb) : o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה'}${o.what ? ' על' : '!'}</div>
-      ${o.what ? `<div class="w">${o.ic ? esc(o.ic) + ' ' : ''}${esc(o.what)}</div>` : ''}</div>`;
+      <div class="g">${esc(o.line || (o.verb || (o.group ? 'קיבלה נקודה' : many ? 'קיבלו נקודה' : 'קיבל נקודה')).replace('נקודה', o.n > 1 ? o.n + ' נקודות' : 'נקודה') + (o.what ? ' על' : '!'))}</div>
+      ${o.what ? `<div class="mzw">${o.ic ? esc(o.ic) + ' ' : ''}${esc(o.what)}</div>` : ''}</div>`;
     host.appendChild(el);
     // שם ארוך או כמה שמות: מקטינים עד שהכל נכנס במסך
     const bx = el.querySelector('.bx'), ns = [...el.querySelectorAll('.n')];
@@ -149,7 +154,7 @@ window.MZ = (function () {
   function chooseSkill(name, pic) {
     return new Promise(res => {
       const w = week(0), mine = sums(lists.name, w[0], w[1])[name] || {};
-      const cell = s => `<button class="mz-sk" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b>${mine[s.id] > 0 ? `<small>השבוע: ${mine[s.id]}</small>` : ''}</button>`;
+      const cell = s => `<button class="mz-sk" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b>${worth(s.id) > 1 ? `<em>${nPts(worth(s.id))}</em>` : ''}${mine[s.id] > 0 ? `<small>השבוע: ${mine[s.id]}</small>` : ''}</button>`;
       const d = K.dialog(`<h3>${pic || ''}${esc(name)} - על מה הנקודה?</h3><div class="mz-sks">${skills().map(cell).join('')}${cell(FIXED._)}</div>
         <div class="row" style="margin-top:12px"><button class="btn ghost" data-no>ביטול</button></div>`);
       d.el.classList.add('mz-mid');
@@ -159,11 +164,11 @@ window.MZ = (function () {
     });
   }
   // לאיזו נקודה: שואלים רק אם המורה הפעיל מיומנויות. fixed = מיומנות שנבחרה מראש לכמה תלמידים ברצף.
-  // מחזיר { m, label, ic } בשביל K.points.add, או null אם ביטלו
+  // מחזיר { m, label, ic, n } (n = כמה נקודות) בשביל K.points.add, או null אם ביטלו
   async function forPoint(name, fixed) {
     const pic = img.of(name), m = fixed || (opts().skills ? await chooseSkill(name, pic ? `<img class="mz-pic" src="${pic}" alt="">` : '') : '_');
     if (!m) return null;
-    const s = skillOf(m); return m === '_' ? { m, label: '', ic: '' } : { m, label: s.name, ic: s.ic };
+    const s = skillOf(m); return m === '_' ? { m, label: '', ic: '', n: 1 } : { m, label: s.name, ic: s.ic, n: worth(m) };
   }
   // "על מה הנקודות?" בלוח הדיגיטלי: לשאול בכל לחיצה, או מיומנות אחת לכל מי שלוחצים עליו. done(מיומנות קבועה או '')
   function chooseMode(cur, done) {
@@ -171,7 +176,7 @@ window.MZ = (function () {
     const d = K.dialog(`<h3>🎯 על מה הנקודות?</h3>
       <button class="mz-sk mz-ask${on(ask)}" data-ask><b>❓ לשאול בכל לחיצה</b><small>לוחצים על ילד, ובוחרים על מה הוא מקבל</small></button>
       <p class="small" style="margin:12px 0 6px">או בוחרים עכשיו, וכל ילד שלוחצים עליו מקבל נקודה על זה, עד שמחליפים:</p>
-      <div class="mz-sks">${skills().concat(FIXED._).map(s => `<button class="mz-sk${on(cur ? cur === s.id : !ask && s.id === '_')}" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b></button>`).join('')}</div>
+      <div class="mz-sks">${skills().concat(FIXED._).map(s => `<button class="mz-sk${on(cur ? cur === s.id : !ask && s.id === '_')}" data-m="${esc(s.id)}"><span class="i">${esc(s.ic)}</span><b>${esc(s.name)}</b>${worth(s.id) > 1 ? `<em>${nPts(worth(s.id))}</em>` : ''}</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn" data-ed>✏️ לשנות את המיומנויות</button><button class="btn ghost" data-no>ביטול</button></div>`);
     d.el.classList.add('mz-mid');
     d.el.addEventListener('click', e => {
@@ -201,20 +206,20 @@ window.MZ = (function () {
     const put = (id, p) => { look.set('skills', allSkills().map(s => s.id === id ? Object.assign({}, s, p) : s)); after(); };
     const draw = () => {
       box.hidden = !opts().skills;
-      box.innerHTML = skills().map(s => `<div class="mz-row" data-id="${esc(s.id)}"><button class="btn ghost ico" data-a="ic" title="סמל">${esc(s.ic)}</button><input type="text" maxlength="24" value="${esc(s.name)}" aria-label="שם המיומנות"><button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑</button></div>`).join('') +
-        '<button class="btn sm" data-a="new">➕ מיומנות</button>';
+      box.innerHTML = skills().map(s => `<div class="mz-row" data-id="${esc(s.id)}"><button class="btn ghost ico" data-a="ic" title="סמל">${esc(s.ic)}</button><input type="text" maxlength="24" value="${esc(s.name)}" aria-label="שם המיומנות"><label class="mz-wn" title="כמה נקודות מקבלים על המיומנות הזאת"><input type="number" min="1" max="50" value="${worth(s.id)}" aria-label="כמה נקודות מקבלים על ${esc(s.name)}"> נק'</label><button class="btn ghost sm ico" data-a="del" title="מחיקה">🗑</button></div>`).join('') +
+        '<button class="btn sm" data-a="new">➕ מיומנות</button><p class="muted small" style="margin:6px 0 0">המספר ליד כל מיומנות: כמה נקודות מקבלים עליה בלחיצה אחת. נקודה כללית היא תמיד נקודה אחת.</p>';
     };
     d.el.querySelectorAll('[data-o]').forEach(i => {
       const k = i.dataset.o; if (i.type === 'checkbox') i.checked = opts()[k]; else i.value = String(opts()[k]);
       i.onchange = () => { setOpt(k, i.type === 'checkbox' ? i.checked : +i.value); draw(); after(); };
     });
-    box.addEventListener('change', e => { const r = e.target.closest('[data-id]'), v = e.target.value.trim(); if (!r) return; if (v) put(r.dataset.id, { name: v }); else e.target.value = skillOf(r.dataset.id).name; });
+    box.addEventListener('change', e => { const r = e.target.closest('[data-id]'), v = e.target.value.trim(); if (!r) return; if (e.target.type === 'number') { const n = Math.max(1, Math.min(50, Math.round(+v) || 1)); e.target.value = n; return put(r.dataset.id, { pt: n }); } if (v) put(r.dataset.id, { name: v }); else e.target.value = skillOf(r.dataset.id).name; });
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const r = b.closest('[data-id]'), id = r && r.dataset.id;
       if (b.dataset.a === 'new') {
         look.set('skills', allSkills().concat({ id: 's' + Date.now().toString(36), ic: ICONS[skills().length % ICONS.length], name: 'מיומנות חדשה' }));
-        draw(); after(); const inp = [...box.querySelectorAll('input')].pop(); inp.focus(); inp.select();
+        draw(); after(); const inp = [...box.querySelectorAll('input[type=text]')].pop(); inp.focus(); inp.select();
       }
       if (b.dataset.a === 'del') { put(id, { off: true }); draw(); }
       if (b.dataset.a === 'ic') {
@@ -314,7 +319,6 @@ window.MZ = (function () {
     m0: ['החודש', () => { const t = I.today(), p = I.parts(t); return [iso(I.addDays(t, 1 - (p ? p.day : t.getDate()))), iso(t)]; }],
     all: ['כל הזמן', () => ['0000-00-00', '9999-99-99']]
   };
-  const nPts = n => n === 1 ? 'נקודה אחת' : n + ' נקודות';
   const spanOf = k => k === 'all' ? '' : span(...PERIODS[k][1]());
 
   /* ---------- דו"ח של תלמיד אחד: מה הוא קיבל, מתי ועל מה ---------- */
@@ -327,6 +331,9 @@ window.MZ = (function () {
   }
   const recent = list => sums(list, ...PERIODS.d7[1]());   // 7 הימים האחרונים, לכל תלמיד
   const dayName = d => 'יום ' + WD[day(d).getDay()] + ', ' + I.text(day(d));
+  // הניצולים (mivtzaim.js), אם הכלי הזה טוען אותם
+  const nitzul = (list, from, to) => window.MIV ? MIV.log(list, from, to) : [];
+  const usedText = (list, name) => { const n = window.MIV ? MIV.used('s', list)[name] || 0 : 0; return n ? ', אחרי שניצל ' + n : ''; };
   function student(name, per, over) {   // over = נפתח מעל הדו"ח של הכיתה
     per = PERIODS[per] ? per : 'd7';
     const list = lists.name, names = lists.names.includes(name) ? lists.names : [name].concat(lists.names);
@@ -342,11 +349,13 @@ window.MZ = (function () {
     const what = w => w.map(x => `<span class="mz-w">${esc(x.ic)} ${esc(x.name)}${x.n !== 1 ? ` <b><bdi dir="ltr">${x.n}</bdi></b>` : ''}</span>`).join(' ');
     const html = x => `<div class="mz-st"><div class="mz-stn">${img.of(name) ? `<img class="mz-pic" src="${img.of(name)}" alt="">` : ''}<b>${esc(name)}</b><small>${esc(title())}</small></div><div class="mz-sum"><b>${x.n}</b><small>${x.n === 1 ? 'נקודה' : 'נקודות'}</small></div></div>` +
       (x.days.length ? `<div class="mz-ws">${what(x.cats)}</div><table class="mz-tbl"><tr><th>מתי</th><th>על מה</th><th>נקודות</th></tr>${x.days.map(r => `<tr><td>${esc(dayName(r.d))}</td><td>${what(r.w)}</td><td><b>${r.n}</b></td></tr>`).join('')}</table>`
-        : '<div class="empty">אין נקודות בתקופה הזאת.</div>');
+        : '<div class="empty">אין נקודות בתקופה הזאת.</div>') + nz();
+    const nzL = () => nitzul(list, ...PERIODS[per][1]()).filter(e => !e.g && e.who === name);
+    const nz = () => { const L = nzL(); return L.length ? `<h4 class="mz-h">🎁 ניצול נקודות</h4><table class="mz-tbl"><tr><th>מתי</th><th>מה קיבל</th><th>נקודות</th></tr>${L.map(e => `<tr><td>${esc(dayName(e.d))}</td><td>${esc(e.ic)} ${esc(e.name)}</td><td><b>${e.n}</b></td></tr>`).join('')}</table>` : ''; };
     const draw = () => {
       const x = D(), only = x.days.length && !opts().skills && x.cats.every(c => c.id === '_');
       $q('[data-n]').value = name; $q('[data-per]').value = per;
-      body.innerHTML = html(x) + `<p class="muted small">בלוח יש ל${esc(name)} עכשיו ${esc(nPts(K.points.get(name, list)))} בסך הכל. הדו"ח סופר לפי ימים, גם אחרי איפוס הלוח.</p>` +
+      body.innerHTML = html(x) + `<p class="muted small">בלוח יש ל${esc(name)} עכשיו ${esc(nPts(K.points.get(name, list)))} בסך הכל${usedText(list, name)}. הדו"ח סופר לפי ימים, גם אחרי איפוס הלוח.</p>` +
         (only ? '<div class="mz-rule">כאן כתוב "נקודה כללית", כי עוד לא בוחרים על מה הנקודה. אם מפעילים <b>מיומנויות</b>, כל לחיצה בלוח שואלת על מה הנקודה (תפילה, לימוד, הקשבה ועוד), והדו"ח מראה את זה. <button class="btn sm" data-a="skills">להפעיל מיומנויות</button></div>' : '');
     };
     $q('[data-n]').onchange = e => { name = e.target.value; draw(); };
@@ -363,7 +372,7 @@ window.MZ = (function () {
         if (!x.days.length) return K.toast('אין מה לייצא בתקופה הזאת');
         Excel.download('דו"ח נקודות - ' + name + ' - ' + title(), [
           { name: 'לפי ימים', rows: [['יום', 'תאריך', 'תאריך לועזי', 'על מה', 'נקודות']].concat(x.days.slice().reverse().flatMap(r => r.w.map(w => ['יום ' + WD[day(r.d).getDay()], I.text(day(r.d)), r.d.split('-').reverse().join('/'), w.name, w.n])), [['סה"כ', '', '', '', x.n]]) },
-          { name: 'סיכום', rows: [['על מה', 'נקודות']].concat(x.cats.map(c => [c.name, c.n]), [['סה"כ', x.n]]) }]);
+          { name: 'סיכום', rows: [['על מה', 'נקודות']].concat(x.cats.map(c => [c.name, c.n]), [['סה"כ', x.n]]) }].concat(nzL().length ? { name: 'ניצול נקודות', rows: [['תאריך', 'מה קיבל', 'נקודות']].concat(nzL().map(e => [I.text(day(e.d)), e.name, e.n])) } : []));
       }
       if (a === 'copy') copy(['📋 הנקודות של ' + name + ' - ' + title() + ': ' + x.n].concat(x.days.map(r => dayName(r.d) + ': ' + r.w.map(w => w.name + (w.n !== 1 ? ' ' + w.n : '')).join(', '))).join('\n'));
       if (a === 'print') printIt(`<h1>📋 דו"ח נקודות</h1><div class="mz-sub">${esc(list)}</div>` + html(x));
@@ -435,6 +444,8 @@ window.MZ = (function () {
       S.push({ name: 'לפי ימים', rows: R });
     }
     if (x.toranim.length) S.push({ name: 'תורנים', rows: [['שבוע', 'תפקיד', 'תורן', 'נקודות', 'מה היה']].concat(x.toranim.flatMap(w => w.jobs.flatMap(j => j.who.map(p => [span(w.week, iso(I.addDays(day(w.week), 5))), j.name, p.name, p.pts, w.note])))) });
+    const N = nitzul(x.list, x.from, x.to);
+    if (N.length) S.push({ name: 'ניצול נקודות', rows: [['תאריך', 'תאריך לועזי', 'שם', 'מה קיבל', 'נקודות']].concat(N.map(e => [I.text(day(e.d)), e.d.split('-').reverse().join('/'), e.who, e.name, e.n])) });
     if (full && S.length > 2) S.unshift(S.splice(1, 1)[0], S.splice(1, 1)[0]);
     Excel.download((full ? 'דו"ח נקודות - ' : 'מצטיינים - ') + x.list + ' - ' + title, S);
   }
@@ -451,5 +462,5 @@ window.MZ = (function () {
   const subs = [];   // גם "להפעיל מיומנויות" מתוך הדו"ח
   window.addEventListener('storage', e => { if ([LK, TK, K.yoman.key].includes(e.key)) subs.forEach(f => f()); });
 
-  return { look, opts, setOpt, skills, skillOf, img, RULE, upload, big, chooseSkill, forPoint, chooseMode, symMap, pickSym, gSkills, groupPoint, PERIODS, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
+  return { look, opts, setOpt, skills, skillOf, FIXED, img, RULE, upload, big, chooseSkill, forPoint, chooseMode, worth, nPts, printIt, copy, dayName, symMap, pickSym, gSkills, groupPoint, PERIODS, settings, report, student, recent, data, week, sums, ptsOf, span, sunday, on: f => subs.push(f) };
 })();

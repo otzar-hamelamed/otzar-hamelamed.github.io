@@ -94,6 +94,7 @@
     },
     // על מה קיבלו נקודות בכל יום, המיומנויות והמראה של לוח הנקודות, והתמונות שהמורה העלה (כל תמונה בנפרד)
     otzar_yoman_nekudot_v1: Object.assign({ name: 'יומן הנקודות' }, obj),
+    otzar_mivtzaim_v1: Object.assign({ name: 'ניצול נקודות' }, obj),   // מי ניצל נקודות, לכל רשימה (kelim/files/mivtzaim.js)
     otzar_nekudot_look_v1: Object.assign({ name: 'מיומנויות וסמלים' }, obj),
     otzar_tmunot_v1: Object.assign({ name: 'תמונות התלמידים והרקע' }, obj),
     otzar_kvutzot_v1: perList('last', 'קבוצות'),
@@ -126,7 +127,7 @@
   }
 
   /* ---------- מחשב חדש: הלוח והרשימה הריקים שנפתחים לבד לא נחשבים, ובוחרים את הכיתה שהמורה עבד בה ---------- */
-  const KITA = 'otzar_kita_shelanu_v2', RESH = 'otzar_reshimot_v1', NEK = 'otzar_nekudot_v1', YOM = 'otzar_yoman_nekudot_v1';
+  const KITA = 'otzar_kita_shelanu_v2', RESH = 'otzar_reshimot_v1', NEK = 'otzar_nekudot_v1', YOM = 'otzar_yoman_nekudot_v1', MIV = 'otzar_mivtzaim_v1';
   const BCHIRA = 'otzar_bchira';   // בענן בלבד: { kita, list } - הכיתה והרשימה האחרונות שהמורה עבד בהן
   const OLD_START = 'iykzimas';          // הלוח הראשון כמו שנפתח לפני שהתחילו לשמור את k.start
   const has = o => !!o && Object.keys(o).length > 0;
@@ -169,8 +170,8 @@
   }
   // דברים קטנים (צבעים, סמלים, תמונות) - לא שואלים עליהם, החדש נכנס
   const NO_ASK = { otzar_nekudot_look_v1: 1, otzar_tmunot_v1: 1, otzar_ktav_v1: 1, otzar_hagrala_v1: 1 };
-  // נקודות של רשימה והיומן שלהן (על מה, בכל יום) הולכים יחד: בחירה אחת לשניהם
-  const groupOf = (k, id) => k === NEK ? 'nek:' + id : k === YOM ? 'nek:' + id.slice(0, -11) : k + ':' + id;
+  // נקודות של רשימה, היומן שלהן (על מה, בכל יום) ומי ניצל אותן הולכים יחד: בחירה אחת לכולם
+  const groupOf = (k, id) => k === NEK || k === MIV ? 'nek:' + id : k === YOM ? 'nek:' + id.slice(0, -11) : k + ':' + id;
   // השתנה בשני הצדדים? (m.b חסר = מחשב שסונכרן לפני שהתחילו לזכור את b: פעם אחת לפי הזמן, כמו קודם)
   function clash(k, id, l, c, m) {
     if (!l || !c || NO_ASK[k] || !m.b) return false;

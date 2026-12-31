@@ -1,0 +1,63 @@
+/* מבצעים וניצול נקודות (mivtzaim.js) */
+.mv:focus{outline:0}
+.mv-c{display:inline-block;background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;border-radius:999px;padding:1px 14px;font-weight:800;white-space:nowrap}
+.mv-on{font-size:21px;margin:0 0 10px}
+.mv-ns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:58vh;overflow:auto;padding:2px}
+.mv-ns button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;padding:6px;border:2px solid var(--gold-l);border-radius:14px;background:#fff;color:var(--brown-d);font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.mv-ns small{font-size:15px;color:#1e6b3c;font-weight:700}
+.mv-ns button:disabled small{color:var(--muted)}
+.mv-bal{font-size:19px;margin-bottom:12px}
+.mv-bal>b{font:900 40px/1 Assistant,Arial,sans-serif;color:var(--brown);vertical-align:-4px}
+.mv-bal>span{display:block;margin-top:6px}
+.mv-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;max-height:46vh;overflow:auto;padding:2px}
+.mv-ps>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;padding:10px 8px;border:2px solid var(--gold-l);border-radius:16px;background:#fff;color:var(--brown-d);font-size:19px;line-height:1.25}
+.mv-ps i{font-style:normal;font-size:34px;line-height:1.1}
+.mv-ps small{font-size:14px;color:var(--muted)}
+.mv-ps small.mv-no{color:#a12a1a;font-weight:700}
+.mv-ns button:disabled,.mv-ps>button:disabled{background:#f3ecdc;border-style:dashed;cursor:not-allowed;color:var(--muted)}
+.mv-ns button:not(:disabled):hover,.mv-ps>button:not(:disabled):hover{background:var(--gold-xl);border-color:var(--gold)}
+.mv-ps>button[aria-pressed=true]{background:var(--gold-xl);border-color:var(--brown);box-shadow:0 0 0 2px var(--brown)}
+.mv-x{margin-top:12px}
+.mv-x summary{cursor:pointer;font-weight:700;color:var(--brown)}
+.mv-x .row{margin-top:8px}
+.mv .mv-x input[type=text]{flex:1;min-width:160px;margin:0}
+.mv-r{border:1px solid var(--line);border-radius:12px;background:#fff;padding:4px 10px 6px;margin-bottom:8px}
+.mv-r.off{opacity:.65;background:#f3ecdc}
+.mv-r .mz-row{margin:2px 0}
+.mv-r [data-f=on]{width:22px;height:22px;accent-color:var(--brown);flex:none}
+.mv-r .mz-wn input{width:74px}
+.mv-s{border:0;background:none;color:var(--muted);font-size:15px;padding:4px 0;text-align:start}
+.mv-s u{color:var(--brown);font-weight:700;text-underline-offset:3px}
+.mv-m{border-top:1px dashed var(--line);padding:8px 0 4px}
+.mv-m .row{margin:6px 0}
+.mv-k{min-height:40px;border:2px solid var(--line);border-radius:999px;background:#fff;color:var(--brown-d);padding:2px 14px;font-size:16px;font-weight:700}
+.mv-k[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--gold-xl)}
+.mv-f{gap:16px;font-size:16px}
+.mv-f input[type=date]{font:inherit;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-height:42px}
+.mv-o{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+.mv-ok{width:24px;height:24px;accent-color:var(--brown)}
+/* הדף שמציגים לכיתה */
+.mvs{--bg:radial-gradient(ellipse at center,#fdf6e0 40%,#ecd7a2 100%);--h:#5a3414;--card:#fffdf6;--ink:#341c08;--ln:#c9a24a;--sub:#6b5641;
+  position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:10px 3vw 14px;color:var(--ink);overflow:auto}
+.mvs[data-t=malchut]{--bg:radial-gradient(circle at 50% 30%,#2a4c94,#0f2148);--h:#f6d88c;--card:#fbfcff;--ink:#12244d;--ln:#d9b45a;--sub:#46557a}
+.mvs[data-t=yaar]{--bg:radial-gradient(circle at 50% 30%,#2f6b4d,#123524);--h:#f6d88c;--card:#fbfff9;--ink:#133524;--ln:#d9b45a;--sub:#45604f}
+.mvs[data-t=layla]{--bg:radial-gradient(circle at 20% 30%,#fff8 1px,transparent 2px) 0 0/90px 90px,radial-gradient(circle at 70% 60%,#fff6 1px,transparent 2px) 0 0/130px 130px,linear-gradient(180deg,#0c1a3a,#1d2f5e);--h:#fff;--card:#eef3ff;--ink:#12204a;--ln:#8fa8e0;--sub:#475683}
+.mvs-b{flex:none;align-self:stretch;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;opacity:.75;transition:opacity .15s}
+.mvs-b:hover,.mvs-b:focus-within{opacity:1}
+.mvs-b button,.mvs-b select{min-height:36px;padding:2px 12px;font-size:15px;font-weight:700;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--ink)}
+.mvs h1{flex:none;margin:1vh 0 1.6vh;font:900 min(8.4vh,6vw)/1.1 "Frank Ruhl Libre",serif;color:var(--h);text-align:center}
+.mvs-g{flex:1;min-height:0;width:100%;max-width:1700px;display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.6vh 1.4vw;font-size:var(--f,24px)}
+.mvs-g.long{flex:none;grid-auto-rows:auto}
+.mvs-c{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.22em;min-width:0;padding:.4em .5em;background:var(--card);color:var(--ink);border:3px solid var(--ln);border-radius:.6em;box-shadow:0 6px 18px rgba(0,0,0,.18);text-align:center;line-height:1.15}
+button.mvs-c:hover,button.mvs-c:focus-visible{outline:4px solid var(--ln);outline-offset:2px}
+.mvs-c i{font-style:normal;font-size:1.7em;line-height:1.05}
+.mvs-c b{font-weight:800}
+.mvs-n{background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;border-radius:99px;padding:.06em .7em;font-weight:900;font-size:1.08em;white-space:nowrap}
+.mvs-c small{font-size:.56em;color:var(--sub);font-weight:700}
+.mvs-h{flex:none;text-align:center;margin:1.4vh 0 0;font-size:min(3.4vh,24px);font-weight:700;color:var(--h)}
+#mz-print .mvp{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+#mz-print .mvp>div{break-inside:avoid;border:1.2mm solid #b8892f;border-radius:5mm;padding:5mm;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;font-size:18pt;line-height:1.2}
+#mz-print .mvp i{font-style:normal;font-size:34pt;line-height:1.1}
+#mz-print .mvp span{font-weight:900;font-size:20pt;border:.5mm solid #5a3414;border-radius:99mm;padding:0 6mm}
+#mz-print .mvp small{font-size:11pt}
+@media (max-width:600px){ .mv-ps,.mv-ns{grid-template-columns:1fr 1fr} .mv-r .mz-row{flex-wrap:wrap} .mv-r .mz-row input[type=text]{flex-basis:55%} }
