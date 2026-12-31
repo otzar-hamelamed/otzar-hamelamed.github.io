@@ -161,7 +161,7 @@ window.Dmut = (function () {
   </g>
 </svg>`;
 
-  let box = null, bubble = null, timer = null, moodTimer = null, hidden = false;
+  let box = null, bubble = null, txt = null, timer = null, moodTimer = null, hidden = false;
   const NAME = 'שלוימי';
   const QS = () => (window.EZ_SHLOMI || []).filter(x => x && x.sheela && x.tshuva);
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -179,12 +179,14 @@ window.Dmut = (function () {
     if (box) return;
     box = document.createElement('div');
     box.className = 'dm';
-    box.innerHTML = `<div class="dm-bubble" role="status" aria-live="polite" hidden></div>
+    box.innerHTML = `<div class="dm-bubble" hidden><button type="button" class="dm-x" aria-label="סגירה" title="סגירה">✕</button><div class="dm-txt" role="status" aria-live="polite"></div></div>
       <div class="dm-me"><button type="button" class="dm-sound"></button>${QS().length || window.EZ_TOUR ? `<button type="button" class="dm-ask" aria-label="שאלה ל${NAME}" title="שאלה ל${NAME}">❓</button>` : ''}
         <button type="button" class="dm-btn" aria-label="${NAME}, החבר שלי">${svg}</button><span class="dm-name">${NAME}</span></div>`;
     document.body.appendChild(box);
     bubble = box.querySelector('.dm-bubble');
-    bubble.onclick = e => { if (!e.target.closest('button')) bubble.hidden = true; };
+    txt = box.querySelector('.dm-txt');   // התוכן מתחלף, וכפתור הסגירה נשאר תמיד
+    bubble.onclick = e => { if (!e.target.closest('button')) quiet(); };
+    box.querySelector('.dm-x').onclick = quiet;
     box.querySelector('.dm-btn').onclick = () => { Kol.pop(); say(TIPS[Math.floor(Math.random() * TIPS.length)] + (QS().length ? ' (יש לך שאלה, או רוצה הדרכה? לוחצים על ❓)' : ''), 'wave'); };
     const ab = box.querySelector('.dm-ask');
     if (ab) ab.onclick = () => ask();
@@ -209,7 +211,7 @@ window.Dmut = (function () {
     Kol.pop();
     mood('think', 2600);
     clearTimeout(timer);
-    bubble.innerHTML = `<b class="dm-ask-h">${nose ? 'שאלות על ' + esc(nose) : 'מה תרצה לשאול אותי?'}</b><div class="dm-qs">${topics.map((t, k) => `<button type="button" class="dm-topic" data-nose="${k}">${t === 'נקודות' ? '🪙 ' : ''}שאלות על ${esc(t)} ←</button>`).join('')}${acts.map((a, k) => (a.nose || '') === nose ? `<button type="button" class="dm-act" data-act="${k}">${esc(a.text)}</button>` : '').join('')}${tour ? '<button type="button" class="dm-tour">🧭 הדרכה: איך הכל עובד?</button>' : ''}${list.map((x, k) => String(x.nose || '').trim() === nose ? `<button type="button" data-q="${k}">${esc(x.sheela)}</button>` : '').join('')}${nose ? '<button type="button" class="dm-topic" data-nose="-1">→ חזרה</button>' : ''}</div>`;
+    txt.innerHTML = `<b class="dm-ask-h">${nose ? 'שאלות על ' + esc(nose) : 'מה תרצה לשאול אותי?'}</b><div class="dm-qs">${topics.map((t, k) => `<button type="button" class="dm-topic" data-nose="${k}">${t === 'נקודות' ? '🪙 ' : ''}שאלות על ${esc(t)} ←</button>`).join('')}${acts.map((a, k) => (a.nose || '') === nose ? `<button type="button" class="dm-act" data-act="${k}">${esc(a.text)}</button>` : '').join('')}${tour ? '<button type="button" class="dm-tour">🧭 הדרכה: איך הכל עובד?</button>' : ''}${list.map((x, k) => String(x.nose || '').trim() === nose ? `<button type="button" data-q="${k}">${esc(x.sheela)}</button>` : '').join('')}${nose ? '<button type="button" class="dm-topic" data-nose="-1">→ חזרה</button>' : ''}</div>`;
     bubble.querySelectorAll('[data-nose]').forEach(b => b.onclick = () => ask(topics[+b.dataset.nose] || ''));
     const bindActs = () => bubble.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { bubble.hidden = true; acts[+b.dataset.act].fn(); });
     bindActs();
@@ -219,7 +221,7 @@ window.Dmut = (function () {
     bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
     bubble.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
       const x = list[+b.dataset.q];
-      bubble.innerHTML = `<div class="dm-q-asked">${esc(x.sheela)}</div><div class="dm-a">${esc(x.tshuva)}</div>
+      txt.innerHTML = `<div class="dm-q-asked">${esc(x.sheela)}</div><div class="dm-a">${esc(x.tshuva)}</div>
         ${acts.map((a, k) => a.ask || (nose && a.nose === nose) ? `<button type="button" class="dm-more" data-act="${k}">${a.ask ? 'לא עזר לי. ' : ''}${esc(a.text)}</button>` : '').join('')}
         <button type="button" class="dm-more dm-back">❓ עוד שאלה</button>`;
       bubble.querySelector('.dm-back').onclick = () => ask(nose);
@@ -251,7 +253,7 @@ window.Dmut = (function () {
     mood(m || 'happy', Math.min(ms || 4200, 3000));
     if (!text) return;
     if (!bubble.hidden && bubble.querySelector('.dm-qs,.dm-more')) return;   // באמצע שאלה: לא מפריעים
-    bubble.textContent = text;
+    txt.textContent = text;
     bubble.hidden = false;
     bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
     clearTimeout(timer);
@@ -259,7 +261,7 @@ window.Dmut = (function () {
   }
 
   function hide() { hidden = true; if (box) box.hidden = true; }
-  function quiet() { if (bubble) bubble.hidden = true; }
+  function quiet() { clearTimeout(timer); if (bubble) bubble.hidden = true; }
   function show() { hidden = false; mount(); box.hidden = false; }
 
   // עותק של הציור עם שמות פנימיים משלו (כדי שיופיע נכון גם בהדפסה, כשיש כמה ציורים בדף)
