@@ -362,3 +362,10 @@ html.en .ks-ed.empty::before{content:"Write here..."}
 
 /* באנגלית: שם בעברית בתוך שורה של סדר היום נשאר במקום שלו */
 html.en-ltr .sd *{unicode-bidi:isolate}
+
+/* ניצול נקודות */
+.nz-c{font-family:inherit;font-size:var(--fs);line-height:1.15;text-align:center;color:var(--ink);gap:.25em;padding:.3em}
+button.nz-c{cursor:pointer}
+button.nz-c:hover{box-shadow:0 0 0 3px var(--c)}
+.nz-c b{color:var(--ink)}
+.nz-n{background:linear-gradient(180deg,#f7e0a0,#d9ab48);color:#341c08;border-radius:99px;padding:0 .7em;font-weight:900;white-space:nowrap}

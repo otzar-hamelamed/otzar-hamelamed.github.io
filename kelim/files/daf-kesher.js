@@ -2,12 +2,12 @@
 // צריך לפניו: klei.js, ivri.js, excel.js, mitztayen.js (המצטיינים והתורנים), mischakim-maagar.js (שאלות לפרשה), daf-kesher-word.js (קובצי וורד)
 //
 // מאיפה באים הדברים:
-//   מצטיינים - לוח הנקודות (MZ.data), תורנים - לוח התורנים, "מה למדנו" - היומן של "לוח דיגיטלי לכיתה".
+//   מצטיינים - לוח הנקודות (MZ.data), ניצלו נקודות - המבצעים (MIV.log), תורנים - לוח התורנים, "מה למדנו" - היומן של "לוח דיגיטלי לכיתה".
 //   הם מתעדכנים לבד. מה שהמורה שינה ביד נשאר כמו שכתב, וכפתור "להביא שוב" מחזיר למה שבלוחות.
 //
 // נשמר ב-otzar_daf_kesher_v1 (ובענן, assets/js/anan.js):
 //   'רשימה|תאריך של יום ראשון' = { חלק: {...} }     מה שכתוב בדף של אותו שבוע:
-//       mz, tor: { ov: { מפתח השורה: { ic, name, who } }, add: [{ id, ic, name, who }], hide: [מפתחות], note }
+//       mz, tor, niz: { ov: { מפתח השורה: { ic, name, who } }, add: [{ id, ic, name, who }], hide: [מפתחות], note }
 //       mz.pl = כמה מקומות היו בדף כשהדפיסו או שלחו אותו (כדי שהרשימה של כל השבועות לא תשתנה אחר כך)
 //       lam, hod, sip, x...: { text },  qa: { list: [{ q, a }] }
 //   'look:רשימה' = { order, off, wide, titles, form, kita, school, morah, bracha, theme, pages, places, pts, cnt, tor, ans }   נשאר משבוע לשבוע
@@ -23,7 +23,7 @@
   const FORMS = { kart: 'כרטיסים בשני טורים', iton: 'עיתון', michtav: 'מכתב, טור אחד' };
   const SECS = {
     hod: '📢 הודעות מהרב', mz: '🏆 מצטייני השבוע', lam: '📚 מה למדנו השבוע', tor: '🧹 התורנים המצטיינים',
-    qa: '🕯️ שאלות לשולחן שבת', sip: '📖 סיפור לשבת'
+    qa: '🕯️ שאלות לשולחן שבת', sip: '📖 סיפור לשבת', niz: '🎁 ניצלו נקודות'
   };
   const ORDER = Object.keys(SECS);
   // תבניות מוכנות: מה יש בדף (לפי הסדר), מה לכל הרוחב, ובאיזו צורה. התוכן שנכתב לא נמחק כשמחליפים תבנית
@@ -52,7 +52,7 @@
 
   function body(s, web) {
     if (s.k === 'mz') return `<div class="md" style="--n:${s.w ? Math.min(s.rows.length, s.rows.length === 4 ? 4 : 3) : Math.min(2, s.rows.length)}">${s.rows.map(r => `<div><div class="i">${esc(r.ic)}</div><div class="k">${esc(r.name)}</div><div class="v">${esc(r.who)}</div></div>`).join('')}</div>`;
-    if (s.k === 'tor') return s.rows.map(r => `<div class="tr"><div class="k">${esc(r.ic)} ${esc(r.name)}</div><div class="v">${esc(r.who)}</div></div>`).join('') + (s.note ? `<div class="nt">${paras(s.note)}</div>` : '');
+    if (s.k === 'tor' || s.k === 'niz') return s.rows.map(r => `<div class="tr"><div class="k">${esc(r.ic)} ${esc(r.name)}</div><div class="v">${esc(r.who)}</div></div>`).join('') + (s.note ? `<div class="nt">${paras(s.note)}</div>` : '');
     if (s.k === 'qa') {
       const Q = s.list, A = web ? (s.ans === 'none' ? 'none' : 'web') : s.ans || 'under';
       if (A === 'grid') return `<div class="gq">${Q.map(x => `<div><div class="gt">${esc(x.q)}</div>${x.a ? `<div class="ga">${esc(x.a)}</div>` : ''}</div>`).join('')}</div>`;
@@ -157,7 +157,7 @@
   const dk = () => lists.name + '|' + week;
   const daf = () => DB[dk()] || {};
   const partOf = (id, w) => (DB[lists.name + '|' + w] || {})[id] || {}, part = id => partOf(id, week);
-  const LOOK = { order: ORDER, off: [], wide: ['hod', 'mz', 'sip'], titles: {}, kita: null, school: '', morah: '', bracha: null, theme: 'zahav', form: 'kart', pages: 'auto', places: 1, pts: false, cnt: false, tor: 'best', ans: 'under' };
+  const LOOK = { order: ORDER, off: [], wide: ['hod', 'mz', 'sip'], titles: {}, kita: null, school: '', morah: '', bracha: null, theme: 'zahav', form: 'kart', pages: 'auto', places: 1, pts: false, cnt: false, tor: 'best', nizl: false, ans: 'under' };
   function look() {
     const own = DB['look:' + lists.name]; let base = {};
     // כיתה חדשה: בית הספר, המורה והעיצוב כמו בכיתה אחרת
@@ -206,6 +206,13 @@
     const rows = w.jobs.map(j => ({ key: j.name, ic: ics[j.name] || '⭐', name: j.name, who: j.who.filter(p => !bestOnly || p.pts > 0).map(p => p.name + (o.pts && p.pts ? ' (' + p.pts + ')' : !bestOnly && p.pts > 0 ? ' ⭐' : '')).join(', '), P: j.who.filter(p => p.pts > 0).map(p => ({ place: 1, n: p.pts, names: [p.name] })) })).filter(r => r.who);
     return { live: rows.length > 0, rows, note: w.note, all: o.tor === 'best' && !bestOnly };
   }
+  // מי ניצל נקודות השבוע: שורה לכל מבצע. ואם ביקשו - גם על מה אפשר לנצל
+  function autoNiz(w) {
+    const o = look(), R = [];
+    MIV.log(lists.name, w, plus(w, 6)).forEach(e => { let r = R.find(x => x.name === e.name); if (!r) R.push(r = { key: 'n:' + e.name, ic: e.ic, name: e.name, W: {} }); r.W[e.who] = (r.W[e.who] || 0) + e.n; });
+    const A = o.nizl ? MIV.active() : [];
+    return { live: R.length > 0, rows: R.map(r => ({ key: r.key, ic: r.ic, name: r.name, who: Object.keys(r.W).map(n => n + (o.pts ? ' (' + r.W[n] + ')' : '')).join(', ') })), note: A.length ? 'על מה אפשר לנצל: ' + A.map(p => p.name + ' (' + MZ.nPts(p.n) + ')').join(', ') : '' };
+  }
   // היומן "מה למדנו היום" שבלוח הדיגיטלי, של הכיתה שמחוברת לרשימה הזאת
   function autoLam() {
     const kitot = Object.values(store.get('otzar_kita_shelanu_v2', {}).kitot || {}), mine = kitot.filter(k => k && k.list === lists.name);
@@ -215,7 +222,7 @@
     }));
     return out.join('\n');
   }
-  const AUTO = { mz: autoMz, tor: autoTor };
+  const AUTO = { mz: autoMz, tor: autoTor, niz: autoNiz };
   function rowsOf(id, w) {
     const a = AUTO[id](w || week), p = partOf(id, w || week), ov = p.ov || {}, hide = p.hide || [];
     const keys = new Set(a.rows.map(r => r.key));
@@ -276,6 +283,7 @@
       if (AUTO[id]) {
         s.rows = shown(id).map(r => ({ ic: r.ic, name: r.name, who: r.who.trim() }));
         if (id === 'tor') { s.note = noteOf().trim(); if (!s.note) delete s.note; }
+        if (id === 'niz') { s.note = autoNiz(week).note; if (!s.note) delete s.note; }
         if (!s.rows.length && !s.note) return;
       } else {
         if (id === 'qa') { s.list = qaOf().filter(x => x.q.trim()).map(x => ({ q: x.q.trim(), a: (x.a || '').trim() })); s.ans = o.ans; if (!s.list.length) return; }
@@ -331,19 +339,20 @@
     const N = lists.names.filter(n => !B[n] && !now.includes(n));
     return !lists.names.length ? '' : N.length ? `<b>עוד לא היו מצטיינים השנה (${N.length}):</b> ${N.map(esc).join(', ')}` : '<b>✓ כל התלמידים כבר היו מצטיינים השנה.</b>';
   }
+  const LBL = { mz: 'על מה', tor: 'התפקיד', niz: 'מה קיבלו' };
   function rowsEd(id) {
     return rowsOf(id).map(r => `<div class="rw" data-r="${esc(r.key)}"${r.mine ? ' data-mine="1"' : ''}><button class="btn ghost ico" data-a="ic" title="סמל">${esc(r.ic)}</button>
-      <input type="text" data-f="name" value="${esc(r.name)}" maxlength="60" aria-label="${id === 'mz' ? 'על מה' : 'התפקיד'}" placeholder="${id === 'mz' ? 'על מה' : 'התפקיד'}">
+      <input type="text" data-f="name" value="${esc(r.name)}" maxlength="60" aria-label="${LBL[id]}" placeholder="${LBL[id]}">
       <input type="text" data-f="who" value="${esc(r.who)}" aria-label="שמות" placeholder="שמות, עם פסיק ביניהם">
       <button class="btn ghost ico" data-a="del" title="להוריד מהדף">🗑</button>${id === 'mz' ? `<div class="wz">${chips(r)}</div>` : ''}</div>`).join('') + `<div class="row"><button class="btn sm" data-a="add">➕ שורה</button></div>`;
   }
   const status = (id) => {
-    const from = { mz: 'מלוח הנקודות', tor: 'מלוח התורנים', lam: 'מהיומן של הלוח הדיגיטלי' }[id], p = part(id);
+    const from = { mz: 'מלוח הנקודות', tor: 'מלוח התורנים', niz: 'מהמבצעים של לוח הנקודות', lam: 'מהיומן של הלוח הדיגיטלי' }[id], p = part(id);
     const hand = id === 'lam' ? p.text != null : p.ov || p.hide || p.note != null;
     const live = id === 'lam' ? !!autoLam() : AUTO[id](week).live;
     if (hand) return `<div class="src hand"><b>✏️ שיניתם ביד</b>${live ? `<button class="btn ghost sm" data-a="again">🔄 להביא שוב ${from}</button>` : ''}</div>`;
     if (live) return `<div class="src"><b>✓ הגיע ${from}</b> <span>ומתעדכן לבד. אפשר לתקן כאן.</span></div>`;
-    return `<div class="src">${id === 'mz' ? '<span>השבוע עוד אין נקודות בלוח הנקודות. כותבים כאן שמות, או נותנים נקודות לפי מיומנויות שם והם מגיעים לבד.</span><a class="btn ghost sm" href="/kelim/nekudot/" target="_blank">⭐ ללוח הנקודות</a>'
+    return `<div class="src">${id === 'niz' ? '<span>השבוע עוד אף אחד לא ניצל נקודות. את המבצעים כותבים בלוח הנקודות, בכפתור "🎁 מבצעים".</span><a class="btn ghost sm" href="/kelim/nekudot/" target="_blank">⭐ ללוח הנקודות</a>' : id === 'mz' ? '<span>השבוע עוד אין נקודות בלוח הנקודות. כותבים כאן שמות, או נותנים נקודות לפי מיומנויות שם והם מגיעים לבד.</span><a class="btn ghost sm" href="/kelim/nekudot/" target="_blank">⭐ ללוח הנקודות</a>'
       : id === 'tor' ? '<span>אין תורנים לשבוע הזה בלוח התורנים. מוסיפים שורה כאן, או מגרילים שם.</span><a class="btn ghost sm" href="/kelim/toranim/" target="_blank">🧹 ללוח התורנים</a>'
         : '<span>מי שכותב כל יום "מה למדנו היום" בלוח הדיגיטלי, מקבל את זה כאן לבד. אפשר גם לכתוב כאן.</span>'}</div>`;
   };
@@ -355,6 +364,7 @@
       <p class="hint">הסימונים כאן נראים רק לכם. להורים יוצא רק מה שכתוב בדף.</p>`;
     if (id === 'tor') return status(id) + `<div class="opts"><label>מי מופיע: ${sel('tor', o.tor, { best: 'רק מי שקיבל נקודה על התורנות', all: 'כל התורנים (⭐ למי שקיבל נקודה)' })}</label></div>` +
       (autoTor(week).all ? '<p class="hint">השבוע אף תורן עוד לא קיבל נקודה, ולכן מופיעים כולם.</p>' : '') + rowsEd(id) + `<label class="f">מילה על התורנות (לא חובה)<input type="text" data-note value="${esc(noteOf())}" placeholder="למשל: הכיתה הייתה נקייה כל השבוע"></label>`;
+    if (id === 'niz') return status(id) + rowsEd(id) + `<div class="opts"><label class="chk"><input type="checkbox" data-l="nizl"${o.nizl ? ' checked' : ''}> לכתוב גם על מה אפשר לנצל נקודות, וכמה זה עולה</label></div>`;
     if (id === 'lam') return status(id) + area(id, 'חומש: ...\nמשנה: ...\nגמרא: ...') + '<p class="hint">כל נושא בשורה. מה שלפני הנקודתיים יוצא מודגש.</p>';
     if (id === 'qa') return `<p class="hint">הילדים והאבא שואלים ועונים ליד השולחן. בונים את השאלות באחת הדרכים, ואפשר לערבב ביניהן:</p>
       <div class="row"><button class="btn sm" data-a="maagar">📚 מהמאגר לפרשה</button>${window.OTZAR_OFF ? '' : '<button class="btn sm" data-a="ai">✨ בנה לי עם AI</button>'}<button class="btn sm" data-a="paste">📋 הדבקת כמה שאלות</button></div>
@@ -367,7 +377,7 @@
   }
   const STARTS = ['מה למדנו על', 'מי אמר', 'כמה', 'למה', 'מה ההבדל בין'];
   const ANS = { under: 'התשובה מתחת לכל שאלה', end: 'התשובות בסוף, הפוכות', grid: 'כרטיסים לגזירה', none: 'בלי תשובות' };
-  const hasIn = id => id === 'qa' ? qaOf().some(x => x.q.trim()) : AUTO[id] ? rowsOf(id).some(r => r.who.trim()) || (id === 'tor' && noteOf()) : ((id === 'lam' ? lamOf() : part(id).text) || '').trim();
+  const hasIn = id => id === 'qa' ? qaOf().some(x => x.q.trim()) : AUTO[id] ? rowsOf(id).some(r => r.who.trim()) || (id === 'tor' && noteOf()) || (id === 'niz' && autoNiz(week).note) : ((id === 'lam' ? lamOf() : part(id).text) || '').trim();
   function secHTML(id, i, all) {
     const o = look(), on = !o.off.includes(id), op = opened === id;
     return `<div class="sec${on ? '' : ' off'}${op ? ' open' : ''}" data-id="${id}"><div class="sh"><input type="checkbox" data-on${on ? ' checked' : ''} title="להופיע בדף" aria-label="להופיע בדף: ${esc(title(id))}">
@@ -431,7 +441,7 @@
     if (e.target.closest('#tav')) return tavniot();
     if (e.target.closest('#savetav')) {
       const v = await K.ask('שם לתבנית שלי', ''); if (!v) return; const o = look(), L1 = {};
-      ['order', 'off', 'wide', 'titles', 'form', 'theme', 'pages', 'places', 'pts', 'cnt', 'tor', 'ans'].forEach(k => { L1[k] = o[k]; }); L1.order = order();
+      ['order', 'off', 'wide', 'titles', 'form', 'theme', 'pages', 'places', 'pts', 'cnt', 'tor', 'nizl', 'ans'].forEach(k => { L1[k] = o[k]; }); L1.order = order();
       write('tav:' + uid(), { name: v, look: L1 }); return K.toast('✓ התבנית נשמרה. היא נמצאת ב"בחירת תבנית", לכל הכיתות');
     }
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -532,7 +542,7 @@
     d.form = o.form; d.theme = o.theme;
     d.secs = o.order.filter(id => !o.off.includes(id)).map(id => {
       const s = full(id);
-      if (AUTO[id]) { const R = shown(id); s.rows = R.length ? R : [['📖', 'תפילה'], ['📚', 'לימוד'], ['❤️', 'אהבת ישראל']].map(x => ({ ic: id === 'mz' ? x[0] : '🧹', name: id === 'mz' ? x[1] : 'תפקיד', who: 'שם התלמיד' })); }
+      if (AUTO[id]) { const R = shown(id); s.rows = R.length ? R : id === 'niz' ? [{ ic: '🎁', name: 'מה קיבלו', who: 'שם התלמיד' }] : [['📖', 'תפילה'], ['📚', 'לימוד'], ['❤️', 'אהבת ישראל']].map(x => ({ ic: id === 'mz' ? x[0] : '🧹', name: id === 'mz' ? x[1] : 'תפקיד', who: 'שם התלמיד' })); }
       else if (id === 'qa') { const Q = qaOf().filter(x => x.q.trim()); s.list = Q.length ? Q : [1, 2, 3, 4].map(() => ({ q: 'כאן מופיעה שאלה לילדים?', a: 'כאן התשובה' })); s.ans = o.ans; }
       else s.text = String((id === 'lam' ? lamOf() : part(id).text) || '').trim() || DEMO[s.k];
       return s;
@@ -678,8 +688,8 @@ ${m || '(כאן כותבים את החומר ואת הכיתה)'}
   // כל המקומות שאפשר לסמן בתבנית, ומה נכנס במקומם. גם חלק שמוסתר בדף של האתר, כי התבנית של המורה קובעת מה יש בה
   function places() {
     const o = look(), d = build(), sh = shabbat(week), M = { 'כיתה': d.kita, 'פרשה': sh.name, 'תאריך': I.text(day(sh.iso)), 'מורה': o.morah, 'בית ספר': o.school, 'ברכה': d.bracha };
-    const T = { hod: 'הודעות', mz: 'מצטיינים', tor: 'תורנים', lam: 'מה למדנו', qa: 'שאלות ותשובות', sip: 'סיפור' };
-    const one = id => { const s = AUTO[id] ? { rows: shown(id), note: id === 'tor' ? noteOf().trim() : '' } : id === 'qa' ? { list: qaOf().filter(x => x.q.trim()), ans: 'under' } : { text: String((id === 'lam' ? lamOf() : part(id).text) || '').trim() }; return secText(s); };
+    const T = { hod: 'הודעות', mz: 'מצטיינים', tor: 'תורנים', lam: 'מה למדנו', qa: 'שאלות ותשובות', sip: 'סיפור', niz: 'ניצול נקודות' };
+    const one = id => { const s = AUTO[id] ? { rows: shown(id), note: id === 'tor' ? noteOf().trim() : id === 'niz' ? autoNiz(week).note : '' } : id === 'qa' ? { list: qaOf().filter(x => x.q.trim()), ans: 'under' } : { text: String((id === 'lam' ? lamOf() : part(id).text) || '').trim() }; return secText(s); };
     order().forEach(id => { M[T[id] || title(id).replace(/[^\u05d0-\u05ea\w "'׳״-]/g, '').trim() || id] = one(id); });
     const Q = qaOf().filter(x => x.q.trim());
     M['שאלות'] = Q.map((x, i) => `${i + 1}. ${x.q}`).join('\n'); M['תשובות'] = Q.map((x, i) => x.a ? `${i + 1}. ${x.a}` : '').filter(Boolean).join('\n');

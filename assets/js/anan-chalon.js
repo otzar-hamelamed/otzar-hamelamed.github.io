@@ -146,6 +146,7 @@
       const C = (m.c.s || {}), L = (m.l.s || {}), diff = [...new Set(Object.keys(C).concat(Object.keys(L)))].filter(n => (C[n] || 0) !== (L[n] || 0));
       return { t: '⭐ הנקודות של ' + m.id, s: two(x => many(sum(x.s), 'נקודה אחת', 'נקודות') + ' לתלמידים' + (cnt(x.g) ? ', ' + sum(x.g) + ' לקבוצות' : '')), names: diff.map(n => [n, C[n] || 0, L[n] || 0]) };
     }
+    if (m.k === 'otzar_mivtzaim_v1') return { t: '🎁 מי ניצל נקודות: ' + m.id, s: two(x => many((x.log || []).length, 'ניצול אחד', 'ניצולים')) };
     if (m.k === 'otzar_yoman_nekudot_v1') return { t: '⭐ על מה קיבלו נקודות: ' + c.id, s: two(x => many(Object.values(x).reduce((a, r) => a + sum(r), 0), 'נקודה אחת', 'נקודות') + ' ביום ' + m.id.slice(-10).split('-').reverse().join('.')) };
     if (m.k === 'otzar_kita_shelanu_v2') {
       const w = x => (x.pages || []).reduce((a, p) => a + (p.items || []).length, 0);

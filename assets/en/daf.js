@@ -238,3 +238,4 @@ SAFA.add({
   "הקובץ פגום": "The file is damaged",
 });
 SAFA.add({ '(ריק) ▴': '(empty) ▴', '(ריק) ▾': '(empty) ▾' });
+SAFA.add({ "🎁 ניצלו נקודות": "🎁 Used points", "על מה אפשר לנצל: {0}": "What points can be used for: {0}", "מה קיבלו": "What they received", "מהמבצעים של לוח הנקודות": "from the Points Board offers", "השבוע עוד אף אחד לא ניצל נקודות. את המבצעים כותבים בלוח הנקודות, בכפתור \"🎁 מבצעים\".": "No one has used points this week yet. Offers are written on the Points Board, with the \"🎁 Offers\" button.", "לכתוב גם על מה אפשר לנצל נקודות, וכמה זה עולה": "Also write what points can be used for and how much it costs", "ניצול נקודות": "Points used" });

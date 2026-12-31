@@ -59,12 +59,13 @@ window.NIHUL = (function () {
     const sk = d > 0 ? await MZ.forPoint(title, o.skill) : null;
     if (d > 0 && (!sk || ctx.list !== list)) return false;
     // כשמורידים בלי לומר על מה, הנקודה יורדת מהמיומנות האחרונה. זוכרים מאיזו, כדי שהביטול יחזיר אותה לשם
+    if (d > 0) d = sk.n;
     const did = names.map(n => [n, d > 0 ? sk : { m: K.yoman.guess(n, list) }]);
     if (o.before) o.before(sk);
     P.batch(() => did.forEach(([n, s]) => P.add(n, d, s)));
-    if (d > 0) cheer(names.length <= 3 ? names.map(n => person(n, list)) : [{ name: title }], { what: sk.label, ic: sk.ic, verb: names.length > 1 ? 'קיבלו נקודה' : '' });
+    if (d > 0) cheer(names.length <= 3 ? names.map(n => person(n, list)) : [{ name: title }], { what: sk.label, ic: sk.ic, verb: names.length > 1 ? 'קיבלו נקודה' : '', n: d });
     else snd.down();
-    undo((d > 0 ? 'נקודה ל' : 'הורדה ל') + to(title), () => P.batch(() => did.forEach(([n, s]) => P.add(n, -d, s))));
+    undo((d > 0 ? (d > 1 ? MZ.nPts(d) : 'נקודה') + ' ל' : 'הורדה ל') + to(title), () => P.batch(() => did.forEach(([n, s]) => P.add(n, -d, s))));
     return true;
   }
   // בוחרים כמה ילדים ונותנים לכולם יחד
@@ -110,10 +111,11 @@ window.NIHUL = (function () {
   async function groupPoint(ctx, g, d, before) {
     ctx.useList();
     const list = ctx.list, o = d > 0 ? await MZ.forPoint(g.name) : null; if (d > 0 && (!o || ctx.list !== list)) return;
+    if (o) d = o.n;
     if (before) before();
     const m = MZ.groupPoint(g, d, o); if (m === null) return;
-    if (d > 0) cheer([{ name: g.name, img: MZ.img.of(g.name, 'g', list), ic: MZ.symMap('g', list)[g.name] || '' }], { group: true, what: o.label, ic: o.ic }); else snd.down();
-    undo((d > 0 ? 'נקודה ל' : 'הורדה ל') + g.name, () => MZ.groupPoint(g, -d, { m }));
+    if (d > 0) cheer([{ name: g.name, img: MZ.img.of(g.name, 'g', list), ic: MZ.symMap('g', list)[g.name] || '' }], { group: true, what: o.label, ic: o.ic, n: d }); else snd.down();
+    undo((d > 0 ? (d > 1 ? MZ.nPts(d) : 'נקודה') + ' ל' : 'הורדה ל') + g.name, () => MZ.groupPoint(g, -d, { m }));
   }
   function divide(ctx) {
     ctx.useList();
@@ -205,7 +207,8 @@ window.NIHUL = (function () {
   function reset(ctx, x) {
     ctx.useList();
     const list = ctx.list, S = P.all(), was = (S[x] || {})[list] || {}, sk = MZ.gSkills(list);
-    const put = (v, k) => { const A = P.all(); A[x] = A[x] || {}; A[x][list] = v; P.save(A); if (x === 'g') MZ.look.set('gsk:' + list, k); P.fire(); };
+    let back = null;   // האיפוס נרשם גם במבצעים, והביטול מחזיר
+    const put = (v, k) => { const A = P.all(); A[x] = A[x] || {}; A[x][list] = v; P.save(A); if (back) { back(); back = null; } else back = MIV.zero(x, list); if (x === 'g') MZ.look.set('gsk:' + list, k); P.fire(); };
     put({}, {}); undo('איפוס נקודות', () => put(was, sk));
     K.toast(lists.cur.users && x === 's' ? 'הלוח אופס. הנקודות שכבר נשמרו באזור התלמיד נשארות שם.' : 'הנקודות אופסו');
   }
@@ -214,10 +217,22 @@ window.NIHUL = (function () {
     { ic: '🎯', t: 'המיומנויות, הקונפטי וזמן המסך', s: 'תפילה, לימוד, הקשבה ועוד', fn: () => MZ.settings(() => ctx.live()) },
     { ic: '↺', t: 'לאפס את נקודות הילדים', s: 'כולם חוזרים לאפס. הדו"ח לפי ימים נשאר', sure: true, fn: () => reset(ctx, 's') },
     groups(ctx.list).length ? { ic: '↺', t: 'לאפס את נקודות הקבוצות', sure: true, fn: () => reset(ctx, 'g') } : null]); };
+  // המבצעים: על מה אפשר לנצל נקודות (mivtzaim.js)
+  function mivtzaim(ctx) {
+    ctx.useList();
+    if (!MIV.active().length) return MIV.edit();
+    menu('🎁 מבצעים וניצול נקודות', [
+      { ic: '🎁', t: 'תלמיד מנצל נקודות', s: 'בוחרים שם, ואז על מה הוא מנצל', fn: () => MIV.open({}) },
+      groups(ctx.list).length ? { ic: '👥', t: 'קבוצה מנצלת נקודות', fn: () => MIV.open({ kind: 'g' }) } : null,
+      { ic: '📺', t: 'להציג לכיתה על מה אפשר לנצל', s: 'דף גדול וברור על כל המסך', fn: () => MIV.show() },
+      { ic: '✏️', t: 'לשנות את המבצעים', s: 'שמות, כמה נקודות, ועל אילו מיומנויות', fn: () => MIV.edit() },
+      { ic: '📋', t: 'מי ניצל', s: 'רשימה, אקסל ודף הקשר', fn: () => MIV.history() }]);
+  }
+  MIV.done = undo;
   function panel(ctx) {
     ctx.useList();
     const A = [
-      ['⭐ נקודות', [['⭐', 'נקודה לכמה ילדים', () => many(ctx)], ['📋', 'דו"ח נקודות', () => MZ.report('tbl', 'd7')], ['🏆', 'מצטיינים', () => MZ.report()], ['⚙️', 'הגדרות ואיפוס', () => settings(ctx)]]],
+      ['⭐ נקודות', [['⭐', 'נקודה לכמה ילדים', () => many(ctx)], ['📋', 'דו"ח נקודות', () => MZ.report('tbl', 'd7')], ['🏆', 'מצטיינים', () => MZ.report()], ['🎁', 'מבצעים וניצול', () => mivtzaim(ctx)], ['⚙️', 'הגדרות ואיפוס', () => settings(ctx)]]],
       ['🏫 הכיתה', [['👦', 'הילדים והכרטיסים', () => ctx.settings('talmidim')], ['✅', 'נוכחות', () => ctx.settings('noch')], ['🧹', 'תורנים', () => ctx.tool('toranim')], ['👥', 'קבוצות', () => ctx.tool('kvutzot')], ['🪑', 'סידור ישיבה', () => ctx.tool('sidur-yeshiva')]]]];
     const d = K.dialog(`<h3>👦 ניהול: ${esc(ctx.kita.name)}</h3>${A.map((g, i) => `<h4 class="nh-h">${g[0]}</h4><div class="nh-tiles">${g[1].map((t, j) => `<button class="nh-t" data-t="${i},${j}"><span>${t[0]}</span><b>${esc(t[1])}</b></button>`).join('')}</div>`).join('')}
       <div class="row nh-end"><button class="btn ghost" data-no>סגירה</button></div>`);
@@ -230,5 +245,5 @@ window.NIHUL = (function () {
     focus(d);
   }
 
-  return { undo, clearUndo, doUndo, menu, faceOf, cheer, person, give, many, groupPoint, groupsMenu, divide, draw, replace, toranimMenu, panel };
+  return { undo, clearUndo, doUndo, menu, faceOf, cheer, person, give, many, groupPoint, groupsMenu, divide, draw, replace, toranimMenu, panel, mivtzaim };
 })();

@@ -87,6 +87,7 @@
   let linking = false;   // בזמן שהמורה מחליף רשימה בהגדרות: הכיתה עוברת לרשימה החדשה
   K.lists.on(() => { if (linking && kita().list !== K.lists.name) { kita().list = K.lists.name; save(); } liveAll(); });
   K.points.on(() => { liveAll(); renderSync(); });
+  MIV.on(() => liveAll());
   MZ.on(() => liveAll());   // המיומנויות השתנו בלוח הנקודות או בענן
 
   /* ---------- סימן על הלוח: האם הנקודות נשמרות באזור התלמיד (רק בכיתה שהרשימה שלה הגיעה משם) ---------- */
@@ -415,7 +416,7 @@
         row('🪑', 'מקום ישיבה', seat ? esc(seat) : '<span class="muted">עוד לא סודר</span>') +
         row('👥', 'קבוצה', g ? `<span style="color:${g.color}">●</span> ${esc(g.name)}` : '<span class="muted">אין</span>') +
         (jobs.length ? jobs.map(j => row(esc(j.ic), 'תורנות השבוע', `${esc(j.name)}${j.pts ? ' ⭐' + j.pts : ''} <button class="btn sm" data-a="tor" data-j="${esc(j.id)}" title="נקודה על התורנות"><bdi dir="ltr">+1</bdi></button>${j.pts ? ` <button class="btn ghost sm" data-a="tor" data-j="${esc(j.id)}" data-d="-1" title="להוריד נקודה"><bdi dir="ltr">−1</bdi></button>` : ''}`)).join('') : row('🧹', 'תורנות השבוע', '<span class="muted">אין</span>')) +
-        row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button> <button class="btn ghost sm" data-a="rep" title="מה קיבל, מתי ועל מה">📋 דו"ח</button>`) +
+        row('⭐', 'נקודות', `${p} <button class="btn sm" data-a="up"><bdi dir="ltr">+1</bdi></button> <button class="btn ghost sm" data-a="down"><bdi dir="ltr">−1</bdi></button> <button class="btn ghost sm" data-a="rep" title="מה קיבל, מתי ועל מה">📋 דו"ח</button>${MIV.active(listName()).length ? ' <button class="btn ghost sm" data-a="nz" title="לבחור על מה הוא מנצל נקודות">🎁 לנצל</button>' : ''}`) +
         row('✅', les ? 'עכשיו: ' + esc(les.n) : 'היום', `${st ? `<span style="color:${st === 'l' ? '#9a5b00' : '#a12a1a'}">${NOCHECHUT.NAME[st]}</span>` : 'נמצא'} <button class="btn ghost sm" data-a="ab">${st === '' ? 'לסמן שחסר' : st === 'x' && k.nochLate !== false ? 'לסמן שאיחר' : 'לסמן שנמצא'}</button>`) +
         row('📅', 'חיסורים ב־30 הימים האחרונים', s.x || s.l ? past : 'אין');
     };
@@ -424,6 +425,7 @@
       const a = b.dataset.a;
       if (a === 'up' || a === 'down') await NIHUL.give(ctx, [name], a === 'up' ? 1 : -1);
       if (a === 'rep') { linkList(); MZ.student(name); }
+      if (a === 'nz') { d.close(); linkList(); return MIV.open({ who: name }); }
       if (a === 'tor') R.toranPoint(ctx, b.dataset.j, [name], +b.dataset.d || 1);
       if (a === 'ab') {
         NOCHECHUT.toggle(k, iso, NOCHECHUT.key(k), name); save(); liveAll();
