@@ -30,7 +30,6 @@
   .btn.no{background:#fff;border-color:#a8322a;color:#a8322a}
   .btn.no:hover{background:#fbe9e7}
   [hidden]{display:none!important}
-  #abBox[hidden]{display:none}
   .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;color:var(--muted);font-size:15px}
   .hist{width:min(640px,100%);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:15px}
   .hist h3{margin:0 0 4px;font:700 17px "Frank Ruhl Libre",serif;color:var(--brown-d)}
@@ -51,6 +50,7 @@
     html.mini .who .nm{font-size:clamp(22px,16vh,44px)}
     html.mini .go{gap:6px;flex:none}
     html.mini .go .btn{min-height:36px;padding:3px 12px;font-size:16px;border-radius:10px}
+    html.mini #part{padding:3px 8px;font-size:14px}
   }
   @media (max-width:800px){ main{flex-direction:column} .stage{overflow:visible;padding-bottom:16px} }
 </style>
@@ -67,6 +67,7 @@
     <div class="who" id="who" aria-live="polite"><div class="hint">לוחצים "מי עונה?" והאתר בוחר תלמיד</div></div>
     <div class="go">
       <button class="btn gold big" id="pick">🎲 מי עונה?</button>
+      <button class="btn ghost" id="part"></button>
     </div>
     <div class="go" id="after" hidden>
       <button class="btn ok big" id="yes" title="נקודה ללוח הנקודות">✓ נכון! +1</button>
@@ -75,7 +76,6 @@
     </div>
     <div class="opts">
       <label class="chk"><input type="checkbox" id="norep"> כל אחד פעם אחת (עד שכולם ענו)</label>
-      <label class="chk" id="abBox" title="לפי הנוכחות שסימנתם ב&quot;לוח דיגיטלי לכיתה&quot;"><input type="checkbox" id="skipAb"> בלי מי שחסר היום</label>
       <span id="left"></span>
       <button class="btn ghost sm" id="again">↺ סבב חדש</button>
     </div>
@@ -94,25 +94,26 @@
   'use strict';
   const { $, esc, store, snd, lists, shuffle } = K, P = K.points;
   const KEY = 'otzar_mi_oneh_v1';
-  const S = Object.assign({ norep: true, left: {}, skipAb: true }, store.get(KEY, {}));
+  const S = Object.assign({ norep: true, left: {} }, store.get(KEY, {}));
   const save = () => store.set(KEY, S);
   let cur = null, hist = [], rolling = false;
 
-  // מי נמצא היום: בלי מי שסומן "חסר" ב"לוח דיגיטלי לכיתה" (אם המורה בחר)
-  function here() { if (!S.skipAb) return lists.names.slice(); const ab = K.absentToday(lists.name); return lists.names.filter(n => !ab.has(n)); }
-  // מי עוד לא נבחר בסבב הזה (רק שמות שעדיין ברשימה)
+  // מי משתתף: בלי מי שסומן שלא משתתף, ובלי מי שחסר היום בנוכחות של "לוח דיגיטלי לכיתה"
+  const here = () => K.hagrala.here('mi-oneh');
+  // מי עוד לא נבחר בסבב, גם אם הוא לא משתתף עכשיו (כשיחזור, הוא עדיין בסבב)
+  const left = () => (S.left[lists.name] || lists.names).filter(n => lists.names.includes(n));
+  // ממי בוחרים עכשיו
   function pool() {
     const names = here();
     if (!S.norep) return names.slice();
-    let l = (S.left[lists.name] || []).filter(n => names.includes(n));
+    let l = left().filter(n => names.includes(n));
     if (!l.length) l = names.slice();
     return l;
   }
   function drawLeft() {
-    const n = here().length, ab = K.absentToday(lists.name).size;
-    $('left').textContent = (S.norep && n ? 'נשארו ' + (S.left[lists.name] ? pool().length : n) + ' מתוך ' + n : '') + (S.skipAb && ab ? ' · ' + ab + ' חסרים היום' : '');
+    const n = here().length;
+    $('left').textContent = S.norep && n ? 'נשארו ' + pool().length + ' מתוך ' + n : '';
     $('again').hidden = !S.norep;
-    $('abBox').hidden = !ab && !S.skipAb;
   }
   function show(name, cls) {
     $('who').innerHTML = `<div class="nm ${cls || ''}">${esc(name)}</div>` + (cls === 'in' ? `<div class="pts">בלוח הנקודות: <b>${P.get(name)}</b></div>` : '');
@@ -120,11 +121,11 @@
   function pick(skip) {
     if (rolling) return;
     const names = here();
-    if (!names.length) { K.toast(lists.names.length ? 'כל התלמידים סומנו שחסרים היום' : 'קודם מקלידים את שמות התלמידים ברשימה'); return; }
+    if (!names.length) { K.toast(lists.names.length ? 'אין אף תלמיד שמשתתף בהגרלה' : 'קודם מקלידים את שמות התלמידים ברשימה'); return; }
     let p = pool();
     if (skip && p.length > 1) p = p.filter(n => n !== skip);
     const chosen = p[Math.floor(K.rnd() * p.length)];
-    if (S.norep) { S.left[lists.name] = pool().filter(n => n !== chosen); save(); }
+    if (S.norep) { const l = left(); S.left[lists.name] = (l.includes(chosen) ? l : lists.names).filter(n => n !== chosen); save(); }
     rolling = true; $('after').hidden = true;
     const order = shuffle(names);
     let i = 0, t = 50;
@@ -158,12 +159,9 @@
   $('again').onclick = () => { delete S.left[lists.name]; save(); drawLeft(); K.toast('סבב חדש: כולם שוב ברשימה'); };
   $('norep').checked = S.norep;
   $('norep').onchange = () => { S.norep = $('norep').checked; save(); drawLeft(); };
-  $('skipAb').checked = S.skipAb;
-  $('skipAb').onchange = () => { S.skipAb = $('skipAb').checked; save(); drawLeft(); };
-  // סימנו נוכחות בלוח (בחלון אחר או בלוח שמסביב): מעדכנים את המספרים
-  window.addEventListener('storage', e => { if (e.key === 'otzar_kita_shelanu_v2') drawLeft(); });
+  K.hagrala.mount($('part'), 'mi-oneh', drawLeft);
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input,textarea,select')) return;
+    if (e.target.closest('input,textarea,select,[data-hg]') || document.querySelector('.shade.on')) return;
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('after').hidden && e.key === 'Enter') $('yes').click(); else pick(); }
   });
 

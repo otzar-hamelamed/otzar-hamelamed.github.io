@@ -70,7 +70,7 @@ window.NIHUL = (function () {
   // בוחרים כמה ילדים ונותנים לכולם יחד
   function many(ctx) {
     ctx.useList();
-    const N = lists.names, away = K.awayToday(), here = N.filter(n => !away.has(n)), on = new Set();
+    const N = lists.names, away = K.absentToday(), here = N.filter(n => !away.has(n)), on = new Set();
     if (!N.length) return ctx.settings('talmidim');
     const d = K.dialog(`<h3>⭐ נקודה לכמה ילדים</h3>
       <div class="row"><button class="btn sm" data-p="here">✅ כל מי שנמצא (${here.length})</button>${away.size ? `<button class="btn ghost sm" data-p="all">כל הכיתה (${N.length})</button>` : ''}<button class="btn ghost sm" data-p="none">לנקות</button></div>
@@ -118,20 +118,23 @@ window.NIHUL = (function () {
   function divide(ctx) {
     ctx.useList();
     const N = lists.names; if (!N.length) return ctx.settings('talmidim');
-    const away = K.awayToday(), here = N.filter(n => !away.has(n)), old = groups(ctx.list), hand = (store.get(GK, {}).byHand || {})[ctx.list];
-    if (!here.length) return K.toast('כל התלמידים מסומנים כחסרים היום');
-    let n = Math.max(2, Math.min(here.length, old.length || 4));
+    let here = K.hagrala.here('kvutzot'); const old = groups(ctx.list), hand = (store.get(GK, {}).byHand || {})[ctx.list];
+    let n = Math.max(1, Math.min(here.length, old.length || 4));
     const d = K.dialog(`<h3>🔀 חלוקה לקבוצות</h3><div class="nh-step"><button class="btn ico" data-s="-1" aria-label="פחות קבוצות">−</button><b aria-live="polite"></b><button class="btn ico" data-s="1" aria-label="יותר קבוצות">+</button></div>
-      <p class="muted small" data-t></p>${hand && old.length ? '<p class="small">⚠️ את הקבוצות של עכשיו סידרתם ביד. ההגרלה תחליף אותן (אפשר לבטל).</p>' : ''}
+      <p class="muted small" data-t></p><p><button class="btn ghost sm" data-hg></button></p>${hand && old.length ? '<p class="small">⚠️ את הקבוצות של עכשיו סידרתם ביד. ההגרלה תחליף אותן (אפשר לבטל).</p>' : ''}
       <div class="row nh-end"><button class="btn gold big" data-ok>🎲 להגריל</button><button class="btn ghost" data-no>ביטול</button></div>`);
     const draw = () => {
+      n = Math.max(Math.min(2, here.length), Math.min(here.length, 30, n));
       d.el.querySelector('.nh-step b').textContent = n + ' קבוצות';
-      const a = Math.floor(here.length / n), r = here.length % n;
-      d.el.querySelector('[data-t]').textContent = (r ? a + ' או ' + (a + 1) : a) + ' ילדים בכל קבוצה' + (away.size ? '. בלי מי שחסר היום: ' + N.filter(x => away.has(x)).join(', ') : '');
+      const a = Math.floor(here.length / (n || 1)), r = here.length % (n || 1);
+      d.el.querySelector('[data-t]').textContent = (r ? a + ' או ' + (a + 1) : a) + ' ילדים בכל קבוצה';
+      const h = d.el.querySelector('[data-hg]'); h.textContent = K.hagrala.text('kvutzot'); h.classList.toggle('hg-some', here.length < N.length);
+      d.el.querySelector('[data-ok]').disabled = !here.length;
     };
     d.el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.s) { n = Math.max(Math.min(2, here.length), Math.min(here.length, 30, n + +b.dataset.s)); return draw(); }
+      if ('hg' in b.dataset) return K.hagrala.open('kvutzot', ctx.list, () => { here = K.hagrala.here('kvutzot', ctx.list); draw(); });
+      if (b.dataset.s) { n += +b.dataset.s; return draw(); }
       if ('no' in b.dataset) return d.close();
       const G = Array.from({ length: n }, (_, i) => ({ name: old[i] && !/^קבוצה \d+$/.test(old[i].name) ? old[i].name : 'קבוצה ' + (i + 1), members: [] }));
       K.shuffle(here).forEach((x, i) => G[i % n].members.push(x));
@@ -194,6 +197,7 @@ window.NIHUL = (function () {
   }
   const toranimMenu = (ctx, swap) => menu('🧹 תורנים', [
     { ic: '🔄', t: 'להחליף תורן', s: 'לוחצים על תורן, ובוחרים מישהו אחר', fn: swap },
+    { ic: '🙋', t: 'מי משתתף בהגרלה', s: 'לסמן ילדים שלא ייבחרו', fn: () => { ctx.useList(); K.hagrala.open('toranim', ctx.list); } },
     { ic: '📝', t: 'מה היה השבוע', s: 'כמה מילים, לדף הקשר', fn: () => note(ctx) },
     { ic: '⚙️', t: 'כל האפשרויות', s: 'תפקידים, קבועים, לוח מפואר להדפסה', fn: () => ctx.tool('toranim') }]);
 

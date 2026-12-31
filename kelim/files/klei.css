@@ -59,6 +59,23 @@ label.chk input{width:20px;height:20px;accent-color:var(--brown)}
 .r-count{color:var(--muted);font-size:15px;margin:8px 0 2px}
 .r-names{width:100%;min-height:200px;resize:vertical;line-height:1.55;margin-top:6px}
 
+/* מי משתתף בהגרלות (K.hagrala) */
+.btn.hg-some{background:#fbe3df;border-color:#d98b84;color:#8e2a20}
+.btn.hg-some:hover{background:#f7d3cd}
+.dlg.hg-dlg{width:min(760px,100%);display:flex;flex-direction:column;overflow:hidden}
+.hg-dlg h3{margin-bottom:4px}
+.hg-p{margin:0 0 10px;color:var(--muted);font-size:16px}
+.hg-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;overflow:auto;min-height:52px;padding:2px}
+.hg-n{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:48px;padding:4px 8px;border:2px solid #9cc7a6;border-radius:12px;background:#f1f9f2;color:var(--ink);font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.hg-n:hover{border-color:var(--gold)}
+.hg-n.off{background:#fbe3df;border-color:#d98b84;color:#8e2a20}
+.hg-n.off span{text-decoration:line-through}
+.hg-n small{font-size:13px;font-weight:600}
+.hg-n small:empty{display:none}
+.hg-how{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.hg-end{gap:10px;margin-top:12px}
+.hg-c{margin-inline-start:auto;color:var(--brown-d)}
+
 /* חלונות */
 .shade{position:fixed;inset:0;background:rgba(20,10,2,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .shade.on{display:flex}

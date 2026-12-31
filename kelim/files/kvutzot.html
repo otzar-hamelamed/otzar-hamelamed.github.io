@@ -25,17 +25,11 @@
   .g h3 small{font:600 14px Assistant,Arial;color:var(--muted);margin-inline-start:auto}
   .g ol{margin:0;padding-inline-start:22px;font-size:20px;font-weight:600;line-height:1.6}
   .g li.off{color:var(--muted);text-decoration:line-through;font-weight:400}
-  /* מי לא נמצא היום */
-  .away{max-width:1000px;margin:0 auto 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
-  body[data-ktav] :is(.g h3,.g ol,.chip){font-family:var(--kf)}
+    body[data-ktav] :is(.g h3,.g ol,.chip){font-family:var(--kf)}
   body[data-ktav] .g h3 small{font-family:Assistant,Arial}
-  .away summary{cursor:pointer;font-weight:700;color:var(--brown)}
-  .away p{margin:4px 0 8px;color:var(--muted);font-size:15px}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font-size:18px;font-weight:600;min-height:40px;touch-action:none;user-select:none}
   .chip:hover{border-color:var(--gold)}
-  .away .chip{touch-action:auto}
-  .away .chip.off{background:#fbe3df;border-color:#d98b84;color:#8e2a20;text-decoration:line-through}
   /* בחירה ביד */
   .pool{max-width:1200px;margin:0 auto 14px;background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:10px 14px;min-height:74px}
   .pool h3{margin:0 0 6px;font-size:18px;color:var(--brown-d)}
@@ -68,6 +62,7 @@
       <span class="num"><button class="btn ghost ico" data-d="-1">−</button><b id="n">2</b><button class="btn ghost ico" data-d="1">+</button></span>
       <button class="btn gold big" id="go">🔀 חלוקה</button>
       <button class="btn big" id="hand" title="המורה בוחר מי בכל קבוצה">✋ לבחור לבד</button>
+      <button class="btn ghost" id="part"></button>
       <a class="btn ghost" id="toPoints" href="nekudot.html?kvutzot=1" hidden>⭐ ללוח הנקודות</a>
     </div>
     <div class="ctrl" id="handBar" hidden>
@@ -75,7 +70,6 @@
       <button class="btn" id="fill" title="מי שעוד לא בקבוצה נכנס בהגרלה לקבוצות הקטנות">🎲 להגריל את מי שנשאר</button>
       <button class="btn ghost" id="empty">↺ לרוקן את הקבוצות</button>
     </div>
-    <details class="away" id="away" hidden><summary></summary><p>לוחצים על שם של מי שלא נמצא. הוא לא ייכנס להגרלה, וזה מתאפס מחר. מי שסומן חסר בנוכחות של "לוח דיגיטלי לכיתה" כבר מסומן כאן.</p><div class="chips"></div></details>
     <div id="pool"></div>
     <div class="groups" id="groups"></div>
   </section>
@@ -96,27 +90,9 @@
   const save = () => store.set(KEY, S);
   let hand = false, sel = null, sure = 0;   // בחירה ביד: פתוחה, והשם שלחצו עליו
 
-  /* ---------- מי לא נמצא היום ---------- */
-  // הנוכחות של "לוח דיגיטלי לכיתה", ועוד מה שסימנו כאן היום (off = לא נמצא, on = נמצא למרות הנוכחות)
-  function mark(){
-    const a = (S.away || {})[lists.name];
-    return a && a.d === K.isoToday() ? a : { d: K.isoToday(), off: [], on: [] };
-  }
-  function away(){ const out = K.awayToday(lists.name); return new Set(lists.names.filter(n => out.has(n))); }
-  function toggleAway(n){
-    const m = mark(), was = away().has(n), byBoard = K.absentToday().has(n);
-    m.off = m.off.filter(x => x !== n); m.on = m.on.filter(x => x !== n);
-    if (was && byBoard) m.on.push(n);
-    if (!was && !byBoard) m.off.push(n);
-    S.away = Object.assign({}, S.away, { [lists.name]: m }); save(); render(false);
-  }
-  function renderAway(){
-    const box = $('away'), out = away();
-    box.hidden = !lists.names.length;
-    box.firstElementChild.textContent = out.size ? '🚫 לא נמצאים היום (' + out.size + '): ' + [...out].join(', ') : '✅ כולם נמצאים. מישהו חסר? לוחצים כאן';
-    box.querySelector('.chips').innerHTML = lists.names.map(n => `<button class="chip${out.has(n) ? ' off' : ''}" data-aw="${esc(n)}" aria-pressed="${out.has(n)}">${esc(n)}</button>`).join('');
-  }
-  $('away').addEventListener('click', e => { const b = e.target.closest('[data-aw]'); if (b) toggleAway(b.dataset.aw); });
+  /* ---------- מי לא משתתף ---------- */
+  // מי שסומן ב"מי משתתף?", ומי שחסר בנוכחות של "לוח דיגיטלי לכיתה"
+  const away = () => K.hagrala.out('kvutzot');
 
   /* ---------- הקבוצות ---------- */
   const cur = () => S.last[lists.name] || [];
@@ -124,26 +100,26 @@
     const G = cur(), box = $('groups'), out = away();
     document.querySelector('.stage').classList.toggle('edit', hand);
     $('main').hidden = hand; $('handBar').hidden = !hand;
-    renderAway();
+    const bar = hand ? $('handBar') : $('main'); if ($('part').parentNode !== bar) bar.append($('part'));
     $('pool').innerHTML = '';
     if (hand) return renderHand(G, box, out);
     $('toPoints').hidden = !G.length;
     if (!G.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (lists.names.length ? 'לוחצים על "חלוקה" להגרלה, או על "לבחור לבד" כדי לסדר את הקבוצות ביד' : 'קודם מקלידים את שמות התלמידים ברשימה') + '</div>'; return; }
     box.innerHTML = G.map((g,i) => `<div class="g" style="--c:${COLORS[i % COLORS.length]};animation-delay:${anim ? i*0.12 : 0}s">
       <h3 data-i="${i}" title="לחיצה לשינוי השם">${esc(g.name)} <small>${g.members.filter(m => !out.has(m)).length}</small></h3>
-      <ol>${g.members.map(m => out.has(m) ? '<li class="off" title="לא נמצא היום">' + esc(m) + '</li>' : '<li>' + esc(m) + '</li>').join('')}</ol></div>`).join('');
+      <ol>${g.members.map(m => out.has(m) ? '<li class="off" title="לא משתתף">' + esc(m) + '</li>' : '<li>' + esc(m) + '</li>').join('')}</ol></div>`).join('');
   }
   function renderCtrl(){
     document.querySelectorAll('#by button').forEach(b => b.classList.toggle('on', b.dataset.v === S.by));
     $('n').textContent = S.n;
   }
-  const here = () => { const out = away(); return lists.names.filter(n => !out.has(n)); };
+  const here = () => K.hagrala.here('kvutzot');
   const count = n => Math.max(1, Math.min(S.by === 'g' ? S.n : Math.ceil(n / S.n), n || 1));
   const newName = G => { let i = 1; while (G.some(g => g.name === 'קבוצה ' + i)) i++; return 'קבוצה ' + i; };
   function divide(){
     if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
     const names = shuffle(here());
-    if (!names.length) return K.toast('כל התלמידים מסומנים כחסרים היום');
+    if (!names.length) return K.toast('אין אף תלמיד שמשתתף בהגרלה');
     // קבוצות שהמורה סידר ביד: לא מחליפים אותן בלחיצה אחת (גם לא במקש רווח)
     if ((S.byHand || {})[lists.name] && cur().length && Date.now() - sure > 5000) { sure = Date.now(); return K.toast('את הקבוצות האלה סידרתם ביד. לוחצים שוב כדי להגריל במקומן קבוצות חדשות'); }
     sure = 0; if (S.byHand) delete S.byHand[lists.name];
@@ -170,7 +146,7 @@
   }
   function renderHand(G, box, out){
     const inG = new Set(G.flatMap(g => g.members)), rest = lists.names.filter(n => !inG.has(n));
-    const chip = n => `<button class="chip${sel === n ? ' sel' : ''}${out.has(n) ? ' away-c' : ''}" data-n="${esc(n)}"${out.has(n) ? ' title="לא נמצא היום"' : ''}>${esc(n)}</button>`;
+    const chip = n => `<button class="chip${sel === n ? ' sel' : ''}${out.has(n) ? ' away-c' : ''}" data-n="${esc(n)}"${out.has(n) ? ' title="לא משתתף"' : ''}>${esc(n)}</button>`;
     $('pool').innerHTML = `<p class="hand-tip">${sel ? 'עכשיו לוחצים על הקבוצה של <b>' + esc(sel) + '</b>' : 'גוררים כל שם לקבוצה שלו, או לוחצים על השם ואחר כך על הקבוצה'}</p>
       <div class="pool" data-to="-1"><h3>${rest.length ? 'עוד לא בקבוצה (' + rest.length + ')' : '✓ כולם בקבוצות'}</h3><div class="chips">${rest.map(chip).join('')}</div></div>`;
     box.innerHTML = G.map((g,i) => `<div class="g" data-to="${i}" style="--c:${COLORS[i % COLORS.length]}">
@@ -249,9 +225,9 @@
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.n = Math.max(S.by === 'g' ? 2 : 1, Math.min(30, S.n + +b.dataset.d)); save(); renderCtrl(); });
   $('go').onclick = divide;
   $('toPoints').href = 'nekudot.html' + (K.mini ? '?argaz=1&kvutzot=1' : '?kvutzot=1');
+  K.hagrala.mount($('part'), 'kvutzot', () => { if (!drag && !(hand && document.activeElement.matches('.g input'))) render(false); });
   K.mountLists($('lists'));
   lists.on(() => { if (hand && !cur().length) hand = false; sel = null; render(false); });
-  window.addEventListener('focus', () => { if (!hand) render(false); });
   // הקבוצות השתנו מהלוח הדיגיטלי, בזמן שהכלי פתוח
   window.addEventListener('storage', e => { if (e.key !== KEY) return; Object.assign(S, { by:'g', n:2, last:{}, byHand:{} }, store.get(KEY, {})); if (hand && !cur().length) hand = false; sel = null; renderCtrl(); render(false); });
   K.soundButton($('sound'));
