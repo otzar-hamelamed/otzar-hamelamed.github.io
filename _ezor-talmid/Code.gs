@@ -129,7 +129,7 @@ var ACTIONS = {
     // אישור למכשיר הזה: מי שכבר בפנים לא נתקע אם מישהו אחר ינסה סיסמאות על השם שלו
     var tok = Utilities.getUuid();
     CacheService.getScriptCache().put('st_ok_' + tok, norm(st.u), 21600);
-    return { ok: true, t: tok, ezor: EZOR ? 1 : 0, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
+    return { ok: true, t: tok, ezor: !EZOR ? 0 : ezorPatuach() ? 2 : 1, name: st.name, kita: st.kita, today: today(), tasks: tasksFor(st, res), progress: progressOf(st.u, res, bonus), rank: levelsData(), files: filesFor(st),
       msgs: msgsFor(st), goals: goalsFor(st, res, bonus), top: topFor(st, res, bonus, set), mivtzaim: mivtzaimFor(st), sheelot: sheelotFor(st),
       yom: yomFor(st, set), chazara: chazaraCount(st, set), omer: omerFor(st, set), choker: chokerOf(st, bonus, set) };
   },
@@ -326,7 +326,7 @@ var ACTIONS = {
   // כניסת מורה: יצירת משימה חדשה עם השאלות שלה
   addTask: function (req) {
     checkTeacher(req);
-    if (EZOR) ezorMesima(req, req.mekor);
+    if (EZOR && !ezorPatuach()) ezorMesima(req, req.mekor);
     var c = cleanTask(req), clean = c.clean;
     var ss = gilayon();
     var lock = LockService.getScriptLock();
@@ -773,7 +773,7 @@ function questions(kod, lvl) {
     else q.show = q.right.join(' / ');
     return q;
   }).filter(function (q) {
-    if (q.kind === K_OPEN) return true;
+    if (q.kind === K_OPEN) return !EZOR || ezorPatuach();   // באזור שהכתיבה בו סגורה התלמיד לא כותב למורה
     if (q.kind === K_MATCH) return q.pairs.length >= 2;
     if (q.kind === K_ORDER) return q.items.length >= 2;
     return q.right.length;
@@ -1558,7 +1558,7 @@ ACTIONS.taskGet = function (req) {
 // שמירת שינויים במשימה: הפרטים, והשאלות מחליפות את הישנות (באותו מקום בגיליון)
 ACTIONS.taskSave = function (req) {
   checkTeacher(req);
-  if (EZOR) ezorMesima(req, req.kod);
+  if (EZOR && !ezorPatuach()) ezorMesima(req, req.kod);
   var c = cleanTask(req), ss = gilayon();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -2424,7 +2424,7 @@ function yomList() {
       date: isoDate(r[8]), lemi: r[9].trim() || 'כולם', active: yes(r[10]) };
   });
 }
-function yomOn(set) { return norm(set['שאלת היום']) !== 'לא'; }
+function yomOn(set) { return (!EZOR || ezorPatuach()) && norm(set['שאלת היום']) !== 'לא'; }
 function yomCandidates(st, set) {
   var topics = String(set['שאלת היום - נושאים'] || '').split(/[,،;]+/).map(norm).filter(String);
   return yomList().filter(function (y) {
@@ -2834,13 +2834,16 @@ ACTIONS.mitanyenShlach = function (req) {
  *   תלמיד - לפי שם המשתמש. באזור 1 השמות הם 1101 עד 1999, באזור 2 הם 2101 עד 2999, וכן הלאה.
  *   מורה  - לפי הסיסמה. סיסמה של אזור נראית כך: 1-48205713 (מספר האזור, מקף, ו-8 ספרות).
  *
- * מורה באזור כזה לא מנהל את האתר. מותר לו רק מה שכתוב ברשימות EZ_TALMID ו-EZ_MORE. כל השאר חסום כאן, בשרת:
- *   - תלמיד לא יכול לכתוב למורה (שאלה פרטית, בקשת בירור, שליחת קובץ, שאלה פתוחה במשימה).
- *   - המורה לא יכול לתת חומר משלו (קבצים, שאלות שכתב, קישור עם תוכן משלו). רק חומרים, תוכנות ומשימות מהאתר.
+ * מורה באזור כזה לא מנהל את האתר. מותר לו רק מה שכתוב ברשימות EZ_TALMID ו-EZ_MORE. כל השאר חסום כאן, בשרת.
+ *
+ * לכל אזור יש גם מתג, בעמודה "שאלות וכתיבה" (ריק = כן):
+ *   כן - המורה כותב משימות ושאלות משלו, והתלמיד שואל את המורה (EZ_P_TALMID, EZ_P_MORE). השאלה מגיעה רק למורה שלו.
+ *   לא - רק חומרים, תוכנות ומשימות מהאתר, והתלמיד לא כותב למורה.
+ * תלמיד לא יכול לכתוב לתלמיד אחר בשום מצב: אין פעולה כזאת. קבצים (העלאה ושליחה) סגורים בכל האזורים.
  * ========================================================================== */
 
 var EZ_MAX = 5, EZ_STUDS = 120;
-var EZ_SHEET = 'אזורי מורים', H_EZ = ['מספר', 'שם המורה', 'סיסמה', 'פתוח (כן/לא)', 'נפתח בתאריך'];
+var EZ_SHEET = 'אזורי מורים', H_EZ = ['מספר', 'שם המורה', 'סיסמה', 'פתוח (כן/לא)', 'נפתח בתאריך', 'שאלות וכתיבה (כן/לא)'];
 var EZ_U = /^[1-5]\d{3}$/, EZ_PW = /^([1-5])-\d{8}$/;
 // קישור לחומר מהאתר, בלי תוספות (משחק שמורה יצר בעצמו שמור בתוך הקישור, ולכן הוא לא עובר כאן)
 var EZ_LINK = /^\/(?:(?:mishna|gemara)\/(?:\?perek=[^\s&#]{1,80})?|(?:kelim|sifriya)\/[^\/\s?#.]+\/)$/;
@@ -2852,6 +2855,9 @@ var EZ_MORE = ['teacher', 'addTask', 'taskGet', 'taskSave', 'taskSet', 'pirut', 
   'students', 'studentSave', 'studentsAdd', 'studentDelete', 'classRename', 'ramot',
   'hodaot', 'hodaaSave', 'hodaaSet', 'yaadim', 'yaadSave', 'yaadSet',
   'hagdarotGet', 'hagdarotSave', 'mivtzaim', 'mivtzaSave', 'mivtzaSet', 'yomList'];
+// נוסף על אלה, באזור שהמתג שלו "כן"
+var EZ_P_TALMID = ['sheelaShlach', 'yomAnswer'];
+var EZ_P_MORE = ['mark', 'bank', 'yomSave', 'yomSet', 'sheelot', 'sheelaTeshuva'];
 
 var EZOR = 0;          // האזור של הבקשה הזאת. 0 = האזור הראשי
 var EZ_CACHE = null;
@@ -2880,12 +2886,13 @@ function gilayon() {
 function ezorList() {
   if (EZ_CACHE) return EZ_CACHE;
   return EZ_CACHE = ezorIn(0, function () {
-    return sheetRows(EZ_SHEET).map(function (r) { return { n: Number(r[0]) || 0, name: r[1].trim(), pw: r[2].trim(), on: norm(r[3]) === 'כן', date: r[4] }; })
+    return sheetRows(EZ_SHEET).map(function (r) { return { n: Number(r[0]) || 0, name: r[1].trim(), pw: r[2].trim(), on: norm(r[3]) === 'כן', date: r[4], open: yes(r[5]) }; })
       .filter(function (z) { return z.n >= 1 && z.n <= EZ_MAX; });
   });
 }
 function ezorGet(n) { return ezorList().filter(function (z) { return z.n === Number(n); })[0] || null; }
-function ezorInfo() { return EZOR ? { n: EZOR, name: ezorGet(EZOR).name } : null; }
+function ezorPatuach() { var z = ezorGet(EZOR); return !!z && z.open; }
+function ezorInfo() { return EZOR ? { n: EZOR, name: ezorGet(EZOR).name, open: ezorPatuach() } : null; }
 
 function ezorOf(req) {
   var z = null, act = String(req.action), pw = String(req.pw == null ? '' : req.pw).trim();
@@ -2902,7 +2909,7 @@ function ezorOf(req) {
     if (!z) return 0;
   }
   if (!z.on) throw new Error('האזור הזה סגור כרגע. אפשר לפנות למנהל האתר.');
-  if (EZ_TALMID.concat(EZ_MORE).indexOf(act) < 0) throw new Error('האפשרות הזאת לא פתוחה באזור הזה.');
+  if (EZ_TALMID.concat(EZ_MORE, z.open ? EZ_P_TALMID.concat(EZ_P_MORE) : []).indexOf(act) < 0) throw new Error('האפשרות הזאת לא פתוחה באזור הזה.');
   return z.n;
 }
 
@@ -2937,7 +2944,7 @@ function ezorUser(used, count) {
   return out;
 }
 
-/* משימה באזור של מורה אחר: רק מהאתר. השאלות לא נלקחות ממה שנשלח, אלא רק מאחד משני מקומות:
+/* משימה באזור שהמתג שלו "לא": רק מהאתר. השאלות לא נלקחות ממה שנשלח, אלא רק מאחד משני מקומות:
  *   req.mesima - משימה ששותפה באתר (הקובץ נקרא מהאתר עצמו)
  *   kod        - משימה שכבר קיימת באזור (בעריכה, או בשכפול) */
 function ezorMesima(req, kod) {
@@ -2989,7 +2996,7 @@ function ezorView() {
   return { ok: true, max: EZ_MAX, list: ezorList().map(function (z) {
     return ezorIn(z.n, function () {
       var res = sheetRows('תוצאות');
-      return { n: z.n, name: z.name, pw: z.pw, on: z.on, date: z.date, studs: sheetRows('תלמידים').length, tasks: sheetRows('משימות').length, results: res.length, last: res.length ? res[res.length - 1][1] : '' };
+      return { n: z.n, name: z.name, pw: z.pw, on: z.on, open: z.open, date: z.date, studs: sheetRows('תלמידים').length, tasks: sheetRows('משימות').length, results: res.length, last: res.length ? res[res.length - 1][1] : '' };
     });
   }).sort(function (a, b) { return a.n - b.n; }) };
 }
@@ -3010,7 +3017,8 @@ ACTIONS.ezorPtach = function (req) {
     var sh = sheetOf(EZ_SHEET, H_EZ);
     makom(sh, 1);
     // עד שהדפים מוכנים האזור רשום כסגור
-    sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setNumberFormat('@').setValues([[String(n), name, ezorPwNew(n), 'לא', today()]]);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 6).setNumberFormat('@').setValues([[String(n), name, ezorPwNew(n), 'לא', today(), 'כן']]);
+    sh.getRange(1, 6).setValue(H_EZ[5]);
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   ezorHachana(n);
@@ -3019,7 +3027,7 @@ ACTIONS.ezorPtach = function (req) {
   return ezorView();
 };
 
-// סגירה או פתיחה, שינוי שם, סיסמה חדשה
+// סגירה או פתיחה, שינוי שם, סיסמה חדשה, והמתג של שאלות וכתיבה
 ACTIONS.ezorShina = function (req) {
   checkTeacher(req);
   var sh = sheetOf(EZ_SHEET, H_EZ), r = findRow(sh, req.n), n = Number(r.v[0]);
@@ -3029,6 +3037,10 @@ ACTIONS.ezorShina = function (req) {
     sh.getRange(r.row, 2).setValue(name);
   }
   if (req.sisma) { sh.getRange(r.row, 3).setNumberFormat('@').setValue(ezorPwNew(n)); CacheService.getScriptCache().remove('more_fails_' + n); }
+  if (req.open != null) {
+    sh.getRange(1, 6).setValue(H_EZ[5]);   // גיליון שנוצר לפני שהייתה העמודה הזאת
+    sh.getRange(r.row, 6).setNumberFormat('@').setValue(req.open ? 'כן' : 'לא');
+  }
   if (req.on != null) { if (req.on) ezorHachana(n); sh.getRange(r.row, 4).setValue(req.on ? 'כן' : 'לא'); }
   return ezorView();
 };

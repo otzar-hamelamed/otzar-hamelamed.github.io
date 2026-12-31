@@ -175,6 +175,8 @@ SAFA.add({
   ". מספיק שם פרטי. כל תלמיד מקבל שם משתמש וסיסמה, ואפשר להדפיס פתקי כניסה.": ". A first name is enough. Every student gets a username and password, and you can print sign-in slips.",
   "📝 שולחים משימה": "📝 Send an assignment",
   ": מצגת, משחק או תוכנה מהאתר.": ": slides, a game or a program from the site.",
+  ": שאלות משלך, או מצגת, משחק ותוכנה מהאתר.": ": your own questions, or slides, a game or a program from the site.",
+  "✉️ התלמידים יכולים לשאול אותך שאלה פרטית. היא מגיעה רק אליך, ללשונית \"שאלות מתלמידים\". תלמיד לא יכול לכתוב לתלמיד אחר.": "✉️ Students can ask you a private question. It comes only to you, in the \"Questions from students\" tab. A student cannot write to another student.",
   "📢 כותבים הודעה לתלמידים": "📢 Write a message to the students",
   ", או קובעים יעד כיתתי עם פרס.": ", or set a class goal with a prize.",
   "זו תקופת ניסיון. נשמח לשמוע מה טוב ומה חסר, בכפתור \"💬 הערות והצעות\" למעלה.": "This is a trial period. We would be glad to hear what is good and what is missing, with the \"💬 Comments and ideas\" button at the top.",
