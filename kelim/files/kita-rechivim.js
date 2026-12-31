@@ -671,7 +671,7 @@ window.RECHIVIM = (function () {
       if (!namesOf(ctx).length) return noNames(ctx);
       const bar = !act ? '' : swap ? '<div class="wrow"><button class="wbtn on" data-swapend>✓ סיום</button></div>' : '<div class="wrow"><button class="wbtn on" data-draw>🎲 הגרלה</button>' + moreBtn + '</div>';
       if (!t || !t.jobs.length) return EMPTY('עוד לא הגרילו תורנים') + bar;
-      const fl = r.flash || {}, away = ctx.K.awayToday(ctx.list);
+      const fl = r.flash || {}, away = ctx.K.absentToday(ctx.list);
       const who = (j, p) => {
         const st = p.pts && !it.c.noPts ? ` <small>⭐${p.pts}</small>` : '', gone = away.has(p.name) ? ' <small class="tn-gone">חסר</small>' : '', nm = `<span class="tn-n">${esc(p.name)}</span>${gone}${st}`;
         if (swap) return `<span class="tn"><button class="tn-b" data-sw="${esc(j.id)}" data-n="${esc(p.name)}" title="להחליף את ${esc(p.name)}">${nm} <i>🔄</i></button></span>`;

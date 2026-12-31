@@ -130,6 +130,7 @@
   <section class="stage">
     <div class="ctrl">
       <button class="btn gold big" id="go">🎲 הגרלת תורנים לשבוע</button>
+      <button class="btn ghost" id="part"></button>
       <button class="btn" id="print2" title="לוח מעוצב לתלייה בכיתה או להצגה על המסך">🖼️ לוח מפואר לתלייה</button>
       <button class="btn ghost" id="rep" title="מה היה בשבועות הקודמים, עם ייצוא לאקסל ולדף הקשר">📅 מה היה וייצוא</button>
       <button class="btn ghost" id="print1">🖨️ רשימה פשוטה</button>
@@ -259,7 +260,8 @@
     d.el.onclick = ev => { const x = ev.target.closest('[data-e]'); if (!x) return; d.close(); J[i].ic = x.dataset.e; save(); drawJobs(); render(); };
   });
   $('addJob').onclick = () => { L().jobs.push({ id: uid(), ic: '⭐', name: 'תפקיד חדש', n: 1 }); align(); save(); drawJobs(); render(); const f = [...$('jobsBox').querySelectorAll('input[type=text]')].pop(); f.focus(); f.select(); };
-  $('cnt').onchange = e => { const n = e.target.dataset.n; if (!n) return; const o = new Set(L().out || []); e.target.checked ? o.delete(n) : o.add(n); L().out = [...o]; save(); render(); };
+  $('cnt').onchange = e => { const n = e.target.dataset.n; if (!n) return; K.hagrala.set('toranim', lists.name, [n], e.target.checked ? '' : 'tamid'); };
+  K.hagrala.mount($('part'), 'toranim', () => { if (!rolling) { N.reload(); render(); } });
   $('reset').onclick = () => { L().count = {}; L().base = {}; if (L().last) L().last.cnt = []; save(); render(); K.toast('הספירה התאפסה'); };
   $('note').addEventListener('input', () => { open().note = $('note').value.trim(); save(); });
 

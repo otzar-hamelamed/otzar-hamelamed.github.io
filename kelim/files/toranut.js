@@ -43,6 +43,13 @@ window.TORANUT = (function () {
     }
     return st;
   }
+  // "מי משתתף" (K.hagrala): מי שלא משתתף קבוע נשמר כאן, ב-out. בהגרלה לשבוע הבא לא מסתכלים מי חסר היום
+  K.hagrala.own.toranim = {
+    key: KEY,
+    get: list => { reload(); return L(list).out || []; },
+    set: (list, names) => { reload(); L(list).out = names; save(); },
+    noAbsent: list => { reload(); return target(list) !== sun(I.today()); }
+  };
   const jobOf = (w, c) => w && w.jobs.find(j => j.id === c.id);
   // w = השבוע שבו סופרים (בלי w: השבוע הפתוח)
   function uncount(n, w) { const st = L(), c = (w || st.last).cnt = (w || st.last).cnt || [], i = c.indexOf(n); if (i < 0) return; c.splice(i, 1); if (st.count[n] > 0) st.count[n]--; }
@@ -82,8 +89,8 @@ window.TORANUT = (function () {
 
   /* ---------- הגרלה ---------- */
   // לאיזה שבוע מגרילים: השבוע. ביום חמישי והלאה, אם כבר יש תורנים לשבוע הזה - לשבוע הבא
-  function target() {
-    const w = L().last, now = sun(I.today()), next = sun(I.today(), 1), wd = I.today().getDay();
+  function target(list) {
+    const w = L(list).last, now = sun(I.today()), next = sun(I.today(), 1), wd = I.today().getDay();
     if (w && w.week > now) return w.week;
     if (w && w.week === now && w.iso === today()) return now;
     // מי שמגריל כל יום (גם אתמול הגריל מחדש): גם ביום חמישי זו הגרלה להיום
@@ -94,16 +101,16 @@ window.TORANUT = (function () {
   const again = () => { const w = L().last; return !!w && w.week === target() && w.iso !== today(); };
   // מחזיר { err } או { pool: מי השתתף, away: מי לא נכנס כי הוא חסר היום }
   function draw() {
+    const why = K.hagrala.why('toranim');   // לפני L(): הוא קורא מחדש את מה שנשמר
     const st = L(), names = lists.names;
     if (!names.length) return { err: 'קודם מקלידים את שמות התלמידים ברשימה' };
     if (!st.jobs.length) return { err: 'קודם מוסיפים תפקיד' };
     if (st.jobs.every(c => c.kav)) return { err: 'כל התפקידים מסומנים "קבוע". כדי להגריל, מחזירים לפחות תפקיד אחד ל"בהגרלה".' };
     // גם מי שיש לו תורנות קבועה משתתף בהגרלה
-    const out = new Set(st.out || []), all = names.filter(n => !out.has(n));
-    if (!all.length) return { err: 'אין אף תלמיד שמשתתף בהגרלה' };
+    // מי שסומן שלא משתתף, או שחסר היום, לא נכנס להגרלה של השבוע הזה. הוא נשאר ראשון בתור לפעם הבאה
+    const pool = names.filter(n => !why[n]), away = names.filter(n => why[n] === 'absent');
+    if (!pool.length) return { err: 'אין אף תלמיד שמשתתף בהגרלה' };
     const wk = target(), again = st.last && st.last.week === wk;
-    // מי שחסר היום לא נכנס להגרלה של השבוע הזה. הוא נשאר ראשון בתור לפעם הבאה
-    const gone0 = wk === sun(I.today()) ? K.awayToday() : new Set(), here = all.filter(n => !gone0.has(n)), pool = here.length ? here : all, away = here.length ? all.filter(n => gone0.has(n)) : [];
     // הגרלה חוזרת באמצע השבוע: התורנים הקודמים כבר היו תורנים לפחות יום אחד, ולכן התורנות שלהם נשארת בספירה
     const served = again && today() > (st.last.iso > wk ? st.last.iso : wk);
     const w = open(wk);
@@ -148,7 +155,7 @@ window.TORANUT = (function () {
   function pick(shown, id, cur, get, after) {
     const esc = K.esc, c0 = L().jobs.find(x => x.id === id) || jobOf(shown, { id }); if (!c0) return;
     if (!lists.names.length) return K.toast('קודם מקלידים את שמות התלמידים ברשימה');
-    const busy = {}, away = K.awayToday(); ((shown || {}).jobs || []).forEach(x => x.who.forEach(n => { busy[n] = (busy[n] ? busy[n] + ', ' : '') + x.name; }));
+    const busy = {}, away = K.absentToday(); ((shown || {}).jobs || []).forEach(x => x.who.forEach(n => { busy[n] = (busy[n] ? busy[n] + ', ' : '') + x.name; }));
     const d = K.dialog(`<h3>${esc(c0.ic || guess(c0.name))} ${esc(c0.name)} - מי התורן?</h3><div class="kitot">${lists.names.map(n => `<button class="btn ${n === cur ? 'gold' : 'ghost'}" data-n="${esc(n)}"${busy[n] && n !== cur ? ` title="כבר תורן: ${esc(busy[n])}"` : ''}>${esc(n)}${busy[n] && n !== cur ? ' •' : ''}${away.has(n) ? ' <small class="muted">(חסר)</small>' : ''}</button>`).join('')}</div>
       <p class="muted small">• = כבר יש לו תפקיד השבוע. אפשר לתת לו עוד אחד</p><div class="row">${cur ? '<button class="btn ghost" data-n="">להשאיר ריק</button>' : ''}<button class="btn ghost" data-no>ביטול</button></div>`);
     d.el.classList.add('mz-mid');

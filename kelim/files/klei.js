@@ -412,13 +412,96 @@ window.K = (function () {
     return out;
   }
 
-  // מי לא נמצא היום: הנוכחות של הלוח, ומה שסימנו היום בכלי "חלוקה לקבוצות" (off = לא נמצא, on = נמצא למרות הנוכחות)
-  function awayToday(list) {
-    list = list || lists.name;
-    const out = absentToday(list), a = (store.get('otzar_kvutzot_v1', {}).away || {})[list];
-    if (a && a.d === isoToday()) { (a.off || []).forEach(n => out.add(n)); (a.on || []).forEach(n => out.delete(n)); }
-    return out;
-  }
+  /* ---------- מי משתתף בהגרלות: משותף לגלגל, ל"מי עונה?", לקבוצות, לתורנים וללוח הדיגיטלי ----------
+   * נשמר ב-otzar_hagrala_v1:
+   *   today: { רשימה: { d: תאריך, off: [לא משתתפים היום], on: [משתתפים למרות שסומנו חסרים בנוכחות] } }   בכל הכלים, ומתאפס מחר
+   *   tamid: { רשימה: { כלי: [לא משתתפים עד שמחזירים אותם] } }   רק באותו כלי
+   * לא משתתף אינו "חסר": הוא ממשיך לקבל נקודות ונוכחות כמו כולם.
+   */
+  const HK = 'otzar_hagrala_v1';
+  const hag = {
+    key: HK, subs: [],
+    // כלי ששומר לבד מי לא משתתף תמיד (toranut.js): { key, get(list), set(list, names), noAbsent(list) }
+    own: {},
+    TOOLS: { galgal: 'בגלגל ההגרלות', 'mi-oneh': 'ב"מי עונה?"', kvutzot: 'בחלוקה לקבוצות', toranim: 'בהגרלת התורנים' },
+    all() { const S = store.get(HK, null) || {}; S.today = S.today || {}; S.tamid = S.tamid || {}; return S; },
+    day(list, S) { const t = (S || hag.all()).today[list]; return t && t.d === isoToday() ? t : { d: isoToday(), off: [], on: [] }; },
+    tamid(tool, list) { return (hag.own[tool] ? hag.own[tool].get(list) : (hag.all().tamid[list] || {})[tool]) || []; },
+    // { שם: 'tamid' | 'today' | 'absent' } - מי לא משתתף, ולמה
+    why(tool, list) {
+      list = list || lists.name;
+      const o = {}, t = hag.day(list), own = hag.own[tool];
+      if (!(own && own.noAbsent && own.noAbsent(list))) absentToday(list).forEach(n => { if (!t.on.includes(n)) o[n] = 'absent'; });
+      t.off.forEach(n => { o[n] = 'today'; });
+      hag.tamid(tool, list).forEach(n => { o[n] = 'tamid'; });
+      return o;
+    },
+    out(tool, list) { return new Set(Object.keys(hag.why(tool, list))); },
+    here(tool, list) { const o = hag.out(tool, list), L = lists.of(list || lists.name); return ((L && L.names) || []).filter(n => !o.has(n)); },
+    // how: '' = משתתף, 'today' = לא היום, 'tamid' = לא עד שמחזירים
+    set(tool, list, names, how) {
+      const S = hag.all(), t = hag.day(list, S), has = new Set(names), rest = a => a.filter(n => !has.has(n)), ab = absentToday(list);
+      t.off = rest(t.off); t.on = rest(t.on);
+      if (how === 'today') t.off.push(...names);
+      if (!how) t.on.push(...names.filter(n => ab.has(n)));
+      const today = isoToday(); Object.keys(S.today).forEach(l => { if (S.today[l].d !== today) delete S.today[l]; });
+      S.today[list] = t;
+      const was = hag.tamid(tool, list), now = rest(was).concat(how === 'tamid' ? names : []);
+      if (hag.own[tool]) { if (was.length || now.length) hag.own[tool].set(list, now); }
+      else { const T = S.tamid[list] = S.tamid[list] || {}; if (now.length) T[tool] = now; else delete T[tool]; if (!Object.keys(T).length) delete S.tamid[list]; }
+      store.set(HK, S); hag.fire();
+    },
+    on(fn) { hag.subs.push(fn); },
+    fire() { hag.subs.forEach(f => { try { f(); } catch (e) {} }); },
+    text(tool, list) {
+      list = list || lists.name;
+      const L = lists.of(list), n = ((L && L.names) || []).length, h = hag.here(tool, list).length;
+      return h === n ? '🙋 מי משתתף?' : '🙋 משתתפים ' + h + ' מתוך ' + n;
+    },
+    // החלון שבו מסמנים: לוחצים על שם, והוא יוצא. לחיצה נוספת מחזירה
+    open(tool, list, done) {
+      list = list || lists.name;
+      // בתוך חלון קטן על הלוח הדיגיטלי: פותחים על כל הלוח, כדי שיהיה מקום לשמות
+      if (mini && innerHeight < 460) { try { if (window.parent !== window && window.parent.K && window.parent.K.hagrala) return window.parent.K.hagrala.open(tool, list, done); } catch (e) {} }
+      const names = [...new Set((lists.of(list) || { names: [] }).names)];
+      if (!names.length) return toast('קודם מקלידים את שמות התלמידים ברשימה');
+      let how = 'today';
+      const d = dialog(`<h3>🙋 מי משתתף?</h3><p class="hg-p">לוחצים על מי שלא ישתתף. לחיצה נוספת מחזירה אותו.</p>
+        <div class="hg-how"><div class="seg"><button data-h="today">רק היום</button><button data-h="tamid">תמיד</button></div><span class="muted small"></span></div>
+        <div class="hg-names">${names.map((n, i) => `<button class="hg-n" data-i="${i}"><span data-heb>${esc(n)}</span><small></small></button>`).join('')}</div>
+        <div class="row hg-end"><button class="btn gold" data-ok>✓ סיום</button><button class="btn ghost" data-all>↺ כולם משתתפים</button><b class="hg-c" aria-live="polite"></b></div>`);
+      d.el.classList.add('hg-dlg');
+      const q = s => d.el.querySelector(s), T = { today: 'היום', tamid: 'תמיד', absent: 'חסר' };
+      const draw = () => {
+        const o = hag.why(tool, list);
+        d.el.querySelectorAll('.hg-n').forEach(b => { const y = o[names[b.dataset.i]]; b.classList.toggle('off', !!y); b.setAttribute('aria-pressed', !y); b.querySelector('small').textContent = y ? T[y] : ''; });
+        d.el.querySelectorAll('[data-h]').forEach(b => { b.classList.toggle('on', b.dataset.h === how); b.setAttribute('aria-pressed', b.dataset.h === how); });
+        q('.hg-how span').textContent = how === 'today' ? 'בכל ההגרלות של הכיתה. מחר הם חוזרים לבד.' : 'רק ' + hag.TOOLS[tool] + ', עד שתחזירו אותם.';
+        const n = names.filter(x => o[x]).length;
+        q('.hg-c').textContent = 'משתתפים ' + (names.length - n) + ' מתוך ' + names.length;
+        q('[data-all]').disabled = !n;
+      };
+      d.el.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if ('ok' in b.dataset) return d.close();
+        if (b.dataset.h) how = b.dataset.h;
+        if (b.dataset.i) { const n = names[b.dataset.i]; hag.set(tool, list, [n], hag.why(tool, list)[n] ? '' : how); }
+        if ('all' in b.dataset) hag.set(tool, list, Object.keys(hag.why(tool, list)), '');
+        draw(); if (done) done();
+      });
+      draw(); setTimeout(() => q('[data-ok]').focus({ preventScroll: true }), 30);
+    },
+    // כפתור בכלי: פותח את החלון, ומראה כמה משתתפים. after = לעדכן את הכלי אחרי שינוי
+    mount(btn, tool, after) {
+      const draw = () => { btn.textContent = hag.text(tool); btn.classList.toggle('hg-some', hag.here(tool).length < lists.names.length); btn.hidden = !lists.names.length; };
+      btn.dataset.hg = ''; btn.title = 'לסמן תלמידים שלא ישתתפו בהגרלה';
+      btn.onclick = () => hag.open(tool);
+      const all = () => { draw(); if (after) after(); };
+      hag.on(all); lists.on(draw); window.addEventListener('focus', all); draw();
+    }
+  };
+  // סימנו בחלון אחר, או שסימנו נוכחות בלוח
+  window.addEventListener('storage', e => { if (e.key === HK || e.key === 'otzar_kita_shelanu_v2' || Object.values(hag.own).some(o => o.key === e.key)) hag.fire(); });
 
   /* ---------- סוג הכתב: דפוס, כתב עגול או כתב רש"י (הגופנים ב-klei.css) ---------- */
   const KTAV = 'otzar_ktav_v1';
@@ -448,5 +531,5 @@ window.K = (function () {
     } catch (e) { return ''; }
   }
 
-  return { hashavua, $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, awayToday };
+  return { hashavua, $, esc, ktav, mini, store, sess, rnd, shuffle, snd, soundButton, toast, dialog, ask, lists, mountLists, ezor, ezorUrl, teacherPw, askPw, sideToggle, points: pts, yoman, isoToday, absentToday, hagrala: hag };
 })();
