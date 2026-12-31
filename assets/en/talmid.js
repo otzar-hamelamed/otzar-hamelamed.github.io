@@ -183,6 +183,7 @@ SAFA.add({
   "הקולות": "The sounds",
   "כאן מכבים או מדליקים את הקולות.": "Here you turn the sounds off or on.",
   "שאלות לשלוימי": "Questions for Shloimy",
+  "סגירה": "Close",
   "כאן שואלים אותי שאלות. גם את ההדרכה הזאת אפשר לבקש שוב מכאן, או בכפתור \"🧭 הדרכה\" למעלה.": "Here you can ask me questions. You can also ask for this guide again from here, or with the \"🧭 Guide\" button at the top.",
   "זהו, מתחילים!": "That's it, let's start!",
   "בהצלחה! אני כאן איתך כל הזמן.": "Good luck! I'm here with you all the time.",

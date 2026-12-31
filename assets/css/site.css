@@ -514,6 +514,12 @@ html.en-ltr .dm{flex-direction:row-reverse}
 .ez-kid .ez-remind{background:#fff0e0;border-color:#f0a92e}
 @media (min-width:601px) and (max-width:1439px){.ez-kid{padding-left:165px}}
 .dm-bubble{cursor:pointer}
+.dm-x{position:absolute;top:7px;left:7px;z-index:1;width:34px;height:34px;padding:0;display:grid;place-items:center;border:2px solid #f0a92e;border-radius:50%;background:#fff7e3;color:var(--ink);font-family:inherit;font-weight:700;font-size:16px;line-height:1;cursor:pointer}
+.dm-x:hover{background:#ffe9b8}
+.dm-txt{max-height:calc(100vh - 270px);overflow-y:auto}
+.dm-txt::before{content:"";float:left;width:28px;height:32px}
+.dm-qs{clear:both}
+@media (max-width:600px){.dm-txt{max-height:calc(100vh - 190px)}}
 /* רקע צבעוני לאזור התלמיד */
 body.ez-kid-page{background:#eef6ff linear-gradient(165deg,#d9ecff 0%,#fff3d6 38%,#ffe4d2 68%,#dff5e6 100%) fixed}
 .ez-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
